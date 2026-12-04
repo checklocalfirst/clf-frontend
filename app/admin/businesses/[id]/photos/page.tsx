@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useToken } from "@/lib/auth";
 import { useAdminBusiness } from "@/components/dashboard/AdminBusinessContext";
 import { useApiResource } from "@/lib/useApiResource";
@@ -34,11 +34,16 @@ function PhotoTypeEditor({
   const [pendingSlot, setPendingSlot] = useState<1 | 2 | 3>(photo.timeline_slot ?? 1);
   const [saving, setSaving] = useState(false);
 
-  // Keep local selection in sync once a save round-trips and the saved row changes underneath us
-  useEffect(() => {
+  // Keep local selection in sync once a save round-trips and the saved row changes underneath us.
+  // Adjusting state during render (instead of in an effect) avoids an extra cascading render.
+  const [syncedType, setSyncedType] = useState(photo.photo_type);
+  const [syncedSlot, setSyncedSlot] = useState(photo.timeline_slot);
+  if (photo.photo_type !== syncedType || photo.timeline_slot !== syncedSlot) {
+    setSyncedType(photo.photo_type);
+    setSyncedSlot(photo.timeline_slot);
     setPendingType(photo.photo_type);
     setPendingSlot(photo.timeline_slot ?? 1);
-  }, [photo.photo_type, photo.timeline_slot]);
+  }
 
   const isTimeline = pendingType === "timeline";
   const changed = pendingType !== photo.photo_type || (isTimeline && pendingSlot !== photo.timeline_slot);
