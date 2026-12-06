@@ -1,5 +1,7 @@
 import { apiFetch, type Paginated } from "../api";
+import type { PhotoDetails } from "../compressImage";
 import type { Photo, PhotoType } from "../directory";
+import { appendPhotoDetails } from "../photos/photoForm";
 import type { PhotoPlacement, PhotoStatus } from "../photos/model";
 
 /* ── Per-business photos (/admin/businesses/[id]/photos) ─────────────── */
@@ -13,7 +15,10 @@ export type AdminPhoto = Omit<Photo, "photo_url"> & {
   photo_url: string | null;
   status?: PhotoStatus;
   review_note?: string | null;
+  /** Small version for grids: the 480 px thumbnail when there is one (API 051), else the photo. */
   preview_url?: string | null;
+  /** The photo itself, for "open full size". Older APIs leave it out. */
+  full_url?: string | null;
 };
 
 export function adminPhotoStatus(photo: AdminPhoto): PhotoStatus {
@@ -30,11 +35,13 @@ export function uploadPhoto(
   file: File,
   photo_type: PhotoType,
   display_order?: number,
-  timeline_slot?: 1 | 2 | 3
+  timeline_slot?: 1 | 2 | 3,
+  details?: PhotoDetails | null
 ): Promise<Photo> {
   const form = new FormData();
   form.append("photo", file);
   form.append("photo_type", photo_type);
+  appendPhotoDetails(form, details);
   if (display_order !== undefined) form.append("display_order", String(display_order));
   // Required by the backend when photo_type is "timeline", must be omitted otherwise
   if (photo_type === "timeline" && timeline_slot !== undefined) {
@@ -80,8 +87,10 @@ export function deletePhoto(token: string, photoId: number): Promise<void> {
 export interface QueuedPhoto {
   id: number;
   business: { id: number; name: string; slug: string };
-  /** Signed URL to the private file, valid for about an hour. */
+  /** Signed URL to the small thumbnail (API 051), or to the photo itself; valid for about an hour. */
   preview_url: string | null;
+  /** Signed URL to the photo itself, for "open full size". Older APIs leave it out. */
+  full_url?: string | null;
   caption: string | null;
   uploaded_at: string;
 }

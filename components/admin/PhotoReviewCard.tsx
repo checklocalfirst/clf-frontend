@@ -73,7 +73,7 @@ export default function PhotoReviewCard({
       }`}
     >
       {photo.preview_url ? (
-        <a href={photo.preview_url} target="_blank" rel="noopener noreferrer" title="Open full size in a new tab">
+        <a href={photo.full_url ?? photo.preview_url} target="_blank" rel="noopener noreferrer" title="Open full size in a new tab">
           <PhotoThumb src={photo.preview_url} alt={label} sizes="(min-width: 768px) 33vw, 100vw" className="aspect-[4/3] rounded-[8px]" />
         </a>
       ) : (

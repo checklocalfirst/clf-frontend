@@ -1,10 +1,24 @@
 import Image from "next/image";
 
 /**
+ * The 480 px preview the website makes at upload and stores next to each photo as
+ * `<name>_thumb.jpg` (API migration 051). The API's `preview_url` points at it when there
+ * is one. It is already small, so it is shown as it is.
+ */
+export function isStoredThumbnailUrl(src: string): boolean {
+  try {
+    return /_thumb\.(jpe?g|png|webp)$/i.test(new URL(src).pathname);
+  } catch {
+    return false;
+  }
+}
+
+/**
  * Only public Supabase Storage URLs go through Next's image optimiser (next.config.ts
- * allows nothing else). Private photos waiting for review are shown through signed URLs
- * that change on every request and expire within the hour; optimising those would only
- * add billed transformations, so they, and local previews (blob: URLs), are shown as-is.
+ * allows nothing else), and not stored thumbnails, which are already small. Private
+ * photos waiting for review are shown through signed URLs that change on every request
+ * and expire within the hour; optimising those would only add billed transformations,
+ * so they, and local previews (blob: URLs), are shown as-is.
  */
 export function isOptimizableImageUrl(src: string): boolean {
   try {
@@ -12,7 +26,8 @@ export function isOptimizableImageUrl(src: string): boolean {
     return (
       url.protocol === "https:" &&
       url.hostname.endsWith(".supabase.co") &&
-      url.pathname.startsWith("/storage/v1/object/public/")
+      url.pathname.startsWith("/storage/v1/object/public/") &&
+      !isStoredThumbnailUrl(src)
     );
   } catch {
     return false;
@@ -42,8 +57,8 @@ export default function PhotoThumb({
       ) : isOptimizableImageUrl(src) ? (
         <Image src={src} alt={alt} fill sizes={sizes} className="object-cover" />
       ) : (
-        // eslint-disable-next-line @next/next/no-img-element -- signed or local URL; see isOptimizableImageUrl
-        <img src={src} alt={alt} loading="lazy" className="absolute inset-0 h-full w-full object-cover" />
+        // eslint-disable-next-line @next/next/no-img-element -- thumbnail, signed or local URL; see isOptimizableImageUrl
+        <img src={src} alt={alt} loading="lazy" decoding="async" className="absolute inset-0 h-full w-full object-cover" />
       )}
     </div>
   );

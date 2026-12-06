@@ -8,6 +8,11 @@
  *
  * Doing this in the browser saves the owner's mobile data and keeps HEIC (which other
  * browsers can't display) out of our storage.
+ *
+ * Both also measure what the API stores with each photo (migration 051, see
+ * `PhotoDetails`): its size, a 480 px thumbnail for owner and admin previews, and a tiny
+ * blurred preview shown while the photo loads. Working these out here means the API
+ * needs no image library.
  */
 
 // Must match the API's limit for the public photo bucket, which approved photos move to.
@@ -15,6 +20,15 @@ export const MAX_UPLOAD_BYTES = 5 * 1024 * 1024;
 
 /** Longest side, in pixels, that we upload. Bigger photos are scaled down first. */
 export const MAX_IMAGE_DIMENSION = 2400;
+
+/** Long side of the preview thumbnail uploaded next to each photo. */
+export const THUMBNAIL_LONG_SIDE = 480;
+const THUMBNAIL_QUALITY = 0.8;
+
+/** Long side of the blur preview: a handful of pixels is all a blur needs. */
+const BLUR_LONG_SIDE = 12;
+/** The API refuses longer blur previews (migration 051); real ones are well under 1,000. */
+const BLUR_MAX_LENGTH = 3000;
 
 /** Size rules for listing photos, measured on the photo's long side. */
 export const PHOTO_SIZE_RULES = {
@@ -123,6 +137,8 @@ function drawToCanvas(image: DecodedImage, width: number, height: number): HTMLC
   // JPEG has no transparency: paint white first so see-through PNG areas don't turn black.
   ctx.fillStyle = "#ffffff";
   ctx.fillRect(0, 0, width, height);
+  // Big reductions (2400 px to a 480 px thumbnail) look jagged without this.
+  ctx.imageSmoothingQuality = "high";
   ctx.drawImage(image.source, 0, 0, width, height);
   return canvas;
 }
@@ -146,6 +162,68 @@ async function encodeJpeg(image: DecodedImage, width: number, height: number, ma
 function asJpegFile(blob: Blob, originalName: string): File {
   const name = originalName.replace(/\.[^.]+$/, "") + ".jpg";
   return new File([blob], name, { type: "image/jpeg", lastModified: Date.now() });
+}
+
+/* ── Thumbnail and blur preview ───────────────────────────────────────── */
+
+/**
+ * What the API stores with a photo besides the file (migration 051). The extras are
+ * niceties: when this browser can't make one it is null, and the photo uploads anyway.
+ */
+export interface PhotoDetails {
+  /** Size in pixels of the file being uploaded. */
+  width: number;
+  height: number;
+  /** A small JPEG copy (THUMBNAIL_LONG_SIDE) that owner and admin screens show instead of the photo. */
+  thumbnail: File | null;
+  /** A tiny JPEG as a data: URL, shown blurred while the photo loads on the listing. */
+  blurDataUrl: string | null;
+}
+
+async function makeThumbnail(image: DecodedImage, originalName: string): Promise<File | null> {
+  try {
+    const size = scaleToFit(image.width, image.height, THUMBNAIL_LONG_SIDE);
+    const blob = await canvasToBlob(drawToCanvas(image, size.width, size.height), THUMBNAIL_QUALITY);
+    if (!blob) return null;
+    const name = originalName.replace(/\.[^.]+$/, "") + "_thumb.jpg";
+    return new File([blob], name, { type: "image/jpeg", lastModified: Date.now() });
+  } catch {
+    return null;
+  }
+}
+
+function makeBlurDataUrl(image: DecodedImage): string | null {
+  try {
+    const size = scaleToFit(image.width, image.height, BLUR_LONG_SIDE);
+    const url = drawToCanvas(image, Math.max(1, size.width), Math.max(1, size.height)).toDataURL("image/jpeg", 0.7);
+    return typeof url === "string" && url.startsWith("data:image/jpeg;base64,") && url.length <= BLUR_MAX_LENGTH ? url : null;
+  } catch {
+    return null;
+  }
+}
+
+/** The thumbnail and blur preview of a decoded photo whose upload is `width` × `height`. */
+async function detailsOf(image: DecodedImage, originalName: string, width: number, height: number): Promise<PhotoDetails> {
+  return { width, height, thumbnail: await makeThumbnail(image, originalName), blurDataUrl: makeBlurDataUrl(image) };
+}
+
+/**
+ * The details of a photo that is ready to upload (admin uploads, after
+ * compressImageIfNeeded). Null when the browser can't read it: the photo is then
+ * uploaded without them, as before.
+ */
+export async function describePhoto(file: File): Promise<PhotoDetails | null> {
+  let image: DecodedImage;
+  try {
+    image = await decodeImage(file);
+  } catch {
+    return null;
+  }
+  try {
+    return await detailsOf(image, file.name, image.width, image.height);
+  } finally {
+    image.release();
+  }
 }
 
 /* ── Public helpers ───────────────────────────────────────────────────── */
@@ -187,6 +265,8 @@ export interface PreparedPhoto {
   converted: boolean;
   /** Scaled down to fit PHOTO_SIZE_RULES.maxLongSide. */
   resized: boolean;
+  /** Size, thumbnail and blur preview to send with the file (see PhotoDetails). */
+  details: PhotoDetails;
 }
 
 /**
@@ -214,7 +294,8 @@ export async function preparePhotoForUpload(file: File, maxBytes = MAX_UPLOAD_BY
     const resized = longSide > PHOTO_SIZE_RULES.maxLongSide;
 
     if (!heic && !resized && file.size <= maxBytes) {
-      return { file, width, height, warning, converted: false, resized: false };
+      const details = await detailsOf(image, file.name, width, height);
+      return { file, width, height, warning, converted: false, resized: false, details };
     }
 
     const target = scaleToFit(width, height, PHOTO_SIZE_RULES.maxLongSide);
@@ -226,6 +307,7 @@ export async function preparePhotoForUpload(file: File, maxBytes = MAX_UPLOAD_BY
       warning,
       converted: heic,
       resized,
+      details: await detailsOf(image, file.name, encoded.width, encoded.height),
     };
   } finally {
     image.release();
