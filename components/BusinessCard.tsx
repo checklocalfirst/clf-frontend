@@ -1,5 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
+import ListingPhotoPlaceholder from "@/components/listing/ListingPhotoPlaceholder";
 
 interface BusinessCardProps {
   category: string;
@@ -8,6 +9,8 @@ interface BusinessCardProps {
   description?: string;
   imageUrl?: string;
   href?: string;
+  /** From the business's `has_photos_in_review`: picks the placeholder's wording. */
+  photosInReview?: boolean;
 }
 
 export default function BusinessCard({
@@ -17,14 +20,20 @@ export default function BusinessCard({
   description,
   imageUrl,
   href = "#",
+  photosInReview = false,
 }: BusinessCardProps) {
+  const placeholder = { has_photos_in_review: photosInReview };
   return (
     <Link href={href} className="group block">
       {/* ── Mobile layout (< md): photo-first, compact ── */}
       <div className="md:hidden flex flex-col gap-3">
         {/* Photo */}
         <div className="relative aspect-square w-full rounded-[2px] overflow-hidden bg-[#b7a78c]">
-          {imageUrl && <Image src={imageUrl} alt={name} fill sizes="100vw" className="object-cover" />}
+          {imageUrl ? (
+            <Image src={imageUrl} alt={name} fill sizes="100vw" className="object-cover" />
+          ) : (
+            <ListingPhotoPlaceholder listing={placeholder} />
+          )}
         </div>
 
         {/* Text */}
@@ -58,7 +67,11 @@ export default function BusinessCard({
 
         {/* Photo */}
         <div className="relative aspect-square w-full rounded-[8px] overflow-hidden bg-[#b7a78c] flex-shrink-0">
-          {imageUrl && <Image src={imageUrl} alt={name} fill sizes="360px" className="object-cover" />}
+          {imageUrl ? (
+            <Image src={imageUrl} alt={name} fill sizes="360px" className="object-cover" />
+          ) : (
+            <ListingPhotoPlaceholder listing={placeholder} />
+          )}
         </div>
 
         {/* Description or neighborhood */}

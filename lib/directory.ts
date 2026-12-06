@@ -69,6 +69,10 @@ export interface Business {
   hours: BusinessHours | null;
   // Only present on GET /businesses/:slug (single approved business by slug)
   users?: { first_name: string } | null;
+  // Public reads from the wave-2 API (PLAN §10.2). Older responses leave them out. They
+  // choose the photo placeholder's wording (components/listing/ListingPhotoPlaceholder).
+  has_approved_photos?: boolean;
+  has_photos_in_review?: boolean;
 }
 
 // Only GET /businesses/me (and /admin/*) still return these.

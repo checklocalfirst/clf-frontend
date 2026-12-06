@@ -127,6 +127,7 @@ export default async function HomePage() {
     description: b.description,
     img: neighborPhotos[i] ?? null,
     href: `/businesses/${b.slug}`,
+    photosInReview: b.has_photos_in_review === true,
   }));
 
   const featuredBusiness = await getFeaturedBusiness().catch(() => null);
