@@ -1,8 +1,27 @@
 import { apiFetch } from "../api";
 import type { Photo, PhotoType } from "../directory";
+import type { PhotoPlacement, PhotoStatus } from "../photos/model";
 
-export function listAdminPhotos(token: string, businessId: number): Promise<Photo[]> {
-  return apiFetch<Photo[]>(`/admin/businesses/${businessId}/photos`, { token });
+/* ── Per-business photos (/admin/businesses/[id]/photos) ─────────────── */
+
+/**
+ * A row from GET /admin/businesses/:id/photos. Since the review queue (API migration 042)
+ * a photo can be waiting or declined, with no public URL yet; older API versions send
+ * neither `status` nor `preview_url`, so both are optional.
+ */
+export type AdminPhoto = Omit<Photo, "photo_url"> & {
+  photo_url: string | null;
+  status?: PhotoStatus;
+  review_note?: string | null;
+  preview_url?: string | null;
+};
+
+export function adminPhotoStatus(photo: AdminPhoto): PhotoStatus {
+  return photo.status ?? (photo.approved ? "approved" : "pending");
+}
+
+export function listAdminPhotos(token: string, businessId: number): Promise<AdminPhoto[]> {
+  return apiFetch<AdminPhoto[]>(`/admin/businesses/${businessId}/photos`, { token });
 }
 
 export function uploadPhoto(
@@ -53,4 +72,94 @@ export function deletePhoto(token: string, photoId: number): Promise<void> {
     method: "DELETE",
     token,
   });
+}
+
+/* ── Review queue (/admin/photos) ─────────────────────────────────────── */
+
+/** An owner's photo waiting for review (GET /admin/photos?status=pending). */
+export interface QueuedPhoto {
+  id: number;
+  business: { id: number; name: string; slug: string };
+  /** Signed URL to the private file, valid for about an hour. */
+  preview_url: string | null;
+  caption: string | null;
+  uploaded_at: string;
+}
+
+/** Oldest first, across every business. */
+export function listPhotoQueue(token: string): Promise<QueuedPhoto[]> {
+  return apiFetch<QueuedPhoto[]>("/admin/photos?status=pending", { token });
+}
+
+/** One decision in a POST /admin/photos/review batch. A decline always carries a note. */
+export type ReviewDecision =
+  | { photo_id: number; decision: "approve"; placement: PhotoPlacement; note?: string }
+  | { photo_id: number; decision: "reject"; note: string };
+
+export interface ReviewResult {
+  photo_id: number;
+  ok: boolean;
+  /** Why this decision wasn't saved, for the admin. */
+  error: string | null;
+}
+
+export interface ReviewEmail {
+  business_id: number;
+  /** The owner got one email listing every decision for their business. */
+  sent: boolean;
+  error: string | null;
+}
+
+export interface ReviewOutcome {
+  results: ReviewResult[];
+  /** Empty when the API doesn't report emails. */
+  emails: ReviewEmail[];
+}
+
+type JsonRecord = Record<string, unknown>;
+
+function isRecord(value: unknown): value is JsonRecord {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function errorText(value: unknown): string | null {
+  return typeof value === "string" && value.trim() ? value : null;
+}
+
+/**
+ * Reads the review response. PLAN §10.2 only says "results per photo", so this expects
+ * `{ results: [{ photo_id, ok, error? }], emails: [{ business_id, sent, error? }] }` and
+ * also copes with a bare array of results, or `id`/`success` instead of `photo_id`/`ok`.
+ * A result with no `ok` counts as saved unless it carries an error.
+ */
+export function readReviewOutcome(body: unknown): ReviewOutcome {
+  const root = isRecord(body) ? body : {};
+  const rawResults = Array.isArray(body) ? body : Array.isArray(root.results) ? root.results : [];
+  const rawEmails = Array.isArray(root.emails) ? root.emails : [];
+
+  const results: ReviewResult[] = rawResults.filter(isRecord).flatMap((r) => {
+    const photoId = typeof r.photo_id === "number" ? r.photo_id : typeof r.id === "number" ? r.id : null;
+    if (photoId === null) return [];
+    const error = errorText(r.error);
+    const ok = typeof r.ok === "boolean" ? r.ok : typeof r.success === "boolean" ? r.success : error === null;
+    return [{ photo_id: photoId, ok, error: ok ? null : (error ?? "This decision wasn't saved. Try again.") }];
+  });
+
+  const emails: ReviewEmail[] = rawEmails.filter(isRecord).flatMap((e) =>
+    typeof e.business_id === "number"
+      ? [{ business_id: e.business_id, sent: e.sent === true, error: errorText(e.error) }]
+      : []
+  );
+
+  return { results, emails };
+}
+
+/** Saves a batch of decisions in one request; the API emails each owner once. */
+export async function submitPhotoReview(token: string, decisions: ReviewDecision[]): Promise<ReviewOutcome> {
+  const body = await apiFetch<unknown>("/admin/photos/review", {
+    method: "POST",
+    token,
+    body: JSON.stringify({ decisions }),
+  });
+  return readReviewOutcome(body);
 }
