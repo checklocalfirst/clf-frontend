@@ -422,11 +422,12 @@ export default function ReviewsPage({ initialType = "all" }: { initialType?: Rev
       )}
 
       {readyCount > 0 && (
-        <div className="sticky bottom-4 z-10 flex flex-wrap items-center justify-between gap-3 rounded-[12px] border border-[#dbe0d9] bg-white p-4 shadow-lg">
-          <p className="font-body text-[13px] text-[#596155]">
+        <div className="sticky bottom-4 z-10 flex flex-wrap items-center justify-between gap-3 rounded-[12px] border border-[#dbe0d9] bg-white p-3 shadow-lg sm:p-4">
+          {/* On a phone the button says it all; the sentence would cover the page. */}
+          <p className="hidden font-body text-[13px] text-[#596155] sm:block">
             {plural(readyCount, "decision", "decisions")} ready to send. Nothing is saved or emailed until you save.
           </p>
-          <button type="button" onClick={() => void save()} disabled={form.submitting} className={saveButton}>
+          <button type="button" onClick={() => void save()} disabled={form.submitting} className={`${saveButton} w-full sm:w-auto`}>
             {form.submitting ? "Saving…" : saveLabel(readyCount)}
           </button>
         </div>

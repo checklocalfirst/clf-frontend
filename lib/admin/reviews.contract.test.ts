@@ -5,8 +5,9 @@
  * each side can't. Refresh it from a running API when the response changes.
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
+import batchFixture from "./reviews-batch.fixture.json";
 import fixture from "./reviews.fixture.json";
-import { getReviewQueue, readReviewBatchOutcome } from "./reviews";
+import { getReviewQueue, submitReviewBatch } from "./reviews";
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -42,24 +43,19 @@ describe("GET /admin/reviews, as the API sends it", () => {
 });
 
 describe("POST /admin/reviews, as the API sends it", () => {
-  it("reads per-kind results and the emails", () => {
-    // The shape of reviewBatch() in the API (modules/reviews/reviews.service.ts).
-    const data = {
-      results: {
-        listings: [{ business_id: 13, ok: true }],
-        photos: [{ photo_id: 7, ok: false, error: "This photo has already been reviewed." }],
-        text_edits: [{ id: 4, ok: true }],
-      },
-      emails: [{ business_id: 13, sent: true }, { business_id: 15, sent: false, error: "The email could not be sent. The decisions are saved." }],
-    };
-    expect(readReviewBatchOutcome(data)).toEqual({
-      listings: [{ key: 13, ok: true, error: null }],
-      photos: [{ photo_id: 7, ok: false, error: "This photo has already been reviewed." }],
-      text_edits: [{ key: 4, ok: true, error: null }],
-      emails: [
-        { business_id: 13, sent: true, error: null },
-        { business_id: 15, sent: false, error: "The email could not be sent. The decisions are saved." },
-      ],
+  it("reads per-kind results and the emails", async () => {
+    // reviews-batch.fixture.json: a real batch from the live check (a listing sent back,
+    // one edit published, one dismissed).
+    serve(batchFixture);
+
+    const outcome = await submitReviewBatch("admin-token", { listings: [], photos: [], text_edits: [] });
+
+    expect(outcome).toEqual({
+      listings: batchFixture.data.results.listings.map((r) => ({ key: r.business_id, ok: r.ok, error: null })),
+      photos: [],
+      text_edits: batchFixture.data.results.text_edits.map((r) => ({ key: r.id, ok: r.ok, error: null })),
+      emails: batchFixture.data.emails.map((e) => ({ business_id: e.business_id, sent: e.sent, error: null })),
     });
+    expect(outcome.text_edits.length).toBeGreaterThan(0);
   });
 });
