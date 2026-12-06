@@ -7,11 +7,14 @@ import OwnerPhotoPrompt from "./OwnerPhotoPrompt";
 
 const mocks = vi.hoisted(() => ({ user: null as AuthUser | null, getMyBusiness: vi.fn() }));
 
-vi.mock("@/lib/auth", () => ({ useAuth: () => ({ user: mocks.user }) }));
+vi.mock("@/lib/auth", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/auth")>()),
+  useAuth: () => ({ user: mocks.user }),
+}));
 vi.mock("@/lib/business-dashboard", () => ({ getMyBusiness: mocks.getMyBusiness }));
 
-function signedIn(accountType: AuthUser["accountType"], token = "token-1"): AuthUser {
-  return { user_id: "owner-1", email: "owner@example.com", accountType, access_token: token };
+function signedIn(accountType: AuthUser["accountType"], { token = "token-1", ownsBusiness }: { token?: string; ownsBusiness?: boolean } = {}): AuthUser {
+  return { user_id: "owner-1", email: "owner@example.com", accountType, access_token: token, ...(ownsBusiness === undefined ? {} : { ownsBusiness }) };
 }
 
 function business(slug: string, flags: { has_approved_photos?: boolean; has_photos_in_review?: boolean } = {}): OwnerBusiness {
@@ -38,19 +41,25 @@ describe("OwnerPhotoPrompt", () => {
     expect(mocks.getMyBusiness).not.toHaveBeenCalled();
   });
 
-  it("shows a signed-in member nothing: they have no business", async () => {
+  it("shows a signed-in member nothing, and asks the API nothing: they have no business", async () => {
     mocks.user = signedIn("user");
-    mocks.getMyBusiness.mockRejectedValue(new Error("Business not found"));
     const { container } = await renderPrompt();
     expect(container.innerHTML).toBe("");
-    expect(mocks.getMyBusiness).toHaveBeenCalledTimes(1);
+    expect(mocks.getMyBusiness).not.toHaveBeenCalled();
   });
 
-  it("goes by ownership, not account type: an admin who owns the listing sees it", async () => {
-    mocks.user = signedIn("admin");
+  it("shows an admin who owns the listing the prompt", async () => {
+    mocks.user = signedIn("admin", { ownsBusiness: true });
     mocks.getMyBusiness.mockResolvedValue(business("sierra-bakes", { has_approved_photos: false }));
     await renderPrompt();
     expect(screen.getByRole("link", { name: "Upload photos" })).toBeTruthy();
+  });
+
+  it("asks nothing for an admin who owns no business", async () => {
+    mocks.user = signedIn("admin", { ownsBusiness: false });
+    const { container } = await renderPrompt();
+    expect(container.innerHTML).toBe("");
+    expect(mocks.getMyBusiness).not.toHaveBeenCalled();
   });
 
   it("invites the owner to upload when the listing has no photos, linking to the main photo spot", async () => {
@@ -96,7 +105,7 @@ describe("OwnerPhotoPrompt", () => {
     mocks.user = signedIn("business");
     mocks.getMyBusiness.mockResolvedValue(business("sierra-bakes", { has_approved_photos: false }));
     const { rerender } = await renderPrompt();
-    mocks.user = signedIn("business", "token-2");
+    mocks.user = signedIn("business", { token: "token-2" });
     rerender(<OwnerPhotoPrompt slug="sierra-bakes" hasApprovedPhotos={false} inReview={false} />);
     await act(async () => {});
     expect(mocks.getMyBusiness).toHaveBeenCalledTimes(1);

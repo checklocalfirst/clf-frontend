@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState, type KeyboardEvent } from "react";
+import { canUseBusinessDashboard, useAuth } from "@/lib/auth";
 import { countLabel, uploadResultMessage, type SingleSpot } from "@/lib/photos/model";
 import { MAX_PENDING_PHOTOS } from "@/lib/photos/ownerPhotos";
 import { useUploadQueue } from "@/lib/photos/useUploadQueue";
@@ -9,11 +10,28 @@ import { usePhotoSpots } from "./PhotoSpotsProvider";
 import UploadQueueItem from "./UploadQueueItem";
 
 /**
+ * An admin who owns a business is its reviewer too: the API puts their photos straight onto
+ * the listing, with no review queue and no in-review limit. Same rule as the account menu's
+ * business dashboard (canUseBusinessDashboard), narrowed to admins.
+ */
+function usePublishesOwnPhotos(): boolean {
+  const { user } = useAuth();
+  return user?.accountType === "admin" && canUseBusinessDashboard(user);
+}
+
+/** The send button: "Send 2 photos for review", or "Add photo" when the photos skip review. */
+export function sendLabel(count: number, publishes: boolean): string {
+  if (publishes) return count === 1 ? "Add photo" : `Add ${count} photos`;
+  return `Send ${countLabel(count, "photo", "photos")} for review`;
+}
+
+/**
  * Photos picked for one place (a spot, or the gallery when `spot` is left out), and sending
  * them to the review queue. A spot takes one photo: picking another replaces the one waiting.
  */
 export function useOwnerUploads(spot?: SingleSpot) {
   const { uploaderFor, added, pendingCount, announce } = usePhotoSpots();
+  const publishes = usePublishesOwnPhotos();
   // Uploads in this batch that came back approved (an admin's own business), for the message.
   const published = useRef(0);
   const queue = useUploadQueue({
@@ -26,7 +44,8 @@ export function useOwnerUploads(spot?: SingleSpot) {
   const [message, setMessage] = useState("");
 
   const room = Math.max(0, MAX_PENDING_PHOTOS - pendingCount);
-  const overLimit = queue.sendableCount > room;
+  // The in-review limit doesn't apply to photos that skip review.
+  const overLimit = !publishes && queue.sendableCount > room;
 
   async function report(result: Promise<{ uploaded: number; failed: number }>) {
     setMessage("");
@@ -39,6 +58,7 @@ export function useOwnerUploads(spot?: SingleSpot) {
   return {
     queue,
     message,
+    publishes,
     room,
     overLimit,
     pendingCount,
@@ -61,7 +81,7 @@ export type OwnerUploads = ReturnType<typeof useOwnerUploads>;
 
 /**
  * Photo spots sit inside the listing wizard's forms. Enter in a caption would submit the
- * step and lose the picked photo, so here it does nothing; "Send for review" sends.
+ * step and lose the picked photo, so here it does nothing; the send button sends.
  */
 function keepEnterFromSubmitting(e: KeyboardEvent<HTMLElement>) {
   if (e.key === "Enter" && e.target instanceof HTMLInputElement) e.preventDefault();
@@ -69,7 +89,7 @@ function keepEnterFromSubmitting(e: KeyboardEvent<HTMLElement>) {
 
 /** The picked photos, the in-review limit, the send button and what happened. */
 export function UploadQueuePanel({ uploads, listLabel }: { uploads: OwnerUploads; listLabel: string }) {
-  const { queue, room, overLimit, pendingCount, canSend, message } = uploads;
+  const { queue, publishes, room, overLimit, pendingCount, canSend, message } = uploads;
   if (queue.items.length === 0 && !message) return null;
 
   return (
@@ -108,7 +128,7 @@ export function UploadQueuePanel({ uploads, listLabel }: { uploads: OwnerUploads
             ? "Sending…"
             : queue.preparingCount > 0
               ? "Getting photos ready…"
-              : `Send ${countLabel(queue.sendableCount, "photo", "photos")} for review`}
+              : sendLabel(queue.sendableCount, publishes)}
         </button>
       )}
 

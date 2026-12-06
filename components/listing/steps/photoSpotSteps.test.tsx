@@ -12,7 +12,11 @@ import TimelineStep from "./TimelineStep";
 
 const mocks = vi.hoisted(() => ({ updateListing: vi.fn(), listOwnerPhotos: vi.fn() }));
 
-vi.mock("@/lib/auth", () => ({ useToken: () => "owner-token" }));
+vi.mock("@/lib/auth", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/auth")>()),
+  useToken: () => "owner-token",
+  useAuth: () => ({ user: { user_id: "owner-1", email: "owner@example.com", accountType: "business", access_token: "owner-token" } }),
+}));
 vi.mock("@/lib/listing/owner", () => ({ updateListing: mocks.updateListing }));
 vi.mock("@/lib/photos/ownerPhotos", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/photos/ownerPhotos")>()),

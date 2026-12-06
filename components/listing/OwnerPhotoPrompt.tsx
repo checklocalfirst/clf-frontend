@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { useAuth, type AuthUser } from "@/lib/auth";
+import { canUseBusinessDashboard, useAuth } from "@/lib/auth";
 import { getMyBusiness } from "@/lib/business-dashboard";
 import type { OwnerBusiness } from "@/lib/directory";
 import { MAIN_SPOT, PHOTO_REVIEW_HELP, spotAnchor } from "@/lib/photos/model";
@@ -48,19 +48,11 @@ export function OwnerPhotoPromptCard({ inReview }: { inReview: boolean }) {
 }
 
 /**
- * Whether to ask GET /businesses/me for this signed-in person. Any account type can own a
- * business (an admin can), and ownership itself is decided by the answer's slug below.
- * Kept as one function so the shared canUseBusinessDashboard(user) can replace it.
- */
-function mayOwnABusiness(user: AuthUser): boolean {
-  return Boolean(user.access_token);
-}
-
-/**
  * The owner's prompt on their public listing page. The page is cached and the same for
- * everyone, so the owner check happens here, after hydration: one GET /businesses/me for a
- * signed-in person, and nothing at all (no flash) for visitors or anyone who doesn't own
- * this listing.
+ * everyone, so the owner check happens here, after hydration: one GET /businesses/me for
+ * someone who can use the business dashboard (a business account, or an admin who owns a
+ * business: canUseBusinessDashboard), and nothing at all (no request, no flash) for
+ * visitors, members, or anyone who doesn't own this listing.
  *
  * The owner's own business also carries fresh photo flags, which win over the cached
  * page's; the page's are only a fallback for an older API.
@@ -81,7 +73,7 @@ export default function OwnerPhotoPrompt({
   const askedFor = useRef<string | null>(null);
 
   useEffect(() => {
-    if (!user || !mayOwnABusiness(user) || askedFor.current === user.user_id) return;
+    if (!user || !canUseBusinessDashboard(user) || askedFor.current === user.user_id) return;
     const userId = user.user_id;
     askedFor.current = userId;
     // Not cancelled when `user` changes: a token refresh mustn't drop the one answer.

@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { ToastProvider } from "@/components/dashboard/ToastProvider";
 import { ApiError } from "@/lib/api";
+import type { AuthUser } from "@/lib/auth";
 import { IMAGE_MESSAGES, ImageCheckError, type PreparedPhoto } from "@/lib/compressImage";
 import type { OwnerPhoto, PhotoPlacement, PhotoStatus, TimelineSlot } from "@/lib/photos/model";
 import { PHOTO_DRAG_TYPE } from "@/lib/photos/usePhotoDrop";
@@ -14,9 +15,14 @@ const mocks = vi.hoisted(() => ({
   deleteOwnerPhoto: vi.fn(),
   moveOwnerPhoto: vi.fn(),
   preparePhotoForUpload: vi.fn(),
+  user: { user_id: "owner-1", email: "owner@example.com", accountType: "business", access_token: "owner-token" } as AuthUser,
 }));
 
-vi.mock("@/lib/auth", () => ({ useToken: () => "owner-token" }));
+vi.mock("@/lib/auth", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/auth")>()),
+  useToken: () => "owner-token",
+  useAuth: () => ({ user: mocks.user }),
+}));
 vi.mock("@/lib/photos/ownerPhotos", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/photos/ownerPhotos")>()),
   listOwnerPhotos: mocks.listOwnerPhotos,
@@ -82,6 +88,7 @@ function spot(name: string) {
 }
 
 beforeEach(() => {
+  mocks.user = { user_id: "owner-1", email: "owner@example.com", accountType: "business", access_token: "owner-token" };
   mocks.listOwnerPhotos.mockResolvedValue([]);
   mocks.preparePhotoForUpload.mockImplementation(async (f: File) => prepared(f));
   vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:preview");
@@ -214,14 +221,16 @@ describe("photo spots", () => {
     expect(screen.queryByLabelText("Choose a photo for Owner portrait")).toBeNull();
   });
 
-  it("says a photo went straight onto the listing when it comes back approved (an admin's own business)", async () => {
+  it("lets an admin who owns the business add a photo straight onto the listing", async () => {
+    mocks.user = { ...mocks.user, accountType: "admin", ownsBusiness: true };
     mocks.uploadOwnerPhoto.mockResolvedValue(ownerPhoto(31, "approved", "main", "Counter"));
     await renderPage();
     await act(async () => {
       fireEvent.change(screen.getByLabelText("Choose a photo for Main photo"), { target: { files: [file("counter.jpg")] } });
     });
+    expect(spot("Main photo").queryByRole("button", { name: /for review/ })).toBeNull();
     await act(async () => {
-      fireEvent.click(spot("Main photo").getByRole("button", { name: "Send 1 photo for review" }));
+      fireEvent.click(spot("Main photo").getByRole("button", { name: "Add photo" }));
     });
     expect(screen.getByRole("status").textContent).toBe("1 photo added to your listing.");
     expect(spot("Main photo").getByRole("img", { name: "Counter" })).toBeTruthy();
