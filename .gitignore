@@ -36,6 +36,9 @@ yarn-error.log*
 # vercel
 .vercel
 
+# Claude Code: per-person settings stay local (shared settings.json / launch.json are fine)
+.claude/settings.local.json
+
 # typescript
 *.tsbuildinfo
 next-env.d.ts
