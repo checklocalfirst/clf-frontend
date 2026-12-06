@@ -3,10 +3,13 @@
 import type { ReactNode } from "react";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
-import SidebarNav from "@/components/dashboard/SidebarNav";
+import SidebarNav, { type NavLink } from "@/components/dashboard/SidebarNav";
+import { useAdminNavCounts } from "@/lib/admin/needsAttention";
 
-const LINKS = [
+const LINKS: NavLink[] = [
   { label: "Overview", href: "/admin" },
+  { label: "Needs attention", href: "/admin/needs-attention" },
+  { label: "Photo review", href: "/admin/photos" },
   { label: "Businesses", href: "/admin/businesses" },
   { label: "Discounts", href: "/admin/discounts" },
   { label: "Analytics", href: "/admin/analytics" },
@@ -19,6 +22,16 @@ const LINKS = [
 ];
 
 export default function AdminShell({ children }: { children: ReactNode }) {
+  // Both badges come from one GET /admin/needs-attention; see useAdminNavCounts.
+  const counts = useAdminNavCounts();
+  const links = LINKS.map((link) =>
+    link.href === "/admin/needs-attention"
+      ? { ...link, badge: counts.needsAttention, badgeLabel: "to look at" }
+      : link.href === "/admin/photos"
+        ? { ...link, badge: counts.photosPending, badgeLabel: "waiting" }
+        : link
+  );
+
   return (
     <>
       <Header />
@@ -28,7 +41,7 @@ export default function AdminShell({ children }: { children: ReactNode }) {
             <h1 className="font-display font-bold text-[13px] text-[#b7a78c] uppercase tracking-widest mb-4 px-4 md:px-0">
               Admin
             </h1>
-            <SidebarNav links={LINKS} />
+            <SidebarNav links={links} />
           </aside>
           <div className="flex-1 min-w-0">{children}</div>
         </div>
