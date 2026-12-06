@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useToken } from "@/lib/auth";
@@ -18,6 +19,11 @@ import type { BusinessHours, BusinessStatus, BusinessTier, DayKey } from "@/lib/
 import { DEFAULT_HOURS, validateHours, mapFieldErrorsToDays } from "@/lib/hours";
 import FormField from "@/components/FormField";
 import HoursEditor from "@/components/HoursEditor";
+import ReviewedFieldHistory from "@/components/admin/business/ReviewedFieldHistory";
+import ChipGroup from "@/components/listing/ui/ChipGroup";
+import SwitchRow from "@/components/listing/ui/SwitchRow";
+import { toggleLocationType } from "@/lib/listing/location";
+import { LOCATION_TYPES, LOCATION_TYPE_LABELS } from "@/lib/listing/types";
 import Toggle from "@/components/dashboard/Toggle";
 import { useConfirm } from "@/components/dashboard/ConfirmDialog";
 import { useToast } from "@/components/dashboard/ToastProvider";
@@ -76,7 +82,12 @@ const EDIT_FIELDS = {
   timeline_description_2: "Timeline 2 description",
   timeline_year_3: "Timeline year 3",
   timeline_description_3: "Timeline 3 description",
+  location_types: { label: "How customers find them", id: "admin_location_types" },
+  private_contact_name: { label: "Private contact name", id: "admin_private_name" },
+  private_contact_email: { label: "Private contact email", id: "admin_private_email" },
 };
+
+const LOCATION_OPTIONS = LOCATION_TYPES.map((value) => ({ value, label: LOCATION_TYPE_LABELS[value] }));
 
 function buildForm(business: BusinessFull): AdminBusinessEditInput {
   return {
@@ -105,13 +116,19 @@ function buildForm(business: BusinessFull): AdminBusinessEditInput {
     neighborhood: business.neighborhood ?? "",
     address_label: business.address_label ?? "",
     hide_address: !!business.hide_address,
+    show_phone: business.show_phone,
+    show_email: business.show_email,
+    show_hours: business.show_hours,
+    location_types: business.location_types,
+    private_contact_name: business.private_contact_name ?? "",
+    private_contact_email: business.private_contact_email ?? "",
   };
 }
 
 export default function AdminBusinessProfilePage() {
   const token = useToken();
   const router = useRouter();
-  const { business, setBusiness } = useAdminBusiness();
+  const { business, setBusiness, refetch } = useAdminBusiness();
   const toast = useToast();
   const confirm = useConfirm();
 
@@ -173,7 +190,7 @@ export default function AdminBusinessProfilePage() {
     // validates url/number fields whenever they're present at all, and "" fails both
     // (e.g. an unset website_url, or a blank timeline_year coercing to 0).
     const patch: AdminBusinessEditInput = {};
-    const { address_label, hide_address, ...rest } = form;
+    const { address_label, hide_address, private_contact_name, private_contact_email, ...rest } = form;
     for (const [key, value] of Object.entries(rest) as [keyof AdminBusinessEditInput, unknown][]) {
       if (value === "") continue;
       if (value !== undefined) (patch as Record<string, unknown>)[key] = value;
@@ -182,6 +199,11 @@ export default function AdminBusinessProfilePage() {
     const label = (address_label ?? "").trim();
     if (label !== (business.address_label ?? "")) patch.address_label = label;
     if (hide_address !== !!business.hide_address) patch.hide_address = hide_address;
+    // The private contact can be cleared, so it's sent (as null when blank) only when changed.
+    const contactName = (private_contact_name ?? "").trim();
+    if (contactName !== (business.private_contact_name ?? "")) patch.private_contact_name = contactName || null;
+    const contactEmail = (private_contact_email ?? "").trim();
+    if (contactEmail !== (business.private_contact_email ?? "")) patch.private_contact_email = contactEmail || null;
     // Optional key — only send it when admin actually edited hours, never as
     // null/partial.
     if (hoursTouched) patch.hours = hoursForm;
@@ -189,8 +211,9 @@ export default function AdminBusinessProfilePage() {
     const { values: cleaned, fields } = normalizeFields(patch, EDIT_RULES);
     if (Object.keys(fields).length > 0) throw ApiError.validation(fields);
     try {
-      const updated = await updateBusinessFull(token, business.id, cleaned);
-      setBusiness({ ...business, ...updated });
+      await updateBusinessFull(token, business.id, cleaned);
+      // Re-read the whole business: a change to reviewed words adds to their history.
+      refetch();
       toast.success("Business updated.");
     } catch (err) {
       // Day-specific hours problems also show on their rows; the summary lists them all.
@@ -322,8 +345,22 @@ export default function AdminBusinessProfilePage() {
           <option value="premium">Premium</option>
         </FormField>
 
+        <p className="font-body text-[12px] text-[#596155]">
+          Changes to the name, description, about the owner and timeline text go live when you save, and show as
+          &ldquo;by admin&rdquo; in that field&apos;s history. Owners&apos; own edits are reviewed on the{" "}
+          <Link href="/admin/reviews?type=text" className="underline">Reviews page</Link>.
+        </p>
         <FormField label="Business Name" {...editor.field("name")} value={form.name ?? ""} onChange={(e) => set("name", e.target.value)} />
+        <ReviewedFieldHistory field="name" edits={business.text_edits} live={business.name} />
         <FormField label="Description" {...editor.field("description")} as="textarea" value={form.description ?? ""} onChange={(e) => set("description", e.target.value)} />
+        <ReviewedFieldHistory field="description" edits={business.text_edits} live={business.description ?? null} />
+        <ChipGroup
+          {...editor.field("location_types")}
+          label="How customers find them"
+          options={LOCATION_OPTIONS}
+          selected={form.location_types ?? []}
+          onToggle={(type) => set("location_types", toggleLocationType(form.location_types ?? [], type))}
+        />
         <FormField label="Street Address" {...editor.field("address")} value={form.address ?? ""} onChange={(e) => set("address", e.target.value)} />
         <div className="flex gap-3">
           <FormField label="City" {...editor.field("city")} value={form.city ?? ""} onChange={(e) => set("city", e.target.value)} className="flex-1" />
@@ -351,6 +388,22 @@ export default function AdminBusinessProfilePage() {
           <FormField label="Phone" {...editor.field("phone")} type="tel" value={form.phone ?? ""} onChange={(e) => set("phone", e.target.value)} normalize={normalizePhoneForDisplay} onNormalize={(v) => set("phone", v)} className="flex-1" />
           <FormField label="Email" {...editor.field("email")} type="email" value={form.email ?? ""} onChange={(e) => set("email", e.target.value)} normalize={normalizeEmail} onNormalize={(v) => set("email", v)} className="flex-1" />
         </div>
+        <SwitchRow label="Show phone on listing" checked={form.show_phone ?? true} onChange={(next) => set("show_phone", next)} />
+        <SwitchRow label="Show email on listing" checked={form.show_email ?? true} onChange={(next) => set("show_email", next)} />
+        <SwitchRow label="Show hours on listing" checked={form.show_hours ?? true} onChange={(next) => set("show_hours", next)} />
+
+        <p className="font-display font-bold text-[11px] text-[#b7a78c] uppercase tracking-widest pt-2">
+          Private contact (never shown publicly)
+        </p>
+        <div className="flex flex-col gap-4 sm:flex-row">
+          <FormField label="Private contact name" {...editor.field("private_contact_name")} value={form.private_contact_name ?? ""} onChange={(e) => set("private_contact_name", e.target.value)} maxLength={100} className="flex-1" />
+          <FormField label="Private contact email" {...editor.field("private_contact_email")} type="email" value={form.private_contact_email ?? ""} onChange={(e) => set("private_contact_email", e.target.value)} normalize={normalizeEmail} onNormalize={(v) => set("private_contact_email", v)} className="flex-1" />
+        </div>
+        <p className="font-body text-[12px] text-[#596155]">
+          Primary category:{" "}
+          {business.categories.find((c) => c.id === business.primary_category_id)?.name ?? "not set"}.{" "}
+          <Link href={`/admin/businesses/${business.id}/categories`} className="underline">Change it on the Categories tab</Link>.
+        </p>
 
         <p className="font-display font-bold text-[11px] text-[#b7a78c] uppercase tracking-widest pt-2">
           Geocoding Override
@@ -388,6 +441,7 @@ export default function AdminBusinessProfilePage() {
         </p>
         <FormField label="Website" {...editor.field("website_url")} value={form.website_url ?? ""} onChange={(e) => set("website_url", e.target.value)} normalize={normalizeUrl} onNormalize={(v) => set("website_url", v)} />
         <FormField label="About the Owner" {...editor.field("about_owner")} as="textarea" value={form.about_owner ?? ""} onChange={(e) => set("about_owner", e.target.value)} />
+        <ReviewedFieldHistory field="about_owner" edits={business.text_edits} live={business.about_owner ?? null} />
         <div className="flex flex-col gap-4 sm:flex-row">
           <FormField label="Facebook" {...editor.field("facebook_url")} value={form.facebook_url ?? ""} onChange={(e) => set("facebook_url", e.target.value)} normalize={normalizeFacebook} onNormalize={(v) => set("facebook_url", v)} className="flex-1" />
           <FormField label="Instagram" {...editor.field("instagram_url")} value={form.instagram_url ?? ""} onChange={(e) => set("instagram_url", e.target.value)} normalize={normalizeInstagram} onNormalize={(v) => set("instagram_url", v)} className="flex-1" />
@@ -410,7 +464,8 @@ export default function AdminBusinessProfilePage() {
           Timeline (admin can set regardless of tier)
         </p>
         {([1, 2, 3] as const).map((n) => (
-          <div key={n} className="flex gap-3">
+          <div key={n} className="flex flex-col gap-3">
+          <div className="flex gap-3">
             <FormField
               label={`Timeline Year ${n}`}
               {...editor.field(`timeline_year_${n}`)}
@@ -427,6 +482,12 @@ export default function AdminBusinessProfilePage() {
               }
               className="flex-1"
             />
+          </div>
+          <ReviewedFieldHistory
+            field={`timeline_description_${n}`}
+            edits={business.text_edits}
+            live={business[`timeline_description_${n}`] ?? null}
+          />
           </div>
         ))}
 

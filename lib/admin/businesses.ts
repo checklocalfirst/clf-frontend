@@ -1,6 +1,8 @@
 import { apiFetch, type Paginated } from "../api";
 import type { Business, BusinessHours, BusinessStatus, BusinessTier, Category, Service, Photo } from "../directory";
 import type { BusinessProfileInput } from "../business-dashboard";
+import { isLocationType, type LocationType } from "../listing/types";
+import { readAdminTextEdits, type AdminTextEdit } from "./textHistory";
 
 export function listAdminBusinesses(
   token: string,
@@ -17,28 +19,57 @@ export function getAdminBusiness(token: string, id: number): Promise<Business> {
   return apiFetch<Business>(`/admin/businesses/${id}`, { token });
 }
 
-export interface BusinessFull extends Business {
+/** The owner's wave-2 settings (API migration 041), read defensively like readOwnerListing. */
+export interface ListingSettings {
+  show_phone: boolean;
+  show_email: boolean;
+  show_hours: boolean;
+  location_types: LocationType[];
+  primary_category_id: number | null;
+  private_contact_name: string | null;
+  private_contact_email: string | null;
+}
+
+export interface BusinessFull extends Business, ListingSettings {
   categories: Category[];
   services: Service[];
   photos: Photo[];
+  /** The latest edits of each reviewed field (PLAN §11), newest first per field. */
+  text_edits: AdminTextEdit[];
 }
 
 // The backend nests the business row under `business` alongside its related
 // arrays, rather than merging it flat — unwrap that shape here so every
 // consumer of getAdminBusinessFull can keep treating BusinessFull as flat.
 interface AdminBusinessFullResponse {
-  business: Business;
+  business: Business & Record<string, unknown>;
   categories: Category[];
   services: Service[];
   photos: Photo[];
+  text_edits?: unknown;
+}
+
+function readSettings(row: Record<string, unknown>): ListingSettings {
+  const types = Array.isArray(row.location_types) ? row.location_types.filter(isLocationType) : [];
+  const text = (value: unknown) => (typeof value === "string" ? value : null);
+  return {
+    // Only an explicit false hides something: that's the database default too.
+    show_phone: row.show_phone !== false,
+    show_email: row.show_email !== false,
+    show_hours: row.show_hours !== false,
+    location_types: types.length > 0 ? types : ["storefront"],
+    primary_category_id: typeof row.primary_category_id === "number" ? row.primary_category_id : null,
+    private_contact_name: text(row.private_contact_name),
+    private_contact_email: text(row.private_contact_email),
+  };
 }
 
 export async function getAdminBusinessFull(token: string, id: number): Promise<BusinessFull> {
-  const { business, categories, services, photos } = await apiFetch<AdminBusinessFullResponse>(
+  const { business, categories, services, photos, text_edits } = await apiFetch<AdminBusinessFullResponse>(
     `/admin/businesses/${id}/full`,
     { token }
   );
-  return { ...business, categories, services, photos };
+  return { ...business, ...readSettings(business), categories, services, photos, text_edits: readAdminTextEdits(text_edits) };
 }
 
 export function updateBusinessStatus(
@@ -63,6 +94,13 @@ export interface AdminBusinessEditInput extends BusinessProfileInput {
   // sending null or a partial object, or the request is rejected. Still a full
   // seven-day object whenever it is sent.
   hours?: BusinessHours;
+  show_phone?: boolean;
+  show_email?: boolean;
+  show_hours?: boolean;
+  location_types?: LocationType[];
+  /** Null clears it. */
+  private_contact_name?: string | null;
+  private_contact_email?: string | null;
 }
 
 export function updateBusinessFull(
@@ -101,15 +139,17 @@ export function setCarousel(token: string, id: number, in_carousel: boolean): Pr
   });
 }
 
+/** Replaces the categories; the primary one (shown on listing cards) must be one of them. */
 export function updateAdminBusinessCategories(
   token: string,
   id: number,
-  category_ids: number[]
+  category_ids: number[],
+  primary_category_id?: number
 ): Promise<Category[]> {
   return apiFetch<Category[]>(`/admin/businesses/${id}/categories`, {
     method: "PUT",
     token,
-    body: JSON.stringify({ category_ids }),
+    body: JSON.stringify(primary_category_id === undefined ? { category_ids } : { category_ids, primary_category_id }),
   });
 }
 
