@@ -44,18 +44,25 @@ function queue(): ReviewQueue {
 }
 
 const cardOf = (name: string) => within(screen.getByRole("region", { name }));
+const ready = () => within(screen.getByRole("region", { name: /^Ready to send/ }));
+const editItem = () => within(screen.getByRole("listitem", { name: "Suggested edit: About the business" }));
+const photoItem = () => within(screen.getByRole("listitem", { name: "Photo from Juniper Lane: Front" }));
 const click = async (element: HTMLElement) => {
   await act(async () => {
     fireEvent.click(element);
   });
 };
-const submitButton = () => screen.getByRole("button", { name: /^Submit/ });
 
-beforeEach(async () => {
-  mocks.getReviewQueue.mockResolvedValue(queue());
+async function renderPage() {
   await act(async () => {
     render(<ReviewsPage />);
   });
+}
+
+beforeEach(async () => {
+  window.sessionStorage.clear();
+  mocks.getReviewQueue.mockResolvedValue(queue());
+  await renderPage();
 });
 
 afterEach(() => {
@@ -63,65 +70,113 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
-describe("ReviewsPage", () => {
-  it("shows one card per business, oldest first, with the filter counts", () => {
-    expect(screen.getAllByRole("region").map((region) => region.getAttribute("aria-labelledby"))).toEqual(["review-card-12", "review-card-20"]);
+describe("ReviewsPage: the Waiting list", () => {
+  it("shows one card per business, oldest first, with what's waiting in each filter", () => {
+    expect(screen.getAllByRole("region", { name: /Juniper Lane|Comstock Clay/ }).map((region) => region.getAttribute("aria-labelledby"))).toEqual([
+      "review-card-12",
+      "review-card-20",
+    ]);
     expect(screen.getByRole("button", { name: "All (3)" }).getAttribute("aria-pressed")).toBe("true");
     expect(screen.getByRole("button", { name: "New listings (1)" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Suggested edits (1)" })).toBeTruthy();
     expect(cardOf("Comstock Clay").getByText(/80% complete · missing Hours/)).toBeTruthy();
+    expect(screen.queryByRole("region", { name: /^Ready to send/ })).toBeNull();
   });
 
   it("filters by kind and keeps the filter in the address", async () => {
     await click(screen.getByRole("button", { name: "New listings (1)" }));
-    expect(screen.getAllByRole("region")).toHaveLength(1);
-    expect(screen.queryByText("Juniper Lane")).toBeNull();
+    expect(screen.queryByRole("region", { name: "Juniper Lane" })).toBeNull();
     expect(mocks.replace).toHaveBeenCalledWith("/admin/reviews?type=listings", { scroll: false });
 
     await click(screen.getByRole("button", { name: "Photos (1)" }));
     expect(cardOf("Juniper Lane").queryByRole("listitem", { name: /Suggested edit/ })).toBeNull();
-    expect(cardOf("Juniper Lane").getByRole("listitem", { name: "Photo from Juniper Lane: Front" })).toBeTruthy();
+    expect(photoItem().getByText("Front")).toBeTruthy();
   });
 
   it("shows the owner's edit against the live text, and previews a rewrite", () => {
-    const edit = within(screen.getByRole("listitem", { name: "Suggested edit: About the business" }));
-    expect(edit.getByText("Live text was changed by an admin after this was suggested.")).toBeTruthy();
-    const box = edit.getByLabelText("Text to publish");
+    expect(editItem().getByText("Live text was changed by an admin after this was suggested.")).toBeTruthy();
+    const box = editItem().getByLabelText("Text to publish");
     expect(box).toHaveProperty("value", OWNER);
+    expect(editItem().queryByText(/Preview: what publishing changes/)).toBeNull();
 
     fireEvent.change(box, { target: { value: "We restore furniture by hand." } });
-    const preview = edit.getByText(/Preview: what publishing changes/).parentElement!;
+    const preview = editItem().getByText(/Preview: what publishing changes/).parentElement!;
     expect(preview.querySelector("ins")?.textContent).toBe("[added: by hand]");
-    expect(edit.getByText(/^Polished\./)).toBeTruthy();
-    expect(edit.getByRole("button", { name: "Use the owner's words" })).toBeTruthy();
+    expect(editItem().getByText(/^Polished\./)).toBeTruthy();
+    expect(editItem().getByRole("button", { name: "Publish polished text" })).toBeTruthy();
   });
+});
 
-  it("needs a note to send a listing back, and a reason to dismiss, before anything is sent", async () => {
-    await click(cardOf("Comstock Clay").getByLabelText("Needs changes"));
-    const edit = within(screen.getByRole("listitem", { name: "Suggested edit: About the business" }));
-    await click(edit.getByLabelText("Dismiss"));
-    await click(submitButton());
+describe("ReviewsPage: deciding moves items to Ready to send", () => {
+  it("moves a decided item to Ready and out of the Waiting counts", async () => {
+    await click(cardOf("Comstock Clay").getByRole("button", { name: "Approve" }));
 
+    expect(ready().getByRole("heading", { name: "Ready to send (1)" })).toBeTruthy();
+    expect(ready().getByRole("listitem", { name: "Comstock Clay: New listing" }).textContent).toContain("Approved: the listing goes live");
+    expect(screen.queryByRole("region", { name: "Comstock Clay" })).toBeNull();
+    expect(screen.getByRole("button", { name: "All (2)" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "New listings (0)" })).toBeTruthy();
+    expect(screen.getAllByRole("button", { name: "Save 1 decision and email owners" })).toHaveLength(2);
     expect(mocks.submitReviewBatch).not.toHaveBeenCalled();
-    expect(cardOf("Comstock Clay").getByText("Write a note so the owner knows what to change.")).toBeTruthy();
-    expect(edit.getByText("Write a reason for the owner.")).toBeTruthy();
   });
 
-  it("sends every decision in one batch, then drops what was saved and keeps what wasn't", async () => {
+  it("never moves a decline without a note: the note shows why", async () => {
+    await click(photoItem().getByLabelText("Decline"));
+    await click(screen.getByRole("button", { name: "Decline with this note" }));
+
+    expect(screen.queryByRole("region", { name: /^Ready to send/ })).toBeNull();
+    expect(photoItem().getByText("Write a note so the owner knows what to change.")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Photos (1)" })).toBeTruthy();
+  });
+
+  it("needs a note to send a listing back, and a reason to dismiss", async () => {
+    await click(cardOf("Comstock Clay").getByRole("button", { name: "Needs changes" }));
+    await click(cardOf("Comstock Clay").getByRole("button", { name: "Send back with this note" }));
+    expect(cardOf("Comstock Clay").getByText("Write a note so the owner knows what to change.")).toBeTruthy();
+
+    await click(editItem().getByRole("button", { name: "Dismiss" }));
+    await click(editItem().getByRole("button", { name: "Dismiss with this reason" }));
+    expect(editItem().getByText("Write a reason for the owner.")).toBeTruthy();
+    expect(screen.queryByRole("region", { name: /^Ready to send/ })).toBeNull();
+  });
+
+  it("Change puts an item back in Waiting with its decision and note", async () => {
+    await click(photoItem().getByLabelText("Decline"));
+    fireEvent.change(photoItem().getByLabelText("Note to the owner (required)"), { target: { value: "Too dark." } });
+    await click(screen.getByRole("button", { name: "Decline with this note" }));
+    const item = ready().getByRole("listitem", { name: "Juniper Lane: Photo: Front" });
+    expect(item.textContent).toContain("Not approved");
+    expect(item.textContent).toContain("Too dark.");
+    expect(screen.getByRole("button", { name: "Photos (0)" })).toBeTruthy();
+
+    await click(within(item).getByRole("button", { name: /^Change/ }));
+
+    expect(screen.queryByRole("region", { name: /^Ready to send/ })).toBeNull();
+    expect(photoItem().getByLabelText("Decline")).toHaveProperty("checked", true);
+    expect(photoItem().getByLabelText("Note to the owner (required)")).toHaveProperty("value", "Too dark.");
+  });
+});
+
+describe("ReviewsPage: saving", () => {
+  async function decideAll() {
+    await click(cardOf("Comstock Clay").getByRole("button", { name: "Approve" }));
+    await click(photoItem().getByLabelText("Approve"));
+    fireEvent.change(editItem().getByLabelText("Text to publish"), { target: { value: "We restore furniture by hand." } });
+    await click(editItem().getByRole("button", { name: "Publish polished text" }));
+  }
+
+  it("sends every Ready decision in one batch, then empties Ready", async () => {
     mocks.submitReviewBatch.mockResolvedValue({
       listings: [{ key: 20, ok: true, error: null }],
-      photos: [{ photo_id: 41, ok: false, error: "The file is missing." }],
+      photos: [{ photo_id: 41, ok: true, error: null }],
       text_edits: [{ key: 100, ok: true, error: null }],
       emails: [{ business_id: 20, sent: true, error: null }, { business_id: 12, sent: true, error: null }],
     });
+    await decideAll();
+    expect(ready().getByRole("listitem", { name: "Juniper Lane: About the business" }).textContent).toContain("Publish edit to About the business (polished)");
+    expect(ready().getByRole("listitem", { name: "Juniper Lane: Photo: Front" }).textContent).toContain("Approved for the gallery");
 
-    await click(cardOf("Comstock Clay").getByLabelText("Approve"));
-    await click(cardOf("Juniper Lane").getByLabelText("Approve"));
-    const edit = within(screen.getByRole("listitem", { name: "Suggested edit: About the business" }));
-    fireEvent.change(edit.getByLabelText("Text to publish"), { target: { value: "We restore furniture by hand." } });
-    await click(edit.getByLabelText("Publish"));
-    expect(submitButton().textContent).toBe("Submit 3 decisions");
-    await click(submitButton());
+    await click(ready().getByRole("button", { name: "Save 3 decisions and email owners" }));
 
     expect(mocks.submitReviewBatch).toHaveBeenCalledTimes(1);
     expect(mocks.submitReviewBatch).toHaveBeenCalledWith("admin-token", {
@@ -129,18 +184,54 @@ describe("ReviewsPage", () => {
       photos: [{ photo_id: 41, decision: "approve", placement: "gallery" }],
       text_edits: [{ id: 100, action: "publish", value: "We restore furniture by hand.", submitted_at: "2026-12-01T09:00:00Z" }],
     });
+    const status = within(screen.getByRole("status"));
+    expect(status.getByText("Saved. 3 approved, 0 not approved.")).toBeTruthy();
+    expect(status.getByText("Emailed 2 owners.")).toBeTruthy();
+    expect(screen.queryByRole("region", { name: /^Ready to send/ })).toBeNull();
+    expect(screen.getByText("Nothing is waiting for a decision.")).toBeTruthy();
+    expect(JSON.parse(window.sessionStorage.getItem("clf_draft:admin-reviews") ?? "{}").ready).toEqual([]);
+  });
+
+  it("puts a decision the API refused back in Ready, with the reason", async () => {
+    mocks.submitReviewBatch.mockResolvedValue({
+      listings: [{ key: 20, ok: true, error: null }],
+      photos: [{ photo_id: 41, ok: false, error: "The file is missing." }],
+      text_edits: [{ key: 100, ok: true, error: null }],
+      emails: [{ business_id: 20, sent: true, error: null }, { business_id: 12, sent: false, error: "The email could not be sent. The decisions are saved." }],
+    });
+    await decideAll();
+    await click(ready().getByRole("button", { name: "Save 3 decisions and email owners" }));
 
     const status = within(screen.getByRole("status"));
-    expect(status.getByText("1 listing approved.")).toBeTruthy();
-    expect(status.getByText("1 edit: 1 published (1 polished), 0 dismissed.")).toBeTruthy();
-    expect(status.getByText("Emailed the owners of Comstock Clay, Juniper Lane.")).toBeTruthy();
+    expect(status.getByText("Saved. 2 approved, 0 not approved.")).toBeTruthy();
+    expect(status.getByText("Emailed 1 owner.")).toBeTruthy();
+    expect(status.getByText("Couldn't email about Juniper Lane (The email could not be sent. The decisions are saved.).")).toBeTruthy();
     expect(status.getByText(/1 decision wasn't saved/)).toBeTruthy();
+    expect(ready().getByRole("heading", { name: "Ready to send (1)" })).toBeTruthy();
+    expect(ready().getByText("Not saved: The file is missing.")).toBeTruthy();
+  });
 
-    expect(screen.queryByText("Comstock Clay")).toBeNull();
-    expect(screen.queryByRole("listitem", { name: "Suggested edit: About the business" })).toBeNull();
-    expect(cardOf("Juniper Lane").getByText("Not saved: The file is missing.")).toBeTruthy();
-    expect(screen.getByRole("button", { name: "All (1)" })).toBeTruthy();
-    expect(submitButton().textContent).toBe("Submit 1 decision");
+  it("keeps Ready decisions and drafted notes through a reload", async () => {
+    await click(cardOf("Comstock Clay").getByRole("button", { name: "Approve" }));
+    await click(editItem().getByRole("button", { name: "Dismiss" }));
+    fireEvent.change(editItem().getByLabelText("Reason for the owner (required)"), { target: { value: "Please keep it about" } });
+
+    cleanup();
+    await renderPage();
+
+    expect(ready().getByRole("listitem", { name: "Comstock Clay: New listing" })).toBeTruthy();
+    expect(editItem().getByLabelText("Reason for the owner (required)")).toHaveProperty("value", "Please keep it about");
+  });
+
+  it("warns before leaving while decisions are waiting to be saved", async () => {
+    const event = new Event("beforeunload", { cancelable: true });
+    window.dispatchEvent(event);
+    expect(event.defaultPrevented).toBe(false);
+
+    await click(cardOf("Comstock Clay").getByRole("button", { name: "Approve" }));
+    const leaving = new Event("beforeunload", { cancelable: true });
+    window.dispatchEvent(leaving);
+    expect(leaving.defaultPrevented).toBe(true);
   });
 
   it("names no person and promises no time", () => {

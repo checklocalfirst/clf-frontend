@@ -1,0 +1,240 @@
+{
+  "success": true,
+  "data": {
+    "cards": [
+      {
+        "business": {
+          "id": 13,
+          "name": "Comstock Clay Studio",
+          "slug": "comstock-clay-studio",
+          "status": "pending"
+        },
+        "listing": {
+          "billing_status": "active",
+          "submitted_at": "2026-11-27T22:50:56.57+00:00",
+          "completeness": {
+            "percent": 40,
+            "ready_to_submit": true,
+            "items": [
+              {
+                "key": "basics",
+                "label": "About your business",
+                "hint": "Add your business name and a description of at least 120 characters: what you offer, who it's for and what makes you different.",
+                "done": true,
+                "required": true,
+                "href": "/dashboard/listing/about"
+              },
+              {
+                "key": "owner_story",
+                "label": "Meet the owner",
+                "hint": "Tell shoppers a little about you and why you started.",
+                "done": false,
+                "required": false,
+                "href": "/dashboard/listing/owner"
+              },
+              {
+                "key": "category",
+                "label": "Categories",
+                "hint": "Choose at least one category so shoppers can find you.",
+                "done": true,
+                "required": true,
+                "href": "/dashboard/listing/categories"
+              },
+              {
+                "key": "contact",
+                "label": "Contact details",
+                "hint": "Add a phone number or an email address.",
+                "done": true,
+                "required": true,
+                "href": "/dashboard/listing/contact"
+              },
+              {
+                "key": "location",
+                "label": "Address",
+                "hint": "Add your street address, or choose \"Online only\" if customers never visit in person.",
+                "done": true,
+                "required": true,
+                "href": "/dashboard/listing/contact"
+              },
+              {
+                "key": "hours",
+                "label": "Hours",
+                "hint": "Add your opening hours, or turn off \"Show hours\" if you work by appointment.",
+                "done": false,
+                "required": false,
+                "href": "/dashboard/listing/hours"
+              },
+              {
+                "key": "links",
+                "label": "Website and social",
+                "hint": "Add your website or an Instagram, Facebook or Yelp link.",
+                "done": false,
+                "required": false,
+                "href": "/dashboard/listing/links"
+              },
+              {
+                "key": "keywords",
+                "label": "Keywords",
+                "hint": "Add at least 3 keywords for what you sell or offer, so search can find you.",
+                "done": false,
+                "required": false,
+                "href": "/dashboard/listing/keywords"
+              },
+              {
+                "key": "discount",
+                "label": "Member discount",
+                "hint": "Offer Check Local First members a discount.",
+                "done": false,
+                "required": false,
+                "href": "/dashboard/listing/discount"
+              },
+              {
+                "key": "photos",
+                "label": "Photos",
+                "hint": "Upload at least one photo of your business.",
+                "done": false,
+                "required": false,
+                "href": "/dashboard/listing/photos"
+              }
+            ]
+          }
+        },
+        "photos": [],
+        "text_edits": [],
+        "waiting_since": "2026-11-27T22:50:56.57+00:00"
+      },
+      {
+        "business": {
+          "id": 14,
+          "name": "High Desert Movement Studio",
+          "slug": "high-desert-movement-studio",
+          "status": "approved"
+        },
+        "listing": null,
+        "photos": [],
+        "text_edits": [
+          {
+            "id": 1,
+            "field": "description",
+            "kind": "change",
+            "status": "in_review",
+            "live_value": "Yoga and Pilates for every body, in a sunny second-floor studio with small classes, friendly teachers and mats to borrow.",
+            "owner_value": "Yoga and Pilates for every body!!! Our sunny second-floor studio has small classes, the friendliest teachers in Reno and mats to borrow, plus a brand new room for private sessions.",
+            "submitted_at": "2026-12-05T22:51:02.625+00:00",
+            "admin_changed_live_at": null,
+            "published_value": null,
+            "review_note": null,
+            "reviewed_at": null
+          },
+          {
+            "id": 2,
+            "field": "timeline_description_3",
+            "kind": "change",
+            "status": "in_review",
+            "live_value": "Added a second room for private sessions",
+            "owner_value": "Added a second room for private sessions and reformer Pilates",
+            "submitted_at": "2026-12-05T22:51:02.709+00:00",
+            "admin_changed_live_at": null,
+            "published_value": null,
+            "review_note": null,
+            "reviewed_at": null
+          }
+        ],
+        "waiting_since": "2026-12-05T22:51:02.625+00:00"
+      },
+      {
+        "business": {
+          "id": 15,
+          "name": "Peavine Plant Co.",
+          "slug": "peavine-plant-co",
+          "status": "approved"
+        },
+        "listing": null,
+        "photos": [
+          {
+            "id": 18,
+            "business": {
+              "id": 15,
+              "name": "Peavine Plant Co.",
+              "slug": "peavine-plant-co"
+            },
+            "preview_url": "https://storage.example.test/signed/18.jpg",
+            "caption": null,
+            "uploaded_at": "2026-12-06T21:31:08.213888+00:00",
+            "placement": "gallery"
+          },
+          {
+            "id": 19,
+            "business": {
+              "id": 15,
+              "name": "Peavine Plant Co.",
+              "slug": "peavine-plant-co"
+            },
+            "preview_url": "https://storage.example.test/signed/19.jpg",
+            "caption": null,
+            "uploaded_at": "2026-12-06T21:31:08.465565+00:00",
+            "placement": "gallery"
+          },
+          {
+            "id": 55,
+            "business": {
+              "id": 15,
+              "name": "Peavine Plant Co.",
+              "slug": "peavine-plant-co"
+            },
+            "preview_url": "https://storage.example.test/signed/55.jpg",
+            "caption": "PERF pv 10",
+            "uploaded_at": "2026-12-06T23:01:32.859757+00:00",
+            "placement": "gallery"
+          },
+          {
+            "id": 56,
+            "business": {
+              "id": 15,
+              "name": "Peavine Plant Co.",
+              "slug": "peavine-plant-co"
+            },
+            "preview_url": "https://storage.example.test/signed/56.jpg",
+            "caption": "PERF pv 11",
+            "uploaded_at": "2026-12-06T23:01:34.371305+00:00",
+            "placement": "gallery"
+          },
+          {
+            "id": 57,
+            "business": {
+              "id": 15,
+              "name": "Peavine Plant Co.",
+              "slug": "peavine-plant-co"
+            },
+            "preview_url": "https://storage.example.test/signed/57.jpg",
+            "caption": "PERF pv 12",
+            "uploaded_at": "2026-12-06T23:01:35.654651+00:00",
+            "placement": "gallery"
+          }
+        ],
+        "text_edits": [
+          {
+            "id": 4,
+            "field": "description",
+            "kind": "change",
+            "status": "in_review",
+            "live_value": "Houseplants, succulents and pots, with free plant-care advice and repotting help for anything you buy from the shop floor.",
+            "owner_value": "Houseplants, succulents and pots, with free plant-care advice, repotting help and a succulent bar where you can build your own arrangement.",
+            "submitted_at": "2026-12-05T22:51:03.714+00:00",
+            "admin_changed_live_at": null,
+            "published_value": null,
+            "review_note": null,
+            "reviewed_at": null
+          }
+        ],
+        "waiting_since": "2026-12-05T22:51:03.714+00:00"
+      }
+    ],
+    "counts": {
+      "listings": 4,
+      "photos": 7,
+      "text": 3,
+      "all": 14
+    }
+  }
+}
