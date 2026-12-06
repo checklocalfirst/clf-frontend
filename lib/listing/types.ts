@@ -6,6 +6,7 @@
  */
 import type { OwnerBusiness } from "@/lib/directory";
 import { isBillingStatus, type BillingStatus } from "@/lib/billing/plans";
+import { readOwnerTextEdits, type OwnerTextEdits } from "./textReview";
 
 export const LOCATION_TYPES = ["storefront", "appointment", "market", "service_area", "online"] as const;
 export type LocationType = (typeof LOCATION_TYPES)[number];
@@ -61,6 +62,10 @@ export interface OwnerListing extends Omit<OwnerBusiness, "phone" | "email" | "c
   billing_status: BillingStatus;
   /** Null when the API is older than wave 2 and doesn't compute it. */
   completeness: Completeness | null;
+  /** True once the listing has been live: changes to its words wait for review (PLAN §11). */
+  text_review_required: boolean;
+  /** Per field, the owner's edit in review or the latest one that wasn't published. */
+  text_edits: OwnerTextEdits;
 }
 
 type Raw = Record<string, unknown>;
@@ -71,7 +76,8 @@ function isRecord(value: unknown): value is Raw {
 
 const str = (v: unknown): string | null => (typeof v === "string" ? v : null);
 
-function readCompleteness(value: unknown): Completeness | null {
+/** Reads the API's completeness; null when it's missing or malformed. */
+export function readCompleteness(value: unknown): Completeness | null {
   if (!isRecord(value) || !Array.isArray(value.items)) return null;
   const items: CompletenessItem[] = [];
   for (const item of value.items) {
@@ -119,5 +125,7 @@ export function readOwnerListing(data: unknown): OwnerListing {
     // Rows from before migration 043 are paying customers.
     billing_status: isBillingStatus(raw.billing_status) ? raw.billing_status : "active",
     completeness: readCompleteness(raw.completeness),
+    text_review_required: raw.text_review_required === true,
+    text_edits: readOwnerTextEdits(raw.text_edits),
   };
 }

@@ -8,8 +8,10 @@ import PremiumUpsell from "@/components/dashboard/PremiumUpsell";
 import { ApiError } from "@/lib/api";
 import { updateListing, type ListingPatch } from "@/lib/listing/owner";
 import { useFormSubmit } from "@/lib/useFormSubmit";
+import TextReviewNotice from "../TextReviewNotice";
 import StepActions, { primaryButtonCls } from "../ui/StepActions";
 import { useWizard } from "../wizard/WizardContext";
+import { useTextReview } from "./useTextReview";
 
 const SLOTS = [1, 2, 3] as const;
 type Slot = (typeof SLOTS)[number];
@@ -41,11 +43,17 @@ export function timelinePatch(milestones: Record<Slot, Milestone>): { patch: Lis
 /** "Your story in three moments": Premium listings only. */
 export default function TimelineStep() {
   const { listing, token, nextHref, backHref, finish } = useWizard();
+  // The milestone text is reviewed once the listing has been live (PLAN §11); years aren't.
+  const reviews: Record<Slot, ReturnType<typeof useTextReview>> = {
+    1: useTextReview("timeline_description_1"),
+    2: useTextReview("timeline_description_2"),
+    3: useTextReview("timeline_description_3"),
+  };
   // String(): the API may send a year as a number.
   const [milestones, setMilestones] = useState<Record<Slot, Milestone>>(() => ({
-    1: { year: String(listing.timeline_year_1 ?? ""), description: listing.timeline_description_1 ?? "" },
-    2: { year: String(listing.timeline_year_2 ?? ""), description: listing.timeline_description_2 ?? "" },
-    3: { year: String(listing.timeline_year_3 ?? ""), description: listing.timeline_description_3 ?? "" },
+    1: { year: String(listing.timeline_year_1 ?? ""), description: reviews[1].initial },
+    2: { year: String(listing.timeline_year_2 ?? ""), description: reviews[2].initial },
+    3: { year: String(listing.timeline_year_3 ?? ""), description: reviews[3].initial },
   }));
   const form = useFormSubmit({ fields: FIELDS });
 
@@ -64,6 +72,12 @@ export default function TimelineStep() {
   const submit = form.handleSubmit(async () => {
     const { patch, fields } = timelinePatch(milestones);
     if (Object.keys(fields).length > 0) throw ApiError.validation(fields);
+    // A milestone typed back to its live text withdraws the edit in review instead.
+    for (const n of SLOTS) {
+      if (!reviews[n].withdrawsOnSave(milestones[n].description)) continue;
+      await reviews[n].withdrawFor(milestones[n].description);
+      delete patch[`timeline_description_${n}`];
+    }
     await updateListing(token, listing.slug, patch);
     await finish();
   });
@@ -77,6 +91,18 @@ export default function TimelineStep() {
       {SLOTS.map((n) => (
         <fieldset key={n} className="grid grid-cols-[96px_1fr] gap-3 items-start">
           <legend className="sr-only">Milestone {n}</legend>
+          {reviews[n].edit && (
+            <div className="col-span-2">
+              <TextReviewNotice
+                edit={reviews[n].edit}
+                live={reviews[n].live}
+                onWithdraw={async () => {
+                  await reviews[n].withdraw();
+                  set(n, "description", reviews[n].live ?? "");
+                }}
+              />
+            </div>
+          )}
           <FormField
             label="Year"
             {...form.field(`timeline_year_${n}`)}
