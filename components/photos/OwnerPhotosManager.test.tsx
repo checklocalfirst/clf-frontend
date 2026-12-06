@@ -4,13 +4,15 @@ import { act, cleanup, fireEvent, render, screen, within } from "@testing-librar
 import { ToastProvider } from "@/components/dashboard/ToastProvider";
 import { ApiError } from "@/lib/api";
 import { IMAGE_MESSAGES, ImageCheckError, type PreparedPhoto } from "@/lib/compressImage";
-import type { OwnerPhoto } from "@/lib/photos/model";
+import type { OwnerPhoto, PhotoPlacement, PhotoStatus, TimelineSlot } from "@/lib/photos/model";
+import { PHOTO_DRAG_TYPE } from "@/lib/photos/usePhotoDrop";
 import OwnerPhotosManager from "./OwnerPhotosManager";
 
 const mocks = vi.hoisted(() => ({
   listOwnerPhotos: vi.fn(),
   uploadOwnerPhoto: vi.fn(),
   deleteOwnerPhoto: vi.fn(),
+  moveOwnerPhoto: vi.fn(),
   preparePhotoForUpload: vi.fn(),
 }));
 
@@ -20,6 +22,7 @@ vi.mock("@/lib/photos/ownerPhotos", async (importOriginal) => ({
   listOwnerPhotos: mocks.listOwnerPhotos,
   uploadOwnerPhoto: mocks.uploadOwnerPhoto,
   deleteOwnerPhoto: mocks.deleteOwnerPhoto,
+  moveOwnerPhoto: mocks.moveOwnerPhoto,
 }));
 vi.mock("@/lib/compressImage", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/compressImage")>()),
@@ -34,22 +37,33 @@ function prepared(f: File, extra: Partial<PreparedPhoto> = {}): PreparedPhoto {
   return { file: f, width: 2000, height: 1500, warning: null, converted: false, resized: false, ...extra };
 }
 
-function pendingPhoto(id: number, caption: string | null = null): OwnerPhoto {
+function ownerPhoto(
+  id: number,
+  status: PhotoStatus,
+  placement: PhotoPlacement | null,
+  caption: string | null = null,
+  slot: TimelineSlot | null = null
+): OwnerPhoto {
   return {
     id,
-    status: "pending",
-    placement: null,
+    status,
+    placement,
+    timeline_slot: slot,
     photo_type: null,
     preview_url: `https://example.test/signed/${id}.jpg`,
     caption,
-    created_at: "2026-12-06T10:00:00Z",
+    created_at: `2026-12-06T10:${String(id).padStart(2, "0")}:00Z`,
   };
 }
 
-async function renderPage() {
+function pendingPhoto(id: number, caption: string | null = null): OwnerPhoto {
+  return ownerPhoto(id, "pending", null, caption);
+}
+
+async function renderPage({ premium = false }: { premium?: boolean } = {}) {
   render(
     <ToastProvider>
-      <OwnerPhotosManager slug="sierra-bakes" />
+      <OwnerPhotosManager slug="sierra-bakes" premium={premium} />
     </ToastProvider>
   );
   await act(async () => {}); // let the photo list load
@@ -59,6 +73,11 @@ async function pick(...files: File[]) {
   await act(async () => {
     fireEvent.change(screen.getByLabelText("Choose photos"), { target: { files } });
   });
+}
+
+/** A photo spot, found by its heading. */
+function spot(name: string) {
+  return within(screen.getByRole("region", { name }));
 }
 
 beforeEach(() => {
@@ -86,6 +105,8 @@ describe("OwnerPhotosManager", () => {
 
     expect(mocks.uploadOwnerPhoto).toHaveBeenCalledTimes(2);
     expect(mocks.uploadOwnerPhoto.mock.calls[0]).toMatchObject(["owner-token", "sierra-bakes", { name: "patio.jpg" }, { caption: "Our patio" }]);
+    // A plain upload names no spot: it goes to the gallery.
+    expect(mocks.uploadOwnerPhoto.mock.calls[0][3].spot).toBeUndefined();
 
     // The failed one stays in the list with its reason and a retry; the sent one leaves it.
     const queue = screen.getByRole("list", { name: "Photos to send" });
@@ -121,5 +142,158 @@ describe("OwnerPhotosManager", () => {
 
     expect((screen.getByRole("button", { name: "Send 1 photo for review" }) as HTMLButtonElement).disabled).toBe(true);
     expect(screen.getByText(/already have 20 photos in review/)).toBeTruthy();
+  });
+});
+
+describe("photo spots", () => {
+  it("shows the main photo and owner portrait with a line about each, and the milestones only on Premium", async () => {
+    await renderPage();
+    expect(spot("Main photo").getByText("The first photo people see: on your card in search and at the top of your listing.")).toBeTruthy();
+    expect(spot("Owner portrait").getByText('A photo of you, shown next to "Meet the owner".')).toBeTruthy();
+    expect(screen.queryByRole("region", { name: "Milestone 1 photo" })).toBeNull();
+    cleanup();
+
+    await renderPage({ premium: true });
+    for (const n of [1, 2, 3]) expect(spot(`Milestone ${n} photo`).getByText(`Shown with milestone ${n} of your story.`)).toBeTruthy();
+  });
+
+  it("shows each photo once: in its spot, as the spot's photo in review, in the gallery or in a list", async () => {
+    mocks.listOwnerPhotos.mockResolvedValue([
+      ownerPhoto(1, "approved", "main", "Storefront"),
+      ownerPhoto(2, "approved", "gallery", "Patio"),
+      ownerPhoto(3, "pending", "main", "New storefront"),
+      ownerPhoto(4, "rejected", "portrait", "Me, blurry"),
+      ownerPhoto(5, "pending", "gallery", "Counter"),
+      // The API may still send the note; it must not reach the page.
+      { ...ownerPhoto(6, "rejected", "gallery", "Dark corner"), review_note: "Too dark, try daylight" } as OwnerPhoto,
+    ]);
+    await renderPage();
+
+    const main = spot("Main photo");
+    expect(main.getByRole("img", { name: "Storefront" })).toBeTruthy();
+    expect(main.getByRole("img", { name: "New storefront" })).toBeTruthy();
+    expect(main.getByText("In review")).toBeTruthy();
+    expect(main.getByText("Your new photo replaces this one once it's approved.")).toBeTruthy();
+
+    const portrait = spot("Owner portrait");
+    expect(portrait.getByText("Not approved")).toBeTruthy();
+    expect(portrait.getByText("We've emailed you the details.")).toBeTruthy();
+
+    const gallery = within(screen.getByRole("region", { name: "Gallery (1)" }));
+    expect(gallery.getByRole("img", { name: "Patio" })).toBeTruthy();
+    expect(within(screen.getByRole("region", { name: "In review (1)" })).getByText("Counter")).toBeTruthy();
+    expect(within(screen.getByRole("region", { name: "Not approved (1)" })).getByText("Dark corner")).toBeTruthy();
+    expect(screen.queryByText(/Too dark/)).toBeNull();
+    // Every photo can be deleted, wherever it shows.
+    expect(screen.getAllByRole("button", { name: /^Delete / })).toHaveLength(6);
+  });
+
+  it("uploads into the spot it was picked for, then shows it there as in review", async () => {
+    mocks.uploadOwnerPhoto.mockImplementation(async (_t: string, _s: string, _f: File, opts: { spot?: { placement: PhotoPlacement } }) =>
+      ownerPhoto(30, "pending", opts.spot?.placement ?? null)
+    );
+    await renderPage();
+    await act(async () => {
+      fireEvent.change(screen.getByLabelText("Choose a photo for Owner portrait"), { target: { files: [file("me.jpg")] } });
+    });
+    await act(async () => {
+      fireEvent.click(spot("Owner portrait").getByRole("button", { name: "Send 1 photo for review" }));
+    });
+
+    expect(mocks.uploadOwnerPhoto.mock.calls[0][3]).toMatchObject({ spot: { placement: "portrait" } });
+    expect(spot("Owner portrait").getByText("Your photo goes here once it's approved.")).toBeTruthy();
+    // One photo waits per spot: the picker comes back if it's deleted.
+    expect(screen.queryByLabelText("Choose a photo for Owner portrait")).toBeNull();
+  });
+
+  it("goes straight to a spot linked from elsewhere (#spot-main)", async () => {
+    window.location.hash = "#spot-main";
+    Element.prototype.scrollIntoView = vi.fn();
+    try {
+      await renderPage();
+      expect(document.activeElement).toBe(screen.getByRole("region", { name: "Main photo" }));
+    } finally {
+      window.location.hash = "";
+    }
+  });
+});
+
+describe("moving approved photos", () => {
+  const photos = [ownerPhoto(1, "approved", "main", "Storefront"), ownerPhoto(2, "approved", "gallery", "Patio")];
+
+  beforeEach(() => {
+    mocks.listOwnerPhotos.mockResolvedValue(photos);
+    mocks.moveOwnerPhoto.mockResolvedValue({ photo: { ...photos[1], placement: "main" }, movedToGalleryId: 1 });
+  });
+
+  it("moves a gallery photo to main with the keyboard-friendly Move list; the old main photo drops to the gallery", async () => {
+    await renderPage();
+    fireEvent.click(screen.getByRole("button", { name: "Move Patio" }));
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Use as main photo" }));
+    });
+
+    expect(mocks.moveOwnerPhoto).toHaveBeenCalledWith("owner-token", "sierra-bakes", 2, { placement: "main" });
+    expect(spot("Main photo").getByRole("img", { name: "Patio" })).toBeTruthy();
+    expect(within(screen.getByRole("region", { name: "Gallery (1)" })).getByRole("img", { name: "Storefront" })).toBeTruthy();
+    expect(screen.getByRole("status").textContent).toBe("Now your main photo. The photo that was there is now in the gallery.");
+    // Focus follows the photo, since the button that was used has gone.
+    expect(document.activeElement).toBe(screen.getByRole("region", { name: "Main photo" }));
+  });
+
+  it("offers the milestones only on Premium", async () => {
+    await renderPage();
+    fireEvent.click(screen.getByRole("button", { name: "Move Patio" }));
+    expect(screen.queryByRole("button", { name: "Use for milestone 1" })).toBeNull();
+    cleanup();
+
+    await renderPage({ premium: true });
+    fireEvent.click(screen.getByRole("button", { name: "Move Patio" }));
+    expect(screen.getByRole("button", { name: "Use for milestone 3" })).toBeTruthy();
+  });
+
+  it("closes the Move list with Escape and puts focus back on Move", async () => {
+    await renderPage();
+    const toggle = screen.getByRole("button", { name: "Move Patio" });
+    fireEvent.click(toggle);
+    expect(toggle.getAttribute("aria-expanded")).toBe("true");
+    fireEvent.keyDown(screen.getByRole("button", { name: "Use as owner portrait" }), { key: "Escape" });
+    expect(toggle.getAttribute("aria-expanded")).toBe("false");
+    expect(document.activeElement).toBe(toggle);
+  });
+
+  it("moves a photo dragged onto a spot", async () => {
+    await renderPage();
+    const dataTransfer = { types: [PHOTO_DRAG_TYPE], getData: () => "2", files: [] };
+    await act(async () => {
+      fireEvent.drop(screen.getByRole("region", { name: "Main photo" }), { dataTransfer });
+    });
+    expect(mocks.moveOwnerPhoto).toHaveBeenCalledWith("owner-token", "sierra-bakes", 2, { placement: "main" });
+  });
+
+  it("fills an empty spot from the approved photos", async () => {
+    mocks.moveOwnerPhoto.mockResolvedValue({ photo: { ...photos[1], placement: "portrait" }, movedToGalleryId: null });
+    await renderPage();
+    fireEvent.click(spot("Owner portrait").getByRole("button", { name: "Use an approved photo" }));
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Use as owner portrait: Patio" }));
+    });
+    expect(mocks.moveOwnerPhoto).toHaveBeenCalledWith("owner-token", "sierra-bakes", 2, { placement: "portrait" });
+    expect(screen.getByRole("status").textContent).toBe("Now your owner portrait.");
+  });
+
+  it("can't move a photo in review or not approved, and says why if the API refuses", async () => {
+    mocks.listOwnerPhotos.mockResolvedValue([...photos, ownerPhoto(3, "pending", "gallery", "Counter"), ownerPhoto(4, "rejected", "gallery", "Dark")]);
+    mocks.moveOwnerPhoto.mockRejectedValue(new ApiError(409, "Your photos changed while this one was moving. Reload the page and try again."));
+    await renderPage();
+    expect(screen.queryByRole("button", { name: "Move Counter" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Move Dark" })).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: "Move Patio" }));
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Use as main photo" }));
+    });
+    expect(screen.getByRole("status").textContent).toBe("Your photos changed while this one was moving. Reload the page and try again.");
+    expect(spot("Main photo").getByRole("img", { name: "Storefront" })).toBeTruthy();
   });
 });

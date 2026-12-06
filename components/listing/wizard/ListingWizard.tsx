@@ -4,8 +4,11 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { ComponentType } from "react";
 import { useBusiness } from "@/components/dashboard/BusinessContext";
+import PhotoSpot from "@/components/photos/PhotoSpot";
+import PhotoSpotsProvider from "@/components/photos/PhotoSpotsProvider";
 import { useToken } from "@/lib/auth";
 import { getMyBusiness } from "@/lib/business-dashboard";
+import { PORTRAIT_SPOT } from "@/lib/photos/model";
 import { neighbours, stepHref, stepPosition, type StepKey } from "@/lib/listing/steps";
 import { readOwnerListing } from "@/lib/listing/types";
 import BusinessStep from "../steps/BusinessStep";
@@ -21,7 +24,7 @@ import TimelineStep from "../steps/TimelineStep";
 import WritingStep from "../steps/WritingStep";
 import StepFrame from "../ui/StepFrame";
 import StepList from "./StepList";
-import { WizardContext, type WizardValue } from "./WizardContext";
+import { useWizard, WizardContext, type WizardValue } from "./WizardContext";
 
 function AboutStep() {
   return (
@@ -37,14 +40,30 @@ function AboutStep() {
 
 function OwnerStep() {
   return (
-    <WritingStep
-      name="about_owner"
-      label="Meet the owner"
-      placeholder="I started my business because…"
-      maxLength={3000}
-      rows={6}
-    />
+    <div className="flex flex-col gap-6">
+      <PhotoSpot spot={PORTRAIT_SPOT} headingLevel={2} />
+      <WritingStep
+        name="about_owner"
+        label="Meet the owner"
+        placeholder="I started my business because…"
+        maxLength={3000}
+        rows={6}
+      />
+    </div>
   );
+}
+
+/** Steps with photo spots (PLAN §13) share the owner's photos, loaded once per step. */
+function withPhotoSpots(Screen: ComponentType): ComponentType {
+  function WithPhotoSpots() {
+    const { listing } = useWizard();
+    return (
+      <PhotoSpotsProvider slug={listing.slug} premium={listing.business_tier === "premium"}>
+        <Screen />
+      </PhotoSpotsProvider>
+    );
+  }
+  return WithPhotoSpots;
 }
 
 /** Each step's heading, the line under it, and its screen (copy from the signup walkthrough). */
@@ -64,7 +83,7 @@ const SCREENS: Record<StepKey, { title: string; subtitle?: string; Screen: Compo
     title: "Meet the owner",
     subtitle:
       "Who are you, and why did you start the business? A few sentences in your own words, or bullet points. We'll shape it into a story shoppers can connect with.",
-    Screen: OwnerStep,
+    Screen: withPhotoSpots(OwnerStep),
   },
   categories: {
     title: "Choose your categories",
@@ -91,7 +110,7 @@ const SCREENS: Record<StepKey, { title: string; subtitle?: string; Screen: Compo
   timeline: {
     title: "Your story in three moments",
     subtitle: "Optional. Up to three milestones, each with a year and a short description. Shown on Premium listings.",
-    Screen: TimelineStep,
+    Screen: withPhotoSpots(TimelineStep),
   },
   discount: {
     title: "Your member discount",
@@ -101,7 +120,7 @@ const SCREENS: Record<StepKey, { title: string; subtitle?: string; Screen: Compo
   photos: {
     title: "Add your photos",
     subtitle: "Our team reviews every photo before it appears on your listing.",
-    Screen: PhotosStep,
+    Screen: withPhotoSpots(PhotosStep),
   },
   review: {
     title: "Review and submit",

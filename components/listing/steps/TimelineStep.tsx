@@ -5,8 +5,10 @@ import { useState } from "react";
 import ErrorSummary from "@/components/ErrorSummary";
 import FormField from "@/components/FormField";
 import PremiumUpsell from "@/components/dashboard/PremiumUpsell";
+import PhotoSpot from "@/components/photos/PhotoSpot";
 import { ApiError } from "@/lib/api";
 import { updateListing, type ListingPatch } from "@/lib/listing/owner";
+import { milestoneSpot } from "@/lib/photos/model";
 import { useFormSubmit } from "@/lib/useFormSubmit";
 import StepActions, { primaryButtonCls } from "../ui/StepActions";
 import { useWizard } from "../wizard/WizardContext";
@@ -94,6 +96,7 @@ export default function TimelineStep() {
             value={milestones[n].description}
             onChange={(e) => set(n, "description", e.target.value)}
           />
+          <PhotoSpot spot={milestoneSpot(n)} headingLevel={2} className="col-span-2" />
         </fieldset>
       ))}
       <StepActions

@@ -3,8 +3,10 @@
 import Image from "next/image";
 import { useBusiness } from "@/components/dashboard/BusinessContext";
 import { useApiResource } from "@/lib/useApiResource";
-import { getMyPhotos, getMyDiscounts, type Discount } from "@/lib/business-dashboard";
-import type { Photo } from "@/lib/directory";
+import { getMyDiscounts, type Discount } from "@/lib/business-dashboard";
+import { OwnerPhotoPromptCard } from "@/components/listing/OwnerPhotoPrompt";
+import type { OwnerPhoto } from "@/lib/photos/model";
+import { listOwnerPhotos } from "@/lib/photos/ownerPhotos";
 import TextWithBreaks from "@/components/TextWithBreaks";
 import BusinessHoursButton from "@/components/BusinessHoursButton";
 
@@ -22,8 +24,8 @@ function isCurrentlyActive(d: Discount, now: Date): boolean {
 export default function MyListingPreviewPage() {
   const { business } = useBusiness();
 
-  const { data: photos, loading: photosLoading } = useApiResource<Photo[]>(
-    (token) => getMyPhotos(token, business.slug),
+  const { data: photos, loading: photosLoading } = useApiResource<OwnerPhoto[]>(
+    (token) => listOwnerPhotos(token, business.slug),
     [business.slug]
   );
   const { data: discounts, loading: discountsLoading } = useApiResource<Discount[]>(
@@ -35,12 +37,16 @@ export default function MyListingPreviewPage() {
 
   // Mirror what a customer actually sees: approved photos only, and the same
   // "currently active, in-window" rule the public discounts route applies.
-  const approvedPhotos = (photos ?? []).filter((p) => p.approved).sort((a, b) => a.display_order - b.display_order);
-  const listingPhoto = approvedPhotos.find((p) => p.photo_type === "listing");
-  const ownerPhoto = approvedPhotos.find((p) => p.photo_type === "owner");
-  const timelinePhotos = approvedPhotos.filter((p) => p.photo_type === "timeline");
-  const heroPhotoUrl = listingPhoto?.photo_url ?? HERO_IMG;
-  const ownerPhotoUrl = ownerPhoto?.photo_url ?? OWNER_IMG;
+  // The owner's photo list says where each one is (PLAN §13); an approved photo's preview
+  // is its public URL.
+  const approvedPhotos = (photos ?? []).filter((p) => p.status === "approved");
+  const listingPhoto = approvedPhotos.find((p) => p.placement === "main");
+  const ownerPhoto = approvedPhotos.find((p) => p.placement === "portrait");
+  const timelinePhotos = approvedPhotos.filter((p) => p.placement === "timeline");
+  const heroPhotoUrl = listingPhoto?.preview_url ?? HERO_IMG;
+  const ownerPhotoUrl = ownerPhoto?.preview_url ?? OWNER_IMG;
+  // No approved photo at all: the hero invites an upload (or says one is in review).
+  const photoPrompt = approvedPhotos.length === 0 ? { inReview: (photos ?? []).some((p) => p.status === "pending") } : null;
 
   const activeDiscount = (discounts ?? []).find((d) => isCurrentlyActive(d, new Date())) ?? null;
 
@@ -58,7 +64,7 @@ export default function MyListingPreviewPage() {
     .filter((t): t is { slot: 1 | 2 | 3; year: string; desc: string } => !!t.year && !!t.desc)
     .map((t) => ({
       ...t,
-      img: timelinePhotos.find((p) => p.timeline_slot === t.slot)?.photo_url,
+      img: timelinePhotos.find((p) => p.timeline_slot === t.slot)?.preview_url ?? undefined,
     }));
   const showTimeline = business.business_tier === "premium" && timelineEntries.length > 0;
   const showOwnerSection = !!business.about_owner?.trim() && !!ownerPhoto;
@@ -69,7 +75,7 @@ export default function MyListingPreviewPage() {
         <h2 className="font-display font-bold text-[24px] text-[#423926]">Preview My Listing</h2>
         <p className="font-body text-[13px] text-[#596155] mt-1">
           This is a private preview of what customers see on your public page — approved photos only, and only a
-          currently active discount. Pending photos won&apos;t show here until an admin approves them.
+          currently active discount. Photos in review show here once they&apos;re approved.
         </p>
       </div>
 
@@ -185,6 +191,11 @@ export default function MyListingPreviewPage() {
             {/* ── Hero Photo ── */}
             <div className="relative h-[280px] md:h-[420px] bg-[#b7a78c] overflow-hidden">
               <Image src={heroPhotoUrl} alt={`${business.name} storefront`} fill sizes="100vw" className="object-cover" />
+              {photoPrompt && (
+                <div className="absolute inset-0 z-10 flex items-center justify-center bg-[#253022]/40 p-4">
+                  <OwnerPhotoPromptCard inReview={photoPrompt.inReview} />
+                </div>
+              )}
               {business.pilot_business && (
                 <div className="absolute z-10 bottom-2 right-2 w-[64px] h-[54px] md:w-[96px] md:h-[82px]">
                   <Image

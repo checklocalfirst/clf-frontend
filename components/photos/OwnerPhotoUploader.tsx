@@ -1,78 +1,72 @@
 "use client";
 
-import { useCallback, useState } from "react";
-import { ApiError } from "@/lib/api";
-import { useToken } from "@/lib/auth";
-import type { OwnerPhoto } from "@/lib/photos/model";
-import { MAX_PENDING_PHOTOS, uploadOwnerPhoto } from "@/lib/photos/ownerPhotos";
-import { useUploadQueue, type UploadBatchResult, type UploadFn } from "@/lib/photos/useUploadQueue";
+import { useState, type KeyboardEvent } from "react";
+import { countLabel, uploadResultMessage, type SingleSpot } from "@/lib/photos/model";
+import { MAX_PENDING_PHOTOS } from "@/lib/photos/ownerPhotos";
+import { useUploadQueue } from "@/lib/photos/useUploadQueue";
 import PhotoDropzone from "./PhotoDropzone";
+import { usePhotoSpots } from "./PhotoSpotsProvider";
 import UploadQueueItem from "./UploadQueueItem";
 
-function plural(n: number, one: string, many: string): string {
-  return `${n} ${n === 1 ? one : many}`;
-}
-
-function batchMessage({ uploaded, failed }: UploadBatchResult): string {
-  const parts: string[] = [];
-  if (uploaded > 0) {
-    parts.push(
-      `${plural(uploaded, "photo", "photos")} sent. ${uploaded === 1 ? "It's" : "They're"} in review now, and we'll email you once it's done.`
-    );
-  }
-  if (failed > 0) {
-    parts.push(`${plural(failed, "photo", "photos")} couldn't be uploaded. The message under each one says why.`);
-  }
-  return parts.join(" ");
-}
-
-/** Pick or drop photos, check them, then send them to the review queue. */
-export default function OwnerPhotoUploader({
-  slug,
-  pendingCount,
-  onUploaded,
-}: {
-  slug: string;
-  /** Photos already in review, for the API's per-business limit. */
-  pendingCount: number;
-  onUploaded: (photo: OwnerPhoto) => void;
-}) {
-  const token = useToken();
-  const upload = useCallback<UploadFn>(
-    async (file, caption, onProgress) => {
-      if (!token) throw new ApiError(401, "Your session has ended. Log in again to upload photos.");
-      return uploadOwnerPhoto(token, slug, file, { caption, onProgress });
-    },
-    [token, slug]
-  );
-  const queue = useUploadQueue({ upload, onUploaded });
+/**
+ * Photos picked for one place (a spot, or the gallery when `spot` is left out), and sending
+ * them to the review queue. A spot takes one photo: picking another replaces the one waiting.
+ */
+export function useOwnerUploads(spot?: SingleSpot) {
+  const { uploaderFor, added, pendingCount, announce } = usePhotoSpots();
+  const queue = useUploadQueue({ upload: uploaderFor(spot), onUploaded: added });
   const [message, setMessage] = useState("");
 
   const room = Math.max(0, MAX_PENDING_PHOTOS - pendingCount);
   const overLimit = queue.sendableCount > room;
-  const canSend = queue.sendableCount > 0 && !overLimit && !queue.uploading && queue.preparingCount === 0;
 
-  async function handleSend() {
+  async function report(result: Promise<{ uploaded: number; failed: number }>) {
     setMessage("");
-    setMessage(batchMessage(await queue.sendAll()));
+    const text = uploadResultMessage(await result);
+    setMessage(text);
+    announce(text);
   }
 
-  async function handleRetry(key: string) {
-    setMessage("");
-    setMessage(batchMessage(await queue.retry(key)));
-  }
+  return {
+    queue,
+    message,
+    room,
+    overLimit,
+    pendingCount,
+    canSend: queue.sendableCount > 0 && !overLimit && !queue.uploading && queue.preparingCount === 0,
+    addFiles(files: readonly File[]) {
+      setMessage("");
+      if (spot) {
+        queue.items.forEach((item) => queue.remove(item.key));
+        void queue.addFiles(files.slice(0, 1));
+      } else {
+        void queue.addFiles(files);
+      }
+    },
+    send: () => report(queue.sendAll()),
+    retry: (key: string) => report(queue.retry(key)),
+  };
+}
+
+export type OwnerUploads = ReturnType<typeof useOwnerUploads>;
+
+/**
+ * Photo spots sit inside the listing wizard's forms. Enter in a caption would submit the
+ * step and lose the picked photo, so here it does nothing; "Send for review" sends.
+ */
+function keepEnterFromSubmitting(e: KeyboardEvent<HTMLElement>) {
+  if (e.key === "Enter" && e.target instanceof HTMLInputElement) e.preventDefault();
+}
+
+/** The picked photos, the in-review limit, the send button and what happened. */
+export function UploadQueuePanel({ uploads, listLabel }: { uploads: OwnerUploads; listLabel: string }) {
+  const { queue, room, overLimit, pendingCount, canSend, message } = uploads;
+  if (queue.items.length === 0 && !message) return null;
 
   return (
-    <div className="flex flex-col gap-4">
-      <PhotoDropzone
-        onFiles={(files) => {
-          setMessage("");
-          void queue.addFiles(files);
-        }}
-      />
-
+    <div className="flex flex-col gap-3" onKeyDown={keepEnterFromSubmitting}>
       {queue.items.length > 0 && (
-        <ul className="flex flex-col gap-3" aria-label="Photos to send">
+        <ul className="flex flex-col gap-3" aria-label={listLabel}>
           {queue.items.map((item) => (
             <UploadQueueItem
               key={item.key}
@@ -80,7 +74,7 @@ export default function OwnerPhotoUploader({
               busy={queue.uploading}
               onCaptionChange={(caption) => queue.setCaption(item.key, caption)}
               onRemove={() => queue.remove(item.key)}
-              onRetry={() => void handleRetry(item.key)}
+              onRetry={() => void uploads.retry(item.key)}
             />
           ))}
         </ul>
@@ -90,14 +84,14 @@ export default function OwnerPhotoUploader({
         <p className="font-body text-[13px] text-amber-800">
           {room === 0
             ? `You already have ${MAX_PENDING_PHOTOS} photos in review. You can send more once they've been reviewed.`
-            : `Up to ${MAX_PENDING_PHOTOS} photos can be in review at a time, and you have ${pendingCount} in review. Remove ${plural(queue.sendableCount - room, "photo", "photos")} to send the rest.`}
+            : `Up to ${MAX_PENDING_PHOTOS} photos can be in review at a time, and you have ${pendingCount} in review. Remove ${countLabel(queue.sendableCount - room, "photo", "photos")} to send the rest.`}
         </p>
       )}
 
       {queue.sendableCount > 0 && (
         <button
           type="button"
-          onClick={() => void handleSend()}
+          onClick={() => void uploads.send()}
           disabled={!canSend}
           className="self-start rounded-[8px] bg-[#2c4a34] px-6 py-[10px] font-display text-[13px] font-bold uppercase text-white transition-colors hover:bg-[#253022] cursor-pointer disabled:cursor-not-allowed disabled:opacity-60"
         >
@@ -105,14 +99,23 @@ export default function OwnerPhotoUploader({
             ? "Sending…"
             : queue.preparingCount > 0
               ? "Getting photos ready…"
-              : `Send ${plural(queue.sendableCount, "photo", "photos")} for review`}
+              : `Send ${countLabel(queue.sendableCount, "photo", "photos")} for review`}
         </button>
       )}
 
-      {/* Always rendered (even empty), so screen readers announce the result when it appears. */}
-      <p role="status" className="font-body text-[13px] text-[#2c4a34]">
-        {message}
-      </p>
+      {/* Shown here; announced once by PhotoSpotsProvider's status region. */}
+      {message && <p className="font-body text-[13px] text-[#2c4a34]">{message}</p>}
+    </div>
+  );
+}
+
+/** Pick or drop photos for the gallery, check them, then send them to the review queue. */
+export default function OwnerPhotoUploader() {
+  const uploads = useOwnerUploads();
+  return (
+    <div className="flex flex-col gap-4">
+      <PhotoDropzone onFiles={uploads.addFiles} />
+      <UploadQueuePanel uploads={uploads} listLabel="Photos to send" />
     </div>
   );
 }

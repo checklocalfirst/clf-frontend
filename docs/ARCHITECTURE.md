@@ -114,20 +114,21 @@ The listing wizard lives at `/dashboard/listing/<step>` (`components/listing/`):
 
 | Step | Saves |
 |---|---|
-| `about`, `owner` | `description`, `about_owner` (also autosaved while typing) |
+| `about`, `owner` | `description`, `about_owner` (also autosaved while typing); `owner` also has the owner portrait spot |
 | `categories` | `PUT /businesses/:slug/categories` (1–3, plus the one shown on the card) |
 | `contact` | phone, email, `show_phone`, `show_email`, the private contact |
 | `hours` | `show_hours`, and the week through the shared `HoursEditor` when shown |
 | `links` | website, Instagram, Facebook, Yelp |
 | `keywords` | services, added and removed one at a time |
-| `timeline` | Premium only; skipped for Basic |
+| `timeline` | Premium only; skipped for Basic. Each milestone has its photo spot |
 | `discount` | keep the welcome offer or write one (`DiscountFields`, shared with `/dashboard/discounts`) |
-| `photos` | a summary and a link to `/dashboard/photos` |
+| `photos` | every photo spot and the gallery: the same board as `/dashboard/photos` |
 | `review` | the checklist, then `POST /businesses/:slug/submit` |
 
 - `business` (name, how customers find you, address) sits outside the numbered steps: it's asked at signup and linked from the checklist.
 - Each step is a small component that reads the listing from `useWizard()` and sends **only its own fields** in a partial `PUT /businesses/:slug` when the owner presses Continue (tested in `steps.test.tsx`). Then the listing is re-read, so the checklist and later steps see the change.
 - Step order, which completeness item each step fixes and "Continue setup" (`nextUnfinishedStep`) are in `lib/listing/steps.ts`. The checklist itself comes from the API's `completeness`.
+- Photo spots (see Photos) save on their own: an upload goes to review and a move happens straight away, whatever Continue does. The steps with spots share one photo list through `withPhotoSpots` in `ListingWizard.tsx`.
 - `/dashboard/profile` and `/dashboard/services` redirect into the wizard. There is one editor per field: categories, keywords, hours and discounts each have one component, used everywhere that field is edited.
 
 ## Words owners and visitors see
@@ -136,21 +137,38 @@ From the weekend plan (§10.3 and §10.3a):
 - Never name a person: "our team" or "the Check Local First team". Never promise a time.
 - Photos waiting for review are **"In review"**; the others are "Approved" and "Not approved" (with "We've emailed you the details."). Reviewer notes are emailed, never shown on the page.
 - Where a listing has no approved photo, `components/listing/ListingPhotoPlaceholder` shows **"Photo in review"** when `has_photos_in_review` is true and "Photos coming soon" otherwise. Cards, search results and the listing page all use it.
+- The owner sees more on their own listing: `components/listing/OwnerPhotoPrompt` invites them to upload ("Upload photos", to `/dashboard/photos#spot-main`) or says "Your photo is in review". On the public page it checks ownership in the browser after the page loads (one `GET /businesses/me`, business accounts only), so the page stays cached and the same for everyone; `/dashboard/me` shows it in the empty hero.
 
 ## Photos
 
 Owners' photos go through a private review queue (API migration 042). Nothing an owner uploads is public until an admin approves it.
 
 ```
-Owner, /dashboard/photos
-  pick or drop photos ─► checked and prepared in the browser ─► POST /businesses/:slug/photos
-                                                               (private bucket, status "pending")
+Owner, /dashboard/photos (or the wizard)
+  pick or drop a photo into a spot, or the gallery ─► checked and prepared in the browser
+     ─► POST /businesses/:slug/photos (+ placement, timeline_slot) ─► private bucket, status "pending"
 API emails the admin a "photos waiting" note linking to /admin/photos (no approve buttons in email)
 Admin, /admin/photos (or a business's Photos tab)
-  approve with a placement, or decline with a note ─► one POST /admin/photos/review per batch
-                                                    ─► the API emails each owner once
-Owner sees: In review · Approved (with placement) · Not approved ("We've emailed you the details.")
+  approve into a spot (the owner's choice is pre-selected), or decline with a note
+     ─► one POST /admin/photos/review per batch ─► the API emails each owner once
+Owner sees: In review · Approved (in its spot) · Not approved ("We've emailed you the details.")
+  and moves approved photos between spots ─► PATCH /businesses/:slug/photos/:id, straight away
 ```
+
+**Photo spots** (PLAN §13). A listing has a place for each kind of photo, and owners choose what goes where:
+
+| Spot | Holds | Database (`photo_type`) |
+|---|---|---|
+| Main photo | one: the card in search, the top of the listing | `listing` |
+| Owner portrait | one, shown with "Meet the owner" | `owner` |
+| Milestone 1–3 photo | one each, Premium only | `timeline` + `timeline_slot` |
+| Gallery | any number; a plain upload goes here | `gallery` |
+
+- `components/photos/PhotoSpot.tsx` is one spot: its name and one line about it, the approved photo (Move, Replace photo, Delete) or a place to add one, and the newest photo sent for it while it's in review (or why it wasn't approved). `PhotoSpotsBoard` is every spot, then the gallery, then other photos in review and not approved; it's the photos page and the wizard's photos step. The wizard's "Meet the owner" and timeline steps show single spots.
+- They all read `PhotoSpotsProvider`, which loads the owner's photos once and does uploads, moves and deletes. Which photo shows where is `arrangePhotos` in `lib/photos/spots.ts` (pure and tested): each photo shows exactly once.
+- Approved photos move at once, with no new review. Putting a photo in a filled spot moves the photo that was there to the gallery; the database does that (API migration 052) and the page mirrors it (`applyMove`). Photos in review or not approved can't be moved.
+- Dragging an approved photo onto a spot (or the gallery) is a shortcut. Every move is also a button: "Move" on each approved photo lists where it can go, and an empty spot offers "Use an approved photo". After a move, focus goes to where the photo went, and a status region says what happened.
+- `/dashboard/photos#spot-main` (and `#spot-portrait`, `#spot-timeline-2`…) opens the page at that spot.
 
 **In the browser, before upload** (`preparePhotoForUpload` in `lib/compressImage.ts`):
 - The file input accepts JPEG, PNG and WebP only. Leaving HEIC out makes iPhones hand over a JPEG copy.
@@ -161,7 +179,7 @@ Owner sees: In review · Approved (with placement) · Not approved ("We've email
 
 **One vocabulary** (`lib/photos/model.ts`), used by the owner page, admin and the dashboard summary:
 - Statuses: "In review", "Approved", "Not approved" (`PHOTO_STATUS_LABELS`, `photoStatusLabel`, `describePhotoCounts`).
-- Placements: "Main photo", "Owner portrait", "Gallery". The database keeps placement in `business_photos.photo_type` (`listing`, `owner`, `gallery`; admins can also use `timeline`).
+- Spots: "Main photo", "Owner portrait", "Milestone N photo", "Gallery" (`spotLabel`, `spotHelp`, `moveLabel`), with the database columns in the table above.
 - The reviewer's note goes to the owner by email only, never onto the owner's page. `OwnerPhoto` has no note field on purpose.
 - Copy owners or visitors read never names a person and never promises a time (PLAN §10.3a).
 
@@ -169,7 +187,8 @@ Owner sees: In review · Approved (with placement) · Not approved ("We've email
 - Decisions collect in the browser. Nothing is saved or emailed until "Submit N decisions", which sends them all in one request, so each owner gets one email.
 - A decline needs a note, checked in the browser and by the API. Buttons for common reasons fill the note in.
 - Afterwards it says what was saved and which owners were emailed. A decision the API didn't save stays on screen with the reason.
-- Two photos of one business both set as the main photo (or portrait) get a warning, because only one can hold that place.
+- Each card says which spot the owner asked for, and approving starts on that spot (`PhotoReviewCard`, so it works on any page that renders the card). Milestones are offered for Premium businesses. The reviewer can choose another spot.
+- Two photos of one business both set for one spot (main photo, portrait or a milestone) get a warning, because only one can hold it.
 
 **Showing photos** (`components/photos/PhotoThumb.tsx`):
 - Photos in review or declined live in a private bucket and are shown through signed URLs that expire after an hour. They're shown with a plain `<img>`: optimising them would only add billed transformations.

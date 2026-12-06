@@ -71,7 +71,7 @@ components/           Shared UI. FormField, ErrorSummary, StripeCheckout, Header
                       (LocationFields, CategoryPicker, KeywordsEditor, DiscountFields,
                       CompletenessChecklist, ListingPhotoPlaceholder), and the wizard steps
   dashboard/          Pieces shared by the three dashboards (shells, tables, toasts)
-  photos/             Owner photo upload, status grid, thumbnails, photo tips
+  photos/             Owner photo spots, upload, move, thumbnails, photo tips
   admin/              Admin pieces: photo review queue, needs-attention tabs, email preview
 lib/                  Non-UI code
   api.ts              The only way to call the API (errors, session refresh)
@@ -82,7 +82,7 @@ lib/                  Non-UI code
   listing/            The owner's listing: steps, completeness, location rules, public view
   billing/            Business plans, signup and checkout calls
   admin/ directory.ts business-dashboard.ts users.ts …   Typed wrappers per API area
-  photos/             Photo statuses and placements, owner photo routes, the upload queue hook
+  photos/             Photo statuses and spots, owner photo routes, the upload queue hook
   compressImage.ts    Photo checks before upload: HEIC, size rules, scaling down
 docs/                 Architecture notes
 public/               Images and static files

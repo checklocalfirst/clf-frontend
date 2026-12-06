@@ -6,10 +6,10 @@ import ErrorSummary from "@/components/ErrorSummary";
 import { ApiError } from "@/lib/api";
 import { useToken } from "@/lib/auth";
 import { notifyAdminCountsChanged } from "@/lib/admin/needsAttention";
-import { submitPhotoReview, type QueuedPhoto, type ReviewDecision, type ReviewOutcome } from "@/lib/admin/photos";
-import { PLACEMENT_LABELS, SINGLE_PLACEMENTS } from "@/lib/photos/model";
+import { submitPhotoReview, type QueuedPhoto, type ReviewOutcome } from "@/lib/admin/photos";
+import { isSingleSpot, spotKey, spotLabel } from "@/lib/photos/model";
 import { useFormSubmit, type FieldSpec } from "@/lib/useFormSubmit";
-import PhotoReviewCard, { type DecisionDraft } from "./PhotoReviewCard";
+import PhotoReviewCard, { draftToDecision, type DecisionDraft } from "./PhotoReviewCard";
 
 export const NOTE_REQUIRED = "Write a note so the owner knows what to change.";
 
@@ -31,25 +31,19 @@ function without<T>(record: Record<number, T>, key: number): Record<number, T> {
   return next;
 }
 
-function toDecision(photoId: number, draft: DecisionDraft): ReviewDecision {
-  return draft.decision === "approve"
-    ? { photo_id: photoId, decision: "approve", placement: draft.placement }
-    : { photo_id: photoId, decision: "reject", note: draft.note.trim() };
-}
-
-/** Warnings for two photos of one business both set as its main photo (or portrait). */
+/** Warnings for two photos of one business both set for one spot (main photo, portrait, a milestone). */
 function placementConflicts(photos: QueuedPhoto[], drafts: Record<number, DecisionDraft>): Map<number, string> {
   const claims = new Map<string, number[]>();
   for (const photo of photos) {
     const draft = drafts[photo.id];
-    if (draft?.decision !== "approve" || !SINGLE_PLACEMENTS.has(draft.placement)) continue;
-    const key = `${photo.business.id}:${draft.placement}`;
+    if (draft?.decision !== "approve" || !isSingleSpot(draft.spot)) continue;
+    const key = `${photo.business.id}:${spotKey(draft.spot)}`;
     claims.set(key, [...(claims.get(key) ?? []), photo.id]);
   }
   const warnings = new Map<number, string>();
   for (const ids of claims.values()) {
     if (ids.length < 2) continue;
-    const label = PLACEMENT_LABELS[drafts[ids[0]].placement].toLowerCase();
+    const label = spotLabel(drafts[ids[0]].spot).toLowerCase();
     for (const id of ids) {
       warnings.set(id, `Another photo of this business is also set as the ${label}. Only one can be; the other would move to the gallery.`);
     }
@@ -142,7 +136,7 @@ export default function PhotoReviewQueue({
         throw ApiError.validation(missing, "Each declined photo needs a note for the owner.");
       }
       if (!token) throw new ApiError(401, "Your session has ended. Log in again.");
-      return submitPhotoReview(token, batch.map((photo) => toDecision(photo.id, drafts[photo.id])));
+      return submitPhotoReview(token, batch.map((photo) => draftToDecision(photo.id, drafts[photo.id])));
     });
     if (!result.ok) return;
 

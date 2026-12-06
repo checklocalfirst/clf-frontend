@@ -1,60 +1,46 @@
 "use client";
 
-import { useId, useState, type DragEvent } from "react";
+import { useId } from "react";
 import { PHOTO_ACCEPT } from "@/lib/compressImage";
+import { usePhotoDrop } from "@/lib/photos/usePhotoDrop";
+
+const primaryLabelCls =
+  "cursor-pointer rounded-[8px] bg-[#2c4a34] px-6 py-[10px] font-display text-[13px] font-bold uppercase text-white transition-colors hover:bg-[#253022] peer-focus-visible:ring-2 peer-focus-visible:ring-[#2c4a34] peer-focus-visible:ring-offset-2 peer-disabled:cursor-not-allowed";
 
 /**
- * Drop photos here, or choose them. The real file input is visually hidden but stays
- * focusable, and its label is styled as the button, so keyboard and screen-reader users
- * get the native file picker.
+ * A button that opens the file picker. The real file input is visually hidden but stays
+ * focusable, and its label is styled as the button, so keyboard and screen-reader users get
+ * the native picker.
  */
-export default function PhotoDropzone({
+export function ChoosePhotoButton({
+  children,
   onFiles,
+  multiple = false,
   disabled = false,
+  accessibleLabel,
+  describedBy,
+  className = primaryLabelCls,
 }: {
+  children: string;
   onFiles: (files: File[]) => void;
+  multiple?: boolean;
   disabled?: boolean;
+  /** When the visible words aren't enough on a page with several of these ("Replace photo" → which one). Starts with the visible words. */
+  accessibleLabel?: string;
+  describedBy?: string;
+  className?: string;
 }) {
   const inputId = useId();
-  const hintId = useId();
-  const [dragging, setDragging] = useState(false);
-
-  function handleDragOver(e: DragEvent<HTMLDivElement>) {
-    e.preventDefault(); // without this the browser opens the dropped file instead
-    if (!disabled) setDragging(true);
-  }
-
-  function handleDragLeave(e: DragEvent<HTMLDivElement>) {
-    // dragleave also fires when moving onto a child element; only reset when leaving the zone.
-    if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setDragging(false);
-  }
-
-  function handleDrop(e: DragEvent<HTMLDivElement>) {
-    e.preventDefault();
-    setDragging(false);
-    if (disabled) return;
-    const files = Array.from(e.dataTransfer.files);
-    if (files.length > 0) onFiles(files);
-  }
-
   return (
-    <div
-      onDragOver={handleDragOver}
-      onDragLeave={handleDragLeave}
-      onDrop={handleDrop}
-      className={`flex flex-col items-center gap-3 rounded-[16px] border-2 border-dashed px-6 py-10 text-center transition-colors ${
-        dragging ? "border-[#2c4a34] bg-[#f0f5ee]" : "border-[#dbe0d9] bg-white"
-      } ${disabled ? "opacity-60" : ""}`}
-    >
-      <p className="font-display text-[18px] font-bold text-[#423926]">Drag your photos here</p>
-      <p className="font-body text-[13px] text-[#596155]">or</p>
+    <>
       <input
         id={inputId}
         type="file"
         accept={PHOTO_ACCEPT}
-        multiple
+        multiple={multiple}
         disabled={disabled}
-        aria-describedby={hintId}
+        aria-label={accessibleLabel}
+        aria-describedby={describedBy}
         className="peer sr-only"
         onChange={(e) => {
           const files = Array.from(e.target.files ?? []);
@@ -62,14 +48,57 @@ export default function PhotoDropzone({
           if (files.length > 0) onFiles(files);
         }}
       />
-      <label
-        htmlFor={inputId}
-        className="cursor-pointer rounded-[8px] bg-[#2c4a34] px-6 py-[10px] font-display text-[13px] font-bold uppercase text-white transition-colors hover:bg-[#253022] peer-focus-visible:ring-2 peer-focus-visible:ring-[#2c4a34] peer-focus-visible:ring-offset-2 peer-disabled:cursor-not-allowed"
-      >
-        Choose photos
+      <label htmlFor={inputId} className={className}>
+        {children}
       </label>
+    </>
+  );
+}
+
+/**
+ * Drop photos here, or choose them.
+ *
+ * `single` is for an empty photo spot (PLAN §13): one photo, a smaller box, and a picker
+ * named after the spot, since a page can have several.
+ */
+export default function PhotoDropzone({
+  onFiles,
+  disabled = false,
+  single,
+}: {
+  onFiles: (files: File[]) => void;
+  disabled?: boolean;
+  /** One photo, for this spot, e.g. "Owner portrait". */
+  single?: { spotLabel: string };
+}) {
+  const hintId = useId();
+  const { dragging, dropProps } = usePhotoDrop({ onFiles, disabled });
+
+  return (
+    <div
+      {...dropProps}
+      className={`flex flex-col items-center gap-3 border-2 border-dashed text-center transition-colors ${
+        single ? "rounded-[12px] px-4 py-5" : "rounded-[16px] px-6 py-10"
+      } ${dragging ? "border-[#2c4a34] bg-[#f0f5ee]" : "border-[#dbe0d9] bg-white"} ${disabled ? "opacity-60" : ""}`}
+    >
+      {/* Dragging needs a mouse: on a phone the button is the way in, so a spot says less there. */}
+      <p className={`font-display font-bold text-[#423926] ${single ? "hidden text-[15px] sm:block" : "text-[18px]"}`}>
+        {single ? "Drag a photo here" : "Drag your photos here"}
+      </p>
+      <p className={`font-body text-[13px] text-[#596155] ${single ? "hidden sm:block" : ""}`}>or</p>
+      <ChoosePhotoButton
+        onFiles={onFiles}
+        multiple={!single}
+        disabled={disabled}
+        accessibleLabel={single ? `Choose a photo for ${single.spotLabel}` : undefined}
+        describedBy={hintId}
+      >
+        {single ? "Choose a photo" : "Choose photos"}
+      </ChoosePhotoButton>
       <p id={hintId} className="font-body text-[12px] text-[#596155]">
-        JPEG, PNG or WebP. Photos from your iPhone work too. You can pick several at once.
+        {single
+          ? "JPEG, PNG or WebP, iPhone photos too."
+          : "JPEG, PNG or WebP. Photos from your iPhone work too. You can pick several at once."}
       </p>
     </div>
   );

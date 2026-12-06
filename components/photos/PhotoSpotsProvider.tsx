@@ -1,0 +1,174 @@
+"use client";
+
+import { createContext, useCallback, useContext, useMemo, useRef, useState, type ReactNode } from "react";
+import { useConfirm } from "@/components/dashboard/ConfirmDialog";
+import { useToast } from "@/components/dashboard/ToastProvider";
+import { ApiError, ERROR_MESSAGES } from "@/lib/api";
+import { useToken } from "@/lib/auth";
+import {
+  countByStatus,
+  isSingleSpot,
+  singleSpotsFor,
+  spotKey,
+  spotLabel,
+  spotOf,
+  GALLERY_SPOT,
+  type OwnerPhoto,
+  type PhotoSpot,
+  type SingleSpot,
+} from "@/lib/photos/model";
+import { deleteOwnerPhoto, listOwnerPhotos, moveOwnerPhoto, uploadOwnerPhoto } from "@/lib/photos/ownerPhotos";
+import { applyMove, arrangePhotos, type PhotoArrangement } from "@/lib/photos/spots";
+import type { UploadFn } from "@/lib/photos/useUploadQueue";
+import { useApiResource } from "@/lib/useApiResource";
+
+const DELETE_BODY: Record<OwnerPhoto["status"], string> = {
+  pending: "It won't be reviewed, and you can't undo this.",
+  approved: "It comes off your public listing straight away, and you can't undo this.",
+  rejected: "You can't undo this.",
+};
+
+export interface PhotoSpotsValue {
+  /** The listing's single spots: main photo, owner portrait, and one per milestone on Premium. */
+  spots: SingleSpot[];
+  photos: OwnerPhoto[] | null;
+  /** Which photo is where. Null until the photos have loaded. */
+  arrangement: PhotoArrangement | null;
+  loading: boolean;
+  error: string | null;
+  /** Photos in review, for the API's limit of 20. */
+  pendingCount: number;
+  /** An upload function for useUploadQueue, aimed at `spot`. None means the gallery. */
+  uploaderFor: (spot?: SingleSpot) => UploadFn;
+  /** Adds a just-uploaded photo to the list. */
+  added: (photo: OwnerPhoto) => void;
+  /** Moves an approved photo; says what happened, and focuses where it went. */
+  move: (photo: OwnerPhoto, to: PhotoSpot) => Promise<void>;
+  /** Asks first, then deletes. */
+  remove: (photo: OwnerPhoto) => void;
+  /** Says something to screen-reader users (toasts aren't announced). */
+  announce: (message: string) => void;
+  /**
+   * A ref for a spot's (or the gallery's) container, so a move can focus where the photo went,
+   * or where it came from when that place isn't on this page (a wizard step shows one spot).
+   */
+  focusTarget: (spot: PhotoSpot) => (element: HTMLElement | null) => void;
+}
+
+const PhotoSpotsContext = createContext<PhotoSpotsValue | null>(null);
+
+/** The photos and actions of the nearest PhotoSpotsProvider. */
+export function usePhotoSpots(): PhotoSpotsValue {
+  const value = useContext(PhotoSpotsContext);
+  if (!value) {
+    throw new Error("Photo spots need a <PhotoSpotsProvider> around them (in the listing wizard: withPhotoSpots).");
+  }
+  return value;
+}
+
+function moveMessage(to: PhotoSpot, replaced: boolean): string {
+  if (!isSingleSpot(to)) return "Moved to the gallery.";
+  const now = `Now your ${spotLabel(to).toLowerCase()}.`;
+  return replaced ? `${now} The photo that was there is now in the gallery.` : now;
+}
+
+/**
+ * Loads the owner's photos once and shares them, with upload, move and delete, with every
+ * PhotoSpot, the gallery and the uploader inside it (PLAN §13). Used by /dashboard/photos and
+ * by the listing wizard's photos, "Meet the owner" and timeline steps.
+ */
+export default function PhotoSpotsProvider({ slug, premium, children }: { slug: string; premium: boolean; children: ReactNode }) {
+  const token = useToken();
+  const toast = useToast();
+  const confirm = useConfirm();
+  const { data: photos, loading, error, setData: setPhotos } = useApiResource<OwnerPhoto[]>((t) => listOwnerPhotos(t, slug), [slug]);
+  const [announcement, setAnnouncement] = useState("");
+  const focusTargets = useRef(new Map<string, HTMLElement>());
+
+  const spots = useMemo(() => singleSpotsFor(premium), [premium]);
+  const arrangement = useMemo(() => (photos ? arrangePhotos(photos, spots) : null), [photos, spots]);
+
+  const uploaderFor = useCallback(
+    (spot?: SingleSpot): UploadFn =>
+      async (file, caption, onProgress) => {
+        if (!token) throw new ApiError(401, "Your session has ended. Log in again to upload photos.");
+        return uploadOwnerPhoto(token, slug, file, { caption, onProgress, spot });
+      },
+    [token, slug]
+  );
+
+  const focusTarget = useCallback(
+    (spot: PhotoSpot) => (element: HTMLElement | null) => {
+      if (element) focusTargets.current.set(spotKey(spot), element);
+      else focusTargets.current.delete(spotKey(spot));
+    },
+    []
+  );
+
+  const added = useCallback((photo: OwnerPhoto) => setPhotos((prev) => [photo, ...(prev ?? [])]), [setPhotos]);
+
+  const move = useCallback(
+    async (photo: OwnerPhoto, to: PhotoSpot) => {
+      if (!token) return;
+      try {
+        const { movedToGalleryId } = await moveOwnerPhoto(token, slug, photo.id, to);
+        setPhotos((prev) => (prev ? applyMove(prev, photo.id, to) : prev));
+        const message = moveMessage(to, movedToGalleryId !== null);
+        setAnnouncement(message);
+        toast.success(message);
+        // The Move button that was used has gone with the photo; keep keyboard users' place.
+        const from = spotOf(photo) ?? GALLERY_SPOT;
+        (focusTargets.current.get(spotKey(to)) ?? focusTargets.current.get(spotKey(from)))?.focus();
+      } catch (err) {
+        if (!(err instanceof ApiError)) console.error(err); // a bug, not a refusal
+        const message = err instanceof ApiError ? err.message : ERROR_MESSAGES.generic;
+        setAnnouncement(message);
+        toast.error(message);
+      }
+    },
+    [token, slug, setPhotos, toast]
+  );
+
+  const remove = useCallback(
+    (photo: OwnerPhoto) => {
+      confirm.ask({
+        title: "Delete this photo?",
+        body: DELETE_BODY[photo.status],
+        confirmLabel: "Delete",
+        onConfirm: async () => {
+          if (!token) return;
+          await deleteOwnerPhoto(token, slug, photo.id);
+          setPhotos((prev) => prev?.filter((p) => p.id !== photo.id) ?? null);
+          toast.success("Photo deleted.");
+        },
+      });
+    },
+    [confirm, token, slug, setPhotos, toast]
+  );
+
+  const value: PhotoSpotsValue = {
+    spots,
+    photos,
+    arrangement,
+    loading,
+    error,
+    pendingCount: photos ? countByStatus(photos).pending : 0,
+    uploaderFor,
+    added,
+    move,
+    remove,
+    announce: setAnnouncement,
+    focusTarget,
+  };
+
+  return (
+    <PhotoSpotsContext.Provider value={value}>
+      {children}
+      {/* Toasts aren't announced, so moves and uploads are said here, once for the page. */}
+      <p role="status" className="sr-only">
+        {announcement}
+      </p>
+      {confirm.dialog}
+    </PhotoSpotsContext.Provider>
+  );
+}

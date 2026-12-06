@@ -12,6 +12,7 @@ import { getSiteUrl } from "@/lib/site";
 import AboutSection from "./_components/AboutSection";
 import DiscountBanner from "./_components/DiscountBanner";
 import HeroPhoto from "./_components/HeroPhoto";
+import OwnerPhotoPrompt from "@/components/listing/OwnerPhotoPrompt";
 import ListingIntro from "./_components/ListingIntro";
 import NoPhotos from "./_components/NoPhotos";
 import OwnerSection from "./_components/OwnerSection";
@@ -149,6 +150,7 @@ export default async function BusinessDetailPage({ params }: Props) {
       <ListingIntro listing={listing} details={details} mapsUrl={mapsUrl} />
 
       <HeroPhoto name={listing.name} photoUrl={listingPhoto?.photo_url} pilot={!!listing.pilot_business} />
+      <OwnerPhotoPrompt slug={listing.slug} hasApprovedPhotos={photos.length > 0} inReview={listing.has_photos_in_review === true} />
 
       {photos.length > 0 ? (
         <BusinessGallery photos={gallery} businessName={listing.name} />
