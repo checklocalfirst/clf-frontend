@@ -175,7 +175,7 @@ function PricingCard({
       </div>
 
       {/* CTA */}
-      <JoinNowLink className="mt-auto bg-[#2c4a34] rounded-full flex items-center justify-center px-7 py-3 text-[#faf6e9] font-body font-semibold text-[15px] hover:bg-[#253022] transition-colors">
+      <JoinNowLink audience="business" className="mt-auto bg-[#2c4a34] rounded-full flex items-center justify-center px-7 py-3 text-[#faf6e9] font-body font-semibold text-[15px] hover:bg-[#253022] transition-colors">
         {COPY.pricingCta}
       </JoinNowLink>
     </div>

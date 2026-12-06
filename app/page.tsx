@@ -8,11 +8,9 @@ import FollowCarousel from "@/components/FollowCarousel";
 import NeighborsCarousel from "@/components/NeighborsCarousel";
 import TextWithBreaks from "@/components/TextWithBreaks";
 import { getEnrichedBusinesses, getFeaturedBusiness, getListingPhotoUrl } from "@/lib/directory";
+import { BUSINESS_SIGNUP_HREF } from "@/lib/join-now";
 
-/* ─────────────────────────────────────────────
-   Figma image assets — 7-day URLs.
-   Replace with /public files for production.
-───────────────────────────────────────────── */
+/* Images served from /public. */
 const IMG = {
   heroDesktop:     "/mainpage2.JPG",
   wordmarkDesktop: "/clfheadlogo.png",
@@ -402,7 +400,7 @@ export default async function HomePage() {
         <p className="hidden md:block font-body text-[20px] text-[#596155] leading-[1.6]">
           {COPY.beFound.desktopBody}
         </p>
-        <Link href="/signup" className="border border-[#253022] md:bg-[#253022] md:border-transparent md:text-white text-[#253022] font-display font-bold text-[10px] md:text-[20px] tracking-[1.8px] md:tracking-normal uppercase px-7 md:px-10 py-[15px] md:py-4 rounded-[2px] md:rounded-[100px] inline-flex items-center gap-2 hover:opacity-80 transition-opacity">
+        <Link href={BUSINESS_SIGNUP_HREF} className="border border-[#253022] md:bg-[#253022] md:border-transparent md:text-white text-[#253022] font-display font-bold text-[10px] md:text-[20px] tracking-[1.8px] md:tracking-normal uppercase px-7 md:px-10 py-[15px] md:py-4 rounded-[2px] md:rounded-[100px] inline-flex items-center gap-2 hover:opacity-80 transition-opacity">
           {COPY.beFound.cta}
           <span className="hidden md:block"><ChevronRight color="white" /></span>
         </Link>

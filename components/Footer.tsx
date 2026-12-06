@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { apiFetch, ApiError } from "@/lib/api";
+import { BUSINESS_SIGNUP_HREF } from "@/lib/join-now";
 
 const EXPLORE = [
   { label: "Home", href: "/" },
@@ -11,7 +12,7 @@ const EXPLORE = [
 ];
 
 const FOR_BUSINESSES = [
-  { label: "Add Your Business", href: "/signup" },
+  { label: "Add Your Business", href: BUSINESS_SIGNUP_HREF },
   { label: "Business Login", href: "/login" },
   { label: "Dashboard", href: "/dashboard" },
 ];
