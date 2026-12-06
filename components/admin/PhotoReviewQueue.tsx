@@ -38,7 +38,7 @@ function toDecision(photoId: number, draft: DecisionDraft): ReviewDecision {
 }
 
 /** Warnings for two photos of one business both set as its main photo (or portrait). */
-function placementConflicts(photos: QueuedPhoto[], drafts: Record<number, DecisionDraft>): Map<number, string> {
+export function placementConflicts(photos: QueuedPhoto[], drafts: Record<number, DecisionDraft>): Map<number, string> {
   const claims = new Map<string, number[]>();
   for (const photo of photos) {
     const draft = drafts[photo.id];

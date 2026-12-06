@@ -46,6 +46,15 @@ export interface NeedsAttention {
   never_signed_in: NeverSignedIn[];
   ready_for_review: ReadyForReview[];
   photos_pending: number;
+  /** Suggested edits to live listings' words (PLAN §11); missing from older APIs. */
+  text_edits_pending?: number;
+  /** Everything on the Reviews page: listings + photos + text edits (PLAN §14). */
+  reviews_pending?: number;
+}
+
+/** The Reviews page total, worked out from the parts when the API doesn't send it. */
+export function reviewsPending(data: NeedsAttention): number {
+  return data.reviews_pending ?? data.ready_for_review.length + data.photos_pending + (data.text_edits_pending ?? 0);
 }
 
 export function getNeedsAttention(token: string): Promise<NeedsAttention> {
@@ -87,7 +96,8 @@ export function notifyAdminCountsChanged(): void {
 export interface AdminNavCounts {
   /** Incomplete listings + never signed in + ready for review. Null until loaded. */
   needsAttention: number | null;
-  photosPending: number | null;
+  /** Everything waiting on the Reviews page. */
+  reviewsPending: number | null;
 }
 
 /**
@@ -103,9 +113,9 @@ export function useAdminNavCounts(): AdminNavCounts {
     return () => window.removeEventListener(COUNTS_CHANGED_EVENT, refetch);
   }, [refetch]);
 
-  if (!data) return { needsAttention: null, photosPending: null };
+  if (!data) return { needsAttention: null, reviewsPending: null };
   return {
     needsAttention: data.incomplete.length + data.never_signed_in.length + data.ready_for_review.length,
-    photosPending: data.photos_pending,
+    reviewsPending: reviewsPending(data),
   };
 }

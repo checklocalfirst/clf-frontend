@@ -1,12 +1,10 @@
-import type { Metadata } from "next";
-import PhotoReviewPage from "@/components/admin/PhotoReviewPage";
+import { redirect } from "next/navigation";
+import { reviewsHref } from "@/lib/admin/reviews";
 
-export const metadata: Metadata = {
-  title: "Photo review — Admin — Check Local First",
-};
+type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
-// The review queue for owner photos. Approval only ever happens here, after signing in;
-// the "photos waiting" email just links to this page.
-export default function AdminPhotoReviewRoute() {
-  return <PhotoReviewPage />;
+// Photo review moved to the Reviews page (PLAN §14). Old links and the "photos waiting"
+// email still land on the photos filter there, keeping any query parameters.
+export default async function AdminPhotoReviewRedirect({ searchParams }: { searchParams: SearchParams }) {
+  redirect(reviewsHref("photos", await searchParams));
 }

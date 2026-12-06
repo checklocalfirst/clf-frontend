@@ -9,7 +9,7 @@ import { useAdminNavCounts } from "@/lib/admin/needsAttention";
 const LINKS: NavLink[] = [
   { label: "Overview", href: "/admin" },
   { label: "Needs attention", href: "/admin/needs-attention" },
-  { label: "Photo review", href: "/admin/photos" },
+  { label: "Reviews", href: "/admin/reviews" },
   { label: "Businesses", href: "/admin/businesses" },
   { label: "Discounts", href: "/admin/discounts" },
   { label: "Analytics", href: "/admin/analytics" },
@@ -22,13 +22,14 @@ const LINKS: NavLink[] = [
 ];
 
 export default function AdminShell({ children }: { children: ReactNode }) {
-  // Both badges come from one GET /admin/needs-attention; see useAdminNavCounts.
+  // Both badges come from one GET /admin/needs-attention; see useAdminNavCounts. Reviews
+  // counts new listings, photos and suggested edits (PLAN §14).
   const counts = useAdminNavCounts();
   const links = LINKS.map((link) =>
     link.href === "/admin/needs-attention"
       ? { ...link, badge: counts.needsAttention, badgeLabel: "to look at" }
-      : link.href === "/admin/photos"
-        ? { ...link, badge: counts.photosPending, badgeLabel: "waiting" }
+      : link.href === "/admin/reviews"
+        ? { ...link, badge: counts.reviewsPending, badgeLabel: "waiting" }
         : link
   );
 

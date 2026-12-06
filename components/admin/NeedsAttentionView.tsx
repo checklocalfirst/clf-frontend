@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { getNeedsAttention, type NeedsAttention } from "@/lib/admin/needsAttention";
+import { getNeedsAttention, reviewsPending, type NeedsAttention } from "@/lib/admin/needsAttention";
 import { useApiResource } from "@/lib/useApiResource";
 import IncompleteListingsTab from "./IncompleteListingsTab";
 import NeverSignedInTab from "./NeverSignedInTab";
@@ -74,11 +74,12 @@ export default function NeedsAttentionView() {
         </p>
       </div>
 
-      {data && data.photos_pending > 0 && (
+      {data && reviewsPending(data) > 0 && (
         <p className="rounded-[12px] border border-amber-200 bg-amber-50 px-4 py-3 font-body text-[14px] text-amber-900">
-          {data.photos_pending} {data.photos_pending === 1 ? "photo is" : "photos are"} waiting for review.{" "}
-          <Link href="/admin/photos" className="font-semibold underline">
-            Review photos
+          {reviewsPending(data)} {reviewsPending(data) === 1 ? "item is" : "items are"} waiting for review: new
+          listings, photos and suggested edits.{" "}
+          <Link href="/admin/reviews" className="font-semibold underline">
+            Open Reviews
           </Link>
         </p>
       )}
