@@ -12,21 +12,15 @@ import {
   type Discount,
   type DiscountInput,
 } from "@/lib/business-dashboard";
-import FormField from "@/components/FormField";
+import DiscountFields, { DISCOUNT_FIELD_LABELS, EMPTY_DISCOUNT } from "@/components/listing/DiscountFields";
 import { useConfirm } from "@/components/dashboard/ConfirmDialog";
 import { useToast } from "@/components/dashboard/ToastProvider";
 import { useFormSubmit } from "@/lib/useFormSubmit";
 import ErrorSummary from "@/components/ErrorSummary";
 
-const emptyForm: DiscountInput = {
-  code: "",
-  description: "",
-  discount_type: "percent",
-  value: 0,
-  starts_at: "",
-  max_redemptions: undefined,
-  active: true,
-};
+// The fields themselves live in components/listing/DiscountFields, shared with the
+// listing wizard's "Write my own" offer.
+const emptyForm: DiscountInput = EMPTY_DISCOUNT;
 
 export default function DiscountsPage() {
   const token = useToken();
@@ -41,16 +35,7 @@ export default function DiscountsPage() {
 
   const [editingId, setEditingId] = useState<number | "new" | null>(null);
   const [values, setValues] = useState<DiscountInput>(emptyForm);
-  const form = useFormSubmit({
-    fields: {
-      code: { label: "Code", id: "discount_code" },
-      description: { label: "Description", id: "discount_description" },
-      discount_type: { label: "Type", id: "discount_type" },
-      value: { label: "Value", id: "discount_value" },
-      starts_at: { label: "Starts", id: "discount_starts_at" },
-      max_redemptions: { label: "Max redemptions", id: "discount_max" },
-    },
-  });
+  const form = useFormSubmit({ fields: DISCOUNT_FIELD_LABELS, idPrefix: "discount_" });
 
   function startEdit(d: Discount) {
     setValues({
@@ -130,67 +115,12 @@ export default function DiscountsPage() {
       {editingId !== null && (
         <form onSubmit={handleSubmit} className="flex flex-col gap-4 bg-white border border-[#dbe0d9] rounded-[16px] p-6">
           <ErrorSummary {...form.summary} />
-          <FormField
-            label={editingId === "new" ? "Code" : "New Code (leave blank to keep current)"}
-            {...form.field("code")}
-            value={values.code}
-            onChange={(e) => setValues((f) => ({ ...f, code: e.target.value }))}
+          <DiscountFields
+            values={values}
+            onChange={(patch) => setValues((f) => ({ ...f, ...patch }))}
+            field={form.field}
+            editing={editingId !== "new"}
           />
-          <FormField
-            label="Description"
-            {...form.field("description")}
-            as="textarea"
-            value={values.description}
-            onChange={(e) => setValues((f) => ({ ...f, description: e.target.value }))}
-          />
-          <div className="flex gap-3">
-            <FormField
-              label="Type"
-              {...form.field("discount_type")}
-              as="select"
-              value={values.discount_type}
-              onChange={(e) => setValues((f) => ({ ...f, discount_type: e.target.value as "percent" | "fixed" }))}
-                className="flex-1"
-            >
-              <option value="percent">Percent off</option>
-              <option value="fixed">Fixed amount off</option>
-            </FormField>
-            <FormField
-              label="Value"
-              {...form.field("value")}
-              type="number"
-              min={0}
-              max={values.discount_type === "percent" ? 100 : undefined}
-              value={values.value}
-              onChange={(e) => setValues((f) => ({ ...f, value: Number(e.target.value) }))}
-                className="flex-1"
-            />
-          </div>
-          <FormField
-            label="Starts"
-            {...form.field("starts_at")}
-            type="date"
-            value={values.starts_at ?? ""}
-            onChange={(e) => setValues((f) => ({ ...f, starts_at: e.target.value }))}
-          />
-          <FormField
-            label="Max Redemptions (optional)"
-            {...form.field("max_redemptions")}
-            type="number"
-            min={1}
-            value={values.max_redemptions ?? ""}
-            onChange={(e) =>
-              setValues((f) => ({ ...f, max_redemptions: e.target.value ? Number(e.target.value) : undefined }))
-            }
-          />
-          <label className="flex items-center gap-2 font-body text-[13px] text-[#423926]">
-            <input
-              type="checkbox"
-              checked={values.active ?? true}
-              onChange={(e) => setValues((f) => ({ ...f, active: e.target.checked }))}
-            />
-            Active
-          </label>
           <div className="flex gap-3">
             <button
               type="submit"
