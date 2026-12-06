@@ -1,9 +1,10 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import { useRef } from "react";
 import ListingPhotoPlaceholder from "@/components/listing/ListingPhotoPlaceholder";
+import StoredPhoto from "@/components/photos/StoredPhoto";
+import type { CardPhoto } from "@/lib/directory";
 
 interface Business {
   category: string;
@@ -11,7 +12,8 @@ interface Business {
   neighborhood: string;
   addressLabel?: string | null;
   description?: string | null;
-  img: string | null;
+  /** The business's main photo (with its blur preview), or null for the placeholder. */
+  photo: CardPhoto | null;
   href: string;
   /** From the business's `has_photos_in_review`: picks the placeholder's wording. */
   photosInReview?: boolean;
@@ -83,8 +85,8 @@ export default function NeighborsCarousel({ businesses }: { businesses: Business
           {businesses.map((b) => (
             <Link key={b.name} href={b.href} className="flex flex-col gap-[12px] w-[206px] flex-shrink-0">
               <div className="relative aspect-square rounded-[2px] overflow-hidden bg-[#b7a78c]">
-                {b.img ? (
-                  <Image src={b.img} alt={b.name} fill sizes="206px" className="object-cover" />
+                {b.photo ? (
+                  <StoredPhoto photo={b.photo} alt={b.name} sizes="206px" />
                 ) : (
                   <ListingPhotoPlaceholder listing={{ has_photos_in_review: b.photosInReview }} />
                 )}
@@ -139,8 +141,8 @@ export default function NeighborsCarousel({ businesses }: { businesses: Business
               <p className="font-display font-bold text-[20px] text-[#6b7d67] uppercase">{b.category}</p>
               <p className="font-display font-bold text-[20px] text-[#151814] uppercase">{b.name}</p>
               <div className="relative aspect-square rounded-[8px] overflow-hidden bg-[#b7a78c] flex-shrink-0">
-                {b.img ? (
-                  <Image src={b.img} alt={b.name} fill sizes="360px" className="object-cover" />
+                {b.photo ? (
+                  <StoredPhoto photo={b.photo} alt={b.name} sizes="360px" />
                 ) : (
                   <ListingPhotoPlaceholder listing={{ has_photos_in_review: b.photosInReview }} />
                 )}

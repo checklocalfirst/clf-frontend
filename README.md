@@ -71,7 +71,7 @@ components/           Shared UI. FormField, ErrorSummary, StripeCheckout, Header
                       (LocationFields, CategoryPicker, KeywordsEditor, DiscountFields,
                       CompletenessChecklist, ListingPhotoPlaceholder), and the wizard steps
   dashboard/          Pieces shared by the three dashboards (shells, tables, toasts)
-  photos/             Owner photo upload, status grid, thumbnails, photo tips
+  photos/             Owner photo upload, status grid, thumbnails, StoredPhoto (public photos), photo tips
   admin/              Admin pieces: photo review queue, needs-attention tabs, email preview
 lib/                  Non-UI code
   api.ts              The only way to call the API (errors, session refresh)
@@ -83,7 +83,8 @@ lib/                  Non-UI code
   billing/            Business plans, signup and checkout calls
   admin/ directory.ts business-dashboard.ts users.ts …   Typed wrappers per API area
   photos/             Photo statuses and placements, owner photo routes, the upload queue hook
-  compressImage.ts    Photo checks before upload: HEIC, size rules, scaling down
+  compressImage.ts    Photo checks before upload: HEIC, size rules, scaling down, thumbnail and blur
+  publicCache.ts      How long public pages and API reads are cached (60 s)
 docs/                 Architecture notes
 public/               Images and static files
 *.md at the root      Older API notes from the original build (may be out of date;

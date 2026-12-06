@@ -14,7 +14,8 @@ The website holds no secrets and never talks to the database. Everything goes th
 
 **Public pages** (`/`, `/businesses/[slug]`, `/search`, `/sitemap.xml`) are server components. They call the API from Vercel's servers through `lib/api.ts` and send finished HTML.
 - The home page is static and revalidates every 60 seconds. If the API is down it renders without listings rather than failing.
-- Listing and search pages render on each request.
+- Listing pages (`/businesses/[slug]`) are cached too (ISR): each is rendered on its first visit, then served from Vercel's cache and rebuilt in the background at most once a minute. Search renders on each request.
+- Lists come with each card's photo and categories already attached (`primary_photo`, `categories`), so a page makes one or two API requests, not two per card. See [Performance](#performance).
 - Optional extras (photos, categories, discounts) use `.catch(() => [])`, so one slow call can't take a page down.
 
 **Dashboards** (`/account`, `/dashboard`, `/admin`) are client components behind `RequireAuth`. They fetch in the browser with the signed-in person's token, usually with `useApiResource` (loading/error/refetch) from `lib/useApiResource.ts`.
@@ -156,6 +157,7 @@ Owner sees: In review · Approved (with placement) · Not approved ("We've email
 - The file input accepts JPEG, PNG and WebP only. Leaving HEIC out makes iPhones hand over a JPEG copy.
 - A HEIC file that arrives anyway (say, dragged in from a Mac) is converted to JPEG when the browser can decode it (`createImageBitmap`; Safari can). Otherwise the owner is asked to upload from their phone or save it as JPEG.
 - Long side under 600 px: refused. Under 1200 px: a warning, but it can still be sent. Over 2400 px: scaled down.
+- It also measures the photo and makes two small extras, sent with it (`PhotoDetails`, `appendPhotoDetails` in `lib/photos/photoForm.ts`; API migration 051): its `width` and `height`, a 480 px JPEG thumbnail (`<name>_thumb.jpg`, used for every preview in the dashboards and emails), and a 12 px blur (`blur_data_url`, shown while the real photo loads). If the browser can't make one of them, the photo goes without it. The queue's own previews use the thumbnail too.
 - Photos are sent one at a time, each with its own progress bar and error (`useUploadQueue` in `lib/photos/`), so one bad file never hides what happened to the others.
 - At most 20 photos can be in review per business. The API enforces it; the page says so before sending.
 
@@ -171,12 +173,13 @@ Owner sees: In review · Approved (with placement) · Not approved ("We've email
 - Afterwards it says what was saved and which owners were emailed. A decision the API didn't save stays on screen with the reason.
 - Two photos of one business both set as the main photo (or portrait) get a warning, because only one can hold that place.
 
-**Showing photos** (`components/photos/PhotoThumb.tsx`):
+**Showing photos in dashboards** (`components/photos/PhotoThumb.tsx`):
+- Owner and admin screens show `preview_url`: the 480 px thumbnail when the photo has one, else the photo. Thumbnails are already small, so they're shown with a plain `<img>`, no optimiser. "Open full size" in the review queue uses `full_url`.
 - Photos in review or declined live in a private bucket and are shown through signed URLs that expire after an hour. They're shown with a plain `<img>`: optimising them would only add billed transformations.
-- Only public Supabase Storage URLs go through Next's image optimiser. `next.config.ts` allows only that host and keeps the number of sizes small, because Vercel bills per transformation.
+- Only public Supabase Storage URLs (not thumbnails) go through Next's image optimiser. `next.config.ts` allows only that host and keeps the number of sizes small, because Vercel bills per transformation.
 - Public pages show only approved photos. With none approved, the shared `ListingPhotoPlaceholder` says "Photo in review" when `has_photos_in_review` is true, otherwise "Photos coming soon". The listing page skips the photo request entirely when the API says `has_approved_photos: false`.
 
-Admins can still upload straight onto a listing from a business's Photos tab (`components/dashboard/FileUpload.tsx`, which shrinks big files with `compressImageIfNeeded`).
+Admins can still upload straight onto a listing from a business's Photos tab (`components/dashboard/FileUpload.tsx`, which shrinks big files with `compressImageIfNeeded`). The page then measures the file with `describePhoto` and sends the same size, thumbnail and blur.
 
 ## Admin outreach
 
@@ -197,6 +200,29 @@ The rules (`components/admin/OutreachPanel.tsx`):
 - Email addresses are masked in toasts (`maskEmail`).
 
 The admin nav shows counts next to "Needs attention" and "Photo review", from the same `GET /admin/needs-attention`. Pages call `notifyAdminCountsChanged()` after reviewing photos or sending, and the badges refresh; there's no polling.
+
+## Performance
+
+Measured and fixed in PLAN §12 (a phone on a slow connection was waiting 6–20 s for photo pages). The rules that keep it fast:
+
+**Few API requests per page.**
+- `GET /businesses`, `/featured`, `/carousel` and search results carry each card's `primary_photo` (`{ url, width, height, blur_data_url }`) and `categories`. Use them; never fetch per card. `withCardExtras()` in `lib/directory.ts` only fills them in against an older API that leaves them out (delete it once the API is deployed everywhere).
+- `GET /businesses/:slug` carries the approved `photos`, so a listing page makes two requests (the listing, its discounts) in parallel.
+- Server-side requests share one rate limit (Vercel's IPs), so each extra request per card costs every visitor.
+
+**Caching.**
+- Public reads in `lib/directory.ts` and `lib/listing/public.ts` pass `PUBLIC_READ` (`lib/publicCache.ts`): Next keeps the answer for 60 seconds. The API also sends `Cache-Control: s-maxage=60`.
+- `/` and `/businesses/[slug]` export `revalidate = 60`; the listing page's `generateStaticParams` returns `[]`, so each listing is built on its first visit, not at deploy. A change shows within about a minute (two at most, with the API's cache).
+- Because a cached page doesn't run per visit, the listing page counts its view from the browser (`_components/TrackPageView.tsx`), not with `after()` on the server. That also means each view counts against the visitor's own rate limit, and bots that don't run JavaScript aren't counted.
+
+**Images** (`components/photos/StoredPhoto.tsx` for stored photos, `next/image` for the rest):
+- `sizes` must describe how wide the image really is at each breakpoint, or phones download desktop-sized files. Work it out from the layout (for example `calc(100vw - 40px)` for a full-width card with 20 px padding) and keep it next to the className it depends on.
+- Only the image most likely to be the largest thing on screen gets `important` (eager, high priority): the first search result, the listing's main or first gallery photo, the home hero (`preload`). Everything else loads lazily.
+- Render each image once. A lazy image hidden with `display: none` doesn't load, but an eager one does, so a separate mobile and desktop copy of the same photo downloads it twice.
+- Photos with a `blur_data_url` show it while loading (`placeholder="blur"`).
+- Allowed widths are in `next.config.ts` (`deviceSizes`, `imageSizes`). Adding one adds a billed variant of every photo. When a photo is approved the API requests the four most-used widths once, so the first visitor doesn't wait for them (API docs, "Image warm-up").
+
+**Measuring.** Use a production build (`pnpm build && pnpm start`): `next dev` doesn't optimise or cache like Vercel does. Check LCP and bytes in Chrome DevTools with the "Slow 4G" or "Fast 3G" preset and 4× CPU slowdown at 390 px wide, and count API requests in the API's log.
 
 ## Public listing page
 
