@@ -1,0 +1,174 @@
+"use client";
+
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import type { ComponentType } from "react";
+import { useBusiness } from "@/components/dashboard/BusinessContext";
+import { useToken } from "@/lib/auth";
+import { getMyBusiness } from "@/lib/business-dashboard";
+import { neighbours, stepHref, stepPosition, type StepKey } from "@/lib/listing/steps";
+import { readOwnerListing } from "@/lib/listing/types";
+import BusinessStep from "../steps/BusinessStep";
+import CategoriesStep from "../steps/CategoriesStep";
+import ContactStep from "../steps/ContactStep";
+import DiscountStep from "../steps/DiscountStep";
+import HoursStep from "../steps/HoursStep";
+import KeywordsStep from "../steps/KeywordsStep";
+import LinksStep from "../steps/LinksStep";
+import PhotosStep from "../steps/PhotosStep";
+import ReviewStep from "../steps/ReviewStep";
+import TimelineStep from "../steps/TimelineStep";
+import WritingStep from "../steps/WritingStep";
+import StepFrame from "../ui/StepFrame";
+import StepList from "./StepList";
+import { WizardContext, type WizardValue } from "./WizardContext";
+
+function AboutStep() {
+  return (
+    <WritingStep
+      name="description"
+      label="About your business"
+      placeholder={"• What you sell or offer\n• Who your customers are\n• What makes you different"}
+      // The completeness check wants 120 characters for "basics" (PLAN §10.2).
+      minLength={120}
+    />
+  );
+}
+
+function OwnerStep() {
+  return (
+    <WritingStep
+      name="about_owner"
+      label="Meet the owner"
+      placeholder="I started my business because…"
+      maxLength={3000}
+      rows={6}
+    />
+  );
+}
+
+/** Each step's heading, the line under it, and its screen (copy from the signup walkthrough). */
+const SCREENS: Record<StepKey, { title: string; subtitle?: string; Screen: ComponentType }> = {
+  business: {
+    title: "Business and address",
+    subtitle: "Your business name, and how customers find you.",
+    Screen: BusinessStep,
+  },
+  about: {
+    title: "About your business",
+    subtitle:
+      "What do you offer, who do you serve, and what makes you different? Bullet points are fine. We'll polish the wording so every listing reads consistently, and the more you tell us, the more we have to work with.",
+    Screen: AboutStep,
+  },
+  owner: {
+    title: "Meet the owner",
+    subtitle:
+      "Who are you, and why did you start the business? A few sentences in your own words, or bullet points. We'll shape it into a story shoppers can connect with.",
+    Screen: OwnerStep,
+  },
+  categories: {
+    title: "Choose your categories",
+    subtitle: "Pick the ones that fit best, up to three.",
+    Screen: CategoriesStep,
+  },
+  contact: {
+    title: "How can customers reach you?",
+    subtitle: "Choose what appears on your listing.",
+    Screen: ContactStep,
+  },
+  hours: { title: "When are you open?", Screen: HoursStep },
+  links: {
+    title: "Where can people find you online?",
+    subtitle: "All optional. Type them however you know them.",
+    Screen: LinksStep,
+  },
+  keywords: {
+    title: "Keywords",
+    subtitle:
+      "We'll set up your keywords so customers can find you when they search for what you sell or offer. If there are words you know you want, add them here. You can add, remove or edit them anytime from your dashboard.",
+    Screen: KeywordsStep,
+  },
+  timeline: {
+    title: "Your story in three moments",
+    subtitle: "Optional. Up to three milestones, each with a year and a short description. Shown on Premium listings.",
+    Screen: TimelineStep,
+  },
+  discount: {
+    title: "Your member discount",
+    subtitle: "Check Local First members see this offer on your listing.",
+    Screen: DiscountStep,
+  },
+  photos: {
+    title: "Add your photos",
+    subtitle: "Our team reviews every photo before it appears on your listing.",
+    Screen: PhotosStep,
+  },
+  review: {
+    title: "Review and submit",
+    subtitle: "Check everything once. You can edit any of it later from your dashboard.",
+    Screen: ReviewStep,
+  },
+};
+
+/**
+ * "Build your listing" (/dashboard/listing/<step>): one task per screen, saved on Continue.
+ * Reads the listing from the dashboard's BusinessProvider and refreshes it after each
+ * save, so the checklist, the step list and later steps always show what was saved.
+ */
+export default function ListingWizard({ step }: { step: StepKey }) {
+  const router = useRouter();
+  const token = useToken();
+  const { business, setBusiness } = useBusiness();
+  // RequireAuth (dashboard layout) only renders this once signed in.
+  if (!token) return null;
+
+  const listing = readOwnerListing(business);
+  const { prev, next } = neighbours(step, listing);
+  const nextHref = stepHref(next ?? "review");
+
+  async function refresh() {
+    if (token) setBusiness(await getMyBusiness(token));
+  }
+
+  async function finish() {
+    await refresh();
+    router.push(nextHref);
+  }
+
+  const value: WizardValue = {
+    listing,
+    token,
+    step,
+    nextHref,
+    backHref: prev ? stepHref(prev) : null,
+    refresh,
+    finish,
+  };
+  const { title, subtitle, Screen } = SCREENS[step];
+
+  return (
+    <WizardContext.Provider value={value}>
+      <div className="max-w-[600px] mx-auto w-full flex flex-col gap-6">
+        <div className="flex items-center justify-between gap-4">
+          <Link href="/dashboard" className="font-body text-[13px] text-[#596155] hover:text-[#423926]">
+            ← Dashboard
+          </Link>
+          <span className="font-body text-[12px] text-[#596155]">Saves as you go</span>
+        </div>
+        <div className="bg-white border border-[#dbe0d9] rounded-[16px] p-5 sm:p-8">
+          {/* key: each step starts with fresh form state from the latest listing. */}
+          <StepFrame
+            phase="Build your listing"
+            position={stepPosition(step, listing)}
+            title={title}
+            subtitle={subtitle}
+            stepKey={step}
+          >
+            <Screen key={step} />
+          </StepFrame>
+        </div>
+        <StepList current={step} listing={listing} />
+      </div>
+    </WizardContext.Provider>
+  );
+}

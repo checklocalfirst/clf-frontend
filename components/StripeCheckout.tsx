@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import {
   Elements,
   PaymentElement,
@@ -44,63 +44,61 @@ function PayButton({
       disabled={!stripe || !elements || loading}
       className="w-full bg-[#2c4a34] rounded-[8px] py-[14px] font-display font-bold text-[16px] text-white uppercase hover:bg-[#253022] transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
     >
-      {loading ? "Processing..." : submitLabel}
+      {loading ? "Processing…" : submitLabel}
     </button>
   );
 }
 
-function CheckoutForm({
-  onSuccess,
-  returnPath,
-  submitLabel = "PAY NOW",
-  mode = "payment",
-}: {
+/** What confirming a PaymentIntent or SetupIntent means for the person. */
+export type CheckoutMode = "payment" | "setup";
+
+interface CheckoutFormProps {
   onSuccess: () => void;
   returnPath: string;
   submitLabel?: string;
-  mode?: "payment" | "setup";
-}) {
+  mode?: CheckoutMode;
+  /** Shown between the card form and the button, e.g. the amount due today. */
+  beforeSubmit?: ReactNode;
+}
+
+const FAILED = "Payment could not be completed. Please try again.";
+
+function CheckoutForm({ onSuccess, returnPath, submitLabel = "Pay now", mode = "payment", beforeSubmit }: CheckoutFormProps) {
   const stripe = useStripe();
   const elements = useElements();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
-  async function handleSubmit(e: React.FormEvent) {
+  async function handleSubmit(e: FormEvent) {
     e.preventDefault();
     if (!stripe || !elements) return;
 
     setLoading(true);
     setError("");
 
+    // Cards confirm in place (3-D Secure opens in a modal); only redirect-based methods
+    // leave the page and come back to returnPath with Stripe's redirect_status added.
     const confirmParams = {
       elements,
-      confirmParams: {
-        return_url: `${window.location.origin}${returnPath}`,
-      },
+      confirmParams: { return_url: `${window.location.origin}${returnPath}` },
       redirect: "if_required" as const,
     };
 
-    let confirmError, status;
-    if (mode === "setup") {
-      const result = await stripe.confirmSetup(confirmParams);
-      confirmError = result.error;
-      status = result.setupIntent?.status;
-    } else {
-      const result = await stripe.confirmPayment(confirmParams);
-      confirmError = result.error;
-      status = result.paymentIntent?.status;
-    }
+    const result =
+      mode === "setup"
+        ? await stripe.confirmSetup(confirmParams).then((r) => ({ error: r.error, status: r.setupIntent?.status }))
+        : await stripe.confirmPayment(confirmParams).then((r) => ({ error: r.error, status: r.paymentIntent?.status }));
 
-    if (confirmError) {
-      setError(confirmError.message ?? "Payment failed. Please try again.");
+    if (result.error) {
+      // Stripe's own messages are written for the person paying ("Your card was declined.").
+      setError(result.error.message ?? FAILED);
       setLoading(false);
       return;
     }
-
-    if (status === "succeeded" || status === "processing") {
+    if (result.status === "succeeded" || result.status === "processing") {
       onSuccess();
     } else {
-      setError("Payment could not be completed. Please try again.");
+      setError(FAILED);
       setLoading(false);
     }
   }
@@ -108,11 +106,12 @@ function CheckoutForm({
   return (
     <form onSubmit={handleSubmit} className="flex flex-col gap-5 w-full">
       {error && (
-        <div className="bg-red-50 border border-red-200 rounded-[8px] px-4 py-3">
+        <div role="alert" className="bg-red-50 border border-red-200 rounded-[8px] px-4 py-3">
           <p className="font-body text-[13px] text-red-700">{error}</p>
         </div>
       )}
       <PaymentElement />
+      {beforeSubmit}
       <PayButton loading={loading} submitLabel={submitLabel} />
     </form>
   );
@@ -120,23 +119,15 @@ function CheckoutForm({
 
 /**
  * Mounts a Stripe Payment Element for the given client_secret.
- * `mode: "setup"` confirms a SetupIntent (card saved, not charged) instead of
- * a PaymentIntent — used when a coupon fully discounts the first invoice.
- * Shared by business signup checkout and the premium-user upgrade flow.
+ * `mode: "setup"` confirms a SetupIntent (card saved, not charged) instead of a
+ * PaymentIntent: pass the API's `intent_type`, which is "setup" when a coupon such as
+ * PILOTBUSINESS makes the first invoice free.
+ * Shared by business signup's Payment step and the member Premium upgrade.
  */
 export default function StripeCheckout({
   clientSecret,
-  onSuccess,
-  returnPath,
-  submitLabel,
-  mode,
-}: {
-  clientSecret: string;
-  onSuccess: () => void;
-  returnPath: string;
-  submitLabel?: string;
-  mode?: "payment" | "setup";
-}) {
+  ...formProps
+}: CheckoutFormProps & { clientSecret: string }) {
   const options: StripeElementsOptions = { clientSecret, appearance, fonts };
   // Each retry gets a fresh load and a fresh <Elements> (its `stripe` prop can't change).
   const [attempt, setAttempt] = useState(0);
@@ -180,7 +171,7 @@ export default function StripeCheckout({
 
   return (
     <Elements key={attempt} stripe={stripePromise} options={options}>
-      <CheckoutForm onSuccess={onSuccess} returnPath={returnPath} submitLabel={submitLabel} mode={mode} />
+      <CheckoutForm {...formProps} />
     </Elements>
   );
 }

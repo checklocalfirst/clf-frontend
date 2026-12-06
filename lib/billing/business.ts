@@ -1,0 +1,128 @@
+/**
+ * Account-first business signup and its payment (PLAN §10.1).
+ *
+ *   1. signupBusiness()          creates the login, the user and a draft business
+ *                                (billing_status "awaiting_payment") and returns a session.
+ *   2. startBusinessCheckout()   returns a Stripe client secret for the Payment Element.
+ *   3. Stripe.js confirms the payment (or, when a promo makes today free, the card setup).
+ *   4. syncBusinessBilling()     asks the API to read the subscription from Stripe now, so
+ *                                "You're in" doesn't wait for the webhook.
+ *
+ * Because the account exists before payment, nothing is left half-made if the card step
+ * fails: the owner signs back in and resumes at the plan step.
+ */
+import { apiFetch } from "@/lib/api";
+import type { LocationType } from "@/lib/listing/types";
+import type { BillingStatus, Plan } from "./plans";
+
+export interface BusinessSignupInput {
+  first_name: string;
+  last_name: string;
+  email: string;
+  password: string;
+  phone?: string;
+  business_name: string;
+  location_types: LocationType[];
+  address?: string;
+  city?: string;
+  state?: string;
+  zip?: string;
+}
+
+export interface SignupBusinessSummary {
+  id: number;
+  slug: string;
+  name: string;
+  status: string;
+  billing_status: BillingStatus;
+}
+
+/** 201 from POST /auth/signup/business. The session fields match POST /auth/login. */
+export interface BusinessSignupResult {
+  access_token: string;
+  refresh_token: string;
+  expires_at: number;
+  user: { id: string; email: string; accountType: "business" };
+  business: SignupBusinessSummary;
+}
+
+/** Throws ApiError 409 `EMAIL_TAKEN` when the email already has an account. */
+export function signupBusiness(input: BusinessSignupInput): Promise<BusinessSignupResult> {
+  return apiFetch<BusinessSignupResult>("/auth/signup/business", {
+    method: "POST",
+    body: JSON.stringify(input),
+  });
+}
+
+export interface CheckoutDiscount {
+  code: string;
+  /** Stripe's own wording, e.g. "100% off for 3 months". */
+  description: string;
+}
+
+export interface CheckoutIntent {
+  client_secret: string;
+  /** "setup" when nothing is due today (e.g. PILOTBUSINESS): confirm a SetupIntent instead. */
+  intent_type: "payment" | "setup";
+  amount_due_cents: number;
+  discount: CheckoutDiscount | null;
+  subscription_id: string;
+}
+
+export interface CheckoutInput {
+  business_slug: string;
+  plan: Plan;
+  coupon_code?: string;
+}
+
+/**
+ * Safe to call again (a retry, a reload, a changed plan): the API reuses or replaces the
+ * open subscription instead of creating duplicates.
+ * Errors: 400 `INVALID_COUPON` (keyed to `coupon_code`), 409 `ALREADY_ACTIVE`.
+ */
+export function startBusinessCheckout(token: string, input: CheckoutInput): Promise<CheckoutIntent> {
+  return apiFetch<CheckoutIntent>("/billing/business/checkout", {
+    method: "POST",
+    token,
+    body: JSON.stringify(input),
+  });
+}
+
+export interface BillingSync {
+  billing_status: BillingStatus;
+  plan: Plan;
+  current_period_end: string | null;
+}
+
+export function syncBusinessBilling(token: string, businessSlug: string): Promise<BillingSync> {
+  return apiFetch<BillingSync>("/billing/business/sync", {
+    method: "POST",
+    token,
+    body: JSON.stringify({ business_slug: businessSlug }),
+  });
+}
+
+const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+
+/**
+ * After Stripe confirms, asks the API to record the payment, retrying briefly: Stripe can
+ * take a few seconds to mark a new subscription active. Resolves true once the business is
+ * active, false if it still isn't after every try (the webhook will catch up, so the
+ * payment is never lost; the owner just sees "awaiting payment" a little longer).
+ */
+export async function confirmBusinessPaid(
+  token: string,
+  businessSlug: string,
+  { attempts = 4, delayMs = 1500 }: { attempts?: number; delayMs?: number } = {}
+): Promise<boolean> {
+  for (let i = 0; i < attempts; i++) {
+    if (i > 0) await wait(delayMs * i);
+    try {
+      const sync = await syncBusinessBilling(token, businessSlug);
+      if (sync.billing_status === "active") return true;
+    } catch {
+      // A failed sync is retried like an unconfirmed one; the last try decides.
+    }
+  }
+  return false;
+}

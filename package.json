@@ -19,7 +19,6 @@
   "dependencies": {
     "@stripe/react-stripe-js": "6.8.0",
     "@stripe/stripe-js": "9.12.1",
-    "@supabase/supabase-js": "2.111.0",
     "lucide-react": "1.30.0",
     "next": "16.4.6",
     "react": "19.2.4",

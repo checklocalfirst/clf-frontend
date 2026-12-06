@@ -1,0 +1,65 @@
+"use client";
+
+import StripeCheckout from "@/components/StripeCheckout";
+import Notice from "@/components/listing/ui/Notice";
+import { secondaryLinkCls } from "@/components/listing/ui/StepActions";
+import type { CheckoutIntent } from "@/lib/billing/business";
+import { formatCents, PLANS, type Plan } from "@/lib/billing/plans";
+
+/** The line under "Add a payment method": what today costs and what comes after. */
+export function paymentSummary(intent: Pick<CheckoutIntent, "amount_due_cents" | "discount">, plan: Plan): string {
+  const monthly = `${PLANS[plan].name} is ${formatCents(PLANS[plan].monthlyCents)} a month`;
+  if (intent.amount_due_cents === 0) {
+    return intent.discount
+      ? `Nothing is charged today. After your promo (${intent.discount.description}), ${monthly}.`
+      : `Nothing is charged today. ${monthly}.`;
+  }
+  return `${monthly}.`;
+}
+
+/**
+ * The card form (Stripe's Payment Element) with what's due today. A promo that makes today
+ * free gives a SetupIntent, which saves the card without charging it.
+ */
+export default function PaymentStep({
+  intent,
+  onPaid,
+  onChangePlan,
+}: {
+  intent: CheckoutIntent;
+  onPaid: () => void;
+  onChangePlan: () => void;
+}) {
+  return (
+    <div className="flex flex-col gap-5">
+      {intent.discount && (
+        <Notice tone="success" role="status">
+          <span className="font-semibold">Promo code {intent.discount.code} applied:</span> {intent.discount.description}
+        </Notice>
+      )}
+      <StripeCheckout
+        clientSecret={intent.client_secret}
+        mode={intent.intent_type}
+        // A payment method that leaves the page comes back here; the flow then resumes
+        // and confirms the payment with the API.
+        returnPath="/signup?type=business"
+        submitLabel="Start membership"
+        onSuccess={onPaid}
+        beforeSubmit={
+          <div className="flex flex-col gap-3">
+            <p className="font-body text-[12px] text-[#596155]">Card details go straight to Stripe, our payment provider.</p>
+            <div className="flex items-baseline justify-between border-t border-[#dbe0d9] pt-3">
+              <span className="font-body text-[14px] text-[#423926]">Due today</span>
+              <span className="font-display font-bold text-[18px] text-[#423926]">
+                {formatCents(intent.amount_due_cents)}
+              </span>
+            </div>
+          </div>
+        }
+      />
+      <button type="button" onClick={onChangePlan} className={`${secondaryLinkCls} self-start`}>
+        Change plan or promo code
+      </button>
+    </div>
+  );
+}

@@ -3,6 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useRef } from "react";
+import ListingPhotoPlaceholder from "@/components/listing/ListingPhotoPlaceholder";
 
 interface Business {
   category: string;
@@ -12,6 +13,8 @@ interface Business {
   description?: string | null;
   img: string | null;
   href: string;
+  /** From the business's `has_photos_in_review`: picks the placeholder's wording. */
+  photosInReview?: boolean;
 }
 
 function ArrowButton({
@@ -80,7 +83,11 @@ export default function NeighborsCarousel({ businesses }: { businesses: Business
           {businesses.map((b) => (
             <Link key={b.name} href={b.href} className="flex flex-col gap-[12px] w-[206px] flex-shrink-0">
               <div className="relative aspect-square rounded-[2px] overflow-hidden bg-[#b7a78c]">
-                {b.img && <Image src={b.img} alt={b.name} fill sizes="206px" className="object-cover" />}
+                {b.img ? (
+                  <Image src={b.img} alt={b.name} fill sizes="206px" className="object-cover" />
+                ) : (
+                  <ListingPhotoPlaceholder listing={{ has_photos_in_review: b.photosInReview }} />
+                )}
               </div>
               <div className="flex flex-col gap-[6px]">
                 <p className="font-display font-bold text-[8px] text-[#b7a78c] tracking-[1.8px] uppercase">
@@ -132,7 +139,11 @@ export default function NeighborsCarousel({ businesses }: { businesses: Business
               <p className="font-display font-bold text-[20px] text-[#6b7d67] uppercase">{b.category}</p>
               <p className="font-display font-bold text-[20px] text-[#151814] uppercase">{b.name}</p>
               <div className="relative aspect-square rounded-[8px] overflow-hidden bg-[#b7a78c] flex-shrink-0">
-                {b.img && <Image src={b.img} alt={b.name} fill sizes="360px" className="object-cover" />}
+                {b.img ? (
+                  <Image src={b.img} alt={b.name} fill sizes="360px" className="object-cover" />
+                ) : (
+                  <ListingPhotoPlaceholder listing={{ has_photos_in_review: b.photosInReview }} />
+                )}
               </div>
               {b.addressLabel && (
                 <p className="font-body font-semibold text-[16px] text-[#423926] line-clamp-1">{b.addressLabel}</p>

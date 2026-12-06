@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Image from "next/image";
+import ListingPhotoPlaceholder from "@/components/listing/ListingPhotoPlaceholder";
 import Link from "next/link";
 import {
   Store,
@@ -112,6 +113,8 @@ interface ResultCard {
   href: string;
   distanceMiles?: number;
   addressLabel?: string;
+  /** From the business's `has_photos_in_review`: picks the placeholder's wording. */
+  photosInReview: boolean;
 }
 
 interface SearchView {
@@ -142,6 +145,7 @@ async function toResultCards(results: SearchResult[]): Promise<ResultCard[]> {
     href: `/businesses/${business.slug}`,
     distanceMiles: distance_miles,
     addressLabel: business.address_label?.trim() || undefined,
+    photosInReview: business.has_photos_in_review === true,
   }));
 }
 
@@ -202,6 +206,7 @@ async function getSearchView(
     isNew: b.isNew,
     href: `/businesses/${b.slug}`,
     addressLabel: b.address_label?.trim() || undefined,
+    photosInReview: b.has_photos_in_review === true,
   }));
   return { cards, relatedCards: [] };
 }
@@ -408,7 +413,11 @@ function ResultsBlock({ cards }: { cards: ResultCard[] }) {
           >
             {/* Photo */}
             <div className="relative aspect-square w-full bg-[#c9d2cf] flex-shrink-0 rounded-t-[16px] overflow-hidden">
-              {card.photo && <Image src={card.photo} alt={card.name} fill sizes="360px" className="object-cover" />}
+              {card.photo ? (
+                <Image src={card.photo} alt={card.name} fill sizes="360px" className="object-cover" />
+              ) : (
+                <ListingPhotoPlaceholder listing={{ has_photos_in_review: card.photosInReview }} />
+              )}
               {card.isNew && (
                 <div className="absolute top-[14px] left-[14px] bg-[#2c4a34] px-[10px] py-[5px] rounded-[4px]">
                   <span className="font-mono font-semibold text-[11px] text-white uppercase">
@@ -453,7 +462,11 @@ function ResultsBlock({ cards }: { cards: ResultCard[] }) {
           >
             {/* Photo */}
             <div className="relative aspect-square w-full bg-[#c9d2cf] overflow-hidden">
-              {card.photo && <Image src={card.photo} alt={card.name} fill sizes="100vw" className="object-cover" />}
+              {card.photo ? (
+                <Image src={card.photo} alt={card.name} fill sizes="100vw" className="object-cover" />
+              ) : (
+                <ListingPhotoPlaceholder listing={{ has_photos_in_review: card.photosInReview }} />
+              )}
               {card.isNew && (
                 <div className="absolute top-3 left-3 bg-[#2c4a34] px-2 py-1 rounded-[4px]">
                   <span className="font-mono font-semibold text-[10px] text-white uppercase">
@@ -498,7 +511,11 @@ function ResultsBlock({ cards }: { cards: ResultCard[] }) {
             >
               {/* Thumbnail */}
               <div className="relative w-[52px] h-[52px] md:w-[72px] md:h-[72px] flex-shrink-0 rounded-[8px] md:rounded-[12px] border border-[#dbe0d9] overflow-hidden bg-[#c9d2cf]">
-                {item.photo && <Image src={item.photo} alt={item.name} fill sizes="72px" className="object-cover" />}
+                {item.photo ? (
+                <Image src={item.photo} alt={item.name} fill sizes="72px" className="object-cover" />
+              ) : (
+                <ListingPhotoPlaceholder listing={{ has_photos_in_review: item.photosInReview }} size="thumb" />
+              )}
               </div>
 
               {/* Content */}

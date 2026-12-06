@@ -1,0 +1,162 @@
+import { describe, expect, it } from "vitest";
+import type { CheckoutIntent } from "@/lib/billing/business";
+import {
+  checkAccount,
+  decideResume,
+  EMPTY_JOIN_VALUES,
+  INITIAL_JOIN,
+  joinPosition,
+  joinReducer,
+  signupPayload,
+  type JoinEvent,
+  type JoinState,
+  type JoinValues,
+} from "./flow";
+
+const business = { slug: "example-goods", name: "Example Goods Co." };
+const intent: CheckoutIntent = {
+  client_secret: "seti_test_secret",
+  intent_type: "setup",
+  amount_due_cents: 0,
+  discount: { code: "PILOTBUSINESS", description: "100% off for 3 months" },
+  subscription_id: "sub_test",
+};
+
+const run = (events: JoinEvent[], from: JoinState = INITIAL_JOIN) => events.reduce(joinReducer, from);
+
+const filled: JoinValues = {
+  ...EMPTY_JOIN_VALUES,
+  first_name: " Jordan ",
+  last_name: "Lee",
+  email: "Jordan@Example.com ",
+  phone: "+1 (775) 555-0142",
+  password: "correct horse",
+  business_name: "Example Goods Co.",
+  address: "123 Example St",
+  city: "Reno",
+  state: "Nevada",
+  zip: "89501-1234",
+};
+
+describe("joinReducer", () => {
+  it("walks start → account → business, and back again", () => {
+    expect(run([{ type: "continue" }]).step).toBe("account");
+    expect(run([{ type: "continue" }, { type: "continue" }]).step).toBe("business");
+    expect(run([{ type: "continue" }, { type: "continue" }, { type: "back" }]).step).toBe("account");
+  });
+
+  it("only leaves the business step once the account exists", () => {
+    const atBusiness = run([{ type: "continue" }, { type: "continue" }]);
+    expect(joinReducer(atBusiness, { type: "continue" }).step).toBe("business");
+    const signedUp = joinReducer(atBusiness, { type: "signedUp", business });
+    expect(signedUp).toMatchObject({ step: "plan", business });
+  });
+
+  it("can't go back past the plan step: the account and business already exist", () => {
+    const atPlan = run([{ type: "signedUp", business }]);
+    expect(joinReducer(atPlan, { type: "back" }).step).toBe("plan");
+  });
+
+  it("goes plan → payment → done, and payment → plan to change the plan or code", () => {
+    const atPayment = run([{ type: "signedUp", business }, { type: "checkoutReady", intent }]);
+    expect(atPayment).toMatchObject({ step: "payment", intent });
+    expect(joinReducer(atPayment, { type: "back" }).step).toBe("plan");
+    expect(joinReducer(atPayment, { type: "paid", synced: true })).toMatchObject({ step: "done", syncPending: false });
+    expect(joinReducer(atPayment, { type: "paid", synced: false }).syncPending).toBe(true);
+  });
+
+  it("ignores a checkout without a business", () => {
+    expect(joinReducer(INITIAL_JOIN, { type: "checkoutReady", intent }).step).toBe("start");
+  });
+
+  it("sends an email that's taken back to the account step, until the email changes", () => {
+    const atBusiness = run([{ type: "continue" }, { type: "continue" }]);
+    const taken = joinReducer(atBusiness, { type: "emailTaken" });
+    expect(taken).toMatchObject({ step: "account", emailTaken: true });
+    expect(joinReducer(taken, { type: "emailChanged" }).emailTaken).toBe(false);
+  });
+
+  it("carries on from the account step when this tab has a draft", () => {
+    expect(joinReducer(INITIAL_JOIN, { type: "draftRestored" }).step).toBe("account");
+    const atPlan = run([{ type: "signedUp", business }]);
+    expect(joinReducer(atPlan, { type: "draftRestored" }).step).toBe("plan");
+  });
+
+  it('numbers the steps "n of 6"', () => {
+    expect(joinPosition("start")).toEqual({ index: 1, total: 6 });
+    expect(joinPosition("payment")).toEqual({ index: 5, total: 6 });
+  });
+});
+
+describe("decideResume", () => {
+  const awaiting = { ...business, billing_status: "awaiting_payment" as const };
+
+  it("starts fresh when signed out", () => {
+    expect(decideResume({ accountType: null, business: null, redirectStatus: null })).toEqual({ kind: "stay" });
+  });
+
+  it("resumes an unpaid owner at the plan step", () => {
+    expect(decideResume({ accountType: "business", business: awaiting, redirectStatus: null })).toEqual({
+      kind: "step",
+      step: "plan",
+      business,
+    });
+  });
+
+  it("finishes up after Stripe sends the owner back with a successful payment", () => {
+    expect(decideResume({ accountType: "business", business: awaiting, redirectStatus: "succeeded" })).toMatchObject({
+      kind: "step",
+      step: "done",
+    });
+    expect(decideResume({ accountType: "business", business: awaiting, redirectStatus: "failed" })).toMatchObject({
+      step: "plan",
+    });
+  });
+
+  it("sends paid owners, members and admins to their own home", () => {
+    const active = { ...business, billing_status: "active" as const };
+    expect(decideResume({ accountType: "business", business: active, redirectStatus: null })).toEqual({ kind: "leave", href: "/dashboard" });
+    expect(decideResume({ accountType: "business", business: null, redirectStatus: null })).toEqual({ kind: "leave", href: "/dashboard" });
+    expect(decideResume({ accountType: "user", business: null, redirectStatus: null })).toEqual({ kind: "leave", href: "/account" });
+    expect(decideResume({ accountType: "admin", business: null, redirectStatus: null })).toEqual({ kind: "leave", href: "/admin" });
+  });
+});
+
+describe("account and signup checks", () => {
+  it("names every missing account field", () => {
+    expect(Object.keys(checkAccount(EMPTY_JOIN_VALUES)).sort()).toEqual(
+      ["email", "first_name", "last_name", "password", "phone"].sort()
+    );
+    expect(checkAccount(filled)).toEqual({});
+    expect(checkAccount({ ...filled, password: "short" })).toHaveProperty("password");
+    expect(checkAccount({ ...filled, phone: "555-0142" })).toHaveProperty("phone");
+  });
+
+  it("cleans the signup body the way the API stores it", () => {
+    const result = signupPayload(filled);
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.body).toMatchObject({
+      first_name: "Jordan",
+      email: "jordan@example.com",
+      phone: "7755550142",
+      state: "NV",
+      zip: "89501",
+      location_types: ["storefront"],
+    });
+  });
+
+  it("sends no address at all for an online-only business", () => {
+    const result = signupPayload({ ...filled, location_types: ["online"] });
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.body.address).toBeUndefined();
+    expect(result.body.city).toBeUndefined();
+    expect(result.body.zip).toBeUndefined();
+  });
+
+  it("asks for a street address for a storefront", () => {
+    const result = signupPayload({ ...filled, address: "" });
+    expect(result).toMatchObject({ ok: false, fields: { address: expect.any(String) } });
+  });
+});
