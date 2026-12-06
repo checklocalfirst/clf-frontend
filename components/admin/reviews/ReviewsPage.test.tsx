@@ -157,6 +157,58 @@ describe("ReviewsPage: deciding moves items to Ready to send", () => {
   });
 });
 
+describe("ReviewsPage: photo spots", () => {
+  /** Juniper Lane on Premium, its owner asking for milestone 2. */
+  async function renderMilestoneRequest() {
+    cleanup();
+    const premium = queue();
+    const [photo] = premium.cards[0].photos;
+    premium.cards[0].photos = [{ ...photo, business: { ...photo.business, business_tier: "premium" }, placement: "timeline", timeline_slot: 2 }];
+    mocks.getReviewQueue.mockResolvedValue(premium);
+    await renderPage();
+  }
+
+  it("approves into the spot the owner asked for, milestone included, and sends it", async () => {
+    await renderMilestoneRequest();
+    mocks.submitReviewBatch.mockResolvedValue({ listings: [], photos: [{ photo_id: 41, ok: true, error: null }], text_edits: [], emails: [] });
+
+    expect(photoItem().getByText("Owner asked for: Milestone 2 photo")).toBeTruthy();
+    await click(photoItem().getByLabelText("Approve"));
+
+    expect(ready().getByRole("listitem", { name: "Juniper Lane: Photo: Front" }).textContent).toContain("Approved as milestone 2 photo");
+    await click(ready().getByRole("button", { name: "Save 1 decision and email owners" }));
+    expect(mocks.submitReviewBatch).toHaveBeenCalledWith("admin-token", {
+      listings: [],
+      photos: [{ photo_id: 41, decision: "approve", placement: "timeline", timeline_slot: 2 }],
+      text_edits: [],
+    });
+  });
+
+  it("Change keeps the chosen spot, and choosing another sends the photo back to Ready", async () => {
+    await renderMilestoneRequest();
+    await click(photoItem().getByLabelText("Approve"));
+    await click(within(ready().getByRole("listitem", { name: "Juniper Lane: Photo: Front" })).getByRole("button", { name: /^Change/ }));
+
+    expect(photoItem().getByLabelText("Placement")).toHaveProperty("value", "timeline-2");
+    await act(async () => {
+      fireEvent.change(photoItem().getByLabelText("Placement"), { target: { value: "main" } });
+    });
+    expect(ready().getByRole("listitem", { name: "Juniper Lane: Photo: Front" }).textContent).toContain("Approved as main photo");
+  });
+
+  it("drops a photo decision saved before photo spots, so the photo waits again", async () => {
+    cleanup();
+    window.sessionStorage.setItem(
+      "clf_draft:admin-reviews",
+      JSON.stringify({ drafts: { listings: {}, photos: { 41: { decision: "approve", placement: "gallery", note: "" } }, text: {} }, ready: ["photo:41"] })
+    );
+    await renderPage();
+
+    expect(screen.queryByRole("region", { name: /^Ready to send/ })).toBeNull();
+    expect(photoItem().getByLabelText("Approve")).toHaveProperty("checked", false);
+  });
+});
+
 describe("ReviewsPage: saving", () => {
   async function decideAll() {
     await click(cardOf("Comstock Clay").getByRole("button", { name: "Approve" }));

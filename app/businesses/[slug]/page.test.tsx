@@ -18,6 +18,8 @@ vi.mock("@/components/Footer", () => ({ default: () => null }));
 vi.mock("@/components/SearchBar", () => ({ default: () => null }));
 vi.mock("./_components/ListingIntro", () => ({ default: () => null }));
 vi.mock("./_components/TrackPageView", () => ({ default: () => null }));
+// The owner's upload prompt checks the session in the browser; it has its own tests.
+vi.mock("@/components/listing/OwnerPhotoPrompt", () => ({ default: () => null }));
 
 afterEach(cleanup);
 

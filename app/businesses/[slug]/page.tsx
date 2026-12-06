@@ -12,6 +12,7 @@ import { getSiteUrl } from "@/lib/site";
 import AboutSection from "./_components/AboutSection";
 import DiscountBanner from "./_components/DiscountBanner";
 import HeroPhoto from "./_components/HeroPhoto";
+import OwnerPhotoPrompt from "@/components/listing/OwnerPhotoPrompt";
 import ListingIntro from "./_components/ListingIntro";
 import OwnerSection from "./_components/OwnerSection";
 import TimelineSection, { type TimelineEntry } from "./_components/TimelineSection";
@@ -166,6 +167,7 @@ export default async function BusinessDetailPage({ params }: Props) {
         pilot={!!listing.pilot_business}
         listing={listing}
       />
+      <OwnerPhotoPrompt slug={listing.slug} hasApprovedPhotos={photos.length > 0} inReview={listing.has_photos_in_review === true} />
 
       <BusinessGallery photos={gallery.map((p) => ({ id: p.id, ...toCardPhoto(p) }))} businessName={listing.name} />
 

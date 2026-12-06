@@ -7,6 +7,7 @@
 import { apiFetch } from "../api";
 import { readCompleteness, type Completeness } from "../listing/types";
 import { isReviewedField, type ReviewedField } from "../listing/textReview";
+import { isTimelineSlot, PLACEMENT_LABELS, type PhotoPlacement } from "../photos/model";
 import { readReviewOutcome, type QueuedPhoto, type ReviewDecision, type ReviewEmail, type ReviewResult } from "./photos";
 
 export const REVIEW_TYPES = ["all", "listings", "photos", "text"] as const;
@@ -87,15 +88,26 @@ function readBusiness(value: unknown): ReviewBusiness | null {
   return { id: value.id, name: str(value.name) ?? `Business #${value.id}`, slug: str(value.slug) ?? "", status: str(value.status) ?? "" };
 }
 
+const isPlacement = (value: unknown): value is PhotoPlacement => typeof value === "string" && Object.hasOwn(PLACEMENT_LABELS, value);
+
+/**
+ * One waiting photo, with the spot its owner asked for (`placement`, `timeline_slot`) and
+ * its business's tier, so PhotoReviewCard can pre-select that spot and offer milestones
+ * for Premium (PLAN §13), and the full-size link (API 051).
+ */
 function readPhoto(value: unknown, business: ReviewBusiness): QueuedPhoto | null {
   if (!isRecord(value) || typeof value.id !== "number") return null;
   const owner = readBusiness(value.business) ?? business;
+  const tier = isRecord(value.business) ? str(value.business.business_tier) : null;
   return {
     id: value.id,
-    business: { id: owner.id, name: owner.name, slug: owner.slug },
+    business: { id: owner.id, name: owner.name, slug: owner.slug, ...(tier ? { business_tier: tier } : {}) },
     preview_url: str(value.preview_url),
+    full_url: str(value.full_url),
     caption: str(value.caption),
     uploaded_at: str(value.uploaded_at) ?? "",
+    placement: isPlacement(value.placement) ? value.placement : null,
+    timeline_slot: isTimelineSlot(value.timeline_slot) ? value.timeline_slot : null,
   };
 }
 

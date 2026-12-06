@@ -18,7 +18,7 @@ import {
   type ReviewQueue,
   type ReviewType,
 } from "@/lib/admin/reviews";
-import { PLACEMENT_LABELS } from "@/lib/photos/model";
+import { spotLabel } from "@/lib/photos/model";
 import { useApiResource } from "@/lib/useApiResource";
 import { useFormDraft } from "@/lib/useFormDraft";
 import { useFormSubmit } from "@/lib/useFormSubmit";
@@ -34,6 +34,7 @@ import {
   NO_DRAFTS,
   planBatch,
   readyGroups,
+  savedPhotoDrafts,
   waitingCards,
   waitingCounts,
   withoutDrafts,
@@ -77,7 +78,7 @@ const isRecord = (value: unknown): value is Record<string, unknown> => typeof va
 function readSavedDrafts(value: unknown): Drafts {
   if (!isRecord(value)) return NO_DRAFTS;
   const part = (name: keyof Drafts) => (isRecord(value[name]) ? value[name] : {});
-  return { listings: part("listings") as Drafts["listings"], photos: part("photos") as Drafts["photos"], text: part("text") as Drafts["text"] };
+  return { listings: part("listings") as Drafts["listings"], photos: savedPhotoDrafts(value.photos), text: part("text") as Drafts["text"] };
 }
 
 /** "Saved. 3 approved, 1 not approved. Emailed 2 owners.", told honestly when something failed. */
@@ -126,8 +127,10 @@ export default function ReviewsPage({ initialType = "all" }: { initialType?: Rev
   // Drafts and the Ready list survive a reload (this tab only).
   const persisted = useMemo(() => ({ drafts, ready }), [drafts, ready]);
   useFormDraft("admin-reviews", persisted, (saved) => {
-    if (saved.drafts) setDrafts(readSavedDrafts(saved.drafts));
-    if (Array.isArray(saved.ready)) setReady(saved.ready.filter(isItemKey));
+    const restored = saved.drafts ? readSavedDrafts(saved.drafts) : NO_DRAFTS;
+    if (saved.drafts) setDrafts(restored);
+    // Only complete decisions are Ready; one whose draft was dropped waits again.
+    if (Array.isArray(saved.ready)) setReady(saved.ready.filter(isItemKey).filter((key) => incompleteReason(key, restored) === null));
   });
 
   const cards = useMemo(() => queue?.cards ?? [], [queue]);
@@ -256,11 +259,11 @@ export default function ReviewsPage({ initialType = "all" }: { initialType?: Rev
       const nextDrafts = { ...drafts, photos: { ...drafts.photos } };
       if (next) nextDrafts.photos[photo.id] = next;
       else delete nextDrafts.photos[photo.id];
-      // Approve (with its placement) is a whole decision; a decline still needs its note.
+      // Approve (into the spot chosen, the owner's request at first) is a whole decision; a decline still needs its note.
       if (next?.decision === "approve") commit(key, nextDrafts, noteId);
       else updateDraft(key, () => nextDrafts);
     };
-    const approveLabel = draft?.placement === "gallery" ? "Approve for the gallery" : `Approve as ${PLACEMENT_LABELS[draft?.placement ?? "gallery"].toLowerCase()}`;
+    const approveLabel = !draft || draft.spot.placement === "gallery" ? "Approve for the gallery" : `Approve as ${spotLabel(draft.spot).toLowerCase()}`;
     return (
       <div key={photo.id} id={`review-item-${key}`} tabIndex={-1} className={`flex flex-col gap-2 outline-none ${itemClass(key)}`}>
         <ul>

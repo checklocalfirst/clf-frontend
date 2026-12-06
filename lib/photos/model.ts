@@ -1,15 +1,25 @@
 /**
- * Words and shapes for photo review, shared by the owner's photo page, the admin review
- * queue and the admin business pages (PLAN §10.2).
+ * Words and shapes for photos, shared by the owner's photo page, the listing wizard, the
+ * admin review queue and the admin business pages (PLAN §10.2, §13).
  *
- * Where an approved photo shows is its "placement": the main listing photo, the owner
- * portrait, or the gallery. The database keeps it in `business_photos.photo_type`
- * (`listing`, `owner`, `gallery`; admins can also use `timeline`).
+ * A listing has **spots** for photos, named by "placement": the main photo, the owner
+ * portrait, one photo per timeline milestone (Premium), and the gallery. The database keeps
+ * the placement in `business_photos.photo_type` (`listing`, `owner`, `timeline` +
+ * `timeline_slot`, `gallery`). An approved photo is in its spot; a photo in review shows the
+ * spot the owner asked for.
  */
 import type { PhotoType } from "../directory";
 
 export type PhotoStatus = "pending" | "approved" | "rejected";
-export type PhotoPlacement = "main" | "portrait" | "gallery";
+export type PhotoPlacement = "main" | "portrait" | "gallery" | "timeline";
+
+/** Timeline milestones (Premium), each with room for one photo. */
+export const TIMELINE_SLOTS = [1, 2, 3] as const;
+export type TimelineSlot = (typeof TIMELINE_SLOTS)[number];
+
+export function isTimelineSlot(value: unknown): value is TimelineSlot {
+  return value === 1 || value === 2 || value === 3;
+}
 
 /**
  * What a status is called wherever people see it: owner pages, the dashboard summary, the
@@ -47,22 +57,102 @@ export const PLACEMENT_LABELS: Record<PhotoPlacement, string> = {
   main: "Main photo",
   portrait: "Owner portrait",
   gallery: "Gallery",
+  timeline: "Timeline",
 };
 
-/** In the order admins pick from. */
-export const PLACEMENTS: readonly PhotoPlacement[] = ["main", "portrait", "gallery"];
-
-/** Only one photo per business can hold these; approving a new one moves the old one to the gallery. */
-export const SINGLE_PLACEMENTS: ReadonlySet<PhotoPlacement> = new Set(["main", "portrait"]);
-
-const PLACEMENT_BY_PHOTO_TYPE: Partial<Record<PhotoType, PhotoPlacement>> = {
+const PLACEMENT_BY_PHOTO_TYPE: Record<PhotoType, PhotoPlacement> = {
   listing: "main",
   owner: "portrait",
   gallery: "gallery",
+  timeline: "timeline",
 };
 
 export function placementFromPhotoType(type: PhotoType | null | undefined): PhotoPlacement | null {
   return (type && PLACEMENT_BY_PHOTO_TYPE[type]) || null;
+}
+
+/* ── Spots (PLAN §13) ─────────────────────────────────────────────────── */
+
+/** A place on the listing for a photo. Only the timeline needs a milestone. */
+export type PhotoSpot = { placement: "main" | "portrait" | "gallery" } | { placement: "timeline"; slot: TimelineSlot };
+
+/** Spots that hold one photo. Putting a photo in one moves the photo that was there to the gallery. */
+export type SingleSpot = Exclude<PhotoSpot, { placement: "gallery" }>;
+
+export const MAIN_SPOT: SingleSpot = { placement: "main" };
+export const PORTRAIT_SPOT: SingleSpot = { placement: "portrait" };
+export const GALLERY_SPOT: PhotoSpot = { placement: "gallery" };
+
+export function milestoneSpot(slot: TimelineSlot): SingleSpot {
+  return { placement: "timeline", slot };
+}
+
+/** The single spots a listing has, in page order: main photo, owner portrait, then the milestones (Premium). */
+export function singleSpotsFor(premium: boolean): SingleSpot[] {
+  return [MAIN_SPOT, PORTRAIT_SPOT, ...(premium ? TIMELINE_SLOTS.map(milestoneSpot) : [])];
+}
+
+export function isSingleSpot(spot: PhotoSpot): spot is SingleSpot {
+  return spot.placement !== "gallery";
+}
+
+/** A stable string for a spot ("main", "timeline-2"), for keys, ids and select values. */
+export function spotKey(spot: PhotoSpot): string {
+  return spot.placement === "timeline" ? `timeline-${spot.slot}` : spot.placement;
+}
+
+/** The id of a spot on the photos page, so links can go straight to it (/dashboard/photos#spot-main). */
+export function spotAnchor(spot: PhotoSpot): string {
+  return `spot-${spotKey(spot)}`;
+}
+
+export function spotFromKey(key: string): PhotoSpot | null {
+  if (key === "main" || key === "portrait" || key === "gallery") return { placement: key };
+  const slot = Number(key.replace(/^timeline-/, ""));
+  return key.startsWith("timeline-") && isTimelineSlot(slot) ? milestoneSpot(slot) : null;
+}
+
+export function sameSpot(a: PhotoSpot | null, b: PhotoSpot | null): boolean {
+  return a !== null && b !== null && spotKey(a) === spotKey(b);
+}
+
+/** Where a photo is (approved) or was asked to go (in review, not approved). Null if unknown. */
+export function spotOf(photo: { placement: PhotoPlacement | null; timeline_slot?: TimelineSlot | null }): PhotoSpot | null {
+  if (photo.placement === "timeline") return photo.timeline_slot ? milestoneSpot(photo.timeline_slot) : null;
+  return photo.placement ? { placement: photo.placement } : null;
+}
+
+/** "Main photo", "Owner portrait", "Milestone 2 photo", "Gallery". */
+export function spotLabel(spot: PhotoSpot): string {
+  return spot.placement === "timeline" ? `Milestone ${spot.slot} photo` : PLACEMENT_LABELS[spot.placement];
+}
+
+/** One short line saying where a spot's photo appears (PLAN §13; §10.3a copy rules). */
+export function spotHelp(spot: PhotoSpot): string {
+  switch (spot.placement) {
+    case "main":
+      return "The first photo people see: on your card in search and at the top of your listing.";
+    case "portrait":
+      return 'A photo of you, shown next to "Meet the owner".';
+    case "timeline":
+      return `Shown with milestone ${spot.slot} of your story.`;
+    case "gallery":
+      return "More photos of your space, your products and your team.";
+  }
+}
+
+/** What the button that puts an approved photo in `spot` says. */
+export function moveLabel(spot: PhotoSpot): string {
+  switch (spot.placement) {
+    case "main":
+      return "Use as main photo";
+    case "portrait":
+      return "Use as owner portrait";
+    case "timeline":
+      return `Use for milestone ${spot.slot}`;
+    case "gallery":
+      return "Move to gallery";
+  }
 }
 
 /**
@@ -72,8 +162,10 @@ export function placementFromPhotoType(type: PhotoType | null | undefined): Phot
 export interface OwnerPhoto {
   id: number;
   status: PhotoStatus;
-  /** Where it shows once approved. Null while in review, or for admin-only types (timeline). */
+  /** Where it is once approved; while in review (or not approved), where the owner asked for it to go. */
   placement: PhotoPlacement | null;
+  /** The milestone when placement is "timeline", otherwise null. */
+  timeline_slot: TimelineSlot | null;
   photo_type: PhotoType | null;
   /** Something the browser can show: a short-lived signed URL while private, else the public URL. */
   preview_url: string | null;
@@ -81,10 +173,10 @@ export interface OwnerPhoto {
   created_at: string | null;
 }
 
-/** "Main photo", "Owner portrait", "Gallery", "Timeline", or null when it has no place yet. */
-export function placementLabel(photo: Pick<OwnerPhoto, "placement" | "photo_type">): string | null {
-  if (photo.placement) return PLACEMENT_LABELS[photo.placement];
-  return photo.photo_type === "timeline" ? "Timeline" : null;
+/** "Main photo", "Owner portrait", "Milestone 2 photo", "Gallery", or null when it has no place yet. */
+export function placementLabel(photo: Pick<OwnerPhoto, "placement" | "timeline_slot">): string | null {
+  const spot = spotOf(photo);
+  return spot ? spotLabel(spot) : photo.placement === "timeline" ? PLACEMENT_LABELS.timeline : null;
 }
 
 export function countByStatus(photos: readonly unknown[]): Record<PhotoStatus, number> {
@@ -111,6 +203,31 @@ export function describePhotoCounts(counts: Record<PhotoStatus, number>): string
     counts.rejected && `${counts.rejected} not approved`,
   ].filter(Boolean);
   return parts.length > 0 ? parts.join(" · ") : "No photos yet";
+}
+
+/**
+ * What happened to a batch of uploads, announced under the uploader. `published` counts
+ * the uploaded photos that went straight onto the listing: an admin's own business skips
+ * review.
+ */
+export function uploadResultMessage({ uploaded, failed, published = 0 }: { uploaded: number; failed: number; published?: number }): string {
+  const parts: string[] = [];
+  const inReview = uploaded - published;
+  if (published > 0) parts.push(`${countLabel(published, "photo", "photos")} added to your listing.`);
+  if (inReview > 0) {
+    parts.push(
+      `${countLabel(inReview, "photo", "photos")} sent. ${inReview === 1 ? "It's" : "They're"} in review now, and we'll email you once it's done.`
+    );
+  }
+  if (failed > 0) {
+    parts.push(`${countLabel(failed, "photo", "photos")} couldn't be uploaded. The message under each one says why.`);
+  }
+  return parts.join(" ");
+}
+
+/** "1 photo", "3 photos". */
+export function countLabel(n: number, one: string, many: string): string {
+  return `${n} ${n === 1 ? one : many}`;
 }
 
 /** Alt text for a photo nobody has described: the caption if there is one. */

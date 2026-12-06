@@ -34,6 +34,11 @@ const TYPE_LABEL: Record<PhotoType, string> = {
   timeline: "Timeline",
 };
 
+/** The approved photo in a timeline slot. Photos in review only asked for it. */
+function holdsSlot(photo: AdminPhoto, slot: 1 | 2 | 3): boolean {
+  return adminPhotoStatus(photo) === "approved" && photo.photo_type === "timeline" && photo.timeline_slot === slot;
+}
+
 function PhotoTypeEditor({
   photo,
   allPhotos,
@@ -60,8 +65,9 @@ function PhotoTypeEditor({
 
   const isTimeline = pendingType === "timeline";
   const changed = pendingType !== photo.photo_type || (isTimeline && pendingSlot !== photo.timeline_slot);
+  // Only an approved photo holds a slot; one in review just asked for it (PLAN §13).
   const occupant = isTimeline
-    ? allPhotos.find((p) => p.id !== photo.id && p.photo_type === "timeline" && p.timeline_slot === pendingSlot)
+    ? allPhotos.find((p) => p.id !== photo.id && holdsSlot(p, pendingSlot))
     : undefined;
 
   async function handleSave() {
@@ -102,7 +108,7 @@ function PhotoTypeEditor({
             {([1, 2, 3] as const).map((slot) => (
               <option key={slot} value={slot}>
                 Slot {slot}
-                {allPhotos.some((p) => p.id !== photo.id && p.photo_type === "timeline" && p.timeline_slot === slot)
+                {allPhotos.some((p) => p.id !== photo.id && holdsSlot(p, slot))
                   ? " (occupied)"
                   : ""}
               </option>
@@ -196,7 +202,7 @@ export default function AdminBusinessPhotosPage() {
     // confirm with the admin first so they aren't surprised, then drop it from local state too.
     const occupant =
       newType === "timeline"
-        ? (photos ?? []).find((p) => p.id !== photo.id && p.photo_type === "timeline" && p.timeline_slot === newSlot)
+        ? (photos ?? []).find((p) => p.id !== photo.id && newSlot !== null && holdsSlot(p, newSlot))
         : undefined;
 
     const commit = async () => {
@@ -206,6 +212,8 @@ export default function AdminBusinessPhotosPage() {
           .filter((p) => !(occupant && p.id === occupant.id))
           .map((p) => (p.id === photo.id ? updated : p))
       );
+      // A new main photo or portrait sends the old one to the gallery (migration 052).
+      refetchPhotos();
       toast.success("Photo type updated.");
     };
 

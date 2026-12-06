@@ -31,6 +31,38 @@ describe("readReviewQueue", () => {
   });
 });
 
+describe("readReviewQueue: photos", () => {
+  it("keeps the spot the owner asked for, the business's tier and the full-size link", () => {
+    const [photo] = readReviewQueue({
+      cards: [
+        {
+          business: { id: 14, name: "High Desert Movement", slug: "hdm", status: "approved" },
+          photos: [
+            {
+              id: 60,
+              business: { id: 14, name: "High Desert Movement", slug: "hdm", business_tier: "premium" },
+              preview_url: "https://signed.test/60_thumb.jpg",
+              full_url: "https://signed.test/60.jpg",
+              caption: null,
+              uploaded_at: "2026-12-05T09:00:00Z",
+              placement: "timeline",
+              timeline_slot: 2,
+            },
+          ],
+        },
+      ],
+    }).cards[0].photos;
+    expect(photo).toMatchObject({
+      business: { id: 14, business_tier: "premium" },
+      full_url: "https://signed.test/60.jpg",
+      placement: "timeline",
+      timeline_slot: 2,
+    });
+    // An older API, or a value it doesn't know: no request, so the gallery is pre-selected.
+    expect(queue.cards[0].photos[0]).toMatchObject({ placement: null, timeline_slot: null, full_url: null });
+  });
+});
+
 describe("cardsOfType", () => {
   it("keeps the cards with that kind, showing only it", () => {
     expect(cardsOfType(queue.cards, "listings").map((card) => [card.business.id, card.photos.length, card.text_edits.length])).toEqual([[20, 0, 0]]);

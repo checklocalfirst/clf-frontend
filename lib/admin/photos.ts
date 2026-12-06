@@ -2,7 +2,7 @@ import { apiFetch, type Paginated } from "../api";
 import type { PhotoDetails } from "../compressImage";
 import type { Photo, PhotoType } from "../directory";
 import { appendPhotoDetails } from "../photos/photoForm";
-import type { PhotoPlacement, PhotoStatus } from "../photos/model";
+import { GALLERY_SPOT, singleSpotsFor, spotOf, type PhotoPlacement, type PhotoSpot, type PhotoStatus, type TimelineSlot } from "../photos/model";
 
 /* ── Per-business photos (/admin/businesses/[id]/photos) ─────────────── */
 
@@ -86,12 +86,16 @@ export function deletePhoto(token: string, photoId: number): Promise<void> {
 /** An owner's photo waiting for review (GET /admin/photos?status=pending). */
 export interface QueuedPhoto {
   id: number;
-  business: { id: number; name: string; slug: string };
+  /** business_tier decides whether the reviewer is offered the timeline milestones. */
+  business: { id: number; name: string; slug: string; business_tier?: string };
   /** Signed URL to the small thumbnail (API 051), or to the photo itself; valid for about an hour. */
   preview_url: string | null;
   /** Signed URL to the photo itself, for "open full size". Older APIs leave it out. */
   full_url?: string | null;
   caption: string | null;
+  /** The spot the owner asked for (PLAN §13), with its milestone for the timeline. Older APIs leave these out. */
+  placement?: PhotoPlacement | null;
+  timeline_slot?: TimelineSlot | null;
   uploaded_at: string;
 }
 
@@ -119,7 +123,7 @@ export async function listPhotoQueue(token: string): Promise<QueuedPhoto[]> {
 
 /** One decision in a POST /admin/photos/review batch. A decline always carries a note. */
 export type ReviewDecision =
-  | { photo_id: number; decision: "approve"; placement: PhotoPlacement; note?: string }
+  | { photo_id: number; decision: "approve"; placement: PhotoPlacement; timeline_slot?: TimelineSlot; note?: string }
   | { photo_id: number; decision: "reject"; note: string };
 
 export interface ReviewResult {
@@ -188,4 +192,21 @@ export async function submitPhotoReview(token: string, decisions: ReviewDecision
     body: JSON.stringify({ decisions }),
   });
   return readReviewOutcome(body);
+}
+
+/* ── Spots in review (PLAN §13) ───────────────────────────────────────── */
+
+/** Where the owner asked for this photo to go: the gallery when they didn't say. */
+export function requestedSpot(photo: Pick<QueuedPhoto, "placement" | "timeline_slot">): PhotoSpot {
+  return spotOf({ placement: photo.placement ?? null, timeline_slot: photo.timeline_slot ?? null }) ?? GALLERY_SPOT;
+}
+
+/**
+ * The spots a reviewer can put this photo in. Timeline milestones are Premium, so they're
+ * offered for Premium businesses, and for any photo whose owner asked for one.
+ */
+export function reviewSpotsFor(photo: QueuedPhoto): PhotoSpot[] {
+  const premium = photo.business.business_tier === "premium" || photo.placement === "timeline";
+  const [main, portrait, ...milestones] = singleSpotsFor(premium);
+  return [main, portrait, GALLERY_SPOT, ...milestones];
 }

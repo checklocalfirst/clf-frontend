@@ -6,11 +6,14 @@
  * with its draft kept. Only Ready items go in the one POST /admin/reviews, and the API
  * emails each owner once about all of them. Drafts and the Ready list are kept for the
  * browser tab, so a reload loses nothing.
+ *
+ * A photo's draft is PhotoReviewCard's `{ decision, spot, note }`: Approve starts with the
+ * spot the owner asked for (a milestone included), and `draftToDecision` turns it into the
+ * API's `{ placement, timeline_slot }`.
  */
 import { ADMIN_FIELD_LABELS, type ListingDecision, type ReviewBatch, type ReviewCard, type TextDecision } from "@/lib/admin/reviews";
-import type { ReviewDecision } from "@/lib/admin/photos";
-import { PLACEMENT_LABELS, type PhotoPlacement } from "@/lib/photos/model";
-import type { DecisionDraft } from "../PhotoReviewCard";
+import { spotFromKey, spotLabel, type PhotoSpot } from "@/lib/photos/model";
+import { draftToDecision, type DecisionDraft } from "../PhotoReviewCard";
 
 export interface ListingDraft {
   decision: "approve" | "needs_changes";
@@ -36,6 +39,30 @@ export interface Drafts {
 }
 
 export const NO_DRAFTS: Drafts = { listings: {}, photos: {}, text: {} };
+
+const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null && !Array.isArray(value);
+
+function savedPhotoDraft(value: unknown): DecisionDraft | null {
+  if (!isRecord(value) || !isRecord(value.spot) || typeof value.note !== "string") return null;
+  if (value.decision !== "approve" && value.decision !== "reject") return null;
+  const { placement, slot } = value.spot;
+  const spot = spotFromKey(placement === "timeline" ? `timeline-${String(slot)}` : String(placement));
+  return spot && spot.placement === placement ? { decision: value.decision, spot, note: value.note } : null;
+}
+
+/**
+ * Photo drafts kept in sessionStorage. One in another shape (from before photo spots, or
+ * damaged) is dropped, so its photo simply waits for a decision again.
+ */
+export function savedPhotoDrafts(value: unknown): Drafts["photos"] {
+  const drafts: Drafts["photos"] = {};
+  if (!isRecord(value)) return drafts;
+  for (const [id, saved] of Object.entries(value)) {
+    const draft = savedPhotoDraft(saved);
+    if (draft) drafts[Number(id)] = draft;
+  }
+  return drafts;
+}
 
 /** One item on the page: `listing:<business id>`, `photo:<photo id>` or `text:<edit id>`. */
 export type ItemKey = `listing:${number}` | `photo:${number}` | `text:${number}`;
@@ -102,8 +129,8 @@ export function waitingCounts(cards: readonly ReviewCard[]): { all: number; list
   return { all: listings + photos + text, listings, photos, text };
 }
 
-function photoDecisionText(placement: PhotoPlacement): string {
-  return placement === "gallery" ? "Approved for the gallery" : `Approved as ${PLACEMENT_LABELS[placement].toLowerCase()}`;
+function photoDecisionText(spot: PhotoSpot): string {
+  return spot.placement === "gallery" ? "Approved for the gallery" : `Approved as ${spotLabel(spot).toLowerCase()}`;
 }
 
 /** One decided item, as the Ready list shows it. */
@@ -113,7 +140,7 @@ export interface ReadyItem {
   subject: string;
   /** A signed preview for photos. */
   thumbnail: string | null;
-  /** The decision in words, e.g. "Approved as main photo". */
+  /** The decision in words, e.g. "Approved as main photo" or "Approved as milestone 2 photo". */
   decision: string;
   /** The note or reason the owner will read. */
   note: string | null;
@@ -149,7 +176,7 @@ export function readyGroups(cards: readonly ReviewCard[], drafts: Drafts, ready:
         key: itemKey.photo(photo.id),
         subject: photo.caption ? `Photo: ${photo.caption}` : "Photo",
         thumbnail: photo.preview_url,
-        decision: approved ? photoDecisionText(draft.placement) : "Not approved",
+        decision: approved ? photoDecisionText(draft.spot) : "Not approved",
         note: approved ? null : draft.note.trim(),
         approved,
       });
@@ -211,11 +238,7 @@ export function planBatch(cards: readonly ReviewCard[], drafts: Drafts, ready: R
       const draft = drafts.photos[photo.id];
       if (!draft || !include(key)) continue;
       fields.push({ name: `photos.${batch.photos.length}.note`, key });
-      const decision: ReviewDecision =
-        draft.decision === "approve"
-          ? { photo_id: photo.id, decision: "approve", placement: draft.placement }
-          : { photo_id: photo.id, decision: "reject", note: draft.note.trim() };
-      batch.photos.push(decision);
+      batch.photos.push(draftToDecision(photo.id, draft));
       keys.push(key);
       approved.set(key, draft.decision === "approve");
     }

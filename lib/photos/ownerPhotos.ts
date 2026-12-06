@@ -1,12 +1,20 @@
 /**
- * The owner's photo routes (PLAN §10.2): upload to the private review queue, list every
- * photo with its status, delete.
+ * The owner's photo routes (PLAN §10.2, §13): upload to the private review queue (into a
+ * spot, or the gallery), list every photo with its status, move an approved photo to another
+ * spot, delete.
  */
 import { apiFetch } from "../api";
 import type { PhotoDetails } from "../compressImage";
 import type { PhotoType } from "../directory";
 import { appendPhotoDetails } from "./photoForm";
-import { placementFromPhotoType, type OwnerPhoto, type PhotoPlacement, type PhotoStatus } from "./model";
+import {
+  isTimelineSlot,
+  placementFromPhotoType,
+  type OwnerPhoto,
+  type PhotoPlacement,
+  type PhotoSpot,
+  type PhotoStatus,
+} from "./model";
 
 /** The API allows at most this many photos in review per business. */
 export const MAX_PENDING_PHOTOS = 20;
@@ -21,6 +29,7 @@ export interface OwnerPhotoResponse {
   status?: PhotoStatus;
   approved?: boolean;
   placement?: PhotoPlacement | null;
+  timeline_slot?: number | null;
   photo_type?: PhotoType | null;
   preview_url?: string | null;
   photo_url?: string | null;
@@ -33,6 +42,7 @@ export function toOwnerPhoto(raw: OwnerPhotoResponse): OwnerPhoto {
     id: raw.id,
     status: raw.status ?? (raw.approved ? "approved" : "pending"),
     placement: raw.placement ?? placementFromPhotoType(raw.photo_type),
+    timeline_slot: isTimelineSlot(raw.timeline_slot) ? raw.timeline_slot : null,
     photo_type: raw.photo_type ?? null,
     preview_url: raw.preview_url ?? raw.photo_url ?? null,
     caption: raw.caption ?? null,
@@ -56,6 +66,8 @@ export interface UploadOptions {
   caption?: string;
   /** Size, thumbnail and blur preview from preparePhotoForUpload, sent with the file. */
   details?: PhotoDetails | null;
+  /** The spot the owner wants it in. Left out, it goes to the gallery. The reviewer can still change it. */
+  spot?: PhotoSpot;
   /** Upload progress from 0 to 1. */
   onProgress?: (fraction: number) => void;
   signal?: AbortSignal;
@@ -66,13 +78,14 @@ export async function uploadOwnerPhoto(
   token: string,
   slug: string,
   file: File,
-  { caption, details, onProgress, signal }: UploadOptions = {}
+  { caption, details, spot, onProgress, signal }: UploadOptions = {}
 ): Promise<OwnerPhoto> {
   const form = new FormData();
   form.append("photo", file, file.name);
   const trimmedCaption = caption?.trim();
   if (trimmedCaption) form.append("caption", trimmedCaption);
   appendPhotoDetails(form, details);
+  if (spot) appendSpot(form, spot);
 
   const { photo } = await apiFetch<{ photo: OwnerPhotoResponse }>(photosPath(slug), {
     method: "POST",
@@ -81,13 +94,41 @@ export async function uploadOwnerPhoto(
     signal,
     onUploadProgress: onProgress,
   });
-  // The response only has id, status and preview_url; fill in what we already know.
+  // Older APIs answered with only id, status and preview_url; fill in what we already know.
   return toOwnerPhoto({
     status: "pending",
     caption: trimmedCaption ?? null,
     created_at: new Date().toISOString(),
+    ...(spot ? spotBody(spot) : {}),
     ...photo,
   });
+}
+
+function appendSpot(form: FormData, spot: PhotoSpot) {
+  form.append("placement", spot.placement);
+  if (spot.placement === "timeline") form.append("timeline_slot", String(spot.slot));
+}
+
+function spotBody(spot: PhotoSpot): { placement: PhotoPlacement; timeline_slot?: number } {
+  return spot.placement === "timeline" ? { placement: spot.placement, timeline_slot: spot.slot } : { placement: spot.placement };
+}
+
+export interface MoveResult {
+  photo: OwnerPhoto;
+  /** The photo that was in that spot and is now in the gallery, if there was one. */
+  movedToGalleryId: number | null;
+}
+
+/**
+ * Puts an approved photo in another spot, straight away (it was already reviewed). The photo
+ * that held a single spot moves to the gallery. A photo in review can't be moved (409).
+ */
+export async function moveOwnerPhoto(token: string, slug: string, photoId: number, spot: PhotoSpot): Promise<MoveResult> {
+  const result = await apiFetch<{ photo: OwnerPhotoResponse; moved_to_gallery_id?: number | null }>(
+    `${photosPath(slug)}/${photoId}`,
+    { method: "PATCH", token, body: JSON.stringify(spotBody(spot)) }
+  );
+  return { photo: toOwnerPhoto(result.photo), movedToGalleryId: result.moved_to_gallery_id ?? null };
 }
 
 /** Deletes the photo and its file. An approved photo comes off the listing straight away. */

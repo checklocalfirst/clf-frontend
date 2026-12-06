@@ -1,0 +1,143 @@
+import { describe, expect, it } from "vitest";
+import {
+  milestoneSpot,
+  moveLabel,
+  placementLabel,
+  singleSpotsFor,
+  spotAnchor,
+  spotFromKey,
+  spotKey,
+  spotLabel,
+  GALLERY_SPOT,
+  MAIN_SPOT,
+  PORTRAIT_SPOT,
+  type OwnerPhoto,
+  type PhotoPlacement,
+  type PhotoStatus,
+  type TimelineSlot,
+} from "./model";
+import { applyMove, arrangePhotos, moveTargets } from "./spots";
+
+function photo(id: number, status: PhotoStatus, placement: PhotoPlacement | null, slot: TimelineSlot | null = null, minute = id): OwnerPhoto {
+  return {
+    id,
+    status,
+    placement,
+    timeline_slot: slot,
+    photo_type: null,
+    preview_url: null,
+    caption: null,
+    created_at: `2026-12-06T10:${String(minute).padStart(2, "0")}:00Z`,
+  };
+}
+
+const basic = singleSpotsFor(false);
+const premium = singleSpotsFor(true);
+
+describe("spots", () => {
+  it("are the main photo and portrait, plus three milestones on Premium", () => {
+    expect(basic.map(spotKey)).toEqual(["main", "portrait"]);
+    expect(premium.map(spotKey)).toEqual(["main", "portrait", "timeline-1", "timeline-2", "timeline-3"]);
+  });
+
+  it("round-trip through their keys, and refuse anything else", () => {
+    for (const spot of [...premium, GALLERY_SPOT]) expect(spotFromKey(spotKey(spot))).toEqual(spot);
+    expect(spotFromKey("timeline-4")).toBeNull();
+    expect(spotFromKey("roof")).toBeNull();
+    expect(spotAnchor(MAIN_SPOT)).toBe("spot-main");
+  });
+
+  it("have owner-facing names and move wording", () => {
+    expect(premium.map(spotLabel)).toEqual(["Main photo", "Owner portrait", "Milestone 1 photo", "Milestone 2 photo", "Milestone 3 photo"]);
+    expect(moveLabel(MAIN_SPOT)).toBe("Use as main photo");
+    expect(moveLabel(milestoneSpot(2))).toBe("Use for milestone 2");
+    expect(moveLabel(GALLERY_SPOT)).toBe("Move to gallery");
+    expect(placementLabel({ placement: "timeline", timeline_slot: 3 })).toBe("Milestone 3 photo");
+  });
+});
+
+describe("arrangePhotos", () => {
+  it("shows each photo once: in its spot, as the spot's newest request, in the gallery, or listed", () => {
+    const photos = [
+      photo(1, "approved", "main"),
+      photo(2, "approved", "gallery"),
+      photo(3, "pending", "main", null, 30), // newest request for main
+      photo(4, "pending", "main", null, 20), // an older one
+      photo(5, "rejected", "portrait"), // the empty portrait spot shows why
+      photo(6, "pending", "gallery"),
+      photo(7, "rejected", "main"), // main is filled: just listed
+    ];
+    const { spots, gallery, inReview, notApproved } = arrangePhotos(photos, basic);
+
+    expect(spots.map((s) => [spotKey(s.spot), s.photo?.id ?? null, s.request?.id ?? null])).toEqual([
+      ["main", 1, 3],
+      ["portrait", null, 5],
+    ]);
+    expect(gallery.map((p) => p.id)).toEqual([2]);
+    expect(inReview.map((p) => p.id)).toEqual([4, 6]);
+    expect(notApproved.map((p) => p.id)).toEqual([7]);
+  });
+
+  it("prefers a photo in review over a declined one for an empty spot", () => {
+    const { spots, notApproved } = arrangePhotos([photo(1, "rejected", "portrait", null, 50), photo(2, "pending", "portrait")], basic);
+    expect(spots[1].request?.id).toBe(2);
+    expect(notApproved.map((p) => p.id)).toEqual([1]);
+  });
+
+  it("puts each milestone's photo in its own spot on Premium, and in the gallery list otherwise", () => {
+    const photos = [photo(1, "approved", "timeline", 1), photo(2, "approved", "timeline", 2), photo(3, "pending", "timeline", 3)];
+    const onPremium = arrangePhotos(photos, premium);
+    expect(onPremium.spots.slice(2).map((s) => [s.photo?.id ?? null, s.request?.id ?? null])).toEqual([
+      [1, null],
+      [2, null],
+      [null, 3],
+    ]);
+    const onBasic = arrangePhotos(photos, basic);
+    expect(onBasic.gallery.map((p) => p.id)).toEqual([1, 2]);
+    expect(onBasic.inReview.map((p) => p.id)).toEqual([3]);
+  });
+});
+
+describe("moving", () => {
+  it("offers every other spot for an approved photo, and nothing for one in review or not approved", () => {
+    expect(moveTargets(photo(1, "approved", "gallery"), premium).map(spotKey)).toEqual([
+      "main",
+      "portrait",
+      "timeline-1",
+      "timeline-2",
+      "timeline-3",
+    ]);
+    expect(moveTargets(photo(1, "approved", "main"), basic).map(spotKey)).toEqual(["portrait", "gallery"]);
+    expect(moveTargets(photo(1, "pending", "gallery"), basic)).toEqual([]);
+    expect(moveTargets(photo(1, "rejected", "gallery"), basic)).toEqual([]);
+  });
+
+  it("swaps like the database does: the approved photo in the spot drops to the gallery", () => {
+    const before = [photo(1, "approved", "main"), photo(2, "approved", "gallery"), photo(3, "pending", "main")];
+    const after = applyMove(before, 2, MAIN_SPOT);
+    expect(after.map((p) => [p.id, p.placement])).toEqual([
+      [1, "gallery"],
+      [2, "main"],
+      [3, "main"], // a request isn't in the spot, so it's untouched
+    ]);
+  });
+
+  it("moves between milestones, and to the gallery without touching anything else", () => {
+    const before = [photo(1, "approved", "timeline", 1), photo(2, "approved", "timeline", 2), photo(3, "approved", "portrait")];
+    expect(applyMove(before, 1, milestoneSpot(2)).map((p) => [p.id, p.placement, p.timeline_slot])).toEqual([
+      [1, "timeline", 2],
+      [2, "gallery", null],
+      [3, "portrait", null],
+    ]);
+    expect(applyMove(before, 1, GALLERY_SPOT).map((p) => [p.id, p.placement, p.timeline_slot])).toEqual([
+      [1, "gallery", null],
+      [2, "timeline", 2],
+      [3, "portrait", null],
+    ]);
+    expect(applyMove(before, 2, PORTRAIT_SPOT).map((p) => [p.id, p.placement])).toEqual([
+      [1, "timeline"],
+      [2, "portrait"],
+      [3, "gallery"],
+    ]);
+  });
+});

@@ -71,7 +71,7 @@ components/           Shared UI. FormField, ErrorSummary, StripeCheckout, Header
                       (LocationFields, CategoryPicker, KeywordsEditor, DiscountFields,
                       CompletenessChecklist, ListingPhotoPlaceholder), and the wizard steps
   dashboard/          Pieces shared by the three dashboards (shells, tables, toasts)
-  photos/             Owner photo upload, status grid, thumbnails, StoredPhoto (public photos), photo tips
+  photos/             Owner photo spots, upload, move, thumbnails, StoredPhoto (public photos), photo tips
   admin/              Admin pieces: the Reviews page (reviews/), photo review cards,
                       needs-attention tabs, email preview, a business's text history
 lib/                  Non-UI code
@@ -85,7 +85,7 @@ lib/                  Non-UI code
   text/               wordDiff: the word-level diff the Reviews page shows
   billing/            Business plans, signup and checkout calls
   admin/ directory.ts business-dashboard.ts users.ts …   Typed wrappers per API area
-  photos/             Photo statuses and placements, owner photo routes, the upload queue hook
+  photos/             Photo statuses and spots, owner photo routes, the upload queue hook
   compressImage.ts    Photo checks before upload: HEIC, size rules, scaling down, thumbnail and blur
   publicCache.ts      How long public pages and API reads are cached (60 s)
 docs/                 Architecture notes

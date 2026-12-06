@@ -2,23 +2,35 @@
 
 import FormField from "@/components/FormField";
 import PhotoThumb from "@/components/photos/PhotoThumb";
-import type { QueuedPhoto } from "@/lib/admin/photos";
-import { PLACEMENT_LABELS, PLACEMENTS, type PhotoPlacement } from "@/lib/photos/model";
+import { requestedSpot, reviewSpotsFor, type QueuedPhoto, type ReviewDecision } from "@/lib/admin/photos";
+import { spotFromKey, spotKey, spotLabel, type PhotoSpot } from "@/lib/photos/model";
 import TimeAgo from "./TimeAgo";
 
 /** A decision being made in the browser, before the batch is submitted. */
 export interface DecisionDraft {
   decision: "approve" | "reject";
-  /** Used when approving; kept when switching back and forth so nothing is lost. */
-  placement: PhotoPlacement;
+  /**
+   * Where it goes when approved. Starts as the spot the owner asked for (PLAN §13), and is
+   * kept when switching back and forth so nothing is lost.
+   */
+  spot: PhotoSpot;
   /** Required when declining; emailed to the owner. */
   note: string;
 }
 
-export const NEW_DRAFT: Record<DecisionDraft["decision"], DecisionDraft> = {
-  approve: { decision: "approve", placement: "gallery", note: "" },
-  reject: { decision: "reject", placement: "gallery", note: "" },
-};
+/** A fresh decision for this photo, with the owner's requested spot already chosen. */
+export function newDraft(decision: DecisionDraft["decision"], photo: QueuedPhoto): DecisionDraft {
+  return { decision, spot: requestedSpot(photo), note: "" };
+}
+
+/** The API's form of a draft. Exported so every page that renders these cards sends the same thing. */
+export function draftToDecision(photoId: number, draft: DecisionDraft): ReviewDecision {
+  if (draft.decision === "reject") return { photo_id: photoId, decision: "reject", note: draft.note.trim() };
+  const { spot } = draft;
+  return spot.placement === "timeline"
+    ? { photo_id: photoId, decision: "approve", placement: spot.placement, timeline_slot: spot.slot }
+    : { photo_id: photoId, decision: "approve", placement: spot.placement };
+}
 
 // Common reasons, worded for the owner (they're emailed as written; PLAN §10.3a copy rules).
 const QUICK_NOTES = [
@@ -36,7 +48,10 @@ const DECISIONS: { value: DecisionDraft["decision"]; label: string; on: string }
 const chip =
   "rounded-full border border-[#dbe0d9] px-3 py-1 font-body text-[12px] text-[#423926] transition-colors hover:border-[#b7a78c] cursor-pointer disabled:opacity-60";
 
-/** One photo in the review queue: look at it, then approve with a placement or decline with a note. */
+/**
+ * One photo in the review queue: look at it, then approve into a spot (the owner's choice is
+ * pre-selected) or decline with a note. Self-contained so any review page can render it.
+ */
 export default function PhotoReviewCard({
   photo,
   draft,
@@ -60,9 +75,10 @@ export default function PhotoReviewCard({
 }) {
   const label = `Photo from ${photo.business.name}${photo.caption ? `: ${photo.caption}` : ""}`;
   const radioName = `decision-${photo.id}`;
+  const requested = requestedSpot(photo);
 
   function choose(decision: DecisionDraft["decision"]) {
-    onChange(draft ? { ...draft, decision } : NEW_DRAFT[decision]);
+    onChange(draft ? { ...draft, decision } : newDraft(decision, photo));
   }
 
   return (
@@ -82,6 +98,9 @@ export default function PhotoReviewCard({
 
       <div className="flex flex-col gap-1 font-body text-[13px]">
         <p className={photo.caption ? "text-[#423926]" : "italic text-[#596155]"}>{photo.caption || "No caption"}</p>
+        <p id={`requested-${photo.id}`} className="text-[12px] font-semibold text-[#2c4a34]">
+          Owner asked for: {spotLabel(requested)}
+        </p>
         <p className="text-[12px] text-[#596155]">
           Uploaded <TimeAgo iso={photo.uploaded_at} fallback="at an unknown time" />
         </p>
@@ -115,12 +134,14 @@ export default function PhotoReviewCard({
             as="select"
             label="Placement"
             id={`placement-${photo.id}`}
-            value={draft.placement}
-            onChange={(e) => onChange({ ...draft, placement: e.target.value as PhotoPlacement })}
+            // The select starts on the owner's choice; this says which one it was.
+            aria-describedby={`requested-${photo.id}`}
+            value={spotKey(draft.spot)}
+            onChange={(e) => onChange({ ...draft, spot: spotFromKey(e.target.value) ?? draft.spot })}
           >
-            {PLACEMENTS.map((placement) => (
-              <option key={placement} value={placement}>
-                {PLACEMENT_LABELS[placement]}
+            {reviewSpotsFor(photo).map((spot) => (
+              <option key={spotKey(spot)} value={spotKey(spot)}>
+                {spotLabel(spot)}
               </option>
             ))}
           </FormField>
