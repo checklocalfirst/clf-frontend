@@ -1,0 +1,51 @@
+# pnpm settings for this project. pnpm 12 reads settings from this file, not .npmrc.
+# This repo is a single package; the file only holds install and supply-chain settings.
+
+# Pin exact versions when adding packages, so package.json says exactly what runs.
+saveExact: true
+
+# Don't install a version until it has been public for 7 days (value in minutes).
+# Most malicious releases are caught and pulled within hours or days.
+minimumReleaseAge: 10080
+
+# Cooldown exceptions. Keep each one exact (name@version) and explain why.
+minimumReleaseAgeExclude:
+  # Next.js 16.5.0 (released 2026-12-02) fixes critical advisories, including RCE in
+  # next/og ImageResponse, which app/opengraph-image.tsx uses. Everything below is that
+  # one Vercel release: next and eslint-config-next pin these exact versions, and the
+  # per-platform entries are native binaries (only the one for your OS gets installed).
+  # All were published by Vercel's release workflow with SLSA provenance.
+  # pnpm does not allow name globs with a version, so each is listed. Delete this whole
+  # block after 2026-12-09, when they pass the 7-day age on their own.
+  - next@16.5.0
+  - eslint-config-next@16.5.0
+  - "@next/env@16.5.0"
+  - "@next/eslint-plugin-next@16.5.0"
+  - "@next/swc-darwin-arm64@16.5.0"
+  - "@next/swc-darwin-x64@16.5.0"
+  - "@next/swc-linux-arm64-gnu@16.5.0"
+  - "@next/swc-linux-arm64-musl@16.5.0"
+  - "@next/swc-linux-x64-gnu@16.5.0"
+  - "@next/swc-linux-x64-musl@16.5.0"
+  - "@next/swc-win32-arm64-msvc@16.5.0"
+  - "@next/swc-win32-x64-msvc@16.5.0"
+  - "@next/safe-image-optimization@0.0.5"
+  - "@next/safe-image-optimization-darwin-arm64@0.0.5"
+  - "@next/safe-image-optimization-darwin-x64@0.0.5"
+  - "@next/safe-image-optimization-freebsd-wasm@0.0.5"
+  - "@next/safe-image-optimization-linux-arm64-gnu@0.0.5"
+  - "@next/safe-image-optimization-linux-arm64-musl@0.0.5"
+  - "@next/safe-image-optimization-linux-riscv64-gnu@0.0.5"
+  - "@next/safe-image-optimization-linux-x64-gnu@0.0.5"
+  - "@next/safe-image-optimization-linux-x64-musl@0.0.5"
+  - "@next/safe-image-optimization-webcontainers-wasm@0.0.5"
+  - "@next/safe-image-optimization-win32-arm64-msvc@0.0.5"
+  - "@next/safe-image-optimization-win32-x64-msvc@0.0.5"
+
+# Install-time (lifecycle) scripts are blocked for every dependency by default.
+# Set a package to true only if it truly needs its script, and say why here.
+allowBuilds:
+  # Both ship prebuilt binaries as optional platform packages; their install
+  # scripts only re-check or rebuild from source, which we never need.
+  sharp: false
+  unrs-resolver: false

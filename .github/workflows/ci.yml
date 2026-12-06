@@ -7,25 +7,32 @@ on:
     branches: [main]
 
 jobs:
-  build-and-lint:
+  check:
     runs-on: ubuntu-latest
     env:
-      # NEXT_PUBLIC_* vars are bundled into client JS anyway, so none of this is
-      # actually secret — every visitor's browser already has it. The real API URL
-      # is required (not a placeholder): "/" fetches the featured business at build
-      # time to prerender, so the backend has to be reachable during `next build`.
-      NEXT_PUBLIC_API_BASE_URL: https://checklocalfirst.onrender.com
-      NEXT_PUBLIC_SUPABASE_URL: https://lepyyyxwlrekzhcjtsvq.supabase.co
-      NEXT_PUBLIC_SUPABASE_ANON_KEY: sb_publishable_CDt04_fFwHSlDCZnXRgjZg_Nr35mluw
-      NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY: pk_test_51TxCbYRwZLVs9vSNmRs1diuzHPvIw3vMOrzIh9Nlcrs88bGZvG2hOimcUfXmg7BdUX9wdMuYdKUkvvjtWRC7q5AY007FpHIsxG
+      # Placeholders are enough: the build no longer needs a reachable API (the home
+      # page renders without listings if the API is down, then revalidates).
+      # NEXT_PUBLIC_* values are bundled into browser JS, so they are never secret.
+      NEXT_PUBLIC_API_BASE_URL: http://localhost:4000
+      NEXT_PUBLIC_SUPABASE_URL: http://localhost:54321
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: placeholder-anon-key
+      NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY: pk_test_placeholder
+      NEXT_TELEMETRY_DISABLED: 1
     steps:
       - uses: actions/checkout@v4
 
+      # Installs the pnpm version pinned in package.json's "packageManager".
+      - uses: pnpm/action-setup@v4
+
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
-          cache: npm
+          node-version: 24
+          cache: pnpm
 
-      - run: npm ci
-      - run: npm run lint
-      - run: npm run build
+      # --frozen-lockfile: fail instead of changing pnpm-lock.yaml.
+      # The release-age and build-script rules in pnpm-workspace.yaml apply here too.
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm lint
+      - run: pnpm typecheck
+      - run: pnpm test
+      - run: pnpm build
