@@ -91,6 +91,6 @@ public/               Images and static files
 
 - **pnpm only.** `package-lock.json` is gone; don't use npm or yarn here.
 - **Exact versions.** `saveExact` is on, so `pnpm add x` pins `x` exactly.
-- **7-day cooldown.** `minimumReleaseAge` refuses any version published less than a week ago. Exceptions live in `pnpm-workspace.yaml`, each with a reason and an expiry.
+- **7-day cooldown.** `minimumReleaseAge` refuses any version published less than a week ago, with no exceptions today. For a security fix, first look for a patched release that is already past the cooldown; Next.js, for example, is on 16.4.6 rather than the newer 16.5.0 because 16.4.6 already fixes every advisory against it. If an exception is truly needed, see CONTRIBUTING.md.
 - **No install scripts.** Dependency lifecycle scripts are blocked; `allowBuilds` lists the decisions.
 - Run `pnpm audit` before a release. Fix critical and high findings first.

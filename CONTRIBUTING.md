@@ -63,7 +63,8 @@ Adding a package is a security decision, not a convenience.
 
 - First check whether the platform or an existing dependency already does it.
 - `pnpm add <pkg>` pins an exact version, and refuses versions less than 7 days old.
-  - Need something newer, such as a security fix? Add an exact `name@version` entry to `minimumReleaseAgeExclude` in `pnpm-workspace.yaml`, with a comment saying why and when it can be removed.
+  - Need something newer for a security fix? First check whether an older, already-cooled-down release is also patched (`pnpm audit` lists the patched versions). Usually one is.
+  - If not, add an exact `name@version` entry to `minimumReleaseAgeExclude` in `pnpm-workspace.yaml` for the package and every package it pins that release to (native per-platform packages too), with a comment saying why and the date it can be removed. Say so in the PR. There are none today.
 - Install scripts are blocked. If a package truly needs one, add it to `allowBuilds` with a comment, and say why in the PR.
 - Say in your PR why the new dependency is worth it.
 
