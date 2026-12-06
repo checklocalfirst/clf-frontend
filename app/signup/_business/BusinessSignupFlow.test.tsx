@@ -1,0 +1,177 @@
+// @vitest-environment jsdom
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { ApiError } from "@/lib/api";
+import type { Session } from "@/lib/session";
+import BusinessSignupFlow from "./BusinessSignupFlow";
+
+const router = { push: vi.fn(), replace: vi.fn() };
+vi.mock("next/navigation", () => ({ useRouter: () => router }));
+
+let currentUser: Session | null = null;
+const OWNER: Session = { user_id: "u1", email: "jordan@example.com", accountType: "business", access_token: "t" };
+vi.mock("@/lib/auth", () => ({
+  useAuth: () => ({ user: currentUser, loading: false, login: vi.fn(), logout: vi.fn() }),
+  accountHomeFor: () => "/dashboard",
+}));
+
+const signupBusiness = vi.fn();
+const startBusinessCheckout = vi.fn();
+vi.mock("@/lib/billing/business", () => ({
+  signupBusiness: (...args: unknown[]) => signupBusiness(...args),
+  startBusinessCheckout: (...args: unknown[]) => startBusinessCheckout(...args),
+  confirmBusinessPaid: vi.fn(async () => true),
+}));
+
+const getMyBusiness = vi.fn();
+vi.mock("@/lib/business-dashboard", () => ({ getMyBusiness: (...args: unknown[]) => getMyBusiness(...args) }));
+
+// The card form needs Stripe.js; these tests stop before it.
+vi.mock("@/components/StripeCheckout", () => ({ default: () => null }));
+
+beforeEach(() => {
+  currentUser = null;
+  window.sessionStorage.clear();
+});
+afterEach(() => {
+  cleanup();
+  vi.clearAllMocks();
+});
+
+const type = (label: string | RegExp, value: string) =>
+  fireEvent.change(screen.getByLabelText(label), { target: { value } });
+const press = (name: string) => fireEvent.click(screen.getByRole("button", { name }));
+
+/** Waits for the start screen (the flow checks the session first). */
+const atStart = () => screen.findByRole("heading", { name: "Let's get your business listed" });
+
+async function fillAccountAndBusiness() {
+  await atStart();
+  press("Continue"); // Start: "I own a local business" is chosen already
+  await screen.findByRole("heading", { name: "Create your account" });
+  type("First name", "Jordan");
+  type("Last name", "Lee");
+  type("Email", "jordan@example.com");
+  type("Mobile phone", "(775) 555-0142");
+  type("Create a password", "correct horse");
+  press("Continue");
+  await screen.findByRole("heading", { name: "Tell us about your business" });
+  type("Business name", "Example Goods Co.");
+  type("Street address", "123 Example St");
+  type("City", "Reno");
+  type("State", "NV");
+  type("ZIP", "89501");
+}
+
+describe("business signup", () => {
+  it("starts at the start when signed out", async () => {
+    render(<BusinessSignupFlow redirectStatus={null} />);
+    expect(await screen.findByRole("heading", { name: "Let's get your business listed" })).toBeTruthy();
+    expect(screen.getByText("1 of 6")).toBeTruthy();
+  });
+
+  it("stops at the account step with a message for each missing field", async () => {
+    render(<BusinessSignupFlow redirectStatus={null} />);
+    await atStart();
+    press("Continue");
+    await screen.findByRole("heading", { name: "Create your account" });
+    press("Continue");
+    expect(await screen.findByText("Enter your first name.", { selector: "a, li, p, span" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Create your account" })).toBeTruthy();
+  });
+
+  it('on EMAIL_TAKEN goes back to the account step with "Log in instead" and "reset your password"', async () => {
+    signupBusiness.mockRejectedValue(new ApiError(409, "An account with this email already exists.", { code: "EMAIL_TAKEN" }));
+    render(<BusinessSignupFlow redirectStatus={null} />);
+    await fillAccountAndBusiness();
+    press("Continue");
+
+    expect(await screen.findByRole("heading", { name: "Create your account" })).toBeTruthy();
+    expect(screen.getByText("There's already an account with this email.")).toBeTruthy();
+    const login = screen.getByRole("link", { name: "Log in instead" });
+    const reset = screen.getByRole("link", { name: "reset your password" });
+    expect(login.getAttribute("href")).toBe("/login?next=%2Fsignup%3Ftype%3Dbusiness");
+    expect(reset.getAttribute("href")).toBe("/forgot-password");
+    // Never put an email address in a URL.
+    expect(login.getAttribute("href")).not.toContain("example.com");
+    expect(reset.getAttribute("href")).not.toContain("example.com");
+    // What they typed is still there.
+    expect((screen.getByLabelText("Email") as HTMLInputElement).value).toBe("jordan@example.com");
+
+    // Changing the email clears the message.
+    type("Email", "jordan@example.org");
+    expect(screen.queryByText("There's already an account with this email.")).toBeNull();
+  });
+
+  it("sends the cleaned signup body, then moves to the plan step", async () => {
+    signupBusiness.mockResolvedValue({
+      access_token: "access",
+      refresh_token: "refresh",
+      expires_at: 2_000_000_000,
+      user: { id: "u1", email: "jordan@example.com", accountType: "business" },
+      business: { id: 1, slug: "example-goods", name: "Example Goods Co.", status: "pending", billing_status: "awaiting_payment" },
+    });
+    render(<BusinessSignupFlow redirectStatus={null} />);
+    await fillAccountAndBusiness();
+    press("Continue");
+
+    expect(await screen.findByRole("heading", { name: "Choose your plan" })).toBeTruthy();
+    expect(signupBusiness).toHaveBeenCalledWith({
+      first_name: "Jordan",
+      last_name: "Lee",
+      email: "jordan@example.com",
+      phone: "7755550142",
+      password: "correct horse",
+      business_name: "Example Goods Co.",
+      location_types: ["storefront"],
+      address: "123 Example St",
+      city: "Reno",
+      state: "NV",
+      zip: "89501",
+    });
+  });
+
+  it("never keeps the password in the draft", async () => {
+    render(<BusinessSignupFlow redirectStatus={null} />);
+    await atStart();
+    press("Continue");
+    await screen.findByRole("heading", { name: "Create your account" });
+    type("First name", "Jordan");
+    type("Create a password", "correct horse");
+    await waitFor(() => expect(window.sessionStorage.getItem("clf_draft:join-business")).toContain("Jordan"));
+    expect(window.sessionStorage.getItem("clf_draft:join-business")).not.toContain("correct horse");
+  });
+
+  it("resumes an owner who hasn't paid at the plan step", async () => {
+    currentUser = OWNER;
+    getMyBusiness.mockResolvedValue({ slug: "example-goods", name: "Example Goods Co.", billing_status: "awaiting_payment" });
+    render(<BusinessSignupFlow redirectStatus={null} />);
+
+    expect(await screen.findByRole("heading", { name: "Choose your plan" })).toBeTruthy();
+    expect(screen.getByText("4 of 6")).toBeTruthy();
+    expect(router.replace).not.toHaveBeenCalled();
+  });
+
+  it("sends an owner who has already paid to the dashboard", async () => {
+    currentUser = OWNER;
+    getMyBusiness.mockResolvedValue({ slug: "example-goods", name: "Example Goods Co.", billing_status: "active" });
+    render(<BusinessSignupFlow redirectStatus={null} />);
+    await waitFor(() => expect(router.replace).toHaveBeenCalledWith("/dashboard"));
+  });
+
+  it("puts a bad promo code under the promo field", async () => {
+    currentUser = OWNER;
+    getMyBusiness.mockResolvedValue({ slug: "example-goods", name: "Example Goods Co.", billing_status: "awaiting_payment" });
+    startBusinessCheckout.mockRejectedValue(new ApiError(400, "That promo code isn't valid.", { code: "INVALID_COUPON" }));
+    render(<BusinessSignupFlow redirectStatus={null} />);
+    await screen.findByRole("heading", { name: "Choose your plan" });
+    type("Promo code (optional)", "nope");
+    press("Continue");
+
+    await waitFor(() =>
+      expect(startBusinessCheckout).toHaveBeenCalledWith("t", { business_slug: "example-goods", plan: "basic", coupon_code: "NOPE" })
+    );
+    const field = screen.getByLabelText("Promo code (optional)");
+    await waitFor(() => expect(field.getAttribute("aria-invalid")).toBe("true"));
+  });
+});
