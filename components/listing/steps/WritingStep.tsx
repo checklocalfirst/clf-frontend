@@ -7,13 +7,17 @@ import { emptyToNull } from "@/lib/normalize";
 import { updateListing, type ListingPatch } from "@/lib/listing/owner";
 import { AUTOSAVE_TEXT, useAutosave } from "@/lib/listing/useAutosave";
 import { useFormSubmit } from "@/lib/useFormSubmit";
+import TextReviewNotice from "../TextReviewNotice";
 import StepActions from "../ui/StepActions";
 import { useWizard } from "../wizard/WizardContext";
+import { useTextReview } from "./useTextReview";
 
 /**
  * A step that asks for one piece of writing: "About your business" (description) and
  * "Meet the owner" (about_owner). The answer saves as the owner types, and again on
  * Continue. There's no hard length limit beyond the API's; our team polishes the wording.
+ * Once the listing has been live, a change waits for review (PLAN §11) and the box starts
+ * from the owner's edit in review.
  */
 export default function WritingStep({
   name,
@@ -32,17 +36,31 @@ export default function WritingStep({
   rows?: number;
 }) {
   const { listing, token, nextHref, backHref, finish } = useWizard();
-  const [text, setText] = useState(listing[name] ?? "");
+  const review = useTextReview(name);
+  const [text, setText] = useState(review.initial);
   const fields = useMemo(() => ({ [name]: { label, id: `listing_${name}` } }), [name, label]);
   const form = useFormSubmit({ fields });
 
-  // Only this step's field is sent; blank clears it.
-  const save = (value: string) => {
+  // Only this step's field is sent; blank clears it. Typing the live text back over an
+  // edit in review withdraws the edit instead.
+  const save = async (value: string) => {
+    if (review.withdrawsOnSave(value)) return review.withdrawFor(value);
     const patch: ListingPatch =
       name === "description" ? { description: emptyToNull(value) } : { about_owner: emptyToNull(value) };
     return updateListing(token, listing.slug, patch);
   };
-  const autosave = useAutosave(text, save);
+  const autosave = useAutosave(text, async (value) => {
+    await save(value);
+    await review.refreshIfReviewed();
+  });
+
+  async function withdraw() {
+    await autosave.settle();
+    await review.withdraw();
+    const live = review.live ?? "";
+    autosave.markSaved(live);
+    setText(live);
+  }
 
   const submit = form.handleSubmit(async () => {
     // Let a pending autosave finish first, so it can't land after this save.
@@ -61,6 +79,7 @@ export default function WritingStep({
   return (
     <form onSubmit={submit} className="flex flex-col gap-5" noValidate>
       <ErrorSummary {...form.summary} />
+      <TextReviewNotice edit={review.edit} live={review.live} onWithdraw={withdraw} />
       <FormField
         as="textarea"
         label="Your answer"

@@ -18,6 +18,11 @@ const updateMyBusinessHours = vi.fn<Save>(async () => ({}));
 vi.mock("@/lib/business-dashboard", () => ({
   updateMyBusinessHours: (...args: unknown[]) => updateMyBusinessHours(...args),
 }));
+const withdrawTextEdit = vi.fn<Save>(async () => ({}));
+vi.mock("@/lib/listing/textReview", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/listing/textReview")>()),
+  withdrawTextEdit: (...args: unknown[]) => withdrawTextEdit(...args),
+}));
 
 afterEach(() => {
   cleanup();
@@ -41,14 +46,14 @@ const listing: OwnerListing = readOwnerListing({
   location_types: ["storefront"],
 });
 
-function inWizard(step: ReactNode, finish = vi.fn(async () => {})) {
+function inWizard(step: ReactNode, finish = vi.fn(async () => {}), of: OwnerListing = listing, refresh = vi.fn(async () => {})) {
   const value: WizardValue = {
-    listing,
+    listing: of,
     token: "token",
     step: "about",
     nextHref: "/dashboard/listing/next",
     backHref: null,
-    refresh: vi.fn(async () => {}),
+    refresh,
     finish,
   };
   render(<WizardContext.Provider value={value}>{step}</WizardContext.Provider>);
@@ -139,5 +144,50 @@ describe("listing wizard steps send only their own fields", () => {
       timeline_year_1: "Enter a year, like 2019.",
       timeline_year_2: "Add the year this happened.",
     });
+  });
+});
+
+describe("a live listing's words wait for review (PLAN §11)", () => {
+  const LIVE = "Vintage home goods.";
+  const live = (textEdits: Record<string, unknown>) =>
+    readOwnerListing({ ...listing, text_review_required: true, text_edits: textEdits });
+  const inReview = { description: { id: 7, field: "description", status: "in_review", value: "Vintage home goods, restored by hand.", submitted_at: "2026-12-05T10:00:00Z", note: null } };
+  const about = <WritingStep name="description" label="About your business" placeholder="" />;
+
+  it("starts from the edit in review, and Withdraw puts the live text back", async () => {
+    const refresh = vi.fn(async () => {});
+    inWizard(about, undefined, live(inReview), refresh);
+    expect(screen.getByLabelText("Your answer")).toHaveProperty("value", "Vintage home goods, restored by hand.");
+    expect(screen.getByText("In review.")).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: "Withdraw my edit" }));
+
+    await waitFor(() => expect(screen.getByLabelText("Your answer")).toHaveProperty("value", LIVE));
+    expect(withdrawTextEdit).toHaveBeenCalledWith("token", "example-goods", 7);
+    expect(refresh).toHaveBeenCalled();
+    expect(updateListing).not.toHaveBeenCalled();
+  });
+
+  it("typing the live text back withdraws the edit instead of saving it", async () => {
+    const finish = inWizard(about, undefined, live(inReview));
+    type("Your answer", ` ${LIVE} `);
+    fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+
+    await waitFor(() => expect(finish).toHaveBeenCalled());
+    expect(withdrawTextEdit).toHaveBeenCalledWith("token", "example-goods", 7);
+    expect(updateListing).not.toHaveBeenCalled();
+  });
+
+  it("shows an edit that wasn't published with the note, and starts from the live text", () => {
+    inWizard(about, undefined, live({ description: { ...inReview.description, status: "dismissed", note: "Please keep it about the shop." } }));
+    expect(screen.getByText("Not published.")).toBeTruthy();
+    expect(screen.getByText("Note from our team: Please keep it about the shop.")).toBeTruthy();
+    expect(screen.getByLabelText("Your answer")).toHaveProperty("value", LIVE);
+    expect(screen.queryByRole("button", { name: "Withdraw my edit" })).toBeNull();
+  });
+
+  it("names no person and promises no time", () => {
+    inWizard(about, undefined, live(inReview));
+    expect(document.body.textContent).not.toMatch(/Tessa|within|hours?\b|days?\b|soon/i);
   });
 });

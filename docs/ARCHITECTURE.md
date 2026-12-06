@@ -146,9 +146,10 @@ Owners' photos go through a private review queue (API migration 042). Nothing an
 Owner, /dashboard/photos
   pick or drop photos ─► checked and prepared in the browser ─► POST /businesses/:slug/photos
                                                                (private bucket, status "pending")
-API emails the admin a "photos waiting" note linking to /admin/photos (no approve buttons in email)
-Admin, /admin/photos (or a business's Photos tab)
-  approve with a placement, or decline with a note ─► one POST /admin/photos/review per batch
+API emails the admin a "photos waiting" note linking to /admin/photos (now a redirect to the Reviews page)
+Admin, /admin/reviews (or a business's Photos tab)
+  approve with a placement, or decline with a note ─► one POST /admin/reviews per batch
+                                                    (POST /admin/photos/review on the Photos tab)
                                                     ─► the API emails each owner once
 Owner sees: In review · Approved (with placement) · Not approved ("We've emailed you the details.")
 ```
@@ -167,7 +168,7 @@ Owner sees: In review · Approved (with placement) · Not approved ("We've email
 - The reviewer's note goes to the owner by email only, never onto the owner's page. `OwnerPhoto` has no note field on purpose.
 - Copy owners or visitors read never names a person and never promises a time (PLAN §10.3a).
 
-**Admin review** (`components/admin/PhotoReviewQueue.tsx`, used by `/admin/photos` for every business and by `/admin/businesses/[id]/photos` for one):
+**Admin review**: every business's photos are reviewed on the Reviews page (below), built from the same `PhotoReviewCard`; a business's own Photos tab (`/admin/businesses/[id]/photos`) uses `components/admin/PhotoReviewQueue.tsx`:
 - Decisions collect in the browser. Nothing is saved or emailed until "Submit N decisions", which sends them all in one request, so each owner gets one email.
 - A decline needs a note, checked in the browser and by the API. Buttons for common reasons fill the note in.
 - Afterwards it says what was saved and which owners were emailed. A decision the API didn't save stays on screen with the reason.
@@ -181,6 +182,24 @@ Owner sees: In review · Approved (with placement) · Not approved ("We've email
 
 Admins can still upload straight onto a listing from a business's Photos tab (`components/dashboard/FileUpload.tsx`, which shrinks big files with `compressImageIfNeeded`). The page then measures the file with `describePhoto` and sends the same size, thumbnail and blur.
 
+## Listing text review
+
+Owners own the facts; our team owns the words (PLAN §11). Once a listing has been live (`text_review_required` on `GET /businesses/me`), a change to its name, About, Meet the owner or timeline text waits for review, and the listing keeps its live text until then. Facts (phone, hours, links…) still go live on save. Before a listing is first approved its words are saved as written and reviewed with the listing.
+
+- **Owner** (`lib/listing/textReview.ts`, `components/listing/TextReviewNotice.tsx`, `components/listing/steps/useTextReview.ts`): the wizard's Business, About, Meet the owner and Timeline steps start the box from the edit in review and show **"In review"** with **Withdraw my edit** (the box goes back to the live text). Typing the live text back withdraws the edit instead of saving it. An edit our team didn't publish shows **"Not published"** with the team's note, and the box shows the live text. Copy never names a person or promises a time.
+- **Admin, a business's page** (`/admin/businesses/[id]`, `components/admin/business/ReviewedFieldHistory.tsx`, `lib/admin/textHistory.ts`): under each reviewed field, "An owner edit for this field is waiting → Review", the **Owner's version** when it differs from what's live, and a short history, newest first ("Published by admin · Dec 6", "Owner's edit, published (polished) · Dec 5", "Owner's edit, not published · Dec 4"). An admin's own change there goes live at once and is recorded as history; it never enters the queue. The same page now also edits the show phone/email/hours switches, how customers find the business and the private contact; the primary category is set on the Categories tab.
+
+## Reviews page
+
+`/admin/reviews` (PLAN §14, `components/admin/reviews/`) is the one place for everything waiting on our team: new listings, owners' photos and suggested text edits. `/admin/photos` and `/admin/edits` redirect to it with `?type=photos` and `?type=text`, keeping any other query parameters.
+
+- `GET /admin/reviews` returns complete lists (`lib/admin/reviews.ts`): one card per business, oldest waiting first, and counts for the filter chips **All / New listings / Photos / Suggested edits**. The chips filter on the page and keep the choice in `?type=`.
+- Each card shows, in order: the **new listing** (completeness, Approve, or Needs changes with a required note; sent back, it stays private and the owner submits again), its **photos** (`PhotoReviewCard`, unchanged), and **suggested edits** (`TextEditReview.tsx`): the owner's edit as a word diff against the live text (`lib/text/wordDiff.ts`), a box prefilled with the owner's words to polish, a live preview of what publishing changes, and Publish or Dismiss with a required reason. "Live text was changed by an admin after this was suggested" marks an edit whose live text moved under it.
+- **Waiting and Ready to send** (`drafts.ts`, `ReadyList.tsx`). A complete decision (Approve with its placement, Publish, or Decline / Dismiss / Needs changes once its note is written and confirmed) leaves its card at once, with a short exit unless reduced motion is on, and joins **Ready to send** at the top: compact, grouped by business, each with **Change** to put it back with its draft. A decline or dismissal without a note never moves; its box says why. The filter chips count only what's still waiting.
+- **One save**: "Save N decisions and email owners" (in Ready and in the sticky bar) sends every Ready item in one `POST /admin/reviews`, and the API emails each person once. Then: "Saved. X approved, Y not approved. Emailed Z owners.", said honestly when an email failed; anything the API refused goes back to Ready with the reason. API field errors (`photos.0.note`) are matched back to their items.
+- Drafts (notes being written) and the Ready list are kept in sessionStorage (`useFormDraft`), so a reload loses nothing, and leaving the page while Ready has items asks first.
+- Each text decision carries the `submitted_at` the admin saw, so the API refuses to publish if the owner changed the text since.
+
 ## Admin outreach
 
 `/admin/needs-attention` gathers what needs a nudge, from `GET /admin/needs-attention` and, for signup problems, `GET /admin/signup-problems` (which reads Stripe, so it only loads when its tab is opened). The open tab is kept in `?tab=`.
@@ -190,7 +209,7 @@ Admins can still upload straight onto a listing from a business's Photos tab (`c
 | Incomplete listings | completeness, what's missing, last sign-in, last reminder | "Finish your listing" (`finish_listing`, by business) |
 | Never signed in | owners who have never signed in | Sign-in link (`sign_in_link`, by user) |
 | Signup problems | Stripe checkouts that didn't end in a paid account, grouped by kind | "Finish signing up" (`finish_signup`, by email), only to people who haven't paid |
-| Ready for review | listings owners have submitted | none; links to each business's admin page |
+| Ready for review | listings owners have submitted | none; approved or sent back on the Reviews page |
 
 The rules (`components/admin/OutreachPanel.tsx`):
 - **Nothing sends without a preview.** Preview calls `POST /admin/emails/preview` and shows how many would get the email, who's skipped and why, and one rendered example.
@@ -199,7 +218,7 @@ The rules (`components/admin/OutreachPanel.tsx`):
 - **Possible double charges** (`duplicate_active`) are flagged in red with a link to the customer in Stripe, and can't be emailed. Nor can `paid_no_account`: they're already paying, and finishing signup again would start a second subscription. Which kinds can be emailed is one setting, `SIGNUP_PROBLEM_GROUPS` in `lib/admin/signupProblems.ts`.
 - Email addresses are masked in toasts (`maskEmail`).
 
-The admin nav shows counts next to "Needs attention" and "Photo review", from the same `GET /admin/needs-attention`. Pages call `notifyAdminCountsChanged()` after reviewing photos or sending, and the badges refresh; there's no polling.
+The admin nav shows counts next to "Needs attention" and "Reviews" (`reviews_pending`: listings, photos and suggested edits), from the same `GET /admin/needs-attention`. Pages call `notifyAdminCountsChanged()` after reviewing or sending, and the badges refresh; there's no polling.
 
 ## Performance
 

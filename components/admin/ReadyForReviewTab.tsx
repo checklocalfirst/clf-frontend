@@ -27,12 +27,16 @@ const columns: Column<ReadyForReview>[] = [
   },
 ];
 
-/** Listings the owner has submitted. Review and approve them on the business's admin page. */
+/** Listings the owner has submitted. They're approved, or sent back, on the Reviews page. */
 export default function ReadyForReviewTab({ rows }: { rows: ReadyForReview[] }) {
   return (
     <div className="flex flex-col gap-4">
       <p className="font-body text-[14px] text-[#596155]">
-        Owners submitted these for review. Open one to check the details and photos, then approve it.
+        Owners submitted these for review. Approve them, or send them back with a note, on the{" "}
+        <Link href="/admin/reviews?type=listings" className="font-semibold text-[#2c4a34] underline">
+          Reviews page
+        </Link>
+        .
       </p>
       <DataTable columns={columns} rows={rows} rowKey={(row) => row.business_id} emptyMessage="Nothing is waiting for review." />
     </div>

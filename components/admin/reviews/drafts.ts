@@ -1,0 +1,253 @@
+/**
+ * The decisions an admin is making on the Reviews page, before they're saved.
+ *
+ * Every item (a new listing, a photo, a suggested edit) is either **waiting** or
+ * **ready to send**. A complete decision moves it to Ready at once; "Change" moves it back
+ * with its draft kept. Only Ready items go in the one POST /admin/reviews, and the API
+ * emails each owner once about all of them. Drafts and the Ready list are kept for the
+ * browser tab, so a reload loses nothing.
+ */
+import { ADMIN_FIELD_LABELS, type ListingDecision, type ReviewBatch, type ReviewCard, type TextDecision } from "@/lib/admin/reviews";
+import type { ReviewDecision } from "@/lib/admin/photos";
+import { PLACEMENT_LABELS, type PhotoPlacement } from "@/lib/photos/model";
+import type { DecisionDraft } from "../PhotoReviewCard";
+
+export interface ListingDraft {
+  decision: "approve" | "needs_changes";
+  /** Required to send it back; emailed to the owner. */
+  note: string;
+}
+
+export interface TextDraft {
+  action: "publish" | "dismiss" | null;
+  /** The text to publish: starts as the owner's words. */
+  value: string;
+  /** Required to dismiss; emailed to the owner. */
+  note: string;
+}
+
+export interface Drafts {
+  /** By business id. */
+  listings: Record<number, ListingDraft>;
+  /** By photo id. */
+  photos: Record<number, DecisionDraft>;
+  /** By edit id. Kept while undecided, so a rewrite isn't lost. */
+  text: Record<number, TextDraft>;
+}
+
+export const NO_DRAFTS: Drafts = { listings: {}, photos: {}, text: {} };
+
+/** One item on the page: `listing:<business id>`, `photo:<photo id>` or `text:<edit id>`. */
+export type ItemKey = `listing:${number}` | `photo:${number}` | `text:${number}`;
+
+export const itemKey = {
+  listing: (businessId: number): ItemKey => `listing:${businessId}`,
+  photo: (photoId: number): ItemKey => `photo:${photoId}`,
+  text: (editId: number): ItemKey => `text:${editId}`,
+};
+
+export function isItemKey(value: unknown): value is ItemKey {
+  return typeof value === "string" && /^(listing|photo|text):\d+$/.test(value);
+}
+
+export const NOTE_MESSAGES = {
+  listing: "Write a note so the owner knows what to change.",
+  photo: "Write a note so the owner knows what to change.",
+  dismiss: "Write a reason for the owner.",
+  value: "Enter the text to publish, or dismiss the edit.",
+} as const;
+
+export const fieldIds = {
+  listingNote: (businessId: number) => `review-listing-note-${businessId}`,
+  photoNote: (photoId: number) => `review-note-${photoId}`,
+  textValue: (editId: number) => `review-text-value-${editId}`,
+  textNote: (editId: number) => `review-text-note-${editId}`,
+};
+
+/** Why an item's decision can't go to Ready yet; null when it's complete. */
+export function incompleteReason(key: ItemKey, drafts: Drafts): string | null {
+  const [kind, raw] = key.split(":") as [string, string];
+  const id = Number(raw);
+  if (kind === "listing") {
+    const draft = drafts.listings[id];
+    if (!draft) return "Choose Approve or Needs changes.";
+    return draft.decision === "needs_changes" && !draft.note.trim() ? NOTE_MESSAGES.listing : null;
+  }
+  if (kind === "photo") {
+    const draft = drafts.photos[id];
+    if (!draft) return "Choose Approve or Decline.";
+    return draft.decision === "reject" && !draft.note.trim() ? NOTE_MESSAGES.photo : null;
+  }
+  const draft = drafts.text[id];
+  if (!draft?.action) return "Choose Publish or Dismiss.";
+  if (draft.action === "publish") return draft.value.trim() ? null : NOTE_MESSAGES.value;
+  return draft.note.trim() ? null : NOTE_MESSAGES.dismiss;
+}
+
+/** The cards with only their waiting items; a card with nothing left is dropped. */
+export function waitingCards(cards: readonly ReviewCard[], ready: ReadonlySet<ItemKey>): ReviewCard[] {
+  return cards.flatMap((card) => {
+    const listing = card.listing && !ready.has(itemKey.listing(card.business.id)) ? card.listing : null;
+    const photos = card.photos.filter((photo) => !ready.has(itemKey.photo(photo.id)));
+    const text_edits = card.text_edits.filter((edit) => !ready.has(itemKey.text(edit.id)));
+    return listing || photos.length > 0 || text_edits.length > 0 ? [{ ...card, listing, photos, text_edits }] : [];
+  });
+}
+
+/** Undecided items per filter chip. */
+export function waitingCounts(cards: readonly ReviewCard[]): { all: number; listings: number; photos: number; text: number } {
+  const listings = cards.filter((card) => card.listing).length;
+  const photos = cards.reduce((sum, card) => sum + card.photos.length, 0);
+  const text = cards.reduce((sum, card) => sum + card.text_edits.length, 0);
+  return { all: listings + photos + text, listings, photos, text };
+}
+
+function photoDecisionText(placement: PhotoPlacement): string {
+  return placement === "gallery" ? "Approved for the gallery" : `Approved as ${PLACEMENT_LABELS[placement].toLowerCase()}`;
+}
+
+/** One decided item, as the Ready list shows it. */
+export interface ReadyItem {
+  key: ItemKey;
+  /** What it is: "New listing", "Photo", or the field's name. */
+  subject: string;
+  /** A signed preview for photos. */
+  thumbnail: string | null;
+  /** The decision in words, e.g. "Approved as main photo". */
+  decision: string;
+  /** The note or reason the owner will read. */
+  note: string | null;
+  approved: boolean;
+}
+
+export interface ReadyGroup {
+  business: ReviewCard["business"];
+  items: ReadyItem[];
+}
+
+/** The Ready items, grouped by business in the page's order (listing, photos, text). */
+export function readyGroups(cards: readonly ReviewCard[], drafts: Drafts, ready: ReadonlySet<ItemKey>): ReadyGroup[] {
+  return cards.flatMap((card) => {
+    const items: ReadyItem[] = [];
+    const listingDraft = drafts.listings[card.business.id];
+    if (card.listing && listingDraft && ready.has(itemKey.listing(card.business.id))) {
+      const approved = listingDraft.decision === "approve";
+      items.push({
+        key: itemKey.listing(card.business.id),
+        subject: "New listing",
+        thumbnail: null,
+        decision: approved ? "Approved: the listing goes live" : "Needs changes",
+        note: approved ? null : listingDraft.note.trim(),
+        approved,
+      });
+    }
+    for (const photo of card.photos) {
+      const draft = drafts.photos[photo.id];
+      if (!draft || !ready.has(itemKey.photo(photo.id))) continue;
+      const approved = draft.decision === "approve";
+      items.push({
+        key: itemKey.photo(photo.id),
+        subject: photo.caption ? `Photo: ${photo.caption}` : "Photo",
+        thumbnail: photo.preview_url,
+        decision: approved ? photoDecisionText(draft.placement) : "Not approved",
+        note: approved ? null : draft.note.trim(),
+        approved,
+      });
+    }
+    for (const edit of card.text_edits) {
+      const draft = drafts.text[edit.id];
+      if (!draft?.action || !ready.has(itemKey.text(edit.id))) continue;
+      const label = ADMIN_FIELD_LABELS[edit.field];
+      const publish = draft.action === "publish";
+      const polished = publish && draft.value.trim() !== edit.owner_value.trim();
+      items.push({
+        key: itemKey.text(edit.id),
+        subject: label,
+        thumbnail: null,
+        decision: publish ? `Publish edit to ${label}${polished ? " (polished)" : ""}` : `Dismiss edit to ${label}`,
+        note: publish ? null : draft.note.trim(),
+        approved: publish,
+      });
+    }
+    return items.length > 0 ? [{ business: card.business, items }] : [];
+  });
+}
+
+export interface PlannedBatch {
+  batch: ReviewBatch;
+  /** The API's path for each decision's note or text (`photos.0.note`), to place its errors. */
+  fields: { name: string; key: ItemKey }[];
+  /** Every item in the batch, in order. */
+  keys: ItemKey[];
+  /** Approve, publish: true. Needs changes, decline, dismiss: false. */
+  approved: Map<ItemKey, boolean>;
+}
+
+/** The one POST /admin/reviews for every Ready item that's still complete. */
+export function planBatch(cards: readonly ReviewCard[], drafts: Drafts, ready: ReadonlySet<ItemKey>): PlannedBatch {
+  const batch: ReviewBatch = { listings: [], photos: [], text_edits: [] };
+  const fields: PlannedBatch["fields"] = [];
+  const keys: ItemKey[] = [];
+  const approved = new Map<ItemKey, boolean>();
+  const include = (key: ItemKey) => ready.has(key) && incompleteReason(key, drafts) === null;
+
+  for (const card of cards) {
+    const { business } = card;
+    const listingKey = itemKey.listing(business.id);
+    const listingDraft = drafts.listings[business.id];
+    if (card.listing && listingDraft && include(listingKey)) {
+      fields.push({ name: `listings.${batch.listings.length}.note`, key: listingKey });
+      const decision: ListingDecision =
+        listingDraft.decision === "approve"
+          ? { business_id: business.id, decision: "approve" }
+          : { business_id: business.id, decision: "needs_changes", note: listingDraft.note.trim() };
+      batch.listings.push(decision);
+      keys.push(listingKey);
+      approved.set(listingKey, listingDraft.decision === "approve");
+    }
+
+    for (const photo of card.photos) {
+      const key = itemKey.photo(photo.id);
+      const draft = drafts.photos[photo.id];
+      if (!draft || !include(key)) continue;
+      fields.push({ name: `photos.${batch.photos.length}.note`, key });
+      const decision: ReviewDecision =
+        draft.decision === "approve"
+          ? { photo_id: photo.id, decision: "approve", placement: draft.placement }
+          : { photo_id: photo.id, decision: "reject", note: draft.note.trim() };
+      batch.photos.push(decision);
+      keys.push(key);
+      approved.set(key, draft.decision === "approve");
+    }
+
+    for (const edit of card.text_edits) {
+      const key = itemKey.text(edit.id);
+      const draft = drafts.text[edit.id];
+      if (!draft?.action || !include(key)) continue;
+      const index = batch.text_edits.length;
+      fields.push({ name: `text_edits.${index}.value`, key }, { name: `text_edits.${index}.note`, key });
+      // submitted_at is what the admin saw: the API refuses if the owner changed the text since.
+      const decision: TextDecision =
+        draft.action === "publish"
+          ? { id: edit.id, action: "publish", value: draft.value.trim(), submitted_at: edit.submitted_at }
+          : { id: edit.id, action: "dismiss", note: draft.note.trim(), submitted_at: edit.submitted_at };
+      batch.text_edits.push(decision);
+      keys.push(key);
+      approved.set(key, draft.action === "publish");
+    }
+  }
+  return { batch, fields, keys, approved };
+}
+
+/** Drops the given items' drafts (after they were saved). */
+export function withoutDrafts(drafts: Drafts, keys: Iterable<ItemKey>): Drafts {
+  const next: Drafts = { listings: { ...drafts.listings }, photos: { ...drafts.photos }, text: { ...drafts.text } };
+  for (const key of keys) {
+    const [kind, raw] = key.split(":") as [string, string];
+    const id = Number(raw);
+    if (kind === "listing") delete next.listings[id];
+    else if (kind === "photo") delete next.photos[id];
+    else delete next.text[id];
+  }
+  return next;
+}

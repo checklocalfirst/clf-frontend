@@ -1,0 +1,38 @@
+{
+  "success": true,
+  "data": {
+    "results": {
+      "listings": [
+        {
+          "business_id": 39,
+          "ok": true
+        }
+      ],
+      "photos": [],
+      "text_edits": [
+        {
+          "id": 1,
+          "ok": true
+        },
+        {
+          "id": 4,
+          "ok": true
+        }
+      ]
+    },
+    "emails": [
+      {
+        "business_id": 39,
+        "sent": true
+      },
+      {
+        "business_id": 14,
+        "sent": true
+      },
+      {
+        "business_id": 15,
+        "sent": true
+      }
+    ]
+  }
+}

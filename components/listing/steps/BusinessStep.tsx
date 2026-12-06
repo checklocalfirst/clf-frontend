@@ -9,15 +9,18 @@ import { updateListing } from "@/lib/listing/owner";
 import { emptyToNull } from "@/lib/normalize";
 import { useFormSubmit } from "@/lib/useFormSubmit";
 import LocationFields, { LOCATION_FIELD_LABELS } from "../LocationFields";
+import TextReviewNotice from "../TextReviewNotice";
 import StepActions from "../ui/StepActions";
 import { useWizard } from "../wizard/WizardContext";
+import { useTextReview } from "./useTextReview";
 
 const FIELDS = { name: "Business name", ...LOCATION_FIELD_LABELS };
 
 /** Name, how customers find the business, and its address: first asked at signup. */
 export default function BusinessStep() {
   const { listing, token, backHref, finish } = useWizard();
-  const [name, setName] = useState(listing.name);
+  const review = useTextReview("name");
+  const [name, setName] = useState(review.initial);
   const [location, setLocation] = useState<LocationValues>({
     location_types: listing.location_types,
     address: listing.address ?? "",
@@ -33,8 +36,12 @@ export default function BusinessStep() {
     const { payload, fields } = cleanLocation(location);
     if (!name.trim()) fields.name = "Enter your business name.";
     if (Object.keys(fields).length > 0) throw ApiError.validation(fields);
+    // The name is reviewed once the listing has been live; typing the live name back
+    // withdraws the edit in review instead of sending it.
+    const withdrawName = review.withdrawsOnSave(name);
+    if (withdrawName) await review.withdrawFor(name);
     await updateListing(token, listing.slug, {
-      name: name.trim(),
+      ...(withdrawName ? {} : { name: name.trim() }),
       ...payload,
       hide_address: !location.show_address,
       address_label: emptyToNull(location.address_label),
@@ -45,6 +52,14 @@ export default function BusinessStep() {
   return (
     <form onSubmit={submit} className="flex flex-col gap-5" noValidate>
       <ErrorSummary {...form.summary} />
+      <TextReviewNotice
+        edit={review.edit}
+        live={review.live}
+        onWithdraw={async () => {
+          await review.withdraw();
+          setName(review.live ?? "");
+        }}
+      />
       <FormField
         label="Business name"
         {...form.field("name")}

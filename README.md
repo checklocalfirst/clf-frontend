@@ -72,14 +72,17 @@ components/           Shared UI. FormField, ErrorSummary, StripeCheckout, Header
                       CompletenessChecklist, ListingPhotoPlaceholder), and the wizard steps
   dashboard/          Pieces shared by the three dashboards (shells, tables, toasts)
   photos/             Owner photo upload, status grid, thumbnails, StoredPhoto (public photos), photo tips
-  admin/              Admin pieces: photo review queue, needs-attention tabs, email preview
+  admin/              Admin pieces: the Reviews page (reviews/), photo review cards,
+                      needs-attention tabs, email preview, a business's text history
 lib/                  Non-UI code
   api.ts              The only way to call the API (errors, session refresh)
   session.ts auth.tsx The signed-in session and the React hook for it
   normalize.ts        Input rules (phone, email, state, ZIP, links), mirrored from the API
   useFormSubmit.ts    The form hook every form uses
   useFormDraft.ts     Optional "keep what I typed" for long forms
-  listing/            The owner's listing: steps, completeness, location rules, public view
+  listing/            The owner's listing: steps, completeness, location rules, public view,
+                      text review (which words wait for review)
+  text/               wordDiff: the word-level diff the Reviews page shows
   billing/            Business plans, signup and checkout calls
   admin/ directory.ts business-dashboard.ts users.ts …   Typed wrappers per API area
   photos/             Photo statuses and placements, owner photo routes, the upload queue hook

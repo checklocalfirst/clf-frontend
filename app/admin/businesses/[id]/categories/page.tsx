@@ -6,6 +6,7 @@ import { useAdminBusiness } from "@/components/dashboard/AdminBusinessContext";
 import { useApiResource } from "@/lib/useApiResource";
 import { getCategories, type Category } from "@/lib/directory";
 import { updateAdminBusinessCategories } from "@/lib/admin/businesses";
+import FormField from "@/components/FormField";
 import MultiSelect from "@/components/dashboard/MultiSelect";
 import { useToast } from "@/components/dashboard/ToastProvider";
 import { ApiError } from "@/lib/api";
@@ -17,6 +18,7 @@ export default function AdminBusinessCategoriesPage() {
   const { data: allCategories } = useApiResource<Category[]>(() => getCategories());
 
   const [categoryIds, setCategoryIds] = useState<number[]>(business.categories.map((c) => c.id));
+  const [primaryId, setPrimaryId] = useState<number | null>(business.primary_category_id);
   const [saving, setSaving] = useState(false);
 
   // Resync the selection whenever the business's categories change underneath us.
@@ -24,7 +26,12 @@ export default function AdminBusinessCategoriesPage() {
   if (business.categories !== prevCategories) {
     setPrevCategories(business.categories);
     setCategoryIds(business.categories.map((c) => c.id));
+    setPrimaryId(business.primary_category_id);
   }
+
+  // The primary category must be one of the chosen ones; otherwise the first chosen is.
+  const primary = primaryId !== null && categoryIds.includes(primaryId) ? primaryId : (categoryIds[0] ?? null);
+  const names = new Map((allCategories ?? business.categories).map((c) => [c.id, c.name]));
 
   async function handleSave() {
     if (!token) return;
@@ -32,7 +39,7 @@ export default function AdminBusinessCategoriesPage() {
     try {
       // Don't trust the PUT response's shape for the list — just re-fetch the full
       // business, which is known to return `categories` as a `{ id, name, slug }[]`.
-      await updateAdminBusinessCategories(token, business.id, categoryIds);
+      await updateAdminBusinessCategories(token, business.id, categoryIds, primary ?? undefined);
       refetch();
       toast.success("Categories updated.");
     } catch (err) {
@@ -51,6 +58,22 @@ export default function AdminBusinessCategoriesPage() {
         </p>
       </div>
       <MultiSelect options={allCategories ?? []} selected={categoryIds} onChange={setCategoryIds} min={1} max={20} />
+      {categoryIds.length > 0 && (
+        <FormField
+          as="select"
+          label="Primary category"
+          id="admin_primary_category"
+          hint="Shown on the listing's card in search results."
+          value={primary ?? ""}
+          onChange={(e) => setPrimaryId(Number(e.target.value))}
+        >
+          {categoryIds.map((id) => (
+            <option key={id} value={id}>
+              {names.get(id) ?? `Category #${id}`}
+            </option>
+          ))}
+        </FormField>
+      )}
       <button
         type="button"
         onClick={handleSave}
