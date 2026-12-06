@@ -7,6 +7,7 @@ import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import { useAuth, accountHomeFor } from "@/lib/auth";
 import { ApiError } from "@/lib/api";
+import { safeNextPath } from "@/lib/safeRedirect";
 
 const COPY = {
   heading: "LOG IN",
@@ -50,7 +51,8 @@ export default function LoginPage() {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- URL flags are client-only; setting them during render would cause a hydration mismatch
     setJustRegistered(params.has("registered"));
     setSessionExpired(params.has("expired"));
-    setNext(params.get("next"));
+    // Only ever a path on this site — never another origin (open-redirect protection).
+    setNext(safeNextPath(params.get("next")));
   }, []);
 
   async function handleSubmit(e: React.FormEvent) {
