@@ -15,3 +15,12 @@ export function getJoinNowHref(user: AuthUser | null, audience: "local" | "busin
   if (user.accountType === "user") return "/account/membership";
   return accountHomeFor(user.accountType);
 }
+
+// Where the home page's "Save Businesses" button goes. Signed-out visitors sign up as a
+// shopper and shoppers see what they've saved. Anyone else is already signed in, and
+// /signup would just bounce them to their own dashboard, so they go browse instead.
+export function getSaveBusinessesHref(user: AuthUser | null): string {
+  if (!user) return "/signup";
+  if (user.accountType === "user") return "/account/favorites";
+  return "/search";
+}

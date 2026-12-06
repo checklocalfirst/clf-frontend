@@ -6,6 +6,7 @@ import Footer from "@/components/Footer";
 import SearchBar from "@/components/SearchBar";
 import FollowCarousel from "@/components/FollowCarousel";
 import NeighborsCarousel from "@/components/NeighborsCarousel";
+import SaveBusinessesLink from "@/components/SaveBusinessesLink";
 import TextWithBreaks from "@/components/TextWithBreaks";
 import { getEnrichedBusinesses } from "@/lib/directory";
 import { BUSINESS_SIGNUP_HREF } from "@/lib/join-now";
@@ -253,12 +254,12 @@ export default async function HomePage() {
           <br /><br />
           {COPY.startExploring.desktopBody2}
         </p>
-        <Link href="/signup" className="md:hidden bg-[#2c4a34] text-[#faf6e9] font-display font-bold text-[10px] tracking-[1.8px] uppercase px-7 py-4 rounded-[2px] hover:bg-[#253022] transition-colors">
+        <SaveBusinessesLink className="md:hidden bg-[#2c4a34] text-[#faf6e9] font-display font-bold text-[10px] tracking-[1.8px] uppercase px-7 py-4 rounded-[2px] hover:bg-[#253022] transition-colors">
           {COPY.startExploring.cta}
-        </Link>
-        <Link href="/signup" className="hidden md:inline-flex items-center gap-3 bg-[#2c4a34] text-white font-display font-bold text-[16px] uppercase px-6 h-12 rounded-[8px] w-fit hover:bg-[#253022] transition-colors">
+        </SaveBusinessesLink>
+        <SaveBusinessesLink className="hidden md:inline-flex items-center gap-3 bg-[#2c4a34] text-white font-display font-bold text-[16px] uppercase px-6 h-12 rounded-[8px] w-fit hover:bg-[#253022] transition-colors">
           {COPY.startExploring.cta} <ChevronRight color="white" />
-        </Link>
+        </SaveBusinessesLink>
       </section>
 
       {/* ════════════════════════════════
