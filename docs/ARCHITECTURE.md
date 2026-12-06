@@ -217,7 +217,7 @@ Measured and fixed in PLAN §12 (a phone on a slow connection was waiting 6–20
 
 **Images** (`components/photos/StoredPhoto.tsx` for stored photos, `next/image` for the rest):
 - `sizes` must describe how wide the image really is at each breakpoint, or phones download desktop-sized files. Work it out from the layout (for example `calc(100vw - 40px)` for a full-width card with 20 px padding) and keep it next to the className it depends on.
-- Only the image most likely to be the largest thing on screen gets `important` (eager, high priority): the first search result, the listing's main or first gallery photo, the home hero (`preload`). Everything else loads lazily.
+- Only the image most likely to be the largest thing on screen gets `important` (eager, high priority): the first search result, the listing page's hero, the home hero (`preload`). Everything else loads lazily.
 - Render each image once. A lazy image hidden with `display: none` doesn't load, but an eager one does, so a separate mobile and desktop copy of the same photo downloads it twice.
 - Photos with a `blur_data_url` show it while loading (`placeholder="blur"`).
 - Allowed widths are in `next.config.ts` (`deviceSizes`, `imageSizes`). Adding one adds a billed variant of every photo. When a photo is approved the API requests the four most-used widths once, so the first visitor doesn't wait for them (API docs, "Image warm-up").
@@ -225,6 +225,12 @@ Measured and fixed in PLAN §12 (a phone on a slow connection was waiting 6–20
 **Measuring.** Use a production build (`pnpm build && pnpm start`): `next dev` doesn't optimise or cache like Vercel does. Check LCP and bytes in Chrome DevTools with the "Slow 4G" or "Fast 3G" preset and 4× CPU slowdown at 390 px wide, and count API requests in the API's log.
 
 ## Public listing page
+
+**The hero** (`_components/HeroPhoto.tsx`, rules in `lib/listing/hero.ts`) is the main photo, or else the first gallery photo, which the gallery below then leaves out. On phones it is a 240px rounded card; from `md` a full-width 560px band, with the pilot badge on top for pilot businesses.
+- A wide, large photo (at least 1.4 : 1 and 1600px wide) fills the band. Anything else (most owners' photos are portrait or near-square) is shown whole, centred, over a blurred and dimmed copy of itself, so nothing is cropped to a strip; it is never shown wider than the file. The blurred copy is the stored 12px preview, or else the 128px optimised size: never a second full-size download.
+- The choice uses the size stored at upload (API migration 051). A photo from before that has no size: it is shown whole, and downloaded at the size a square would need (enough for a portrait; a wide one is a little soft).
+- With no approved photo, the hero's place shows `ListingPhotoPlaceholder` ("Photo in review" or "Photos coming soon"), once. There's no stock photo: a generic picture must never pass for the business.
+- `HERO_HEIGHT` must match the classes in `HeroPhoto`; `sizes` is worked out from it.
 
 `/businesses/[slug]` shows only what the owner chose to show (`lib/listing/publicDetails`): no Call button when the phone is hidden, no hours button when hours are hidden, and no street address or map for online-only businesses or hidden addresses. An unknown slug is a real HTTP 404, which needs no `loading.tsx` (or other Suspense boundary) above the page: once streaming has started, Next can only send 200.
 

@@ -6,13 +6,13 @@ import Header from "@/components/Header";
 import SearchBar from "@/components/SearchBar";
 import { getPublicDiscounts } from "@/lib/business-dashboard";
 import { getBusinessPhotos, toCardPhoto, type Photo } from "@/lib/directory";
+import { chooseHero } from "@/lib/listing/hero";
 import { getPublicListing, publicDetails, type PublicDetails, type PublicListing } from "@/lib/listing/public";
 import { getSiteUrl } from "@/lib/site";
 import AboutSection from "./_components/AboutSection";
 import DiscountBanner from "./_components/DiscountBanner";
 import HeroPhoto from "./_components/HeroPhoto";
 import ListingIntro from "./_components/ListingIntro";
-import NoPhotos from "./_components/NoPhotos";
 import OwnerSection from "./_components/OwnerSection";
 import TimelineSection, { type TimelineEntry } from "./_components/TimelineSection";
 import TrackPageView from "./_components/TrackPageView";
@@ -93,8 +93,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   // Missing or failing: the page itself shows the 404 or the error.
   if (!listing) return {};
 
-  const photos = await approvedPhotos(listing);
-  const listingPhoto = photos.find((p) => p.photo_type === "listing");
+  const { hero } = chooseHero(await approvedPhotos(listing));
   const where = publicDetails(listing).placeLine;
   const description =
     listing.description?.trim() ||
@@ -108,7 +107,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       title: listing.name,
       description,
       type: "website",
-      images: listingPhoto ? [{ url: listingPhoto.photo_url }] : undefined,
+      images: hero ? [{ url: hero.photo_url }] : undefined,
     },
     twitter: { card: "summary_large_image", title: listing.name, description },
   };
@@ -117,7 +116,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 /**
  * /businesses/<slug>: an approved listing. Shows only what the owner chose to show
  * (phone, email, hours, street address), no address or map for online-only businesses,
- * and a placeholder until a photo is approved. An unknown slug is a real 404.
+ * and a placeholder in place of the hero until a photo is approved. An unknown slug is a real 404.
  */
 export default async function BusinessDetailPage({ params }: Props) {
   const { slug } = await params;
@@ -130,9 +129,9 @@ export default async function BusinessDetailPage({ params }: Props) {
 
   const details = publicDetails(listing);
   const mapsUrl = mapsUrlFor(details);
-  const listingPhoto = photos.find((p) => p.photo_type === "listing");
+  // The main photo leads the page (or the first gallery photo); the gallery doesn't repeat it.
+  const { hero, gallery } = chooseHero(photos);
   const ownerPhoto = photos.find((p) => p.photo_type === "owner");
-  const gallery = photos.filter((p) => p.photo_type === "gallery").map((p) => ({ id: p.id, ...toCardPhoto(p) }));
   const timeline = timelineEntries(listing, photos);
   const ownerBio = listing.about_owner?.trim();
 
@@ -142,7 +141,7 @@ export default async function BusinessDetailPage({ params }: Props) {
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{
-          __html: JSON.stringify(jsonLd(listing, details, listingPhoto?.photo_url)).replace(/</g, "\\u003c"),
+          __html: JSON.stringify(jsonLd(listing, details, hero?.photo_url)).replace(/</g, "\\u003c"),
         }}
       />
       <TrackPageView slug={listing.slug} />
@@ -161,13 +160,14 @@ export default async function BusinessDetailPage({ params }: Props) {
 
       <ListingIntro listing={listing} details={details} mapsUrl={mapsUrl} />
 
-      <HeroPhoto name={listing.name} photoUrl={listingPhoto?.photo_url} pilot={!!listing.pilot_business} />
+      <HeroPhoto
+        name={listing.name}
+        photo={hero && toCardPhoto(hero)}
+        pilot={!!listing.pilot_business}
+        listing={listing}
+      />
 
-      {photos.length > 0 ? (
-        <BusinessGallery photos={gallery} businessName={listing.name} />
-      ) : (
-        <NoPhotos listing={listing} />
-      )}
+      <BusinessGallery photos={gallery.map((p) => ({ id: p.id, ...toCardPhoto(p) }))} businessName={listing.name} />
 
       <AboutSection description={listing.description} />
 

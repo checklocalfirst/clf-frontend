@@ -125,13 +125,8 @@ export default function BusinessGallery({ photos, businessName }: { photos: Gall
             key={photo.id}
             className={`relative aspect-square rounded-[10px] md:rounded-[12px] overflow-hidden bg-[#c9d2cf] ${tile.className}`}
           >
-            <StoredPhoto
-              photo={photo}
-              alt={`${businessName} gallery photo ${i + 1}`}
-              sizes={tile.sizes}
-              // The first photo is usually the largest thing on screen when the page opens.
-              important={i === 0}
-            />
+            {/* Lazy: the hero above is the page's main image (HeroPhoto). */}
+            <StoredPhoto photo={photo} alt={`${businessName} gallery photo ${i + 1}`} sizes={tile.sizes} />
           </div>
         ))}
       </div>
