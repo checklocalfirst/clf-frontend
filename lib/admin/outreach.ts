@@ -24,7 +24,7 @@ export interface OutreachPreview {
   count: number;
   skipped: OutreachSkip[];
   /** One rendered example. Null when nobody would get it. */
-  sample: { to_masked: string; subject: string; html: string; text: string } | null;
+  sample: { to: string; subject: string; html: string; text: string } | null;
 }
 
 export interface OutreachSendResult {
@@ -55,16 +55,6 @@ export function audienceSize(audience: OutreachAudience): number {
 export function audienceKey(audience: OutreachAudience): string {
   const ids = audienceIds(audience).map(String).sort();
   return `${audience.kind}:${ids.join(",")}`;
-}
-
-/**
- * "jordan@example.com" → "j***@example.com". For toasts and anything that might be logged
- * or screenshotted (PLAN §6: no email addresses in logs).
- */
-export function maskEmail(email: string): string {
-  const at = email.lastIndexOf("@");
-  if (at <= 0) return "***";
-  return `${email[0]}***${email.slice(at)}`;
 }
 
 type JsonRecord = Record<string, unknown>;
@@ -111,7 +101,7 @@ export async function previewOutreach(token: string, audience: OutreachAudience)
     count: readCount(root.count),
     skipped: readSkips(root.skipped),
     sample: sample
-      ? { to_masked: text(sample.to_masked), subject: text(sample.subject), html: text(sample.html), text: text(sample.text) }
+      ? { to: text(sample.to), subject: text(sample.subject), html: text(sample.html), text: text(sample.text) }
       : null,
   };
 }

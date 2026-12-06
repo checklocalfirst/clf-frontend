@@ -5,7 +5,7 @@ import type { OutreachPreview } from "@/lib/admin/outreach";
 type Sample = NonNullable<OutreachPreview["sample"]>;
 
 /**
- * One rendered example of an outreach email: who (masked), subject, the HTML and the
+ * One rendered example of an outreach email: who it goes to, subject, the HTML and the
  * plain-text version.
  *
  * The HTML goes in an iframe with an empty `sandbox`: no scripts, no forms, no access to
@@ -17,7 +17,7 @@ export default function EmailPreview({ sample }: { sample: Sample }) {
     <div className="flex flex-col gap-3">
       <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 font-body text-[13px]">
         <dt className="font-semibold text-[#596155]">To (example)</dt>
-        <dd className="text-[#423926]">{sample.to_masked}</dd>
+        <dd className="text-[#423926]">{sample.to}</dd>
         <dt className="font-semibold text-[#596155]">Subject</dt>
         <dd className="text-[#423926]">{sample.subject}</dd>
       </dl>

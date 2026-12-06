@@ -1,15 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { audienceKey, maskEmail, readSendResult } from "./outreach";
-
-describe("maskEmail", () => {
-  it("keeps the first letter and the domain", () => {
-    expect(maskEmail("jordan@example.com")).toBe("j***@example.com");
-  });
-
-  it("hides anything that isn't an email entirely", () => {
-    expect(maskEmail("not-an-email")).toBe("***");
-  });
-});
+import { audienceKey, readSendResult } from "./outreach";
 
 describe("audienceKey", () => {
   it("is the same for the same people in any order, and differs by kind", () => {

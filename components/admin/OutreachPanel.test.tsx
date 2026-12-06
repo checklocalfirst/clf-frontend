@@ -18,7 +18,7 @@ const PREVIEW: OutreachPreview = {
   count: 2,
   skipped: [{ id: 30, reason: "Sent this email 2 days ago" }],
   sample: {
-    to_masked: "j***@example.com",
+    to: "jordan@example.com",
     subject: "A few things left on your listing",
     html: "<p>Hi Jordan</p>",
     text: "Hi Jordan",
