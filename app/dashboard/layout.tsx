@@ -5,7 +5,7 @@ import { BusinessProvider } from "@/components/dashboard/BusinessContext";
 import DashboardShell from "@/components/dashboard/DashboardShell";
 
 export const metadata: Metadata = {
-  title: "Business Dashboard — Check Local First",
+  title: "Business Dashboard",
 };
 
 export default function DashboardLayout({ children }: { children: ReactNode }) {

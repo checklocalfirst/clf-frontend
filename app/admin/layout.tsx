@@ -4,7 +4,7 @@ import RequireAuth from "@/components/RequireAuth";
 import AdminShell from "@/components/dashboard/AdminShell";
 
 export const metadata: Metadata = {
-  title: "Admin — Check Local First",
+  title: "Admin",
 };
 
 export default function AdminLayout({ children }: { children: ReactNode }) {

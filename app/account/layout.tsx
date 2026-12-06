@@ -4,7 +4,7 @@ import RequireAuth from "@/components/RequireAuth";
 import AccountShell from "@/components/dashboard/AccountShell";
 
 export const metadata: Metadata = {
-  title: "My Account — Check Local First",
+  title: "My Account",
 };
 
 export default function AccountLayout({ children }: { children: ReactNode }) {

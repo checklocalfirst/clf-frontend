@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import NeedsAttentionView from "@/components/admin/NeedsAttentionView";
 
 export const metadata: Metadata = {
-  title: "Needs attention — Admin — Check Local First",
+  title: "Needs attention — Admin",
 };
 
 // NeedsAttentionView reads ?tab= with useSearchParams, which must sit inside <Suspense>

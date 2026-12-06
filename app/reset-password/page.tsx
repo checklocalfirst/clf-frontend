@@ -5,7 +5,7 @@ import Header from "@/components/Header";
 import ResetPasswordForm from "./ResetPasswordForm";
 
 export const metadata: Metadata = {
-  title: "Reset your password | Check Local First",
+  title: "Reset your password",
   // The link carries a one-time token: keep the page out of search results.
   robots: { index: false },
 };

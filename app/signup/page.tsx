@@ -7,7 +7,7 @@ import BusinessSignupFlow from "./_business/BusinessSignupFlow";
 import MemberSignup from "./_member/MemberSignup";
 
 export const metadata: Metadata = {
-  title: "Sign up | Check Local First",
+  title: "Sign up",
 };
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;

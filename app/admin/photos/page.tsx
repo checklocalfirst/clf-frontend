@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import PhotoReviewPage from "@/components/admin/PhotoReviewPage";
 
 export const metadata: Metadata = {
-  title: "Photo review — Admin — Check Local First",
+  title: "Photo review — Admin",
 };
 
 // The review queue for owner photos. Approval only ever happens here, after signing in;
