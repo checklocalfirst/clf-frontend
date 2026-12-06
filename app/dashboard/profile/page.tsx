@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useState } from "react";
 import { useToken } from "@/lib/auth";
 import { useBusiness } from "@/components/dashboard/BusinessContext";
 import { useApiResource } from "@/lib/useApiResource";
@@ -21,6 +21,19 @@ import PremiumUpsell from "@/components/dashboard/PremiumUpsell";
 import Toggle from "@/components/dashboard/Toggle";
 import { useToast } from "@/components/dashboard/ToastProvider";
 import { ApiError } from "@/lib/api";
+import {
+  formatPhone,
+  normalizeFacebook,
+  normalizeFields,
+  normalizeInstagram,
+  normalizePhoneForDisplay,
+  normalizeState,
+  normalizeUrl,
+  normalizeZip,
+  type FieldRules,
+} from "@/lib/normalize";
+import { useFormSubmit } from "@/lib/useFormSubmit";
+import ErrorSummary from "@/components/ErrorSummary";
 
 // The plain text fields — address_label/hide_address have their own state below.
 type TextFieldKey = Exclude<keyof BusinessProfileInput, "address_label" | "hide_address">;
@@ -50,6 +63,40 @@ const PREMIUM_FIELD_KEYS: TextFieldKey[] = [
   "timeline_description_3",
 ];
 
+// Every field here is optional on this form: blanks are left out before these run.
+const PROFILE_RULES: FieldRules<keyof BusinessProfileInput> = {
+  state: "state",
+  zip: "zip",
+  phone: "phone",
+  email: "email",
+  website_url: "url",
+  yelp_url: "url",
+  facebook_url: "facebook",
+  instagram_url: "instagram",
+};
+
+const PROFILE_FIELDS = {
+  name: "Business name",
+  description: "Description",
+  address: "Street address",
+  city: "City",
+  state: "State",
+  zip: "ZIP",
+  address_label: "Address label",
+  phone: "Phone",
+  website_url: "Website",
+  about_owner: "About the owner",
+  facebook_url: "Facebook",
+  instagram_url: "Instagram",
+  yelp_url: "Yelp",
+  timeline_year_1: "Timeline year 1",
+  timeline_description_1: "Timeline 1 description",
+  timeline_year_2: "Timeline year 2",
+  timeline_description_2: "Timeline 2 description",
+  timeline_year_3: "Timeline year 3",
+  timeline_description_3: "Timeline 3 description",
+};
+
 function buildForm(business: Business): BusinessProfileInput {
   return {
     name: business.name ?? "",
@@ -58,7 +105,7 @@ function buildForm(business: Business): BusinessProfileInput {
     city: business.city ?? "",
     state: business.state ?? "",
     zip: business.zip ?? "",
-    phone: business.phone ?? "",
+    phone: business.phone ? formatPhone(business.phone) : "",
     email: business.email ?? "",
     website_url: business.website_url ?? "",
     about_owner: business.about_owner ?? "",
@@ -91,15 +138,14 @@ export default function BusinessProfilePage() {
   // fields above where blanks are omitted, and hide_address is the form's only boolean.
   const [addressLabel, setAddressLabel] = useState(business.address_label ?? "");
   const [hideAddress, setHideAddress] = useState(!!business.hide_address);
-  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
-  const [saving, setSaving] = useState(false);
+  const profileForm = useFormSubmit({ fields: PROFILE_FIELDS });
 
   const [categoryIds, setCategoryIds] = useState<number[]>([]);
   const [savingCategories, setSavingCategories] = useState(false);
 
   const [hoursForm, setHoursForm] = useState<BusinessHours>(() => business.hours ?? DEFAULT_HOURS);
   const [hoursErrors, setHoursErrors] = useState<Partial<Record<DayKey, string>>>({});
-  const [savingHours, setSavingHours] = useState(false);
+  const hoursSubmit = useFormSubmit();
 
   // Reset the editable form whenever the loaded business changes underneath us.
   const [prevBusiness, setPrevBusiness] = useState(business);
@@ -122,47 +168,30 @@ export default function BusinessProfilePage() {
     setForm((f) => ({ ...f, [key]: value }));
   }
 
-  async function handleSubmit(e: FormEvent) {
-    e.preventDefault();
+  const handleSubmit = profileForm.handleSubmit(async () => {
     if (!token) return;
-    setFieldErrors({});
-    setSaving(true);
-    try {
-      const keys = isPremium ? [...BASIC_FIELD_KEYS, ...PREMIUM_FIELD_KEYS] : BASIC_FIELD_KEYS;
-      const patch: BusinessProfileInput = {};
-      for (const key of keys) {
-        const value = form[key];
-        // Omit empty-string optional fields entirely rather than sending "" — the
-        // backend validates url/number fields whenever they're present at all.
-        if (value !== undefined && value !== "") (patch as Record<string, string>)[key] = value;
-      }
-      // Only when changed — "" is how a label gets cleared.
-      if (addressLabel.trim() !== (business.address_label ?? "")) patch.address_label = addressLabel.trim();
-      if (hideAddress !== !!business.hide_address) patch.hide_address = hideAddress;
-      await updateMyBusiness(token, business.slug, patch);
-      // Don't trust the PUT response's shape for the form — same reasoning as
-      // handleSaveCategories below: re-fetch the canonical row from GET /businesses/me
-      // instead so every field (not just what we just patched) is correct.
-      setBusiness(await getMyBusiness(token));
-      toast.success("Business profile updated.");
-    } catch (err) {
-      if (err instanceof ApiError && err.fieldErrors) {
-        const flat: Record<string, string> = {};
-        for (const [k, msgs] of Object.entries(err.fieldErrors)) {
-          flat[k] = Array.isArray(msgs) ? msgs[0] : String(msgs);
-        }
-        setFieldErrors(flat);
-        // The backend doesn't always key fieldErrors by actual field name (e.g. a
-        // top-level "body" key), so inline field highlighting can silently miss —
-        // always surface the raw messages in a toast too.
-        toast.error(Object.values(err.fieldErrors).flat().join(" "));
-      } else {
-        toast.error(err instanceof ApiError ? err.message : "Something went wrong. Please try again.");
-      }
-    } finally {
-      setSaving(false);
+    const keys = isPremium ? [...BASIC_FIELD_KEYS, ...PREMIUM_FIELD_KEYS] : BASIC_FIELD_KEYS;
+    const patch: BusinessProfileInput = {};
+    for (const key of keys) {
+      const value = form[key];
+      // Omit empty-string optional fields entirely rather than sending "" — the
+      // backend validates url/number fields whenever they're present at all.
+      if (value !== undefined && value !== "") (patch as Record<string, string>)[key] = value;
     }
-  }
+    // Only when changed — "" is how a label gets cleared.
+    if (addressLabel.trim() !== (business.address_label ?? "")) patch.address_label = addressLabel.trim();
+    if (hideAddress !== !!business.hide_address) patch.hide_address = hideAddress;
+    // Same cleanup the API does (phone digits, 2-letter state, https:// links…), so a
+    // format problem is reported here before anything is sent.
+    const { values: cleaned, fields } = normalizeFields(patch, PROFILE_RULES);
+    if (Object.keys(fields).length > 0) throw ApiError.validation(fields);
+    await updateMyBusiness(token, business.slug, cleaned);
+    // Don't trust the PUT response's shape for the form — same reasoning as
+    // handleSaveCategories below: re-fetch the canonical row from GET /businesses/me
+    // instead so every field (not just what we just patched) is correct.
+    setBusiness(await getMyBusiness(token));
+    toast.success("Business profile updated.");
+  });
 
   async function handleSaveCategories() {
     if (!token) return;
@@ -180,7 +209,7 @@ export default function BusinessProfilePage() {
     }
   }
 
-  async function handleSaveHours() {
+  function handleSaveHours() {
     if (!token) return;
     const clientErrors = validateHours(hoursForm);
     if (Object.keys(clientErrors).length > 0) {
@@ -188,23 +217,19 @@ export default function BusinessProfilePage() {
       return;
     }
     setHoursErrors({});
-    setSavingHours(true);
-    try {
-      await updateMyBusinessHours(token, business.slug, hoursForm);
+    void hoursSubmit.run(async () => {
+      try {
+        await updateMyBusinessHours(token, business.slug, hoursForm);
+      } catch (err) {
+        // Show day-specific messages on their rows too; the summary lists them all.
+        if (err instanceof ApiError) setHoursErrors(mapFieldErrorsToDays(err.fields));
+        throw err;
+      }
       // Don't trust the PUT response's shape — re-fetch the canonical row, same
       // reasoning as the profile form's own save above.
       setBusiness(await getMyBusiness(token));
       toast.success("Hours updated.");
-    } catch (err) {
-      if (err instanceof ApiError && err.fieldErrors) {
-        setHoursErrors(mapFieldErrorsToDays(err.fieldErrors));
-        toast.error(Object.values(err.fieldErrors).flat().join(" "));
-      } else {
-        toast.error(err instanceof ApiError ? err.message : "Something went wrong. Please try again.");
-      }
-    } finally {
-      setSavingHours(false);
-    }
+    });
   }
 
   return (
@@ -217,28 +242,27 @@ export default function BusinessProfilePage() {
       </div>
 
       <form onSubmit={handleSubmit} className="flex flex-col gap-5 bg-white border border-[#dbe0d9] rounded-[16px] p-6 md:p-8">
-        <FormField label="Business Name" id="name" value={form.name ?? ""} onChange={(e) => set("name", e.target.value)} error={fieldErrors.name} />
+        <ErrorSummary {...profileForm.summary} />
+        <FormField label="Business Name" {...profileForm.field("name")} value={form.name ?? ""} onChange={(e) => set("name", e.target.value)} />
         <FormField
           label="Description"
-          id="description"
+          {...profileForm.field("description")}
           as="textarea"
           value={form.description ?? ""}
           onChange={(e) => set("description", e.target.value)}
-          error={fieldErrors.description}
           hint="Leave a blank line to start a new paragraph"
         />
-        <FormField label="Street Address" id="address" value={form.address ?? ""} onChange={(e) => set("address", e.target.value)} error={fieldErrors.address} />
+        <FormField label="Street Address" {...profileForm.field("address")} value={form.address ?? ""} onChange={(e) => set("address", e.target.value)} />
         <div className="flex gap-3">
-          <FormField label="City" id="city" value={form.city ?? ""} onChange={(e) => set("city", e.target.value)} error={fieldErrors.city} className="flex-1" />
-          <FormField label="State" id="state" value={form.state ?? ""} onChange={(e) => set("state", e.target.value)} error={fieldErrors.state} className="w-24" />
-          <FormField label="Zip" id="zip" value={form.zip ?? ""} onChange={(e) => set("zip", e.target.value)} error={fieldErrors.zip} className="w-28" />
+          <FormField label="City" {...profileForm.field("city")} value={form.city ?? ""} onChange={(e) => set("city", e.target.value)} className="flex-1" />
+          <FormField label="State" {...profileForm.field("state")} value={form.state ?? ""} onChange={(e) => set("state", e.target.value)} normalize={normalizeState} onNormalize={(v) => set("state", v)} autoComplete="address-level1" className="w-24" />
+          <FormField label="Zip" {...profileForm.field("zip")} value={form.zip ?? ""} onChange={(e) => set("zip", e.target.value)} normalize={normalizeZip} onNormalize={(v) => set("zip", v)} inputMode="numeric" autoComplete="postal-code" className="w-28" />
         </div>
         <FormField
           label="Address label"
-          id="address_label"
+          {...profileForm.field("address_label")}
           value={addressLabel}
           onChange={(e) => setAddressLabel(e.target.value)}
-          error={fieldErrors.address_label}
           maxLength={100}
           placeholder="Find us at the Riverside Market"
           hint="Optional — shown above your address on your public page."
@@ -252,24 +276,23 @@ export default function BusinessProfilePage() {
           </div>
           <Toggle checked={hideAddress} onChange={setHideAddress} label="Hide my street address" />
         </div>
-        <FormField label="Phone" id="phone" type="tel" value={form.phone ?? ""} onChange={(e) => set("phone", e.target.value)} error={fieldErrors.phone} />
+        <FormField label="Phone" {...profileForm.field("phone")} type="tel" autoComplete="tel" value={form.phone ?? ""} onChange={(e) => set("phone", e.target.value)} normalize={normalizePhoneForDisplay} onNormalize={(v) => set("phone", v)} />
 
         <p className="font-display font-bold text-[11px] text-[#b7a78c] uppercase tracking-widest pt-2">
           Links &amp; About
         </p>
-        <FormField label="Website" id="website_url" value={form.website_url ?? ""} onChange={(e) => set("website_url", e.target.value)} error={fieldErrors.website_url} />
+        <FormField label="Website" {...profileForm.field("website_url")} value={form.website_url ?? ""} onChange={(e) => set("website_url", e.target.value)} normalize={normalizeUrl} onNormalize={(v) => set("website_url", v)} placeholder="yourshop.com" />
         <FormField
           label="About the Owner"
-          id="about_owner"
+          {...profileForm.field("about_owner")}
           as="textarea"
           value={form.about_owner ?? ""}
           onChange={(e) => set("about_owner", e.target.value)}
-          error={fieldErrors.about_owner}
         />
         <div className="flex flex-col gap-4 sm:flex-row">
-          <FormField label="Facebook" id="facebook_url" value={form.facebook_url ?? ""} onChange={(e) => set("facebook_url", e.target.value)} error={fieldErrors.facebook_url} className="flex-1" />
-          <FormField label="Instagram" id="instagram_url" value={form.instagram_url ?? ""} onChange={(e) => set("instagram_url", e.target.value)} error={fieldErrors.instagram_url} className="flex-1" />
-          <FormField label="Yelp" id="yelp_url" value={form.yelp_url ?? ""} onChange={(e) => set("yelp_url", e.target.value)} error={fieldErrors.yelp_url} className="flex-1" />
+          <FormField label="Facebook" {...profileForm.field("facebook_url")} value={form.facebook_url ?? ""} onChange={(e) => set("facebook_url", e.target.value)} normalize={normalizeFacebook} onNormalize={(v) => set("facebook_url", v)} placeholder="Page name or link" className="flex-1" />
+          <FormField label="Instagram" {...profileForm.field("instagram_url")} value={form.instagram_url ?? ""} onChange={(e) => set("instagram_url", e.target.value)} normalize={normalizeInstagram} onNormalize={(v) => set("instagram_url", v)} placeholder="@yourshop" className="flex-1" />
+          <FormField label="Yelp" {...profileForm.field("yelp_url")} value={form.yelp_url ?? ""} onChange={(e) => set("yelp_url", e.target.value)} normalize={normalizeUrl} onNormalize={(v) => set("yelp_url", v)} className="flex-1" />
         </div>
 
         <p className="font-display font-bold text-[11px] text-[#b7a78c] uppercase tracking-widest pt-2">
@@ -281,18 +304,16 @@ export default function BusinessProfilePage() {
               <div key={n} className="flex gap-3">
                 <FormField
                   label={`Timeline Year ${n}`}
-                  id={`timeline_year_${n}`}
+                  {...profileForm.field(`timeline_year_${n}`)}
                   value={form[`timeline_year_${n}` as TextFieldKey] ?? ""}
                   onChange={(e) => set(`timeline_year_${n}` as keyof BusinessProfileInput, e.target.value)}
-                  error={fieldErrors[`timeline_year_${n}`]}
                   className="w-32"
                 />
                 <FormField
                   label={`Timeline ${n} Description`}
-                  id={`timeline_description_${n}`}
+                  {...profileForm.field(`timeline_description_${n}`)}
                   value={form[`timeline_description_${n}` as TextFieldKey] ?? ""}
                   onChange={(e) => set(`timeline_description_${n}` as keyof BusinessProfileInput, e.target.value)}
-                  error={fieldErrors[`timeline_description_${n}`]}
                   className="flex-1"
                 />
               </div>
@@ -304,10 +325,10 @@ export default function BusinessProfilePage() {
 
         <button
           type="submit"
-          disabled={saving}
+          disabled={profileForm.submitting}
           className="self-start bg-[#2c4a34] rounded-[8px] px-6 py-[12px] font-display font-bold text-[14px] text-white uppercase hover:bg-[#253022] transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
         >
-          {saving ? "Saving..." : "Save Changes"}
+          {profileForm.submitting ? "Saving..." : "Save Changes"}
         </button>
       </form>
 
@@ -342,14 +363,15 @@ export default function BusinessProfilePage() {
             Shown on your public listing. Toggle a day off to mark it closed.
           </p>
         </div>
+        <ErrorSummary {...hoursSubmit.summary} />
         <HoursEditor value={hoursForm} onChange={setHoursForm} errors={hoursErrors} />
         <button
           type="button"
           onClick={handleSaveHours}
-          disabled={savingHours}
+          disabled={hoursSubmit.submitting}
           className="self-start bg-[#2c4a34] rounded-[8px] px-6 py-[12px] font-display font-bold text-[14px] text-white uppercase hover:bg-[#253022] transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
         >
-          {savingHours ? "Saving..." : "Save Hours"}
+          {hoursSubmit.submitting ? "Saving..." : "Save Hours"}
         </button>
       </div>
     </div>

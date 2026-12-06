@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useState } from "react";
 import { useToken } from "@/lib/auth";
 import { useBusiness } from "@/components/dashboard/BusinessContext";
 import { useApiResource } from "@/lib/useApiResource";
@@ -15,7 +15,8 @@ import {
 import FormField from "@/components/FormField";
 import { useConfirm } from "@/components/dashboard/ConfirmDialog";
 import { useToast } from "@/components/dashboard/ToastProvider";
-import { ApiError } from "@/lib/api";
+import { useFormSubmit } from "@/lib/useFormSubmit";
+import ErrorSummary from "@/components/ErrorSummary";
 
 const emptyForm: DiscountInput = {
   code: "",
@@ -39,12 +40,20 @@ export default function DiscountsPage() {
   );
 
   const [editingId, setEditingId] = useState<number | "new" | null>(null);
-  const [form, setForm] = useState<DiscountInput>(emptyForm);
-  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
-  const [saving, setSaving] = useState(false);
+  const [values, setValues] = useState<DiscountInput>(emptyForm);
+  const form = useFormSubmit({
+    fields: {
+      code: { label: "Code", id: "discount_code" },
+      description: { label: "Description", id: "discount_description" },
+      discount_type: { label: "Type", id: "discount_type" },
+      value: { label: "Value", id: "discount_value" },
+      starts_at: { label: "Starts", id: "discount_starts_at" },
+      max_redemptions: { label: "Max redemptions", id: "discount_max" },
+    },
+  });
 
   function startEdit(d: Discount) {
-    setForm({
+    setValues({
       code: "",
       description: d.description,
       discount_type: d.discount_type,
@@ -53,48 +62,31 @@ export default function DiscountsPage() {
       max_redemptions: undefined,
       active: d.active,
     });
-    setFieldErrors({});
+    form.clearErrors();
     setEditingId(d.id);
   }
 
   function startCreate() {
-    setForm(emptyForm);
-    setFieldErrors({});
+    setValues(emptyForm);
+    form.clearErrors();
     setEditingId("new");
   }
 
-  async function handleSubmit(e: FormEvent) {
-    e.preventDefault();
+  const handleSubmit = form.handleSubmit(async () => {
     if (!token) return;
-    setFieldErrors({});
-    setSaving(true);
-    try {
-      if (editingId === "new") {
-        await createDiscount(token, business.slug, form);
-        toast.success("Discount created.");
-      } else if (typeof editingId === "number") {
-        // Leave code blank on edit to keep the current one.
-        const patch: Partial<DiscountInput> = { ...form };
-        if (!patch.code) delete patch.code;
-        await updateDiscount(token, business.slug, editingId, patch);
-        toast.success("Discount updated.");
-      }
-      setEditingId(null);
-      refetch();
-    } catch (err) {
-      if (err instanceof ApiError && err.fieldErrors) {
-        const flat: Record<string, string> = {};
-        for (const [k, msgs] of Object.entries(err.fieldErrors)) {
-          flat[k] = Array.isArray(msgs) ? msgs[0] : String(msgs);
-        }
-        setFieldErrors(flat);
-      } else {
-        toast.error(err instanceof ApiError ? err.message : "Something went wrong. Please try again.");
-      }
-    } finally {
-      setSaving(false);
+    if (editingId === "new") {
+      await createDiscount(token, business.slug, values);
+      toast.success("Discount created.");
+    } else if (typeof editingId === "number") {
+      // Leave code blank on edit to keep the current one.
+      const patch: Partial<DiscountInput> = { ...values };
+      if (!patch.code) delete patch.code;
+      await updateDiscount(token, business.slug, editingId, patch);
+      toast.success("Discount updated.");
     }
-  }
+    setEditingId(null);
+    refetch();
+  });
 
   function handleDelete(d: Discount) {
     confirm.ask({
@@ -137,85 +129,80 @@ export default function DiscountsPage() {
 
       {editingId !== null && (
         <form onSubmit={handleSubmit} className="flex flex-col gap-4 bg-white border border-[#dbe0d9] rounded-[16px] p-6">
+          <ErrorSummary {...form.summary} />
           <FormField
             label={editingId === "new" ? "Code" : "New Code (leave blank to keep current)"}
-            id="discount_code"
-            value={form.code}
-            onChange={(e) => setForm((f) => ({ ...f, code: e.target.value }))}
-            error={fieldErrors.code}
+            {...form.field("code")}
+            value={values.code}
+            onChange={(e) => setValues((f) => ({ ...f, code: e.target.value }))}
           />
           <FormField
             label="Description"
-            id="discount_description"
+            {...form.field("description")}
             as="textarea"
-            value={form.description}
-            onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))}
-            error={fieldErrors.description}
+            value={values.description}
+            onChange={(e) => setValues((f) => ({ ...f, description: e.target.value }))}
           />
           <div className="flex gap-3">
             <FormField
               label="Type"
-              id="discount_type"
+              {...form.field("discount_type")}
               as="select"
-              value={form.discount_type}
-              onChange={(e) => setForm((f) => ({ ...f, discount_type: e.target.value as "percent" | "fixed" }))}
-              error={fieldErrors.discount_type}
-              className="flex-1"
+              value={values.discount_type}
+              onChange={(e) => setValues((f) => ({ ...f, discount_type: e.target.value as "percent" | "fixed" }))}
+                className="flex-1"
             >
               <option value="percent">Percent off</option>
               <option value="fixed">Fixed amount off</option>
             </FormField>
             <FormField
               label="Value"
-              id="discount_value"
+              {...form.field("value")}
               type="number"
               min={0}
-              max={form.discount_type === "percent" ? 100 : undefined}
-              value={form.value}
-              onChange={(e) => setForm((f) => ({ ...f, value: Number(e.target.value) }))}
-              error={fieldErrors.value}
-              className="flex-1"
+              max={values.discount_type === "percent" ? 100 : undefined}
+              value={values.value}
+              onChange={(e) => setValues((f) => ({ ...f, value: Number(e.target.value) }))}
+                className="flex-1"
             />
           </div>
           <FormField
             label="Starts"
-            id="discount_starts_at"
+            {...form.field("starts_at")}
             type="date"
-            value={form.starts_at ?? ""}
-            onChange={(e) => setForm((f) => ({ ...f, starts_at: e.target.value }))}
-            error={fieldErrors.starts_at}
+            value={values.starts_at ?? ""}
+            onChange={(e) => setValues((f) => ({ ...f, starts_at: e.target.value }))}
           />
           <FormField
             label="Max Redemptions (optional)"
-            id="discount_max"
+            {...form.field("max_redemptions")}
             type="number"
             min={1}
-            value={form.max_redemptions ?? ""}
+            value={values.max_redemptions ?? ""}
             onChange={(e) =>
-              setForm((f) => ({ ...f, max_redemptions: e.target.value ? Number(e.target.value) : undefined }))
+              setValues((f) => ({ ...f, max_redemptions: e.target.value ? Number(e.target.value) : undefined }))
             }
-            error={fieldErrors.max_redemptions}
           />
           <label className="flex items-center gap-2 font-body text-[13px] text-[#423926]">
             <input
               type="checkbox"
-              checked={form.active ?? true}
-              onChange={(e) => setForm((f) => ({ ...f, active: e.target.checked }))}
+              checked={values.active ?? true}
+              onChange={(e) => setValues((f) => ({ ...f, active: e.target.checked }))}
             />
             Active
           </label>
           <div className="flex gap-3">
             <button
               type="submit"
-              disabled={saving}
+              disabled={form.submitting}
               className="bg-[#2c4a34] rounded-[8px] px-6 py-[10px] font-display font-bold text-[13px] text-white uppercase hover:bg-[#253022] transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
             >
-              {saving ? "Saving..." : "Save"}
+              {form.submitting ? "Saving..." : "Save"}
             </button>
             <button
               type="button"
               onClick={() => setEditingId(null)}
-              disabled={saving}
+              disabled={form.submitting}
               className="border border-[#dbe0d9] rounded-[8px] px-6 py-[10px] font-display font-bold text-[13px] text-[#423926] uppercase hover:border-[#b7a78c] transition-colors cursor-pointer"
             >
               Cancel

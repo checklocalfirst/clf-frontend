@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useState } from "react";
 import { useToken } from "@/lib/auth";
 import { useApiResource } from "@/lib/useApiResource";
 import { getCategories, type Category } from "@/lib/directory";
@@ -8,7 +8,8 @@ import { updateAdminCategory, createCategory, deleteCategory } from "@/lib/admin
 import FormField from "@/components/FormField";
 import { useConfirm } from "@/components/dashboard/ConfirmDialog";
 import { useToast } from "@/components/dashboard/ToastProvider";
-import { ApiError } from "@/lib/api";
+import { useFormSubmit } from "@/lib/useFormSubmit";
+import ErrorSummary from "@/components/ErrorSummary";
 
 const emptyForm = { name: "", slug: "" };
 
@@ -22,52 +23,34 @@ export default function AdminCategoriesPage() {
   );
 
   const [editingId, setEditingId] = useState<number | "new" | null>(null);
-  const [form, setForm] = useState(emptyForm);
-  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
-  const [saving, setSaving] = useState(false);
+  const [values, setValues] = useState(emptyForm);
+  const form = useFormSubmit({ fields: { name: "Name", slug: "Slug" }, idPrefix: "category_" });
 
   function startEdit(c: Category) {
-    setForm({ name: c.name, slug: c.slug });
-    setFieldErrors({});
+    setValues({ name: c.name, slug: c.slug });
+    form.clearErrors();
     setEditingId(c.id);
   }
 
   function startCreate() {
-    setForm(emptyForm);
-    setFieldErrors({});
+    setValues(emptyForm);
+    form.clearErrors();
     setEditingId("new");
   }
 
-  async function handleSubmit(e: FormEvent) {
-    e.preventDefault();
+  const handleSubmit = form.handleSubmit(async () => {
     if (!token) return;
-    setFieldErrors({});
-    setSaving(true);
-    try {
-      if (editingId === "new") {
-        const created = await createCategory(token, form);
-        setCategories((prev) => [...(prev ?? []), created]);
-        toast.success("Category created.");
-      } else if (typeof editingId === "number") {
-        const updated = await updateAdminCategory(token, editingId, form);
-        setCategories((prev) => prev?.map((c) => (c.id === editingId ? updated : c)) ?? null);
-        toast.success("Category updated.");
-      }
-      setEditingId(null);
-    } catch (err) {
-      if (err instanceof ApiError && err.fieldErrors) {
-        const flat: Record<string, string> = {};
-        for (const [k, msgs] of Object.entries(err.fieldErrors)) {
-          flat[k] = Array.isArray(msgs) ? msgs[0] : String(msgs);
-        }
-        setFieldErrors(flat);
-      } else {
-        toast.error(err instanceof ApiError ? err.message : "Something went wrong.");
-      }
-    } finally {
-      setSaving(false);
+    if (editingId === "new") {
+      const created = await createCategory(token, values);
+      setCategories((prev) => [...(prev ?? []), created]);
+      toast.success("Category created.");
+    } else if (typeof editingId === "number") {
+      const updated = await updateAdminCategory(token, editingId, values);
+      setCategories((prev) => prev?.map((c) => (c.id === editingId ? updated : c)) ?? null);
+      toast.success("Category updated.");
     }
-  }
+    setEditingId(null);
+  });
 
   function handleDelete(c: Category) {
     confirm.ask({
@@ -103,28 +86,27 @@ export default function AdminCategoriesPage() {
 
       {editingId !== null && (
         <form onSubmit={handleSubmit} className="flex flex-col gap-4 bg-white border border-[#dbe0d9] rounded-[16px] p-6">
+          <ErrorSummary {...form.summary} />
           <FormField
             label="Name"
-            id="category_name"
-            value={form.name}
-            onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
-            error={fieldErrors.name}
+            {...form.field("name")}
+            value={values.name}
+            onChange={(e) => setValues((f) => ({ ...f, name: e.target.value }))}
           />
           <FormField
             label="Slug"
-            id="category_slug"
-            value={form.slug}
-            onChange={(e) => setForm((f) => ({ ...f, slug: e.target.value }))}
-            error={fieldErrors.slug}
+            {...form.field("slug")}
+            value={values.slug}
+            onChange={(e) => setValues((f) => ({ ...f, slug: e.target.value }))}
             hint="lowercase-hyphenated, e.g. home-repair"
           />
           <div className="flex gap-3">
             <button
               type="submit"
-              disabled={saving}
+              disabled={form.submitting}
               className="bg-[#2c4a34] rounded-[8px] px-6 py-[10px] font-display font-bold text-[13px] text-white uppercase hover:bg-[#253022] transition-colors cursor-pointer disabled:opacity-60"
             >
-              {saving ? "Saving..." : "Save"}
+              {form.submitting ? "Saving..." : "Save"}
             </button>
             <button
               type="button"

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import { useToken } from "@/lib/auth";
 import { useAdminBusiness } from "@/components/dashboard/AdminBusinessContext";
@@ -9,7 +9,8 @@ import { listBusinessDiscounts, createBusinessDiscount } from "@/lib/admin/disco
 import type { Discount, DiscountInput } from "@/lib/business-dashboard";
 import FormField from "@/components/FormField";
 import { useToast } from "@/components/dashboard/ToastProvider";
-import { ApiError } from "@/lib/api";
+import { useFormSubmit } from "@/lib/useFormSubmit";
+import ErrorSummary from "@/components/ErrorSummary";
 
 const emptyForm: DiscountInput = {
   code: "",
@@ -30,35 +31,25 @@ export default function AdminBusinessDiscountsPage() {
   );
 
   const [showForm, setShowForm] = useState(false);
-  const [form, setForm] = useState<DiscountInput>(emptyForm);
-  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
-  const [saving, setSaving] = useState(false);
+  const [values, setValues] = useState<DiscountInput>(emptyForm);
+  const form = useFormSubmit({
+    fields: {
+      code: "Code",
+      description: "Description",
+      discount_type: "Type",
+      value: "Value",
+    },
+    idPrefix: "ab_discount_",
+  });
 
-  async function handleSubmit(e: FormEvent) {
-    e.preventDefault();
+  const handleSubmit = form.handleSubmit(async () => {
     if (!token) return;
-    setFieldErrors({});
-    setSaving(true);
-    try {
-      const created = await createBusinessDiscount(token, business.id, form);
-      setDiscounts((prev) => [...(prev ?? []), created]);
-      toast.success("Discount created.");
-      setShowForm(false);
-      setForm(emptyForm);
-    } catch (err) {
-      if (err instanceof ApiError && err.fieldErrors) {
-        const flat: Record<string, string> = {};
-        for (const [k, msgs] of Object.entries(err.fieldErrors)) {
-          flat[k] = Array.isArray(msgs) ? msgs[0] : String(msgs);
-        }
-        setFieldErrors(flat);
-      } else {
-        toast.error(err instanceof ApiError ? err.message : "Something went wrong.");
-      }
-    } finally {
-      setSaving(false);
-    }
-  }
+    const created = await createBusinessDiscount(token, business.id, values);
+    setDiscounts((prev) => [...(prev ?? []), created]);
+    toast.success("Discount created.");
+    setShowForm(false);
+    setValues(emptyForm);
+  });
 
   return (
     <div className="flex flex-col gap-6 max-w-[560px]">
@@ -88,28 +79,27 @@ export default function AdminBusinessDiscountsPage() {
 
       {showForm && (
         <form onSubmit={handleSubmit} className="flex flex-col gap-4 bg-white border border-[#dbe0d9] rounded-[16px] p-6">
+          <ErrorSummary {...form.summary} />
           <FormField
             label="Code"
-            id="ab_discount_code"
-            value={form.code}
-            onChange={(e) => setForm((f) => ({ ...f, code: e.target.value }))}
-            error={fieldErrors.code}
+            {...form.field("code")}
+            value={values.code}
+            onChange={(e) => setValues((f) => ({ ...f, code: e.target.value }))}
           />
           <FormField
             label="Description"
-            id="ab_discount_description"
+            {...form.field("description")}
             as="textarea"
-            value={form.description}
-            onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))}
-            error={fieldErrors.description}
+            value={values.description}
+            onChange={(e) => setValues((f) => ({ ...f, description: e.target.value }))}
           />
           <div className="flex gap-3">
             <FormField
               label="Type"
-              id="ab_discount_type"
+              {...form.field("discount_type")}
               as="select"
-              value={form.discount_type}
-              onChange={(e) => setForm((f) => ({ ...f, discount_type: e.target.value as "percent" | "fixed" }))}
+              value={values.discount_type}
+              onChange={(e) => setValues((f) => ({ ...f, discount_type: e.target.value as "percent" | "fixed" }))}
               className="flex-1"
             >
               <option value="percent">Percent off</option>
@@ -117,25 +107,27 @@ export default function AdminBusinessDiscountsPage() {
             </FormField>
             <FormField
               label="Value"
-              id="ab_discount_value"
+              {...form.field("value")}
               type="number"
-              value={form.value}
-              onChange={(e) => setForm((f) => ({ ...f, value: Number(e.target.value) }))}
-              error={fieldErrors.value}
-              className="flex-1"
+              value={values.value}
+              onChange={(e) => setValues((f) => ({ ...f, value: Number(e.target.value) }))}
+                className="flex-1"
             />
           </div>
           <div className="flex gap-3">
             <button
               type="submit"
-              disabled={saving}
+              disabled={form.submitting}
               className="bg-[#2c4a34] rounded-[8px] px-6 py-[10px] font-display font-bold text-[13px] text-white uppercase hover:bg-[#253022] transition-colors cursor-pointer disabled:opacity-60"
             >
-              {saving ? "Saving..." : "Create"}
+              {form.submitting ? "Saving..." : "Create"}
             </button>
             <button
               type="button"
-              onClick={() => setShowForm(false)}
+              onClick={() => {
+                setShowForm(false);
+                form.clearErrors();
+              }}
               className="border border-[#dbe0d9] rounded-[8px] px-6 py-[10px] font-display font-bold text-[13px] text-[#423926] uppercase hover:border-[#b7a78c] transition-colors cursor-pointer"
             >
               Cancel

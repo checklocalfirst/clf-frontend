@@ -94,7 +94,7 @@ function NewsletterForm() {
     } catch (err) {
       setStatus("idle");
       if (err instanceof ApiError) {
-        setError(err.fieldErrors?.email?.[0] ?? err.message);
+        setError(err.fields.email ?? err.message);
       } else {
         setError("Something went wrong. Please try again.");
       }

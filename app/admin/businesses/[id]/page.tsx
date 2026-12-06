@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useToken } from "@/lib/auth";
 import { useAdminBusiness } from "@/components/dashboard/AdminBusinessContext";
@@ -22,8 +22,61 @@ import Toggle from "@/components/dashboard/Toggle";
 import { useConfirm } from "@/components/dashboard/ConfirmDialog";
 import { useToast } from "@/components/dashboard/ToastProvider";
 import { ApiError } from "@/lib/api";
+import {
+  formatPhone,
+  normalizeEmail,
+  normalizeFacebook,
+  normalizeFields,
+  normalizeInstagram,
+  normalizePhoneForDisplay,
+  normalizeState,
+  normalizeUrl,
+  normalizeZip,
+  type FieldRules,
+} from "@/lib/normalize";
+import { useFormSubmit } from "@/lib/useFormSubmit";
+import ErrorSummary from "@/components/ErrorSummary";
 
 const STATUSES: BusinessStatus[] = ["pending", "approved", "suspended", "rejected"];
+
+// Optional everywhere on this form: blanks are left out before these run.
+const EDIT_RULES: FieldRules<keyof AdminBusinessEditInput> = {
+  state: "state",
+  zip: "zip",
+  phone: "phone",
+  email: "email",
+  website_url: "url",
+  yelp_url: "url",
+  facebook_url: "facebook",
+  instagram_url: "instagram",
+};
+
+const EDIT_FIELDS = {
+  business_tier: { label: "Tier", id: "business_tier" },
+  name: "Business name",
+  description: "Description",
+  address: "Street address",
+  city: "City",
+  state: "State",
+  zip: "ZIP",
+  address_label: "Address label",
+  phone: "Phone",
+  email: "Email",
+  latitude: { label: "Latitude", id: "admin_lat" },
+  longitude: { label: "Longitude", id: "admin_lng" },
+  neighborhood: "Neighborhood",
+  website_url: { label: "Website", id: "admin_website" },
+  about_owner: { label: "About the owner", id: "admin_about" },
+  facebook_url: { label: "Facebook", id: "admin_fb" },
+  instagram_url: { label: "Instagram", id: "admin_ig" },
+  yelp_url: { label: "Yelp", id: "admin_yelp" },
+  timeline_year_1: "Timeline year 1",
+  timeline_description_1: "Timeline 1 description",
+  timeline_year_2: "Timeline year 2",
+  timeline_description_2: "Timeline 2 description",
+  timeline_year_3: "Timeline year 3",
+  timeline_description_3: "Timeline 3 description",
+};
 
 function buildForm(business: BusinessFull): AdminBusinessEditInput {
   return {
@@ -33,7 +86,7 @@ function buildForm(business: BusinessFull): AdminBusinessEditInput {
     city: business.city ?? "",
     state: business.state ?? "",
     zip: business.zip ?? "",
-    phone: business.phone ?? "",
+    phone: business.phone ? formatPhone(business.phone) : "",
     email: business.email ?? "",
     website_url: business.website_url ?? "",
     about_owner: business.about_owner ?? "",
@@ -64,8 +117,7 @@ export default function AdminBusinessProfilePage() {
 
   const [statusSaving, setStatusSaving] = useState(false);
   const [form, setForm] = useState<AdminBusinessEditInput>(() => buildForm(business));
-  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
-  const [saving, setSaving] = useState(false);
+  const editor = useFormSubmit({ fields: EDIT_FIELDS, idPrefix: "admin_" });
 
   const [hoursForm, setHoursForm] = useState<BusinessHours>(() => business.hours ?? DEFAULT_HOURS);
   const [hoursTouched, setHoursTouched] = useState(false);
@@ -102,8 +154,7 @@ export default function AdminBusinessProfilePage() {
     }
   }
 
-  async function handleSubmit(e: FormEvent) {
-    e.preventDefault();
+  const handleSubmit = editor.handleSubmit(async () => {
     if (!token) return;
 
     // Only validate/send hours when admin actually touched the editor — sending the
@@ -118,47 +169,35 @@ export default function AdminBusinessProfilePage() {
     }
     setHoursErrors({});
 
-    setFieldErrors({});
-    setSaving(true);
+    // Omit empty-string optional fields entirely rather than sending "" — the backend
+    // validates url/number fields whenever they're present at all, and "" fails both
+    // (e.g. an unset website_url, or a blank timeline_year coercing to 0).
+    const patch: AdminBusinessEditInput = {};
+    const { address_label, hide_address, ...rest } = form;
+    for (const [key, value] of Object.entries(rest) as [keyof AdminBusinessEditInput, unknown][]) {
+      if (value === "") continue;
+      if (value !== undefined) (patch as Record<string, unknown>)[key] = value;
+    }
+    // Only when changed — "" is how a label gets cleared, so it can't go through the loop above.
+    const label = (address_label ?? "").trim();
+    if (label !== (business.address_label ?? "")) patch.address_label = label;
+    if (hide_address !== !!business.hide_address) patch.hide_address = hide_address;
+    // Optional key — only send it when admin actually edited hours, never as
+    // null/partial.
+    if (hoursTouched) patch.hours = hoursForm;
+    // Same cleanup the API does (phone digits, 2-letter state, https:// links…).
+    const { values: cleaned, fields } = normalizeFields(patch, EDIT_RULES);
+    if (Object.keys(fields).length > 0) throw ApiError.validation(fields);
     try {
-      // Omit empty-string optional fields entirely rather than sending "" — the backend
-      // validates url/number fields whenever they're present at all, and "" fails both
-      // (e.g. an unset website_url, or a blank timeline_year coercing to 0).
-      const patch: AdminBusinessEditInput = {};
-      const { address_label, hide_address, ...rest } = form;
-      for (const [key, value] of Object.entries(rest) as [keyof AdminBusinessEditInput, unknown][]) {
-        if (value === "") continue;
-        if (value !== undefined) (patch as Record<string, unknown>)[key] = value;
-      }
-      // Only when changed — "" is how a label gets cleared, so it can't go through the loop above.
-      const label = (address_label ?? "").trim();
-      if (label !== (business.address_label ?? "")) patch.address_label = label;
-      if (hide_address !== !!business.hide_address) patch.hide_address = hide_address;
-      // Optional key — only send it when admin actually edited hours, never as
-      // null/partial.
-      if (hoursTouched) patch.hours = hoursForm;
-      const updated = await updateBusinessFull(token, business.id, patch);
+      const updated = await updateBusinessFull(token, business.id, cleaned);
       setBusiness({ ...business, ...updated });
       toast.success("Business updated.");
     } catch (err) {
-      if (err instanceof ApiError && err.fieldErrors) {
-        const flat: Record<string, string> = {};
-        for (const [k, msgs] of Object.entries(err.fieldErrors)) {
-          flat[k] = Array.isArray(msgs) ? msgs[0] : String(msgs);
-        }
-        setFieldErrors(flat);
-        if (hoursTouched) setHoursErrors(mapFieldErrorsToDays(err.fieldErrors));
-        // The backend doesn't always key fieldErrors by actual field name (e.g. a
-        // top-level "body" key), so inline field highlighting can silently miss —
-        // always surface the raw messages in a toast too.
-        toast.error(Object.values(err.fieldErrors).flat().join(" "));
-      } else {
-        toast.error(err instanceof ApiError ? err.message : "Something went wrong.");
-      }
-    } finally {
-      setSaving(false);
+      // Day-specific hours problems also show on their rows; the summary lists them all.
+      if (err instanceof ApiError && hoursTouched) setHoursErrors(mapFieldErrorsToDays(err.fields));
+      throw err;
     }
-  }
+  });
 
   async function handlePilotToggle(next: boolean) {
     if (!token) return;
@@ -270,10 +309,11 @@ export default function AdminBusinessProfilePage() {
         className="flex flex-col gap-5 bg-white border border-[#dbe0d9] rounded-[16px] p-6 md:p-8"
       >
         <p className="font-display font-bold text-[13px] text-[#b7a78c] uppercase tracking-widest">Full Editor</p>
+        <ErrorSummary {...editor.summary} />
 
         <FormField
           label="Tier"
-          id="business_tier"
+          {...editor.field("business_tier")}
           as="select"
           value={form.business_tier ?? "basic"}
           onChange={(e) => set("business_tier", e.target.value as BusinessTier)}
@@ -282,20 +322,19 @@ export default function AdminBusinessProfilePage() {
           <option value="premium">Premium</option>
         </FormField>
 
-        <FormField label="Business Name" id="admin_name" value={form.name ?? ""} onChange={(e) => set("name", e.target.value)} error={fieldErrors.name} />
-        <FormField label="Description" id="admin_description" as="textarea" value={form.description ?? ""} onChange={(e) => set("description", e.target.value)} error={fieldErrors.description} />
-        <FormField label="Street Address" id="admin_address" value={form.address ?? ""} onChange={(e) => set("address", e.target.value)} error={fieldErrors.address} />
+        <FormField label="Business Name" {...editor.field("name")} value={form.name ?? ""} onChange={(e) => set("name", e.target.value)} />
+        <FormField label="Description" {...editor.field("description")} as="textarea" value={form.description ?? ""} onChange={(e) => set("description", e.target.value)} />
+        <FormField label="Street Address" {...editor.field("address")} value={form.address ?? ""} onChange={(e) => set("address", e.target.value)} />
         <div className="flex gap-3">
-          <FormField label="City" id="admin_city" value={form.city ?? ""} onChange={(e) => set("city", e.target.value)} error={fieldErrors.city} className="flex-1" />
-          <FormField label="State" id="admin_state" value={form.state ?? ""} onChange={(e) => set("state", e.target.value)} error={fieldErrors.state} className="w-24" />
-          <FormField label="Zip" id="admin_zip" value={form.zip ?? ""} onChange={(e) => set("zip", e.target.value)} error={fieldErrors.zip} className="w-28" />
+          <FormField label="City" {...editor.field("city")} value={form.city ?? ""} onChange={(e) => set("city", e.target.value)} className="flex-1" />
+          <FormField label="State" {...editor.field("state")} value={form.state ?? ""} onChange={(e) => set("state", e.target.value)} normalize={normalizeState} onNormalize={(v) => set("state", v)} className="w-24" />
+          <FormField label="Zip" {...editor.field("zip")} value={form.zip ?? ""} onChange={(e) => set("zip", e.target.value)} normalize={normalizeZip} onNormalize={(v) => set("zip", v)} className="w-28" />
         </div>
         <FormField
           label="Address label"
-          id="admin_address_label"
+          {...editor.field("address_label")}
           value={form.address_label ?? ""}
           onChange={(e) => set("address_label", e.target.value)}
-          error={fieldErrors.address_label}
           maxLength={100}
           placeholder="Find us at the Riverside Market"
         />
@@ -309,8 +348,8 @@ export default function AdminBusinessProfilePage() {
           <Toggle checked={!!form.hide_address} onChange={(next) => set("hide_address", next)} label="Hide street address" />
         </div>
         <div className="flex flex-col gap-4 sm:flex-row">
-          <FormField label="Phone" id="admin_phone" value={form.phone ?? ""} onChange={(e) => set("phone", e.target.value)} error={fieldErrors.phone} className="flex-1" />
-          <FormField label="Email" id="admin_email" value={form.email ?? ""} onChange={(e) => set("email", e.target.value)} error={fieldErrors.email} className="flex-1" />
+          <FormField label="Phone" {...editor.field("phone")} type="tel" value={form.phone ?? ""} onChange={(e) => set("phone", e.target.value)} normalize={normalizePhoneForDisplay} onNormalize={(v) => set("phone", v)} className="flex-1" />
+          <FormField label="Email" {...editor.field("email")} type="email" value={form.email ?? ""} onChange={(e) => set("email", e.target.value)} normalize={normalizeEmail} onNormalize={(v) => set("email", v)} className="flex-1" />
         </div>
 
         <p className="font-display font-bold text-[11px] text-[#b7a78c] uppercase tracking-widest pt-2">
@@ -319,7 +358,7 @@ export default function AdminBusinessProfilePage() {
         <div className="flex gap-3">
           <FormField
             label="Latitude"
-            id="admin_lat"
+            {...editor.field("latitude")}
             type="number"
             step="any"
             value={form.latitude ?? ""}
@@ -328,7 +367,7 @@ export default function AdminBusinessProfilePage() {
           />
           <FormField
             label="Longitude"
-            id="admin_lng"
+            {...editor.field("longitude")}
             type="number"
             step="any"
             value={form.longitude ?? ""}
@@ -337,7 +376,7 @@ export default function AdminBusinessProfilePage() {
           />
           <FormField
             label="Neighborhood"
-            id="admin_neighborhood"
+            {...editor.field("neighborhood")}
             value={form.neighborhood ?? ""}
             onChange={(e) => set("neighborhood", e.target.value)}
             className="flex-1"
@@ -347,12 +386,12 @@ export default function AdminBusinessProfilePage() {
         <p className="font-display font-bold text-[11px] text-[#b7a78c] uppercase tracking-widest pt-2">
           Links &amp; About
         </p>
-        <FormField label="Website" id="admin_website" value={form.website_url ?? ""} onChange={(e) => set("website_url", e.target.value)} />
-        <FormField label="About the Owner" id="admin_about" as="textarea" value={form.about_owner ?? ""} onChange={(e) => set("about_owner", e.target.value)} />
+        <FormField label="Website" {...editor.field("website_url")} value={form.website_url ?? ""} onChange={(e) => set("website_url", e.target.value)} normalize={normalizeUrl} onNormalize={(v) => set("website_url", v)} />
+        <FormField label="About the Owner" {...editor.field("about_owner")} as="textarea" value={form.about_owner ?? ""} onChange={(e) => set("about_owner", e.target.value)} />
         <div className="flex flex-col gap-4 sm:flex-row">
-          <FormField label="Facebook" id="admin_fb" value={form.facebook_url ?? ""} onChange={(e) => set("facebook_url", e.target.value)} className="flex-1" />
-          <FormField label="Instagram" id="admin_ig" value={form.instagram_url ?? ""} onChange={(e) => set("instagram_url", e.target.value)} className="flex-1" />
-          <FormField label="Yelp" id="admin_yelp" value={form.yelp_url ?? ""} onChange={(e) => set("yelp_url", e.target.value)} className="flex-1" />
+          <FormField label="Facebook" {...editor.field("facebook_url")} value={form.facebook_url ?? ""} onChange={(e) => set("facebook_url", e.target.value)} normalize={normalizeFacebook} onNormalize={(v) => set("facebook_url", v)} className="flex-1" />
+          <FormField label="Instagram" {...editor.field("instagram_url")} value={form.instagram_url ?? ""} onChange={(e) => set("instagram_url", e.target.value)} normalize={normalizeInstagram} onNormalize={(v) => set("instagram_url", v)} className="flex-1" />
+          <FormField label="Yelp" {...editor.field("yelp_url")} value={form.yelp_url ?? ""} onChange={(e) => set("yelp_url", e.target.value)} normalize={normalizeUrl} onNormalize={(v) => set("yelp_url", v)} className="flex-1" />
         </div>
 
         <p className="font-display font-bold text-[11px] text-[#b7a78c] uppercase tracking-widest pt-2">
@@ -374,14 +413,14 @@ export default function AdminBusinessProfilePage() {
           <div key={n} className="flex gap-3">
             <FormField
               label={`Timeline Year ${n}`}
-              id={`admin_timeline_year_${n}`}
+              {...editor.field(`timeline_year_${n}`)}
               value={(form[`timeline_year_${n}` as keyof AdminBusinessEditInput] as string) ?? ""}
               onChange={(e) => set(`timeline_year_${n}` as keyof AdminBusinessEditInput, e.target.value as never)}
               className="w-32"
             />
             <FormField
               label={`Timeline ${n} Description`}
-              id={`admin_timeline_description_${n}`}
+              {...editor.field(`timeline_description_${n}`)}
               value={(form[`timeline_description_${n}` as keyof AdminBusinessEditInput] as string) ?? ""}
               onChange={(e) =>
                 set(`timeline_description_${n}` as keyof AdminBusinessEditInput, e.target.value as never)
@@ -393,10 +432,10 @@ export default function AdminBusinessProfilePage() {
 
         <button
           type="submit"
-          disabled={saving}
+          disabled={editor.submitting}
           className="self-start bg-[#2c4a34] rounded-[8px] px-6 py-[12px] font-display font-bold text-[14px] text-white uppercase hover:bg-[#253022] transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
         >
-          {saving ? "Saving..." : "Save Changes"}
+          {editor.submitting ? "Saving..." : "Save Changes"}
         </button>
       </form>
 

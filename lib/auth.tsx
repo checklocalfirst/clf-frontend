@@ -8,16 +8,23 @@ import {
   useCallback,
   type ReactNode,
 } from "react";
-import { apiFetch, SESSION_STORAGE_KEY } from "./api";
+import { useRouter } from "next/navigation";
+import { apiFetch, ApiError, ERROR_MESSAGES } from "./api";
+import {
+  SESSION_STORAGE_KEY,
+  clearSession,
+  readSession,
+  sessionFromAuthResponse,
+  subscribeToSession,
+  writeSession,
+  type AccountType,
+  type Session,
+} from "./session";
 
-export type AccountType = "user" | "business" | "admin";
+export type { AccountType } from "./session";
 
-export interface AuthUser {
-  user_id: string;
-  email: string;
-  accountType: AccountType;
-  access_token: string;
-}
+/** The signed-in person. Same object as the stored session (see lib/session.ts). */
+export type AuthUser = Session;
 
 interface AuthContextValue {
   user: AuthUser | null;
@@ -29,46 +36,58 @@ interface AuthContextValue {
 const AuthContext = createContext<AuthContextValue | null>(null);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
+  const router = useRouter();
   const [user, setUser] = useState<AuthUser | null>(null);
   const [loading, setLoading] = useState(true);
 
   // Rehydrate from localStorage on mount. This has to be an effect — localStorage
   // doesn't exist during SSR, so the read can't happen during render.
   useEffect(() => {
-    try {
-      const raw = localStorage.getItem(SESSION_STORAGE_KEY);
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- one-time client-only rehydration, not derivable during render
-      if (raw) setUser(JSON.parse(raw));
-    } catch {
-      // Corrupt storage — ignore
-    } finally {
-      setLoading(false);
-    }
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- one-time client-only rehydration, not derivable during render
+    setUser(readSession());
+    setLoading(false);
   }, []);
 
+  // Follow every change to the session: a login, a token refreshed by apiFetch, a logout,
+  // or an expiry. Another tab's changes arrive as "storage" events.
+  useEffect(() => {
+    const unsubscribe = subscribeToSession((session, reason) => {
+      setUser(session);
+      if (reason === "expired" && !window.location.pathname.startsWith("/login")) {
+        const next = encodeURIComponent(window.location.pathname + window.location.search);
+        router.replace(`/login?expired=1&next=${next}`);
+      }
+    });
+    function onStorage(e: StorageEvent) {
+      if (e.key === SESSION_STORAGE_KEY) setUser(readSession());
+    }
+    window.addEventListener("storage", onStorage);
+    return () => {
+      unsubscribe();
+      window.removeEventListener("storage", onStorage);
+    };
+  }, [router]);
+
   const login = useCallback(async (email: string, password: string): Promise<AuthUser> => {
-    const data = await apiFetch<AuthUser>("/auth/login", {
+    const data = await apiFetch<unknown>("/auth/login", {
       method: "POST",
       body: JSON.stringify({ email, password }),
     });
-    setUser(data);
-    localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(data));
-    return data;
+    const session = sessionFromAuthResponse(data);
+    if (!session) throw new ApiError(500, ERROR_MESSAGES.generic);
+    writeSession(session);
+    return session;
   }, []);
 
   const logout = useCallback(async () => {
-    const token = user?.access_token;
-    setUser(null);
-    localStorage.removeItem(SESSION_STORAGE_KEY);
+    const token = readSession()?.access_token;
+    clearSession("logout");
     if (token) {
-      await apiFetch("/auth/logout", {
-        method: "POST",
-        token,
-      }).catch(() => {
+      await apiFetch("/auth/logout", { method: "POST", token }).catch(() => {
         // Session already gone server-side — safe to ignore
       });
     }
-  }, [user]);
+  }, []);
 
   return (
     <AuthContext.Provider value={{ user, loading, login, logout }}>

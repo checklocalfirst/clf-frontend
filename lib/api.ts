@@ -1,7 +1,26 @@
+/**
+ * The one way the website talks to the CLF API. Works from server components and from
+ * the browser. See docs/ARCHITECTURE.md for the request flow.
+ *
+ * - Unwraps the success envelope ({ success, data }) so callers get the data itself.
+ * - Turns every failure into an ApiError carrying the API's message, `code`, and
+ *   per-field messages (PLAN §1), whichever error shape the API version sends.
+ * - In the browser, a 401 on a signed-in request refreshes the session once and retries
+ *   (PLAN §3). If that fails the session is cleared; lib/auth.tsx sends the person to
+ *   /login?expired=1.
+ */
+import {
+  clearSession,
+  readSession,
+  sessionFromAuthResponse,
+  writeSession,
+  type Session,
+} from "./session";
+
 const BASE_URL = (process.env.NEXT_PUBLIC_API_BASE_URL ?? "").replace(/\/$/, "");
 
-// Shared with lib/auth.tsx so both sides agree on where the session lives.
-export const SESSION_STORAGE_KEY = "clf_session";
+// Kept here too so existing imports keep working; lib/session.ts owns it.
+export { SESSION_STORAGE_KEY } from "./session";
 
 export interface Pagination {
   page: number;
@@ -15,73 +34,197 @@ export interface Paginated<T> {
   pagination: Pagination;
 }
 
+export const ERROR_MESSAGES = {
+  generic: "Something went wrong. Please try again.",
+  validation: "Please check the highlighted fields.",
+  validationUnplaced: "Please fix the problems listed below.",
+  rateLimited: "Too many requests — please slow down and try again shortly.",
+  network: "We couldn't reach Check Local First. Check your connection and try again.",
+} as const;
+
 export class ApiError extends Error {
+  /** HTTP status, or 0 when the request never got a response (offline, DNS, CORS). */
+  readonly status: number;
+  /** Machine-readable reason from the API, e.g. VALIDATION_FAILED, EMAIL_TAKEN, NOT_FOUND. */
+  readonly code?: string;
+  /** One message per field, keyed by the field's name (dotted for nesting: hours.monday.open). */
+  readonly fields: Readonly<Record<string, string>>;
+  /** Messages the API sent that aren't tied to a named field (e.g. the old `body` shape). */
+  readonly formErrors: readonly string[];
+
   constructor(
-    public status: number,
+    status: number,
     message: string,
-    public fieldErrors?: Record<string, string[]>
+    details: { code?: string; fields?: Record<string, string>; formErrors?: string[] } = {}
   ) {
     super(message);
     this.name = "ApiError";
+    this.status = status;
+    this.code = details.code;
+    this.fields = details.fields ?? {};
+    this.formErrors = details.formErrors ?? [];
+  }
+
+  get hasFieldErrors(): boolean {
+    return Object.keys(this.fields).length > 0;
+  }
+
+  /** A validation error raised in the browser, shaped exactly like the API's. */
+  static validation(fields: Record<string, string>, message: string = ERROR_MESSAGES.validation) {
+    return new ApiError(400, message, { code: "VALIDATION_FAILED", fields });
   }
 }
 
-// Parses both error envelope shapes the backend can return
-function extractError(body: Record<string, unknown>): string {
-  if (typeof body.error === "string") return body.error;
-  return "Something went wrong.";
+/* ── Error parsing ────────────────────────────────────────────────────── */
+
+type JsonRecord = Record<string, unknown>;
+
+function isRecord(value: unknown): value is JsonRecord {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-export async function apiFetch<T = unknown>(
-  path: string,
-  options: RequestInit & { token?: string } = {}
-): Promise<T> {
-  const { token, headers: extraHeaders, ...rest } = options;
+// Older API versions validated { body, params, query } as one object, so their field
+// errors arrived under these keys instead of under the field's own name.
+const REQUEST_PARTS = new Set(["body", "params", "query"]);
 
-  // Skip Content-Type for FormData bodies — the browser needs to set its own multipart boundary
-  const isFormData = typeof FormData !== "undefined" && rest.body instanceof FormData;
+function firstMessage(value: unknown): string | undefined {
+  if (typeof value === "string") return value;
+  if (Array.isArray(value)) return value.find((v): v is string => typeof v === "string");
+  return undefined;
+}
 
-  const headers: Record<string, string> = {
-    ...(isFormData ? {} : { "Content-Type": "application/json" }),
-    ...(extraHeaders as Record<string, string>),
-  };
+/** Flattens { a: { b: ["msg"] } } into { "a.b": "msg" }, skipping the old request-part level. */
+function collectFields(
+  source: JsonRecord,
+  prefix: string,
+  fields: Record<string, string>,
+  formErrors: string[]
+): void {
+  for (const [rawKey, value] of Object.entries(source)) {
+    const isPart = prefix === "" && REQUEST_PARTS.has(rawKey);
+    const key = isPart ? "" : prefix ? `${prefix}.${rawKey}` : rawKey;
+    if (isRecord(value)) {
+      collectFields(value, key, fields, formErrors);
+      continue;
+    }
+    const message = firstMessage(value);
+    if (!message) continue;
+    if (isPart) {
+      // zod's flatten() on { body, ... } leaves bare messages with no field names.
+      formErrors.push(...(Array.isArray(value) ? value.filter((v) => typeof v === "string") : [message]));
+    } else {
+      fields[key.replace(/^(body|params|query)\./, "")] = message;
+    }
+  }
+}
 
-  if (token) {
-    headers["Authorization"] = `Bearer ${token}`;
+/**
+ * Builds an ApiError from a failed response. Reads `fields` (current contract), falling
+ * back to `details.fieldErrors` (sent for one release for older websites), and copes with
+ * the old shape where everything was nested under `body`.
+ */
+export function parseApiError(status: number, body: unknown): ApiError {
+  const b = isRecord(body) ? body : {};
+  const code = typeof b.code === "string" ? b.code : undefined;
+
+  if (status === 429) {
+    return new ApiError(429, ERROR_MESSAGES.rateLimited, { code: code ?? "RATE_LIMITED" });
   }
 
-  const res = await fetch(`${BASE_URL}${path}`, { ...rest, headers });
+  const fields: Record<string, string> = {};
+  const formErrors: string[] = [];
+  const details = isRecord(b.details) ? b.details : {};
+  if (isRecord(b.fields)) {
+    collectFields(b.fields, "", fields, formErrors);
+  } else if (isRecord(details.fieldErrors)) {
+    collectFields(details.fieldErrors, "", fields, formErrors);
+  }
+  if (Array.isArray(details.formErrors)) {
+    formErrors.push(...details.formErrors.filter((m): m is string => typeof m === "string"));
+  }
 
-  // No body on 204
+  const serverMessage =
+    (typeof b.error === "string" && b.error.trim()) ||
+    (typeof b.message === "string" && b.message.trim()) ||
+    "";
+  let message = serverMessage || ERROR_MESSAGES.generic;
+  // The old API's summary was just "Validation failed", which doesn't say what to do.
+  if (!serverMessage || /^validation failed\.?$/i.test(serverMessage)) {
+    if (Object.keys(fields).length > 0) message = ERROR_MESSAGES.validation;
+    else if (formErrors.length > 0) message = ERROR_MESSAGES.validationUnplaced;
+  }
+
+  return new ApiError(status, message, { code, fields, formErrors });
+}
+
+/* ── Session refresh ──────────────────────────────────────────────────── */
+
+// One refresh at a time: if several requests hit a 401 together they share it.
+let refreshInFlight: Promise<string | null> | null = null;
+
+async function requestRefresh(current: Session): Promise<string | null> {
+  try {
+    const res = await fetch(`${BASE_URL}/auth/refresh`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ refresh_token: current.refresh_token }),
+    });
+    if (!res.ok) return null;
+    const body: unknown = await res.json().catch(() => null);
+    const data = isRecord(body) && "data" in body ? body.data : body;
+    // Identity doesn't change on refresh, so fill it from the current session if absent.
+    const next = sessionFromAuthResponse({
+      user_id: current.user_id,
+      email: current.email,
+      accountType: current.accountType,
+      ...(isRecord(data) ? data : {}),
+    });
+    if (!next) return null;
+    writeSession(next);
+    return next.access_token;
+  } catch {
+    return null;
+  }
+}
+
+/** Returns a fresh access token to retry with, or null if the session can't be renewed. */
+async function refreshAccessToken(staleToken: string): Promise<string | null> {
+  const current = readSession();
+  if (!current) return null;
+  // Another request already refreshed it; just retry with the newer token.
+  if (current.access_token !== staleToken) return current.access_token;
+  if (!current.refresh_token) return null;
+  refreshInFlight ??= requestRefresh(current).finally(() => {
+    refreshInFlight = null;
+  });
+  return refreshInFlight;
+}
+
+/* ── Fetch ────────────────────────────────────────────────────────────── */
+
+export type ApiFetchOptions = RequestInit & { token?: string };
+
+async function send(path: string, init: RequestInit, token: string | undefined): Promise<Response> {
+  const headers = new Headers(init.headers);
+  // FormData bodies need the browser to set its own multipart boundary.
+  const isFormData = typeof FormData !== "undefined" && init.body instanceof FormData;
+  if (!isFormData && !headers.has("Content-Type")) headers.set("Content-Type", "application/json");
+  if (token) headers.set("Authorization", `Bearer ${token}`);
+  try {
+    return await fetch(`${BASE_URL}${path}`, { ...init, headers });
+  } catch (err) {
+    if (err instanceof Error && err.name === "AbortError") throw err;
+    throw new ApiError(0, ERROR_MESSAGES.network, { code: "NETWORK_ERROR" });
+  }
+}
+
+async function readBody<T>(res: Response): Promise<T> {
   if (res.status === 204) return undefined as T;
-
   const body = await res.json().catch(() => ({}));
+  if (!res.ok) throw parseApiError(res.status, body);
 
-  if (!res.ok) {
-    // Authenticated request rejected — there's no refresh-token flow, so the only recovery
-    // is a fresh login. Only fires when this call actually carried a token (an anonymous
-    // 401, e.g. bad login credentials, must fall through and stay on the calling page).
-    if (res.status === 401 && token && typeof window !== "undefined") {
-      localStorage.removeItem(SESSION_STORAGE_KEY);
-      if (!window.location.pathname.startsWith("/login")) {
-        window.location.href = "/login?expired=1";
-      }
-    }
-
-    if (res.status === 429) {
-      throw new ApiError(429, "Too many requests — please slow down and try again shortly.");
-    }
-
-    // Validation failure shape: { success: false, error, details: { fieldErrors } }
-    if (body.details?.fieldErrors) {
-      throw new ApiError(res.status, extractError(body), body.details.fieldErrors);
-    }
-
-    throw new ApiError(res.status, extractError(body));
-  }
-
-  // Success envelope: { success: true, data }, { success: true, data, pagination }, or { success: true, message }
-  if ("data" in body) {
+  // Success envelope: { success, data }, { success, data, pagination }, or { success, message }
+  if (isRecord(body) && "data" in body) {
     if ("pagination" in body) {
       // Keep any extra top-level fields alongside the page (e.g. /search's `fallback`).
       const page = { ...body };
@@ -91,4 +234,21 @@ export async function apiFetch<T = unknown>(
     return body.data as T;
   }
   return body as T;
+}
+
+export async function apiFetch<T = unknown>(path: string, options: ApiFetchOptions = {}): Promise<T> {
+  const { token, ...init } = options;
+  const res = await send(path, init, token);
+
+  // Only a request that carried a token can have an expired session. An anonymous 401
+  // (e.g. a wrong password on /auth/login) is just an error for the calling page.
+  if (res.status === 401 && token && typeof window !== "undefined") {
+    const freshToken = await refreshAccessToken(token);
+    const retry = freshToken ? await send(path, init, freshToken) : null;
+    // Refresh failed, or the new token was refused too: the session is over. Only clear
+    // one that still exists (not one the person just logged out of).
+    if ((!retry || retry.status === 401) && readSession()) clearSession("expired");
+    if (retry) return readBody<T>(retry);
+  }
+  return readBody<T>(res);
 }

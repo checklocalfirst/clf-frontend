@@ -60,18 +60,19 @@ export function validateHours(hours: BusinessHours): Partial<Record<DayKey, stri
   return errors;
 }
 
-// Zod validation-error keys for the hours object aren't guaranteed to match day
-// names exactly, so match case-insensitively/by-substring rather than assuming
-// one specific key shape — a leftover, unmatched key still gets surfaced by the
-// caller's generic toast fallback.
+// Picks out hours problems by day from an ApiError's `fields`. Keys are dotted paths
+// such as "hours.monday.open" (or "hours.mon.open"); older API versions used other
+// shapes, so match a day name or its 3-letter short form anywhere in the key. Anything
+// unmatched still appears in the form's ErrorSummary.
 export function mapFieldErrorsToDays(
-  fieldErrors: Record<string, string[]>
+  fields: Readonly<Record<string, string>>
 ): Partial<Record<DayKey, string>> {
   const dayErrors: Partial<Record<DayKey, string>> = {};
-  for (const [key, msgs] of Object.entries(fieldErrors)) {
+  for (const [key, message] of Object.entries(fields)) {
     const lower = key.toLowerCase();
-    const day = DAY_KEYS.find((d) => lower.includes(d));
-    if (day) dayErrors[day] = Array.isArray(msgs) ? msgs[0] : String(msgs);
+    const segments = lower.split(/[.\[\]_]+/);
+    const day = DAY_KEYS.find((d) => lower.includes(d) || segments.includes(d.slice(0, 3)));
+    if (day && !dayErrors[day]) dayErrors[day] = message;
   }
   return dayErrors;
 }

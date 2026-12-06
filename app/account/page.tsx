@@ -1,21 +1,25 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useState } from "react";
 import { useToken } from "@/lib/auth";
 import { useApiResource } from "@/lib/useApiResource";
 import { getMe, updateMe, type UserProfile } from "@/lib/users";
 import { useToast } from "@/components/dashboard/ToastProvider";
 import { ApiError } from "@/lib/api";
+import { formatPhone, normalizeFields, normalizePhoneForDisplay } from "@/lib/normalize";
+import { useFormSubmit } from "@/lib/useFormSubmit";
 import FormField from "@/components/FormField";
+import ErrorSummary from "@/components/ErrorSummary";
 
 export default function AccountProfilePage() {
   const token = useToken();
   const { data: user, loading, error, setData } = useApiResource<UserProfile>((t) => getMe(t));
   const toast = useToast();
+  const form = useFormSubmit({
+    fields: { first_name: "First name", last_name: "Last name", phone: "Phone" },
+  });
 
-  const [form, setForm] = useState({ first_name: "", last_name: "", email: "", phone: "" });
-  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
-  const [saving, setSaving] = useState(false);
+  const [values, setValues] = useState({ first_name: "", last_name: "", email: "", phone: "" });
 
   // Reset the editable form whenever a freshly-fetched user comes in, adjusted
   // during render instead of in an effect so it lands in the same commit.
@@ -23,38 +27,27 @@ export default function AccountProfilePage() {
   if (user !== prevUser) {
     setPrevUser(user);
     if (user) {
-      setForm({
+      setValues({
         first_name: user.first_name ?? "",
         last_name: user.last_name ?? "",
         email: user.email ?? "",
-        phone: user.phone ?? "",
+        phone: user.phone ? formatPhone(user.phone) : "",
       });
     }
   }
 
-  async function handleSubmit(e: FormEvent) {
-    e.preventDefault();
+  const handleSubmit = form.handleSubmit(async () => {
     if (!token) return;
-    setFieldErrors({});
-    setSaving(true);
-    try {
-      const updated = await updateMe(token, form);
-      setData(updated);
-      toast.success("Profile updated.");
-    } catch (err) {
-      if (err instanceof ApiError && err.fieldErrors) {
-        const flat: Record<string, string> = {};
-        for (const [k, msgs] of Object.entries(err.fieldErrors)) {
-          flat[k] = Array.isArray(msgs) ? msgs[0] : String(msgs);
-        }
-        setFieldErrors(flat);
-      } else {
-        toast.error(err instanceof ApiError ? err.message : "Something went wrong. Please try again.");
-      }
-    } finally {
-      setSaving(false);
-    }
-  }
+    // A blank phone is left out: the API only accepts a full number or nothing.
+    const { values: payload, fields } = normalizeFields(values, {
+      phone: { rule: "phone", optional: true },
+      email: { rule: "email", optional: true },
+    });
+    if (Object.keys(fields).length > 0) throw ApiError.validation(fields);
+    const updated = await updateMe(token, payload);
+    setData(updated);
+    toast.success("Profile updated.");
+  });
 
   if (loading) {
     return <p className="font-body text-[14px] text-[#596155]">Loading your profile…</p>;
@@ -71,39 +64,40 @@ export default function AccountProfilePage() {
         onSubmit={handleSubmit}
         className="flex flex-col gap-5 bg-white border border-[#dbe0d9] rounded-[16px] p-6 md:p-8"
       >
+        <ErrorSummary {...form.summary} />
         <div className="flex flex-col gap-4 sm:flex-row">
           <FormField
             label="First Name"
-            id="first_name"
-            value={form.first_name}
-            onChange={(e) => setForm((f) => ({ ...f, first_name: e.target.value }))}
-            error={fieldErrors.first_name}
+            {...form.field("first_name")}
+            value={values.first_name}
+            onChange={(e) => setValues((v) => ({ ...v, first_name: e.target.value }))}
             className="flex-1"
           />
           <FormField
             label="Last Name"
-            id="last_name"
-            value={form.last_name}
-            onChange={(e) => setForm((f) => ({ ...f, last_name: e.target.value }))}
-            error={fieldErrors.last_name}
+            {...form.field("last_name")}
+            value={values.last_name}
+            onChange={(e) => setValues((v) => ({ ...v, last_name: e.target.value }))}
             className="flex-1"
           />
         </div>
         <FormField
           label="Phone"
-          id="phone"
+          {...form.field("phone")}
           type="tel"
-          value={form.phone}
-          onChange={(e) => setForm((f) => ({ ...f, phone: e.target.value }))}
-          error={fieldErrors.phone}
-          hint="10 digits, no dashes"
+          autoComplete="tel"
+          value={values.phone}
+          onChange={(e) => setValues((v) => ({ ...v, phone: e.target.value }))}
+          normalize={normalizePhoneForDisplay}
+          onNormalize={(phone) => setValues((v) => ({ ...v, phone }))}
+          hint="Optional. A 10-digit US number, like (775) 555-0142."
         />
         <button
           type="submit"
-          disabled={saving}
+          disabled={form.submitting}
           className="self-start bg-[#2c4a34] rounded-[8px] px-6 py-[12px] font-display font-bold text-[14px] text-white uppercase hover:bg-[#253022] transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
         >
-          {saving ? "Saving..." : "Save Changes"}
+          {form.submitting ? "Saving..." : "Save Changes"}
         </button>
       </form>
     </div>

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useState } from "react";
 import { useToken } from "@/lib/auth";
 import { useAdminBusiness } from "@/components/dashboard/AdminBusinessContext";
 import { useApiResource } from "@/lib/useApiResource";
@@ -9,7 +9,8 @@ import { createAdminService, updateAdminService, deleteAdminService } from "@/li
 import FormField from "@/components/FormField";
 import { useConfirm } from "@/components/dashboard/ConfirmDialog";
 import { useToast } from "@/components/dashboard/ToastProvider";
-import { ApiError } from "@/lib/api";
+import { useFormSubmit } from "@/lib/useFormSubmit";
+import ErrorSummary from "@/components/ErrorSummary";
 
 interface ServiceFormState {
   name: string;
@@ -18,14 +19,6 @@ interface ServiceFormState {
 }
 
 const emptyForm: ServiceFormState = { name: "", description: "", category_id: "" };
-
-function flattenFieldErrors(fieldErrors: Record<string, string[]>): Record<string, string> {
-  const flat: Record<string, string> = {};
-  for (const [k, msgs] of Object.entries(fieldErrors)) {
-    flat[k] = Array.isArray(msgs) ? msgs[0] : String(msgs);
-  }
-  return flat;
-}
 
 function ServiceRow({
   service,
@@ -44,34 +37,30 @@ function ServiceRow({
     description: service.description ?? "",
     category_id: service.category_id,
   });
-  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
-  const [saving, setSaving] = useState(false);
-  const toast = useToast();
+  const rowForm = useFormSubmit({
+    fields: {
+      name: { label: "Offering", id: `svc-name-${service.id}` },
+      description: { label: "Keywords", id: `svc-desc-${service.id}` },
+      category_id: { label: "Category", id: `svc-cat-${service.id}` },
+    },
+    genericError: "Couldn't update service.",
+  });
 
   const categoryName = categories.find((c) => c.id === service.category_id)?.name ?? "Uncategorized";
 
   function cancelEdit() {
     setEditing(false);
-    setFieldErrors({});
+    rowForm.clearErrors();
     setForm({ name: service.name, description: service.description ?? "", category_id: service.category_id });
   }
 
-  async function handleSave() {
-    if (form.category_id === "") return;
-    setFieldErrors({});
-    setSaving(true);
-    try {
-      await onSave(service.id, { name: form.name, description: form.description, category_id: form.category_id });
+  function handleSave() {
+    const categoryId = form.category_id;
+    if (categoryId === "") return;
+    void rowForm.run(async () => {
+      await onSave(service.id, { name: form.name, description: form.description, category_id: categoryId });
       setEditing(false);
-    } catch (err) {
-      if (err instanceof ApiError && err.fieldErrors) {
-        setFieldErrors(flattenFieldErrors(err.fieldErrors));
-      } else {
-        toast.error(err instanceof ApiError ? err.message : "Couldn't update service.");
-      }
-    } finally {
-      setSaving(false);
-    }
+    });
   }
 
   if (!editing) {
@@ -108,28 +97,26 @@ function ServiceRow({
 
   return (
     <div className="flex flex-col gap-3 bg-white border border-[#dbe0d9] rounded-[12px] p-4">
+      <ErrorSummary {...rowForm.summary} />
       <FormField
         label="Offering"
-        id={`svc-name-${service.id}`}
+        {...rowForm.field("name")}
         value={form.name}
         onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
-        error={fieldErrors.name}
       />
       <FormField
         label="Keywords"
-        id={`svc-desc-${service.id}`}
+        {...rowForm.field("description")}
         as="textarea"
         value={form.description}
         onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))}
-        error={fieldErrors.description}
       />
       <FormField
         label="Category"
-        id={`svc-cat-${service.id}`}
+        {...rowForm.field("category_id")}
         as="select"
         value={form.category_id}
         onChange={(e) => setForm((f) => ({ ...f, category_id: Number(e.target.value) }))}
-        error={fieldErrors.category_id}
       >
         {categories.map((c) => (
           <option key={c.id} value={c.id}>
@@ -141,10 +128,10 @@ function ServiceRow({
         <button
           type="button"
           onClick={handleSave}
-          disabled={saving}
+          disabled={rowForm.submitting}
           className="bg-[#2c4a34] rounded-[8px] px-5 py-2 font-display font-bold text-[12px] text-white uppercase hover:bg-[#253022] transition-colors cursor-pointer disabled:opacity-60"
         >
-          {saving ? "Saving..." : "Save"}
+          {rowForm.submitting ? "Saving..." : "Save"}
         </button>
         <button
           type="button"
@@ -176,36 +163,26 @@ export default function AdminBusinessServicesPage() {
   }
 
   const [showForm, setShowForm] = useState(false);
-  const [form, setForm] = useState<ServiceFormState>(emptyForm);
-  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
-  const [saving, setSaving] = useState(false);
+  const [values, setValues] = useState<ServiceFormState>(emptyForm);
+  const form = useFormSubmit({
+    fields: { name: "Offering", description: "Keywords", category_id: "Category" },
+    idPrefix: "svc_new_",
+    genericError: "Couldn't add service.",
+  });
 
-  async function handleSubmit(e: FormEvent) {
-    e.preventDefault();
-    if (!token || form.category_id === "") return;
-    setFieldErrors({});
-    setSaving(true);
-    try {
-      const created = await createAdminService(token, business.id, {
-        name: form.name,
-        description: form.description || undefined,
-        category_id: form.category_id,
-      });
-      setServices((prev) => [...prev, created]);
-      toast.success("Service added.");
-      setShowForm(false);
-      setForm(emptyForm);
-    } catch (err) {
-      if (err instanceof ApiError && err.fieldErrors) {
-        setFieldErrors(flattenFieldErrors(err.fieldErrors));
-        toast.error(Object.values(err.fieldErrors).flat().join(" "));
-      } else {
-        toast.error(err instanceof ApiError ? err.message : "Couldn't add service.");
-      }
-    } finally {
-      setSaving(false);
-    }
-  }
+  const handleSubmit = form.handleSubmit(async () => {
+    const categoryId = values.category_id;
+    if (!token || categoryId === "") return;
+    const created = await createAdminService(token, business.id, {
+      name: values.name,
+      description: values.description || undefined,
+      category_id: categoryId,
+    });
+    setServices((prev) => [...prev, created]);
+    toast.success("Service added.");
+    setShowForm(false);
+    setValues(emptyForm);
+  });
 
   async function handleServiceSave(
     id: number,
@@ -251,30 +228,28 @@ export default function AdminBusinessServicesPage() {
           onSubmit={handleSubmit}
           className="flex flex-col gap-4 bg-white border border-[#dbe0d9] rounded-[16px] p-6"
         >
+          <ErrorSummary {...form.summary} />
           <FormField
             label="Offering"
-            id="svc_new_name"
-            value={form.name}
-            onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
-            error={fieldErrors.name}
+            {...form.field("name")}
+            value={values.name}
+            onChange={(e) => setValues((f) => ({ ...f, name: e.target.value }))}
           />
           <FormField
             label="Keywords"
-            id="svc_new_description"
+            {...form.field("description")}
             as="textarea"
-            value={form.description}
-            onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))}
-            error={fieldErrors.description}
+            value={values.description}
+            onChange={(e) => setValues((f) => ({ ...f, description: e.target.value }))}
           />
           <FormField
             label="Category"
-            id="svc_new_category"
+            {...form.field("category_id")}
             as="select"
-            value={form.category_id}
+            value={values.category_id}
             onChange={(e) =>
-              setForm((f) => ({ ...f, category_id: e.target.value ? Number(e.target.value) : "" }))
+              setValues((f) => ({ ...f, category_id: e.target.value ? Number(e.target.value) : "" }))
             }
-            error={fieldErrors.category_id}
           >
             <option value="">Select a category…</option>
             {categories?.map((c) => (
@@ -286,17 +261,17 @@ export default function AdminBusinessServicesPage() {
           <div className="flex gap-3">
             <button
               type="submit"
-              disabled={saving || form.category_id === ""}
+              disabled={form.submitting || values.category_id === ""}
               className="bg-[#2c4a34] rounded-[8px] px-6 py-[10px] font-display font-bold text-[13px] text-white uppercase hover:bg-[#253022] transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
             >
-              {saving ? "Adding..." : "Add Service"}
+              {form.submitting ? "Adding..." : "Add Service"}
             </button>
             <button
               type="button"
               onClick={() => {
                 setShowForm(false);
-                setForm(emptyForm);
-                setFieldErrors({});
+                setValues(emptyForm);
+                form.clearErrors();
               }}
               className="border border-[#dbe0d9] rounded-[8px] px-6 py-[10px] font-display font-bold text-[13px] text-[#423926] uppercase hover:border-[#b7a78c] transition-colors cursor-pointer"
             >

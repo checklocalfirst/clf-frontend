@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useState } from "react";
 import { useToken } from "@/lib/auth";
 import { useBusiness } from "@/components/dashboard/BusinessContext";
 import { useApiResource } from "@/lib/useApiResource";
@@ -16,6 +16,8 @@ import FormField from "@/components/FormField";
 import { useConfirm } from "@/components/dashboard/ConfirmDialog";
 import { useToast } from "@/components/dashboard/ToastProvider";
 import { ApiError } from "@/lib/api";
+import { useFormSubmit } from "@/lib/useFormSubmit";
+import ErrorSummary from "@/components/ErrorSummary";
 
 const emptyForm: ServiceInput = { name: "", description: "", category_id: 0 };
 
@@ -32,65 +34,60 @@ export default function ServicesPage() {
   const { data: categories } = useApiResource<Category[]>(() => getCategories());
 
   const [editingId, setEditingId] = useState<number | "new" | null>(null);
-  const [form, setForm] = useState<ServiceInput>(emptyForm);
-  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
-  const [saving, setSaving] = useState(false);
+  const [values, setValues] = useState<ServiceInput>(emptyForm);
+  const form = useFormSubmit({
+    fields: {
+      name: { label: "Offering", id: "service_name" },
+      description: { label: "Keywords", id: "service_description" },
+      category_id: { label: "Category", id: "service_category" },
+    },
+  });
 
   // Clear the form when switching into "new service" mode.
   const [prevEditingId, setPrevEditingId] = useState(editingId);
   if (editingId !== prevEditingId) {
     setPrevEditingId(editingId);
-    if (editingId === "new") setForm(emptyForm);
+    if (editingId === "new") setValues(emptyForm);
   }
 
   function startEdit(service: Service) {
-    setForm({ name: service.name, description: service.description ?? "", category_id: service.category_id });
-    setFieldErrors({});
+    setValues({ name: service.name, description: service.description ?? "", category_id: service.category_id });
+    form.clearErrors();
     setEditingId(service.id);
   }
 
   function startCreate() {
-    setForm(emptyForm);
-    setFieldErrors({});
+    setValues(emptyForm);
+    form.clearErrors();
     setEditingId("new");
   }
 
-  async function handleSubmit(e: FormEvent) {
-    e.preventDefault();
+  const handleSubmit = form.handleSubmit(async () => {
     if (!token) return;
-    setFieldErrors({});
-    setSaving(true);
     try {
       if (editingId === "new") {
-        await createService(token, business.slug, form);
+        await createService(token, business.slug, values);
         toast.success("Service added.");
       } else if (typeof editingId === "number") {
-        await updateService(token, business.slug, editingId, form);
+        await updateService(token, business.slug, editingId, values);
         toast.success("Service updated.");
       }
-      // Don't trust the create/update response's shape for the list — same reasoning
-      // as the profile form: re-fetch the canonical list from the owner GET route.
-      setServices(await getMyServices(token, business.slug));
-      setEditingId(null);
     } catch (err) {
-      if (err instanceof ApiError && err.fieldErrors) {
-        const flat: Record<string, string> = {};
-        for (const [k, msgs] of Object.entries(err.fieldErrors)) {
-          flat[k] = Array.isArray(msgs) ? msgs[0] : String(msgs);
-        }
-        setFieldErrors(flat);
-      } else if (err instanceof ApiError && err.status === 404 && typeof editingId === "number") {
-        // Service no longer belongs to this business (deleted elsewhere) — resync the list.
+      // Service no longer belongs to this business (deleted elsewhere): resync the list
+      // instead of showing a form error the person can't fix.
+      if (err instanceof ApiError && err.status === 404 && typeof editingId === "number") {
         toast.error(err.message);
         setEditingId(null);
         setServices(await getMyServices(token, business.slug).catch(() => services));
-      } else {
-        toast.error(err instanceof ApiError ? err.message : "Something went wrong. Please try again.");
+        return;
       }
-    } finally {
-      setSaving(false);
+      throw err;
     }
-  }
+    // Don't trust the create/update response's shape for the list — same reasoning
+    // as the profile form: re-fetch the canonical list from the owner GET route.
+    setServices(await getMyServices(token, business.slug));
+    setEditingId(null);
+  });
 
   function handleDelete(service: Service) {
     confirm.ask({
@@ -141,28 +138,26 @@ export default function ServicesPage() {
 
       {editingId !== null && (
         <form onSubmit={handleSubmit} className="flex flex-col gap-4 bg-white border border-[#dbe0d9] rounded-[16px] p-6">
+          <ErrorSummary {...form.summary} />
           <FormField
             label="Offering"
-            id="service_name"
-            value={form.name}
-            onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
-            error={fieldErrors.name}
+            {...form.field("name")}
+            value={values.name}
+            onChange={(e) => setValues((f) => ({ ...f, name: e.target.value }))}
           />
           <FormField
             label="Keywords"
-            id="service_description"
+            {...form.field("description")}
             as="textarea"
-            value={form.description ?? ""}
-            onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))}
-            error={fieldErrors.description}
+            value={values.description ?? ""}
+            onChange={(e) => setValues((f) => ({ ...f, description: e.target.value }))}
           />
           <FormField
             label="Category"
-            id="service_category"
+            {...form.field("category_id")}
             as="select"
-            value={form.category_id || ""}
-            onChange={(e) => setForm((f) => ({ ...f, category_id: Number(e.target.value) }))}
-            error={fieldErrors.category_id}
+            value={values.category_id || ""}
+            onChange={(e) => setValues((f) => ({ ...f, category_id: Number(e.target.value) }))}
           >
             <option value="" disabled>
               Select a category
@@ -176,15 +171,15 @@ export default function ServicesPage() {
           <div className="flex gap-3">
             <button
               type="submit"
-              disabled={saving || !form.category_id}
+              disabled={form.submitting || !values.category_id}
               className="bg-[#2c4a34] rounded-[8px] px-6 py-[10px] font-display font-bold text-[13px] text-white uppercase hover:bg-[#253022] transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
             >
-              {saving ? "Saving..." : "Save"}
+              {form.submitting ? "Saving..." : "Save"}
             </button>
             <button
               type="button"
               onClick={() => setEditingId(null)}
-              disabled={saving}
+              disabled={form.submitting}
               className="border border-[#dbe0d9] rounded-[8px] px-6 py-[10px] font-display font-bold text-[13px] text-[#423926] uppercase hover:border-[#b7a78c] transition-colors cursor-pointer"
             >
               Cancel

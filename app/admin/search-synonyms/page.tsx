@@ -1,6 +1,6 @@
 "use client";
 
-import { use, useState, type FormEvent } from "react";
+import { use, useState } from "react";
 import { useToken } from "@/lib/auth";
 import { useApiResource } from "@/lib/useApiResource";
 import {
@@ -13,6 +13,8 @@ import FormField from "@/components/FormField";
 import { useConfirm } from "@/components/dashboard/ConfirmDialog";
 import { useToast } from "@/components/dashboard/ToastProvider";
 import { ApiError } from "@/lib/api";
+import { useFormSubmit } from "@/lib/useFormSubmit";
+import ErrorSummary from "@/components/ErrorSummary";
 
 const emptyForm = { term: "", synonym: "" };
 
@@ -32,36 +34,23 @@ export default function AdminSearchSynonymsPage({
     getSearchSynonyms(token)
   );
 
-  const [form, setForm] = useState({ ...emptyForm, term: initialTerm });
-  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
-  const [saving, setSaving] = useState(false);
+  const [values, setValues] = useState({ ...emptyForm, term: initialTerm });
+  const form = useFormSubmit({ fields: { term: "Term", synonym: "Synonym" }, idPrefix: "synonym_" });
 
-  async function handleSubmit(e: FormEvent) {
-    e.preventDefault();
+  const handleSubmit = form.handleSubmit(async () => {
     if (!token) return;
-    setFieldErrors({});
-    setSaving(true);
     try {
-      const created = await createSearchSynonym(token, { term: form.term.trim(), synonym: form.synonym.trim() });
+      const created = await createSearchSynonym(token, { term: values.term.trim(), synonym: values.synonym.trim() });
       setSynonyms((prev) => [...(prev ?? []), created]);
-      setForm(emptyForm);
+      setValues(emptyForm);
       toast.success("Synonym added.");
     } catch (err) {
-      if (err instanceof ApiError && err.fieldErrors) {
-        const flat: Record<string, string> = {};
-        for (const [k, msgs] of Object.entries(err.fieldErrors)) {
-          flat[k] = Array.isArray(msgs) ? msgs[0] : String(msgs);
-        }
-        setFieldErrors(flat);
-      } else if (err instanceof ApiError && err.status === 409) {
-        toast.error("That pair already exists (in one order or the other).");
-      } else {
-        toast.error(err instanceof ApiError ? err.message : "Something went wrong.");
+      if (err instanceof ApiError && err.status === 409) {
+        throw new ApiError(409, "That pair already exists (in one order or the other).", { code: err.code });
       }
-    } finally {
-      setSaving(false);
+      throw err;
     }
-  }
+  });
 
   function handleDelete(s: SearchSynonym) {
     confirm.ask({
@@ -88,22 +77,21 @@ export default function AdminSearchSynonymsPage({
       </div>
 
       <form onSubmit={handleSubmit} className="flex flex-col gap-4 bg-white border border-[#dbe0d9] rounded-[16px] p-6">
+        <ErrorSummary {...form.summary} />
         <div className="flex flex-col md:flex-row gap-4">
           <FormField
             label="Term"
-            id="synonym_term"
-            value={form.term}
-            onChange={(e) => setForm((f) => ({ ...f, term: e.target.value }))}
-            error={fieldErrors.term}
+            {...form.field("term")}
+            value={values.term}
+            onChange={(e) => setValues((f) => ({ ...f, term: e.target.value }))}
             placeholder="chili crunch"
             className="flex-1"
           />
           <FormField
             label="Synonym"
-            id="synonym_synonym"
-            value={form.synonym}
-            onChange={(e) => setForm((f) => ({ ...f, synonym: e.target.value }))}
-            error={fieldErrors.synonym}
+            {...form.field("synonym")}
+            value={values.synonym}
+            onChange={(e) => setValues((f) => ({ ...f, synonym: e.target.value }))}
             placeholder="chili crisp"
             className="flex-1"
           />
@@ -111,10 +99,10 @@ export default function AdminSearchSynonymsPage({
         <div>
           <button
             type="submit"
-            disabled={saving || !form.term.trim() || !form.synonym.trim()}
+            disabled={form.submitting || !values.term.trim() || !values.synonym.trim()}
             className="bg-[#2c4a34] rounded-[8px] px-6 py-[10px] font-display font-bold text-[13px] text-white uppercase hover:bg-[#253022] transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
           >
-            {saving ? "Adding..." : "+ Add Pair"}
+            {form.submitting ? "Adding..." : "+ Add Pair"}
           </button>
         </div>
       </form>

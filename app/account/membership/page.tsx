@@ -9,6 +9,9 @@ import StripeCheckout from "@/components/StripeCheckout";
 import { useConfirm } from "@/components/dashboard/ConfirmDialog";
 import { useToast } from "@/components/dashboard/ToastProvider";
 import { ApiError } from "@/lib/api";
+import { useFormSubmit } from "@/lib/useFormSubmit";
+import FormField from "@/components/FormField";
+import ErrorSummary from "@/components/ErrorSummary";
 
 const PERKS = [
   "Reveal discount codes at participating businesses",
@@ -30,7 +33,10 @@ export default function MembershipPage() {
   const toast = useToast();
   const confirm = useConfirm();
 
-  const [starting, setStarting] = useState(false);
+  const form = useFormSubmit({
+    fields: { coupon_code: { label: "Coupon code", id: "couponCode" } },
+    genericError: "Couldn't start checkout. Please try again.",
+  });
   const [clientSecret, setClientSecret] = useState("");
   const [mode, setMode] = useState<"payment" | "setup">("payment");
   const [discountApplied, setDiscountApplied] = useState(false);
@@ -38,29 +44,24 @@ export default function MembershipPage() {
 
   const [showCoupon, setShowCoupon] = useState(false);
   const [couponCode, setCouponCode] = useState("");
-  const [couponError, setCouponError] = useState("");
 
-  async function handleStartUpgrade() {
+  function handleStartUpgrade() {
     if (!token) return;
-    setCouponError("");
-    setStarting(true);
-    try {
-      const data = await startPremiumUpgrade(token, couponCode.trim() || undefined);
-      setDiscountApplied(Boolean(data.discount_applied));
-      setMode(data.mode);
-      setClientSecret(data.client_secret);
-    } catch (err) {
-      // A bad coupon code is a 400 on this route with just a message (no
-      // fieldErrors) — surface it next to the field rather than a page toast,
-      // and leave the rest of the form (and the code they typed) untouched.
-      if (err instanceof ApiError && err.status === 400) {
-        setCouponError(err.message);
-      } else {
-        toast.error(err instanceof ApiError ? err.message : "Couldn't start checkout.");
+    void form.run(async () => {
+      try {
+        const data = await startPremiumUpgrade(token, couponCode.trim() || undefined);
+        setDiscountApplied(Boolean(data.discount_applied));
+        setMode(data.mode);
+        setClientSecret(data.client_secret);
+      } catch (err) {
+        // A bad coupon code is a 400 on this route with just a message (no field
+        // errors), so attach it to the coupon field. The code they typed stays put.
+        if (err instanceof ApiError && err.status === 400 && !err.hasFieldErrors) {
+          throw ApiError.validation({ coupon_code: err.message });
+        }
+        throw err;
       }
-    } finally {
-      setStarting(false);
-    }
+    });
   }
 
   function handleCancel() {
@@ -129,6 +130,7 @@ export default function MembershipPage() {
         </div>
       ) : (
         <div className="bg-white border border-[#dbe0d9] rounded-[16px] p-6 md:p-8 flex flex-col gap-5">
+          <ErrorSummary {...form.summary} />
           <p className="font-display font-bold text-[20px] text-[#423926]">$10/month</p>
           <ul className="flex flex-col gap-2">
             {PERKS.map((perk) => (
@@ -139,25 +141,16 @@ export default function MembershipPage() {
           </ul>
 
           {showCoupon ? (
-            <div className="flex flex-col gap-2">
-              <label htmlFor="couponCode" className="font-body font-semibold text-[13px] text-[#423926]">
-                {COPY.couponLabel}
-              </label>
-              <input
-                id="couponCode"
-                type="text"
-                value={couponCode}
-                onChange={(e) => {
-                  setCouponCode(e.target.value);
-                  setCouponError("");
-                }}
-                placeholder={COPY.couponPlaceholder}
-                className={`h-[44px] w-full bg-white border rounded-[8px] px-4 font-body text-[14px] text-[#423926] placeholder:text-[#b7a78c] outline-none transition-colors ${
-                  couponError ? "border-red-400 focus:border-red-500" : "border-[#dbe0d9] focus:border-[#2c4a34]"
-                }`}
-              />
-              {couponError && <p className="font-body text-[12px] text-red-600">{couponError}</p>}
-            </div>
+            <FormField
+              label={COPY.couponLabel}
+              {...form.field("coupon_code")}
+              value={couponCode}
+              onChange={(e) => {
+                setCouponCode(e.target.value);
+                form.clearFieldError("coupon_code");
+              }}
+              placeholder={COPY.couponPlaceholder}
+            />
           ) : (
             <button
               type="button"
@@ -171,10 +164,10 @@ export default function MembershipPage() {
           <button
             type="button"
             onClick={handleStartUpgrade}
-            disabled={starting}
+            disabled={form.submitting}
             className="self-start bg-[#2c4a34] rounded-[8px] px-6 py-[12px] font-display font-bold text-[14px] text-white uppercase hover:bg-[#253022] transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
           >
-            {starting ? "Starting..." : "Upgrade to Premium"}
+            {form.submitting ? "Starting..." : "Upgrade to Premium"}
           </button>
         </div>
       )}
