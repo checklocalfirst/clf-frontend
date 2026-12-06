@@ -1,13 +1,13 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   Elements,
   PaymentElement,
   useElements,
   useStripe,
 } from "@stripe/react-stripe-js";
-import type { StripeElementsOptions } from "@stripe/stripe-js";
+import type { Stripe, StripeElementsOptions } from "@stripe/stripe-js";
 import { getStripe } from "@/lib/stripe";
 
 const appearance: StripeElementsOptions["appearance"] = {
@@ -20,6 +20,10 @@ const appearance: StripeElementsOptions["appearance"] = {
     borderRadius: "8px",
   },
 };
+
+const LOAD_ERROR =
+  "We couldn't load the secure payment form. An ad or tracker blocker may be blocking Stripe: " +
+  "allow js.stripe.com (or try another browser), then try again.";
 
 const fonts: StripeElementsOptions["fonts"] = [
   { cssSrc: "https://fonts.googleapis.com/css2?family=Fragment+Mono&display=swap" },
@@ -134,9 +138,48 @@ export default function StripeCheckout({
   mode?: "payment" | "setup";
 }) {
   const options: StripeElementsOptions = { clientSecret, appearance, fonts };
+  // Each retry gets a fresh load and a fresh <Elements> (its `stripe` prop can't change).
+  const [attempt, setAttempt] = useState(0);
+  const [stripePromise, setStripePromise] = useState<Promise<Stripe | null>>(() => getStripe());
+  const [loadFailed, setLoadFailed] = useState(false);
+
+  // If Stripe.js never loads, <Elements> just waits and the pay button stays disabled
+  // with no explanation, so watch the load and say what happened.
+  useEffect(() => {
+    let current = true;
+    stripePromise
+      .then((stripe) => {
+        if (current && !stripe) setLoadFailed(true);
+      })
+      .catch(() => {
+        if (current) setLoadFailed(true);
+      });
+    return () => {
+      current = false;
+    };
+  }, [stripePromise]);
+
+  if (loadFailed) {
+    return (
+      <div role="alert" className="bg-red-50 border border-red-200 rounded-[8px] px-4 py-3 flex flex-col gap-3">
+        <p className="font-body text-[13px] text-red-700">{LOAD_ERROR}</p>
+        <button
+          type="button"
+          onClick={() => {
+            setLoadFailed(false);
+            setStripePromise(getStripe());
+            setAttempt((n) => n + 1);
+          }}
+          className="self-start font-display font-bold text-[13px] text-[#2c4a34] uppercase underline cursor-pointer"
+        >
+          Try again
+        </button>
+      </div>
+    );
+  }
 
   return (
-    <Elements stripe={getStripe()} options={options}>
+    <Elements key={attempt} stripe={stripePromise} options={options}>
       <CheckoutForm onSuccess={onSuccess} returnPath={returnPath} submitLabel={submitLabel} mode={mode} />
     </Elements>
   );
