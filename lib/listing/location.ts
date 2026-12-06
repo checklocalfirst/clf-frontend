@@ -26,12 +26,15 @@ export function addressNeeds(types: readonly LocationType[]): AddressNeeds {
   return { street: "optional", cityState: "required", zip: "optional" };
 }
 
-/** Adds or removes a chip, keeping the chips' own order so the saved array is stable. */
+/**
+ * Adds or removes a chip, keeping the chips' own order so the saved array is stable.
+ * "Online only" means exactly that, so choosing it clears the other ways, and choosing any
+ * other way clears it. (The API still accepts older rows that mix "online" with others.)
+ */
 export function toggleLocationType(types: readonly LocationType[], type: LocationType): LocationType[] {
-  const next = new Set(types);
-  if (next.has(type)) next.delete(type);
-  else next.add(type);
-  return LOCATION_TYPES.filter((t) => next.has(t));
+  if (types.includes(type)) return LOCATION_TYPES.filter((t) => t !== type && types.includes(t));
+  if (type === "online") return ["online"];
+  return LOCATION_TYPES.filter((t) => t !== "online" && (t === type || types.includes(t)));
 }
 
 /** What the location fields hold while someone edits them. */
