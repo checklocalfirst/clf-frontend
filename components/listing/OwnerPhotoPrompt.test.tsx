@@ -38,11 +38,19 @@ describe("OwnerPhotoPrompt", () => {
     expect(mocks.getMyBusiness).not.toHaveBeenCalled();
   });
 
-  it("asks nothing for a member account either", async () => {
+  it("shows a signed-in member nothing: they have no business", async () => {
     mocks.user = signedIn("user");
+    mocks.getMyBusiness.mockRejectedValue(new Error("Business not found"));
     const { container } = await renderPrompt();
     expect(container.innerHTML).toBe("");
-    expect(mocks.getMyBusiness).not.toHaveBeenCalled();
+    expect(mocks.getMyBusiness).toHaveBeenCalledTimes(1);
+  });
+
+  it("goes by ownership, not account type: an admin who owns the listing sees it", async () => {
+    mocks.user = signedIn("admin");
+    mocks.getMyBusiness.mockResolvedValue(business("sierra-bakes", { has_approved_photos: false }));
+    await renderPrompt();
+    expect(screen.getByRole("link", { name: "Upload photos" })).toBeTruthy();
   });
 
   it("invites the owner to upload when the listing has no photos, linking to the main photo spot", async () => {

@@ -137,7 +137,7 @@ From the weekend plan (§10.3 and §10.3a):
 - Never name a person: "our team" or "the Check Local First team". Never promise a time.
 - Photos waiting for review are **"In review"**; the others are "Approved" and "Not approved" (with "We've emailed you the details."). Reviewer notes are emailed, never shown on the page.
 - Where a listing has no approved photo, `components/listing/ListingPhotoPlaceholder` shows **"Photo in review"** when `has_photos_in_review` is true and "Photos coming soon" otherwise. Cards, search results and the listing page all use it.
-- The owner sees more on their own listing: `components/listing/OwnerPhotoPrompt` invites them to upload ("Upload photos", to `/dashboard/photos#spot-main`) or says "Your photo is in review". On the public page it checks ownership in the browser after the page loads (one `GET /businesses/me`, business accounts only), so the page stays cached and the same for everyone; `/dashboard/me` shows it in the empty hero.
+- The owner sees more on their own listing: `components/listing/OwnerPhotoPrompt` invites them to upload ("Upload photos", to `/dashboard/photos#spot-main`) or says "Your photo is in review". On the public page it checks ownership in the browser after the page loads (one `GET /businesses/me` for a signed-in person, whatever the account type, matched on the slug), so the page stays cached and the same for everyone; `/dashboard/me` shows it in the empty hero.
 
 ## Photos
 
@@ -169,6 +169,7 @@ Owner sees: In review · Approved (in its spot) · Not approved ("We've emailed 
 - Approved photos move at once, with no new review. Putting a photo in a filled spot moves the photo that was there to the gallery; the database does that (API migration 052) and the page mirrors it (`applyMove`). Photos in review or not approved can't be moved.
 - Dragging an approved photo onto a spot (or the gallery) is a shortcut. Every move is also a button: "Move" on each approved photo lists where it can go, and an empty spot offers "Use an approved photo". After a move, focus goes to where the photo went, and a status region says what happened.
 - `/dashboard/photos#spot-main` (and `#spot-portrait`, `#spot-timeline-2`…) opens the page at that spot.
+- An admin who owns a business is its reviewer too: the API approves their uploads at once, and the page says "added to your listing" instead of "in review".
 
 **In the browser, before upload** (`preparePhotoForUpload` in `lib/compressImage.ts`):
 - The file input accepts JPEG, PNG and WebP only. Leaving HEIC out makes iPhones hand over a JPEG copy.

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type KeyboardEvent } from "react";
+import { useRef, useState, type KeyboardEvent } from "react";
 import { countLabel, uploadResultMessage, type SingleSpot } from "@/lib/photos/model";
 import { MAX_PENDING_PHOTOS } from "@/lib/photos/ownerPhotos";
 import { useUploadQueue } from "@/lib/photos/useUploadQueue";
@@ -14,7 +14,15 @@ import UploadQueueItem from "./UploadQueueItem";
  */
 export function useOwnerUploads(spot?: SingleSpot) {
   const { uploaderFor, added, pendingCount, announce } = usePhotoSpots();
-  const queue = useUploadQueue({ upload: uploaderFor(spot), onUploaded: added });
+  // Uploads in this batch that came back approved (an admin's own business), for the message.
+  const published = useRef(0);
+  const queue = useUploadQueue({
+    upload: uploaderFor(spot),
+    onUploaded: (photo) => {
+      if (photo.status === "approved") published.current += 1;
+      added(photo);
+    },
+  });
   const [message, setMessage] = useState("");
 
   const room = Math.max(0, MAX_PENDING_PHOTOS - pendingCount);
@@ -22,7 +30,8 @@ export function useOwnerUploads(spot?: SingleSpot) {
 
   async function report(result: Promise<{ uploaded: number; failed: number }>) {
     setMessage("");
-    const text = uploadResultMessage(await result);
+    published.current = 0;
+    const text = uploadResultMessage({ ...(await result), published: published.current });
     setMessage(text);
     announce(text);
   }

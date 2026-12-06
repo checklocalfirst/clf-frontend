@@ -206,6 +206,19 @@ describe("photo spots", () => {
     expect(screen.queryByLabelText("Choose a photo for Owner portrait")).toBeNull();
   });
 
+  it("says a photo went straight onto the listing when it comes back approved (an admin's own business)", async () => {
+    mocks.uploadOwnerPhoto.mockResolvedValue(ownerPhoto(31, "approved", "main", "Counter"));
+    await renderPage();
+    await act(async () => {
+      fireEvent.change(screen.getByLabelText("Choose a photo for Main photo"), { target: { files: [file("counter.jpg")] } });
+    });
+    await act(async () => {
+      fireEvent.click(spot("Main photo").getByRole("button", { name: "Send 1 photo for review" }));
+    });
+    expect(screen.getByRole("status").textContent).toBe("1 photo added to your listing.");
+    expect(spot("Main photo").getByRole("img", { name: "Counter" })).toBeTruthy();
+  });
+
   it("goes straight to a spot linked from elsewhere (#spot-main)", async () => {
     window.location.hash = "#spot-main";
     Element.prototype.scrollIntoView = vi.fn();

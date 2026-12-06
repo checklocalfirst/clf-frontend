@@ -205,12 +205,18 @@ export function describePhotoCounts(counts: Record<PhotoStatus, number>): string
   return parts.length > 0 ? parts.join(" · ") : "No photos yet";
 }
 
-/** What happened to a batch of uploads, announced under the uploader. */
-export function uploadResultMessage({ uploaded, failed }: { uploaded: number; failed: number }): string {
+/**
+ * What happened to a batch of uploads, announced under the uploader. `published` counts
+ * the uploaded photos that went straight onto the listing: an admin's own business skips
+ * review.
+ */
+export function uploadResultMessage({ uploaded, failed, published = 0 }: { uploaded: number; failed: number; published?: number }): string {
   const parts: string[] = [];
-  if (uploaded > 0) {
+  const inReview = uploaded - published;
+  if (published > 0) parts.push(`${countLabel(published, "photo", "photos")} added to your listing.`);
+  if (inReview > 0) {
     parts.push(
-      `${countLabel(uploaded, "photo", "photos")} sent. ${uploaded === 1 ? "It's" : "They're"} in review now, and we'll email you once it's done.`
+      `${countLabel(inReview, "photo", "photos")} sent. ${inReview === 1 ? "It's" : "They're"} in review now, and we'll email you once it's done.`
     );
   }
   if (failed > 0) {
