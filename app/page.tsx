@@ -114,7 +114,9 @@ function ChevronRight({ color = "currentColor" }: { color?: string }) {
 export const revalidate = 60;
 
 export default async function HomePage() {
-  const businesses = await getEnrichedBusinesses();
+  // If the API is down or cold-starting, render the page without listings rather than
+  // failing the whole build or request; revalidate (above) fills them in within a minute.
+  const businesses = await getEnrichedBusinesses().catch(() => []);
 
   const carouselBusinesses = businesses.filter((b) => b.in_carousel);
   const neighborBusinesses = carouselBusinesses.length > 0 ? carouselBusinesses : businesses.slice(0, 4);
