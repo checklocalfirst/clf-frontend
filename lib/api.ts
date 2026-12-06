@@ -178,6 +178,7 @@ async function requestRefresh(current: Session): Promise<string | null> {
       user_id: current.user_id,
       email: current.email,
       accountType: current.accountType,
+      ownsBusiness: current.ownsBusiness,
       ...(isRecord(data) ? data : {}),
     });
     if (!next) return null;

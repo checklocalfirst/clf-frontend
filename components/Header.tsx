@@ -4,7 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState, useEffect, useRef } from "react";
-import { useAuth, accountHomeFor, type AccountType } from "@/lib/auth";
+import { useAuth, accountHomeFor, accountLinks, type AccountType } from "@/lib/auth";
 
 // Rendered before the Membership dropdown, which always comes last.
 const NAV_LINKS = [
@@ -17,12 +17,6 @@ const MEMBERSHIP_LINKS = [
   { label: "Locals", href: "/membership/locals" },
   { label: "Businesses", href: "/membership/businesses" },
 ];
-
-const ACCOUNT_LABEL: Record<AccountType, string> = {
-  admin: "Admin Dashboard",
-  business: "Business Dashboard",
-  user: "My Account",
-};
 
 // Short label for the always-visible header link to the signed-in person's home.
 const HOME_LINK_LABEL: Record<AccountType, string> = {
@@ -198,13 +192,16 @@ export default function Header() {
 
                     {accountMenuOpen && (
                       <div className="absolute right-0 top-[calc(100%+8px)] w-[220px] bg-white border border-[#dbe0d9] rounded-[12px] shadow-lg py-2 flex flex-col z-50">
-                        <Link
-                          href={accountHomeFor(user.accountType)}
-                          onClick={() => setAccountMenuOpen(false)}
-                          className="font-display font-bold text-[13px] text-[#253022] uppercase px-4 py-3 hover:bg-[#faf6e9] transition-colors"
-                        >
-                          {ACCOUNT_LABEL[user.accountType]}
-                        </Link>
+                        {accountLinks(user).map((link) => (
+                          <Link
+                            key={link.href}
+                            href={link.href}
+                            onClick={() => setAccountMenuOpen(false)}
+                            className="font-display font-bold text-[13px] text-[#253022] uppercase px-4 py-3 hover:bg-[#faf6e9] transition-colors"
+                          >
+                            {link.label}
+                          </Link>
+                        ))}
                         <div className="h-px bg-[#dbe0d9] mx-4" />
                         <button
                           type="button"
@@ -369,13 +366,17 @@ export default function Header() {
           <div className="px-8 pb-12 flex flex-col gap-3 flex-shrink-0">
             {user ? (
               <>
-                <Link
-                  href={accountHomeFor(user.accountType)}
-                  onClick={() => setMenuOpen(false)}
-                  className="w-full bg-[#9ca889] text-[#253022] font-display font-bold text-[15px] uppercase text-center py-4 rounded-[8px] hover:opacity-90 transition-opacity"
-                >
-                  {HOME_LINK_LABEL[user.accountType]}
-                </Link>
+                {accountLinks(user).map((link, i, links) => (
+                  <Link
+                    key={link.href}
+                    href={link.href}
+                    onClick={() => setMenuOpen(false)}
+                    className="w-full bg-[#9ca889] text-[#253022] font-display font-bold text-[15px] uppercase text-center py-4 rounded-[8px] hover:opacity-90 transition-opacity"
+                  >
+                    {/* One dashboard keeps the short label; two need their full names. */}
+                    {links.length === 1 ? HOME_LINK_LABEL[user.accountType] : link.label}
+                  </Link>
+                ))}
                 <button
                   onClick={() => {
                     setMenuOpen(false);

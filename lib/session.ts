@@ -12,6 +12,11 @@ export interface Session {
   user_id: string;
   email: string;
   accountType: AccountType;
+  /**
+   * Whether this person owns a business, so an admin who also owns one gets the business
+   * dashboard too (lib/accountAreas.ts). Missing on sessions saved before the API sent it.
+   */
+  ownsBusiness?: boolean;
   access_token: string;
   /** Missing for sessions saved before the API returned refresh tokens. */
   refresh_token?: string;
@@ -55,6 +60,9 @@ export function sessionFromAuthResponse(data: unknown): Session | null {
   const session: Session = { user_id, email, accountType, access_token };
   if (typeof d.refresh_token === "string") session.refresh_token = d.refresh_token;
   if (typeof d.expires_at === "number") session.expires_at = d.expires_at;
+  // The API sends it inside `user`; prefer that over a value carried from an older session.
+  const ownsBusiness = user.ownsBusiness ?? d.ownsBusiness;
+  if (typeof ownsBusiness === "boolean") session.ownsBusiness = ownsBusiness;
   return session;
 }
 
