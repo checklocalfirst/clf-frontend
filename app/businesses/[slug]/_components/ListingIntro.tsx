@@ -1,0 +1,148 @@
+import Link from "next/link";
+import BusinessHoursButton from "@/components/BusinessHoursButton";
+import FavoriteButton from "@/components/FavoriteButton";
+import TrackedLink from "@/components/TrackedLink";
+import type { PublicDetails, PublicListing } from "@/lib/listing/public";
+import SocialLinks from "./SocialLinks";
+
+const backCls = "font-body text-[20px] text-[rgba(66,57,38,0.8)] hover:opacity-70 transition-opacity";
+const placeCls = "font-body text-[20px] text-[rgba(66,57,38,0.8)]";
+const hoursCls = "font-body text-[16px] text-[#2c4a34] underline hover:opacity-70 transition-opacity cursor-pointer";
+const favoriteCls =
+  "flex-shrink-0 bg-[#2c4a34] w-[36px] h-[36px] rounded-full flex items-center justify-center hover:bg-[#253022] transition-colors cursor-pointer disabled:opacity-60";
+
+export interface IntroProps {
+  listing: PublicListing;
+  details: PublicDetails;
+  /** Google Maps search for the street address; null when there's none to show. */
+  mapsUrl: string | null;
+}
+
+/**
+ * Where to find the business: its address label, then the street address as a map link,
+ * or the neighborhood and city when the address is hidden, or "Online" for online-only
+ * businesses. Then the hours button, when the owner shows hours.
+ */
+function PlaceInfo({ listing, details, mapsUrl, className }: IntroProps & { className?: string }) {
+  const label = listing.address_label?.trim();
+  return (
+    <div className={`flex flex-col gap-[4px] ${className ?? ""}`}>
+      {label && <p className="font-body font-semibold text-[16px] md:text-[18px] text-[#423926] max-w-[500px]">{label}</p>}
+      {mapsUrl && details.streetAddress ? (
+        <TrackedLink
+          slug={listing.slug}
+          event="address_click"
+          href={mapsUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          className={`block max-w-[500px] hover:opacity-70 transition-opacity ${placeCls}`}
+        >
+          {details.streetAddress}
+        </TrackedLink>
+      ) : (
+        details.placeLine && <p className={`max-w-[500px] ${placeCls}`}>{details.placeLine}</p>
+      )}
+      {details.hours && (
+        <BusinessHoursButton hours={details.hours} businessName={listing.name} className={`self-start mt-[4px] ${hoursCls}`} />
+      )}
+    </div>
+  );
+}
+
+function CallButton({ slug, phone, className }: { slug: string; phone: string; className: string }) {
+  return (
+    <TrackedLink slug={slug} event="call_click" href={`tel:+1${phone}`} className={className}>
+      Call Now
+    </TrackedLink>
+  );
+}
+
+function WebsiteButton({ slug, href, className }: { slug: string; href: string; className: string }) {
+  return (
+    <TrackedLink slug={slug} event="website_click" href={href} target="_blank" rel="noopener noreferrer" className={className}>
+      <span className="font-display font-bold text-[16px] text-white">VISIT WEBSITE</span>
+    </TrackedLink>
+  );
+}
+
+const socialUrls = (l: PublicListing) => ({ instagram: l.instagram_url, facebook: l.facebook_url, yelp: l.yelp_url });
+
+/**
+ * The top of the listing: name, where to find it, and the ways to get in touch. Phones get
+ * a stacked layout and desktops a row; both are rendered and CSS shows one, as before.
+ * Call Now only appears when the owner shows their phone.
+ */
+export default function ListingIntro(props: IntroProps) {
+  const { listing, details } = props;
+  const hasSocial = !!(listing.instagram_url || listing.facebook_url || listing.yelp_url);
+
+  return (
+    <>
+      {/* Desktop */}
+      <div className="hidden md:flex items-center justify-between bg-[#faf6e9] min-h-[275px] px-[64px] pt-[48px] pb-[32px] gap-[32px]">
+        <div className="flex flex-col gap-[10px] min-w-0">
+          <Link href="/search" className={`whitespace-nowrap ${backCls}`}>
+            ← All Businesses
+          </Link>
+          <h1 className="font-display font-bold text-[64px] text-[#423926] tracking-[-0.32px] leading-none">
+            {listing.name.toUpperCase()}
+          </h1>
+          <PlaceInfo {...props} />
+        </div>
+        <div className="flex items-center gap-[16px] flex-shrink-0">
+          {details.phone && (
+            <CallButton
+              slug={listing.slug}
+              phone={details.phone}
+              className="bg-[#423926] text-[#f3f5e7] font-display font-bold text-[20px] tracking-[1px] px-[28px] py-[13px] rounded-full whitespace-nowrap hover:bg-[#2c4a34] transition-colors"
+            />
+          )}
+          {listing.website_url && (
+            <WebsiteButton
+              slug={listing.slug}
+              href={listing.website_url}
+              className="relative bg-[#bc6239] h-[52px] w-[199px] rounded-[8px] flex items-center justify-center px-[24px] hover:opacity-90 transition-opacity overflow-hidden"
+            />
+          )}
+          <div className="flex items-center gap-[12px]">
+            <FavoriteButton businessId={listing.id} slug={listing.slug} className={favoriteCls} />
+            <SocialLinks slug={listing.slug} urls={socialUrls(listing)} />
+          </div>
+        </div>
+      </div>
+
+      {/* Phone */}
+      <div className="md:hidden bg-[#faf6e9] px-[16px]">
+        <div className="flex items-start justify-between gap-[12px] mt-[24px]">
+          <Link href="/search" className={backCls}>
+            ← All Businesses
+          </Link>
+          <FavoriteButton businessId={listing.id} slug={listing.slug} className={favoriteCls} />
+        </div>
+        <h1 className="font-display font-bold text-[30px] text-[#423926] tracking-[-0.15px] leading-tight mt-[12px]">
+          {listing.name.toUpperCase()}
+        </h1>
+        <PlaceInfo {...props} className="mt-[16px]" />
+        {details.phone && (
+          <CallButton
+            slug={listing.slug}
+            phone={details.phone}
+            className="flex items-center justify-center w-full bg-[#423926] text-[#f3f5e7] font-display font-bold text-[20px] tracking-[1px] py-[13px] rounded-full mt-[24px] hover:bg-[#2c4a34] transition-colors"
+          />
+        )}
+        {listing.website_url && (
+          <WebsiteButton
+            slug={listing.slug}
+            href={listing.website_url}
+            className="relative flex items-center justify-center w-full bg-[#bc6239] h-[52px] rounded-[8px] mt-[16px] px-[24px] hover:opacity-90 transition-opacity"
+          />
+        )}
+        {hasSocial && (
+          <div className="flex items-center gap-[12px] mt-[16px]">
+            <SocialLinks slug={listing.slug} urls={socialUrls(listing)} />
+          </div>
+        )}
+      </div>
+    </>
+  );
+}
