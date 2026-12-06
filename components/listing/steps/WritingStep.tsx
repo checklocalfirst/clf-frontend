@@ -1,0 +1,86 @@
+"use client";
+
+import { useMemo, useState } from "react";
+import ErrorSummary from "@/components/ErrorSummary";
+import FormField from "@/components/FormField";
+import { emptyToNull } from "@/lib/normalize";
+import { updateListing, type ListingPatch } from "@/lib/listing/owner";
+import { AUTOSAVE_TEXT, useAutosave } from "@/lib/listing/useAutosave";
+import { useFormSubmit } from "@/lib/useFormSubmit";
+import StepActions from "../ui/StepActions";
+import { useWizard } from "../wizard/WizardContext";
+
+/**
+ * A step that asks for one piece of writing: "About your business" (description) and
+ * "Meet the owner" (about_owner). The answer saves as the owner types, and again on
+ * Continue. There's no hard length limit beyond the API's; our team polishes the wording.
+ */
+export default function WritingStep({
+  name,
+  label,
+  placeholder,
+  maxLength,
+  minLength,
+  rows = 7,
+}: {
+  name: "description" | "about_owner";
+  label: string;
+  placeholder: string;
+  maxLength?: number;
+  /** Shown as a gentle "n to go" hint, never a block: the step can always be skipped. */
+  minLength?: number;
+  rows?: number;
+}) {
+  const { listing, token, nextHref, backHref, finish } = useWizard();
+  const [text, setText] = useState(listing[name] ?? "");
+  const fields = useMemo(() => ({ [name]: { label, id: `listing_${name}` } }), [name, label]);
+  const form = useFormSubmit({ fields });
+
+  // Only this step's field is sent; blank clears it.
+  const save = (value: string) => {
+    const patch: ListingPatch =
+      name === "description" ? { description: emptyToNull(value) } : { about_owner: emptyToNull(value) };
+    return updateListing(token, listing.slug, patch);
+  };
+  const autosave = useAutosave(text, save);
+
+  const submit = form.handleSubmit(async () => {
+    // Let a pending autosave finish first, so it can't land after this save.
+    await autosave.settle();
+    await save(text);
+    autosave.markSaved(text);
+    await finish();
+  });
+
+  const length = text.trim().length;
+  const hint =
+    minLength && length < minLength
+      ? `A few more sentences help: ${minLength - length} more characters to go.`
+      : undefined;
+
+  return (
+    <form onSubmit={submit} className="flex flex-col gap-5" noValidate>
+      <ErrorSummary {...form.summary} />
+      <FormField
+        as="textarea"
+        label="Your answer"
+        {...form.field(name)}
+        rows={rows}
+        maxLength={maxLength}
+        placeholder={placeholder}
+        hint={hint}
+        value={text}
+        onChange={(e) => setText(e.target.value)}
+      />
+      <p aria-live="polite" className="font-body text-[12px] text-[#596155] min-h-[18px] -mt-3">
+        {AUTOSAVE_TEXT[autosave.status]}
+      </p>
+      <StepActions
+        label="Continue"
+        busy={form.submitting}
+        secondary={{ label: "Skip for now", href: nextHref }}
+        backHref={backHref}
+      />
+    </form>
+  );
+}
