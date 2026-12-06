@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { readReviewOutcome } from "./photos";
+import { queueRows, readReviewOutcome, type QueuedPhoto } from "./photos";
 
 describe("readReviewOutcome", () => {
   it("reads results and emails", () => {
@@ -25,5 +25,23 @@ describe("readReviewOutcome", () => {
       { photo_id: 5, ok: true, error: null },
       { photo_id: 6, ok: false, error: "Gone" },
     ]);
+  });
+});
+
+describe("queueRows", () => {
+  const photo: QueuedPhoto = {
+    id: 1,
+    business: { id: 2, name: "Example", slug: "example" },
+    preview_url: null,
+    caption: null,
+    uploaded_at: "2026-12-06T00:00:00Z",
+  };
+
+  it("reads the paginated queue the API sends", () => {
+    expect(queueRows({ data: [photo], pagination: { page: 1, limit: 50, total: 1, totalPages: 1 } })).toEqual([photo]);
+  });
+
+  it("still reads a bare array", () => {
+    expect(queueRows([photo])).toEqual([photo]);
   });
 });
