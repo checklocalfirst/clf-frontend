@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type KeyboardEvent } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import ErrorSummary from "@/components/ErrorSummary";
 import FormField from "@/components/FormField";
 import { ApiError } from "@/lib/api";
@@ -32,24 +32,41 @@ export default function KeywordsEditor({
   const [draft, setDraft] = useState("");
   const form = useFormSubmit({ fields: { name: { label: "Keyword", id: "keyword_name" } } });
   const keywords = data ?? [];
+  // The saved list as of the last save, for duplicate checks in queued adds (state can lag).
+  const latest = useRef<Service[]>([]);
+  useEffect(() => {
+    latest.current = data ?? [];
+  }, [data]);
+  // Keywords typed while an earlier one is still saving wait here in order, so a fast
+  // typist (or a slow connection) never loses what they typed.
+  const queue = useRef<Promise<unknown>>(Promise.resolve());
+  const [saving, setSaving] = useState<string[]>([]);
 
   async function reload() {
-    setData(await getMyServices(token, slug));
+    const list = await getMyServices(token, slug);
+    latest.current = list;
+    setData(list);
   }
 
   function add() {
     const name = draft.trim().replace(/\s+/g, " ");
     if (!name) return;
-    void form.run(async () => {
-      if (categoryId === null) {
-        throw ApiError.validation({ name: "Choose a category first, then add keywords." });
-      }
-      if (keywords.some((k) => k.name.toLowerCase() === name.toLowerCase())) {
-        throw ApiError.validation({ name: `"${name}" is already on your list.` });
-      }
-      await createService(token, slug, { name, category_id: categoryId });
-      setDraft("");
-      await reload();
+    setDraft("");
+    setSaving((names) => [...names, name]);
+    queue.current = queue.current.then(async () => {
+      const result = await form.run(async () => {
+        if (categoryId === null) {
+          throw ApiError.validation({ name: "Choose a category first, then add keywords." });
+        }
+        if (latest.current.some((k) => k.name.toLowerCase() === name.toLowerCase())) {
+          throw ApiError.validation({ name: `"${name}" is already on your list.` });
+        }
+        await createService(token, slug, { name, category_id: categoryId });
+        await reload();
+      });
+      setSaving((names) => names.filter((n) => n !== name));
+      // Give the text back so it can be fixed, unless they've started typing something else.
+      if (!result.ok) setDraft((current) => current || name);
     });
   }
 
@@ -80,7 +97,7 @@ export default function KeywordsEditor({
 
       <ul aria-label="Your keywords" className="flex flex-wrap gap-2 min-h-[40px]">
         {loading && <li className="font-body text-[13px] text-[#596155]">Loading your keywords…</li>}
-        {!loading && keywords.length === 0 && (
+        {!loading && keywords.length === 0 && saving.length === 0 && (
           <li className="font-body text-[13px] text-[#596155]">No keywords yet.</li>
         )}
         {keywords.map((k) => (
@@ -98,6 +115,16 @@ export default function KeywordsEditor({
             >
               <span aria-hidden="true">×</span>
             </button>
+          </li>
+        ))}
+        {saving.map((name) => (
+          <li
+            key={`saving-${name}`}
+            className="flex items-center rounded-full border border-dashed border-[#9ca889] px-4 py-1 font-body text-[13px] text-[#596155]"
+          >
+            {name}
+            <span aria-hidden="true" className="ml-1">…</span>
+            <span className="sr-only"> (saving)</span>
           </li>
         ))}
       </ul>

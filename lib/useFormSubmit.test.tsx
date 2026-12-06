@@ -75,6 +75,25 @@ describe("useFormSubmit", () => {
     expect(document.activeElement).toBe(phone);
   });
 
+  it("clears a field's error as soon as that field is edited, leaving the others", async () => {
+    render(
+      <TestForm
+        action={() =>
+          Promise.reject(ApiError.validation({ phone: "Enter a 10-digit US phone number.", name: "Enter your business name." }))
+        }
+      />
+    );
+    await submit();
+
+    const name = screen.getByLabelText("Business name");
+    fireEvent.input(name, { target: { value: "Walkthrough Coffee" } });
+
+    expect(name.getAttribute("aria-invalid")).not.toBe("true");
+    expect(screen.queryByRole("link", { name: /Business name:/ })).toBeNull();
+    expect(screen.getByLabelText("Phone").getAttribute("aria-invalid")).toBe("true");
+    expect(screen.getByRole("link", { name: "Phone: Enter a 10-digit US phone number." })).toBeTruthy();
+  });
+
   it("never drops an error it can't place: the old body shape appears in the summary", async () => {
     const legacy = new ApiError(400, ERROR_MESSAGES.validationUnplaced, {
       formErrors: ["Phone must be 10 digits"],

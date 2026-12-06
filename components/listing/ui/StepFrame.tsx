@@ -36,7 +36,10 @@ export default function StepFrame({
       firstRender.current = false;
       return;
     }
-    headingRef.current?.focus();
+    // A new step is a new screen: start at the top (the URL may not change, so the
+    // route-change scroll in ScrollToTop doesn't run), then put focus on its heading.
+    window.scrollTo(0, 0);
+    headingRef.current?.focus({ preventScroll: true });
   }, [stepKey]);
 
   const percent = position ? Math.round((position.index / position.total) * 100) : 0;

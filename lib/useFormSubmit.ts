@@ -182,9 +182,13 @@ export function useFormSubmit<F extends string = string>(options: UseFormSubmitO
   }, [errors, idFor, labelFor]);
 
   /** Props for <FormField>: its id and its error message. */
+  /**
+   * Props for one field: its id, its error, and onInput, which clears that error as soon as
+   * the person edits the field (so fixed fields stop showing red before the next submit).
+   */
   const field = useCallback(
-    (name: F) => ({ id: idFor(name), error: errors.fields[name] }),
-    [errors.fields, idFor]
+    (name: F) => ({ id: idFor(name), error: errors.fields[name], onInput: () => clearFieldError(name) }),
+    [errors.fields, idFor, clearFieldError]
   );
 
   return {
