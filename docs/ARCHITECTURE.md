@@ -23,6 +23,7 @@ The website holds no secrets and never talks to the database. Everything goes th
 - It adds `Content-Type` and `Authorization: Bearer <token>`.
 - It unwraps `{ success, data }`.
 - It turns every failure into an `ApiError`, described below.
+- For file uploads it can report progress (`onUploadProgress`). fetch() can't, so those requests go through XMLHttpRequest and come back as a normal `Response`; errors, the envelope and the session refresh work the same.
 
 Small typed wrappers per area (`lib/directory.ts`, `lib/business-dashboard.ts`, `lib/admin/*`, `lib/users.ts`) keep URLs out of pages.
 
@@ -98,11 +99,64 @@ Storing tokens in `localStorage` means any injected script could read them. So:
 
 ## Photos
 
-- Owners upload from `/dashboard/photos`; admins from `/admin/businesses/[id]/photos`.
-- Images are compressed in the browser first (`lib/compressImage.ts`), then sent as `FormData` to the API, which stores them in Supabase Storage.
+Owners' photos go through a private review queue (API migration 042). Nothing an owner uploads is public until an admin approves it.
+
+```
+Owner, /dashboard/photos
+  pick or drop photos ─► checked and prepared in the browser ─► POST /businesses/:slug/photos
+                                                               (private bucket, status "pending")
+API emails the admin a "photos waiting" note linking to /admin/photos (no approve buttons in email)
+Admin, /admin/photos (or a business's Photos tab)
+  approve with a placement, or decline with a note ─► one POST /admin/photos/review per batch
+                                                    ─► the API emails each owner once
+Owner sees: In review · Approved (with placement) · Not approved ("We've emailed you the details.")
+```
+
+**In the browser, before upload** (`preparePhotoForUpload` in `lib/compressImage.ts`):
+- The file input accepts JPEG, PNG and WebP only. Leaving HEIC out makes iPhones hand over a JPEG copy.
+- A HEIC file that arrives anyway (say, dragged in from a Mac) is converted to JPEG when the browser can decode it (`createImageBitmap`; Safari can). Otherwise the owner is asked to upload from their phone or save it as JPEG.
+- Long side under 600 px: refused. Under 1200 px: a warning, but it can still be sent. Over 2400 px: scaled down.
+- Photos are sent one at a time, each with its own progress bar and error (`useUploadQueue` in `lib/photos/`), so one bad file never hides what happened to the others.
+- At most 20 photos can be in review per business. The API enforces it; the page says so before sending.
+
+**One vocabulary** (`lib/photos/model.ts`), used by the owner page, admin and the dashboard summary:
+- Statuses: "In review", "Approved", "Not approved" (`PHOTO_STATUS_LABELS`, `photoStatusLabel`, `describePhotoCounts`).
+- Placements: "Main photo", "Owner portrait", "Gallery". The database keeps placement in `business_photos.photo_type` (`listing`, `owner`, `gallery`; admins can also use `timeline`).
+- The reviewer's note goes to the owner by email only, never onto the owner's page. `OwnerPhoto` has no note field on purpose.
+- Copy owners or visitors read never names a person and never promises a time (PLAN §10.3a).
+
+**Admin review** (`components/admin/PhotoReviewQueue.tsx`, used by `/admin/photos` for every business and by `/admin/businesses/[id]/photos` for one):
+- Decisions collect in the browser. Nothing is saved or emailed until "Submit N decisions", which sends them all in one request, so each owner gets one email.
+- A decline needs a note, checked in the browser and by the API. Buttons for common reasons fill the note in.
+- Afterwards it says what was saved and which owners were emailed. A decision the API didn't save stays on screen with the reason.
+- Two photos of one business both set as the main photo (or portrait) get a warning, because only one can hold that place.
+
+**Showing photos** (`components/photos/PhotoThumb.tsx`):
+- Photos in review or declined live in a private bucket and are shown through signed URLs that expire after an hour. They're shown with a plain `<img>`: optimising them would only add billed transformations.
+- Only public Supabase Storage URLs go through Next's image optimiser. `next.config.ts` allows only that host and keeps the number of sizes small, because Vercel bills per transformation.
 - Public pages show only approved photos (`getListingPhotoUrl` falls back to a placeholder).
-- An admin review queue for owner uploads is being added (API migration 042). Owners will see "waiting for review" until a photo is approved.
-- Images are served through Next's image optimiser. `next.config.ts` allows only Supabase Storage as a remote host and keeps the number of sizes small, because Vercel bills per transformation.
+
+Admins can still upload straight onto a listing from a business's Photos tab (`components/dashboard/FileUpload.tsx`, which shrinks big files with `compressImageIfNeeded`).
+
+## Admin outreach
+
+`/admin/needs-attention` gathers what needs a nudge, from `GET /admin/needs-attention` and, for signup problems, `GET /admin/signup-problems` (which reads Stripe, so it only loads when its tab is opened). The open tab is kept in `?tab=`.
+
+| Tab | Shows | Email it can send |
+|---|---|---|
+| Incomplete listings | completeness, what's missing, last sign-in, last reminder | "Finish your listing" (`finish_listing`, by business) |
+| Never signed in | owners who have never signed in | Sign-in link (`sign_in_link`, by user) |
+| Signup problems | Stripe checkouts that didn't end in a paid account, grouped by kind | "Finish signing up" (`finish_signup`, by email), only to people who haven't paid |
+| Ready for review | listings owners have submitted | none; links to each business's admin page |
+
+The rules (`components/admin/OutreachPanel.tsx`):
+- **Nothing sends without a preview.** Preview calls `POST /admin/emails/preview` and shows how many would get the email, who's skipped and why, and one rendered example.
+- **The example's HTML is shown in a sandboxed iframe**, never in the admin page itself: the admin's session token lives in localStorage.
+- **Then an explicit confirmation.** Send stays disabled until the admin ticks "I've checked this email", and it sends exactly the request that was previewed, with `confirm: true`. Changing the selection voids the preview.
+- **Possible double charges** (`duplicate_active`) are flagged in red with a link to the customer in Stripe, and can't be emailed. Nor can `paid_no_account`: they're already paying, and finishing signup again would start a second subscription. Which kinds can be emailed is one setting, `SIGNUP_PROBLEM_GROUPS` in `lib/admin/signupProblems.ts`.
+- Email addresses are masked in toasts (`maskEmail`).
+
+The admin nav shows counts next to "Needs attention" and "Photo review", from the same `GET /admin/needs-attention`. Pages call `notifyAdminCountsChanged()` after reviewing photos or sending, and the badges refresh; there's no polling.
 
 ## Email
 
