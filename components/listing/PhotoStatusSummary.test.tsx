@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render, screen } from "@testing-library/react";
-import { describePhotoCounts } from "@/lib/listing/photos";
-import PhotoStatusSummary, { PHOTO_REVIEW_HELP } from "./PhotoStatusSummary";
+import { describePhotoCounts, PHOTO_REVIEW_HELP } from "@/lib/photos/model";
+import PhotoStatusSummary from "./PhotoStatusSummary";
 
 let photos: unknown[] = [];
 vi.mock("@/lib/useApiResource", () => ({
@@ -13,7 +13,7 @@ afterEach(cleanup);
 
 describe("owner photo statuses", () => {
   it('uses "In review", "Approved" and "Not approved"', () => {
-    expect(describePhotoCounts({ pending: 2, approved: 1, rejected: 1 })).toBe("In review: 2 · Approved: 1 · Not approved: 1");
+    expect(describePhotoCounts({ pending: 2, approved: 1, rejected: 1 })).toBe("1 approved · 2 in review · 1 not approved");
     expect(describePhotoCounts({ pending: 0, approved: 0, rejected: 0 })).toBe("No photos yet");
   });
 

@@ -4,7 +4,7 @@ import { useCallback } from "react";
 import { useConfirm } from "@/components/dashboard/ConfirmDialog";
 import { useToast } from "@/components/dashboard/ToastProvider";
 import { useToken } from "@/lib/auth";
-import { countByStatus, type OwnerPhoto } from "@/lib/photos/model";
+import { countByStatus, PHOTO_REVIEW_HELP, type OwnerPhoto } from "@/lib/photos/model";
 import { deleteOwnerPhoto, listOwnerPhotos } from "@/lib/photos/ownerPhotos";
 import { useApiResource } from "@/lib/useApiResource";
 import OwnerPhotoGrid from "./OwnerPhotoGrid";
@@ -55,7 +55,7 @@ export default function OwnerPhotosManager({ slug }: { slug: string }) {
       <div>
         <h2 className="font-display text-[24px] font-bold text-[#423926]">Photos</h2>
         <p className="mt-1 font-body text-[14px] text-[#596155]">
-          Every photo is reviewed before it appears on your listing. We&apos;ll email you once it&apos;s done.
+          {PHOTO_REVIEW_HELP}
         </p>
       </div>
 

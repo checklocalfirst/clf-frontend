@@ -1,6 +1,6 @@
 "use client";
 
-import { placementLabel, photoAltText, type OwnerPhoto, type PhotoStatus } from "@/lib/photos/model";
+import { NOT_APPROVED_HELP, PHOTO_REVIEW_HELP, placementLabel, photoAltText, type OwnerPhoto, type PhotoStatus } from "@/lib/photos/model";
 import PhotoStatusBadge from "./PhotoStatusBadge";
 import PhotoThumb from "./PhotoThumb";
 
@@ -8,7 +8,7 @@ const SECTIONS: { status: PhotoStatus; title: string; description: string }[] = 
   {
     status: "pending",
     title: "In review",
-    description: "Every photo is reviewed before it appears on your listing. We'll email you once it's done.",
+    description: PHOTO_REVIEW_HELP,
   },
   {
     status: "approved",
@@ -39,7 +39,7 @@ function PhotoCard({ photo, onDelete }: { photo: OwnerPhoto; onDelete: (photo: O
       {photo.caption && <p className="font-body text-[13px] text-[#423926]">{photo.caption}</p>}
       {/* The reviewer's note is emailed, not shown here (PLAN §10.3). */}
       {photo.status === "rejected" && (
-        <p className="font-body text-[13px] text-red-700">We&apos;ve emailed you the details.</p>
+        <p className="font-body text-[13px] text-red-700">{NOT_APPROVED_HELP}</p>
       )}
       {date && <p className="font-body text-[12px] text-[#596155]">Uploaded {date}</p>}
       <button

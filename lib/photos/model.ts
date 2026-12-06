@@ -25,6 +25,24 @@ export function photoStatusLabel(status: PhotoStatus): string {
   return PHOTO_STATUS_LABELS[status];
 }
 
+/** Shown to owners who have photos in review (PLAN §10.3a: no names, no time promises). */
+export const PHOTO_REVIEW_HELP =
+  "Every photo is reviewed before it appears on your listing. We'll email you once it's done.";
+
+/** Shown next to photos that were not approved. The reviewer's note is emailed, never shown on the page. */
+export const NOT_APPROVED_HELP = "We've emailed you the details.";
+
+/**
+ * The status of any photo row the API returns. Reads `status` (migration 042) and falls
+ * back to the older `approved` boolean for rows from before it.
+ */
+export function photoStatusOf(photo: unknown): PhotoStatus {
+  if (typeof photo !== "object" || photo === null) return "pending";
+  const p = photo as { status?: unknown; approved?: unknown };
+  if (p.status === "pending" || p.status === "approved" || p.status === "rejected") return p.status;
+  return p.approved === true ? "approved" : "pending";
+}
+
 export const PLACEMENT_LABELS: Record<PhotoPlacement, string> = {
   main: "Main photo",
   portrait: "Owner portrait",
@@ -69,10 +87,17 @@ export function placementLabel(photo: Pick<OwnerPhoto, "placement" | "photo_type
   return photo.photo_type === "timeline" ? "Timeline" : null;
 }
 
-export function countByStatus(photos: readonly Pick<OwnerPhoto, "status">[]): Record<PhotoStatus, number> {
+export function countByStatus(photos: readonly unknown[]): Record<PhotoStatus, number> {
   const counts: Record<PhotoStatus, number> = { pending: 0, approved: 0, rejected: 0 };
-  for (const photo of photos) counts[photo.status] += 1;
+  for (const photo of photos) counts[photoStatusOf(photo)] += 1;
   return counts;
+}
+
+/** The statuses that have photos, in display order: [["In review", 2], ["Approved", 1]]. */
+export function photoStatusLines(counts: Record<PhotoStatus, number>): [label: string, count: number][] {
+  return (["pending", "approved", "rejected"] as const)
+    .filter((status) => counts[status] > 0)
+    .map((status) => [PHOTO_STATUS_LABELS[status], counts[status]]);
 }
 
 /**
