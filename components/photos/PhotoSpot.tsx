@@ -130,6 +130,7 @@ export default function PhotoSpot({
   useEffect(() => {
     // Links like /dashboard/photos#spot-main: the photos load after the page, so the
     // browser's own jump found nothing to go to. Go there now, and start keyboard users there.
+    // (scroll-mt-28 keeps the spot's heading clear of the sticky site header.)
     if (ready && window.location.hash === `#${anchor}`) {
       section.current?.scrollIntoView({ block: "start" });
       section.current?.focus({ preventScroll: true });
@@ -156,7 +157,7 @@ export default function PhotoSpot({
       aria-labelledby={headingId}
       data-spot={key}
       {...dropProps}
-      className={`flex scroll-mt-4 flex-col gap-3 rounded-[12px] border p-4 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#2c4a34] ${
+      className={`flex scroll-mt-28 flex-col gap-3 rounded-[12px] border p-4 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#2c4a34] ${
         dragging ? "border-[#2c4a34] bg-[#f0f5ee]" : "border-[#dbe0d9] bg-white"
       } ${className}`}
     >

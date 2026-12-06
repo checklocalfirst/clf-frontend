@@ -64,7 +64,8 @@ describe("PhotoReviewCard: the owner's requested spot", () => {
 
     const main = approve(1);
     expect(selectedSpot(main)).toBe("main");
-    expect(main.getByRole("option", { name: "Main photo (owner's choice)" })).toBeTruthy();
+    // Screen readers hear the owner's choice with the select.
+    expect(main.getByLabelText("Placement").getAttribute("aria-describedby")).toContain("requested-1");
     const milestone = approve(2);
     expect(selectedSpot(milestone)).toBe("timeline-2");
 

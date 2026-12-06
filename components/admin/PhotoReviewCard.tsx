@@ -3,7 +3,7 @@
 import FormField from "@/components/FormField";
 import PhotoThumb from "@/components/photos/PhotoThumb";
 import { requestedSpot, reviewSpotsFor, type QueuedPhoto, type ReviewDecision } from "@/lib/admin/photos";
-import { sameSpot, spotFromKey, spotKey, spotLabel, type PhotoSpot } from "@/lib/photos/model";
+import { spotFromKey, spotKey, spotLabel, type PhotoSpot } from "@/lib/photos/model";
 import TimeAgo from "./TimeAgo";
 
 /** A decision being made in the browser, before the batch is submitted. */
@@ -98,7 +98,9 @@ export default function PhotoReviewCard({
 
       <div className="flex flex-col gap-1 font-body text-[13px]">
         <p className={photo.caption ? "text-[#423926]" : "italic text-[#596155]"}>{photo.caption || "No caption"}</p>
-        <p className="text-[12px] font-semibold text-[#2c4a34]">Owner asked for: {spotLabel(requested)}</p>
+        <p id={`requested-${photo.id}`} className="text-[12px] font-semibold text-[#2c4a34]">
+          Owner asked for: {spotLabel(requested)}
+        </p>
         <p className="text-[12px] text-[#596155]">
           Uploaded <TimeAgo iso={photo.uploaded_at} fallback="at an unknown time" />
         </p>
@@ -132,13 +134,14 @@ export default function PhotoReviewCard({
             as="select"
             label="Placement"
             id={`placement-${photo.id}`}
+            // The select starts on the owner's choice; this says which one it was.
+            aria-describedby={`requested-${photo.id}`}
             value={spotKey(draft.spot)}
             onChange={(e) => onChange({ ...draft, spot: spotFromKey(e.target.value) ?? draft.spot })}
           >
             {reviewSpotsFor(photo).map((spot) => (
               <option key={spotKey(spot)} value={spotKey(spot)}>
                 {spotLabel(spot)}
-                {sameSpot(spot, requested) ? " (owner's choice)" : ""}
               </option>
             ))}
           </FormField>
