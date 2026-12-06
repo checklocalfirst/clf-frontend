@@ -1,4 +1,4 @@
-import { apiFetch } from "../api";
+import { apiFetch, type Paginated } from "../api";
 import type { Photo, PhotoType } from "../directory";
 import type { PhotoPlacement, PhotoStatus } from "../photos/model";
 
@@ -86,9 +86,26 @@ export interface QueuedPhoto {
   uploaded_at: string;
 }
 
-/** Oldest first, across every business. */
-export function listPhotoQueue(token: string): Promise<QueuedPhoto[]> {
-  return apiFetch<QueuedPhoto[]>("/admin/photos?status=pending", { token });
+/** Pages fetched at most, as a guard: 20 waiting photos per business keeps the real queue far smaller. */
+const QUEUE_PAGE_LIMIT = 100;
+const QUEUE_MAX_PAGES = 20;
+
+/**
+ * Every photo waiting for review, oldest first, across every business. The API pages this
+ * list ({ data, pagination }), so this reads each page in turn: a reviewer must never miss
+ * a photo just because it fell past the first page.
+ */
+export async function listPhotoQueue(token: string): Promise<QueuedPhoto[]> {
+  const photos: QueuedPhoto[] = [];
+  for (let page = 1; page <= QUEUE_MAX_PAGES; page += 1) {
+    const result = await apiFetch<Paginated<QueuedPhoto>>(
+      `/admin/photos?status=pending&page=${page}&limit=${QUEUE_PAGE_LIMIT}`,
+      { token }
+    );
+    photos.push(...result.data);
+    if (page >= result.pagination.totalPages) break;
+  }
+  return photos;
 }
 
 /** One decision in a POST /admin/photos/review batch. A decline always carries a note. */

@@ -1,5 +1,23 @@
-import { describe, expect, it } from "vitest";
-import { readReviewOutcome } from "./photos";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { listPhotoQueue, readReviewOutcome } from "./photos";
+
+const apiFetch = vi.hoisted(() => vi.fn());
+vi.mock("../api", () => ({ apiFetch }));
+
+afterEach(() => apiFetch.mockReset());
+
+describe("listPhotoQueue", () => {
+  it("reads every page of the paged queue, in order", async () => {
+    const photo = (id: number) => ({ id, business: { id: 1, name: "B", slug: "b" }, preview_url: null, caption: null, uploaded_at: "2026-12-06T00:00:00Z" });
+    apiFetch
+      .mockResolvedValueOnce({ data: [photo(1), photo(2)], pagination: { page: 1, limit: 100, total: 3, totalPages: 2 } })
+      .mockResolvedValueOnce({ data: [photo(3)], pagination: { page: 2, limit: 100, total: 3, totalPages: 2 } });
+
+    expect((await listPhotoQueue("t")).map((p) => p.id)).toEqual([1, 2, 3]);
+    expect(apiFetch).toHaveBeenCalledTimes(2);
+    expect(apiFetch.mock.calls[1]![0]).toContain("page=2");
+  });
+});
 
 describe("readReviewOutcome", () => {
   it("reads results and emails", () => {
