@@ -1,28 +1,42 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { after } from "next/server";
 import BusinessGallery from "@/components/BusinessGallery";
 import Footer from "@/components/Footer";
 import Header from "@/components/Header";
 import SearchBar from "@/components/SearchBar";
 import { getPublicDiscounts } from "@/lib/business-dashboard";
-import { getBusinessPhotos, trackBusinessEvent, type Photo } from "@/lib/directory";
+import { getBusinessPhotos, toCardPhoto, type Photo } from "@/lib/directory";
+import { chooseHero } from "@/lib/listing/hero";
 import { getPublicListing, publicDetails, type PublicDetails, type PublicListing } from "@/lib/listing/public";
 import { getSiteUrl } from "@/lib/site";
 import AboutSection from "./_components/AboutSection";
 import DiscountBanner from "./_components/DiscountBanner";
 import HeroPhoto from "./_components/HeroPhoto";
 import ListingIntro from "./_components/ListingIntro";
-import NoPhotos from "./_components/NoPhotos";
 import OwnerSection from "./_components/OwnerSection";
 import TimelineSection, { type TimelineEntry } from "./_components/TimelineSection";
+import TrackPageView from "./_components/TrackPageView";
 
 type Props = { params: Promise<{ slug: string }> };
 
-/** Approved photos in display order. Skips the request when the API says there are none. */
+// Incremental Static Regeneration (docs/ARCHITECTURE.md, "Performance"): each listing is
+// built on its first visit, then served from the cache and rebuilt in the background at
+// most once a minute. Visitors no longer wait for the API on every view. Keep in step
+// with PUBLIC_REVALIDATE_SECONDS (this value must be a literal for Next to read it).
+export const revalidate = 60;
+
+// None are built ahead (so `next build` never needs the API); every slug is built on demand.
+export async function generateStaticParams(): Promise<Array<{ slug: string }>> {
+  return [];
+}
+
+/**
+ * Approved photos in display order. The listing response includes them; an older API
+ * doesn't, so then they're fetched, unless the API says there are none.
+ */
 async function approvedPhotos(listing: PublicListing): Promise<Photo[]> {
   if (listing.has_approved_photos === false) return [];
-  const photos = await getBusinessPhotos(listing.slug).catch(() => [] as Photo[]);
+  const photos = listing.photos ?? (await getBusinessPhotos(listing.slug).catch(() => [] as Photo[]));
   return photos.filter((p) => p.approved).sort((a, b) => a.display_order - b.display_order);
 }
 
@@ -79,8 +93,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   // Missing or failing: the page itself shows the 404 or the error.
   if (!listing) return {};
 
-  const photos = await approvedPhotos(listing);
-  const listingPhoto = photos.find((p) => p.photo_type === "listing");
+  const { hero } = chooseHero(await approvedPhotos(listing));
   const where = publicDetails(listing).placeLine;
   const description =
     listing.description?.trim() ||
@@ -94,7 +107,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       title: listing.name,
       description,
       type: "website",
-      images: listingPhoto ? [{ url: listingPhoto.photo_url }] : undefined,
+      images: hero ? [{ url: hero.photo_url }] : undefined,
     },
     twitter: { card: "summary_large_image", title: listing.name, description },
   };
@@ -103,24 +116,22 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 /**
  * /businesses/<slug>: an approved listing. Shows only what the owner chose to show
  * (phone, email, hours, street address), no address or map for online-only businesses,
- * and a placeholder until a photo is approved. An unknown slug is a real 404.
+ * and a placeholder in place of the hero until a photo is approved. An unknown slug is a real 404.
  */
 export default async function BusinessDetailPage({ params }: Props) {
   const { slug } = await params;
-  const listing = await getPublicListing(slug);
+  // Both at once: the discounts don't depend on the listing.
+  const [listing, discounts] = await Promise.all([getPublicListing(slug), getPublicDiscounts(slug).catch(() => [])]);
   if (!listing) notFound();
 
-  // Counted after the page is sent, so tracking never slows it down.
-  after(() => trackBusinessEvent(slug, "page_view"));
-
-  const [discounts, photos] = await Promise.all([getPublicDiscounts(slug).catch(() => []), approvedPhotos(listing)]);
+  const photos = await approvedPhotos(listing);
   const activeDiscount = discounts[0] ?? null;
 
   const details = publicDetails(listing);
   const mapsUrl = mapsUrlFor(details);
-  const listingPhoto = photos.find((p) => p.photo_type === "listing");
+  // The main photo leads the page (or the first gallery photo); the gallery doesn't repeat it.
+  const { hero, gallery } = chooseHero(photos);
   const ownerPhoto = photos.find((p) => p.photo_type === "owner");
-  const gallery = photos.filter((p) => p.photo_type === "gallery").map((p) => ({ id: p.id, url: p.photo_url }));
   const timeline = timelineEntries(listing, photos);
   const ownerBio = listing.about_owner?.trim();
 
@@ -130,9 +141,10 @@ export default async function BusinessDetailPage({ params }: Props) {
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{
-          __html: JSON.stringify(jsonLd(listing, details, listingPhoto?.photo_url)).replace(/</g, "\\u003c"),
+          __html: JSON.stringify(jsonLd(listing, details, hero?.photo_url)).replace(/</g, "\\u003c"),
         }}
       />
+      <TrackPageView slug={listing.slug} />
       <Header />
 
       <div className="bg-[#faf6e9] border-b border-[#dbe0d9]">
@@ -148,13 +160,14 @@ export default async function BusinessDetailPage({ params }: Props) {
 
       <ListingIntro listing={listing} details={details} mapsUrl={mapsUrl} />
 
-      <HeroPhoto name={listing.name} photoUrl={listingPhoto?.photo_url} pilot={!!listing.pilot_business} />
+      <HeroPhoto
+        name={listing.name}
+        photo={hero && toCardPhoto(hero)}
+        pilot={!!listing.pilot_business}
+        listing={listing}
+      />
 
-      {photos.length > 0 ? (
-        <BusinessGallery photos={gallery} businessName={listing.name} />
-      ) : (
-        <NoPhotos listing={listing} />
-      )}
+      <BusinessGallery photos={gallery.map((p) => ({ id: p.id, ...toCardPhoto(p) }))} businessName={listing.name} />
 
       <AboutSection description={listing.description} />
 

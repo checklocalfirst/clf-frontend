@@ -31,7 +31,8 @@ function file(name: string): File {
 }
 
 function prepared(f: File, extra: Partial<PreparedPhoto> = {}): PreparedPhoto {
-  return { file: f, width: 2000, height: 1500, warning: null, converted: false, resized: false, ...extra };
+  const details = { width: 2000, height: 1500, thumbnail: null, blurDataUrl: "data:image/jpeg;base64,AAAA" };
+  return { file: f, width: 2000, height: 1500, warning: null, converted: false, resized: false, details, ...extra };
 }
 
 function pendingPhoto(id: number, caption: string | null = null): OwnerPhoto {
@@ -85,7 +86,13 @@ describe("OwnerPhotosManager", () => {
     });
 
     expect(mocks.uploadOwnerPhoto).toHaveBeenCalledTimes(2);
-    expect(mocks.uploadOwnerPhoto.mock.calls[0]).toMatchObject(["owner-token", "sierra-bakes", { name: "patio.jpg" }, { caption: "Our patio" }]);
+    // The size and blur preview measured while preparing go with the file.
+    expect(mocks.uploadOwnerPhoto.mock.calls[0]).toMatchObject([
+      "owner-token",
+      "sierra-bakes",
+      { name: "patio.jpg" },
+      { caption: "Our patio", details: { width: 2000, height: 1500, blurDataUrl: "data:image/jpeg;base64,AAAA" } },
+    ]);
 
     // The failed one stays in the list with its reason and a retry; the sent one leaves it.
     const queue = screen.getByRole("list", { name: "Photos to send" });

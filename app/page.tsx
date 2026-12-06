@@ -7,7 +7,7 @@ import SearchBar from "@/components/SearchBar";
 import FollowCarousel from "@/components/FollowCarousel";
 import NeighborsCarousel from "@/components/NeighborsCarousel";
 import TextWithBreaks from "@/components/TextWithBreaks";
-import { getEnrichedBusinesses, getFeaturedBusiness, getListingPhotoUrl } from "@/lib/directory";
+import { getEnrichedBusinesses } from "@/lib/directory";
 import { BUSINESS_SIGNUP_HREF } from "@/lib/join-now";
 
 /* Images served from /public. */
@@ -112,41 +112,36 @@ function ChevronRight({ color = "currentColor" }: { color?: string }) {
 export const revalidate = 60;
 
 export default async function HomePage() {
+  // One API request: GET /businesses includes each business's main photo and categories.
   // If the API is down or cold-starting, render the page without listings rather than
   // failing the whole build or request; revalidate (above) fills them in within a minute.
   const businesses = await getEnrichedBusinesses().catch(() => []);
 
   const carouselBusinesses = businesses.filter((b) => b.in_carousel);
   const neighborBusinesses = carouselBusinesses.length > 0 ? carouselBusinesses : businesses.slice(0, 4);
-  const neighborPhotos = await Promise.all(neighborBusinesses.map((b) => getListingPhotoUrl(b.slug)));
-  const neighbors = neighborBusinesses.map((b, i) => ({
+  const neighbors = neighborBusinesses.map((b) => ({
     category: b.categoryNames[0] ?? "Local Business",
     name: b.name,
     neighborhood: `${b.city}, ${b.state}`,
     addressLabel: b.address_label?.trim() || null,
     description: b.description,
-    img: neighborPhotos[i] ?? null,
+    photo: b.primary_photo,
     href: `/businesses/${b.slug}`,
     photosInReview: b.has_photos_in_review === true,
   }));
 
-  const featuredBusiness = await getFeaturedBusiness().catch(() => null);
-  const featuredPhotoUrl = featuredBusiness
-    ? await getListingPhotoUrl(featuredBusiness.slug).catch(() => undefined)
-    : undefined;
-  const useFeaturedFallback = !featuredBusiness || !featuredPhotoUrl;
-
-  const featuredEnriched = featuredBusiness
-    ? businesses.find((b) => b.slug === featuredBusiness.slug)
-    : undefined;
+  // The featured business (at most one) is public, so it's in the list as well.
+  const featuredBusiness = businesses.find((b) => b.is_featured);
+  const featuredPhoto = featuredBusiness?.primary_photo;
+  const useFeaturedFallback = !featuredBusiness || !featuredPhoto;
 
   const featured = useFeaturedFallback
     ? { name: FEATURED_FALLBACK.name, slug: FEATURED_FALLBACK.slug, description: null as string | null }
-    : featuredBusiness!;
-  const featuredImg = useFeaturedFallback ? FEATURED_FALLBACK.img : featuredPhotoUrl!;
+    : featuredBusiness;
+  const featuredImg = useFeaturedFallback ? FEATURED_FALLBACK.img : featuredPhoto.url;
   const featuredCategory = useFeaturedFallback
     ? "Local Business"
-    : featuredEnriched?.categoryNames[0] ?? "Local Business";
+    : featuredBusiness.categoryNames[0] ?? "Local Business";
 
   return (
     <>
@@ -163,7 +158,9 @@ export default async function HomePage() {
           alt=""
           aria-hidden
           fill
-          priority
+          // The page's largest paint. Same file and sizes as the phone hero below, so the
+          // browser preloads and downloads it once whichever is shown.
+          preload
           sizes="100vw"
           className="object-cover object-center"
         />
@@ -175,7 +172,7 @@ export default async function HomePage() {
             src={IMG.wordmarkDesktop}
             alt="Check Local First"
             fill
-            priority
+            loading="eager"
             sizes="383px"
             className="object-contain"
           />
@@ -199,7 +196,7 @@ export default async function HomePage() {
           alt=""
           aria-hidden
           fill
-          priority
+          preload
           sizes="100vw"
           className="object-cover object-center"
         />
@@ -210,7 +207,7 @@ export default async function HomePage() {
             src={IMG.wordmarkMobile}
             alt="Check Local First"
             fill
-            priority
+            loading="eager"
             sizes="288px"
             className="object-contain"
           />
@@ -325,7 +322,7 @@ export default async function HomePage() {
         </div>
         <div className="px-5 pt-[10px]">
           <div className="relative h-[300px] w-full rounded-[2px] overflow-hidden bg-[#c9d2cf]">
-            <Image src={featuredImg} alt={featured.name} fill sizes="100vw" className="object-cover" />
+            <Image src={featuredImg} alt={featured.name} fill sizes="calc(100vw - 40px)" className="object-cover" />
           </div>
         </div>
         <div className="flex flex-col gap-5 items-center text-center pt-7 pb-[56px] px-[30px]">

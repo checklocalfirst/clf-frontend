@@ -1,4 +1,5 @@
 import { apiFetch, type Paginated } from "./api";
+import { PUBLIC_READ } from "./publicCache";
 import type { AnalyticsEventType } from "./business-dashboard";
 
 export type BusinessStatus = "pending" | "approved" | "suspended" | "rejected";
@@ -73,6 +74,25 @@ export interface Business {
   // choose the photo placeholder's wording (components/listing/ListingPhotoPlaceholder).
   has_approved_photos?: boolean;
   has_photos_in_review?: boolean;
+  // Card extras (API, PLAN §12): every public list (/businesses, /featured, /carousel,
+  // /search) and GET /businesses/:slug include these, so pages need no request per card.
+  // Older APIs leave them out; withCardExtras() then fetches them per business.
+  /** The main photo, else the first approved one; null when there is none. */
+  primary_photo?: CardPhoto | null;
+  /** The business's categories, its primary category first. */
+  categories?: Category[];
+}
+
+/**
+ * A stored photo as cards and galleries show it. width/height and blur_data_url come
+ * from the owner's browser at upload (migration 051); null for older photos.
+ */
+export interface CardPhoto {
+  url: string;
+  width: number | null;
+  height: number | null;
+  /** A tiny blurred JPEG as a data: URL, shown while the photo loads. */
+  blur_data_url: string | null;
 }
 
 // Only GET /businesses/me (and /admin/*) still return these.
@@ -126,6 +146,8 @@ export interface SearchResponse extends Paginated<SearchResult> {
 }
 
 export interface EnrichedBusiness extends Business {
+  primary_photo: CardPhoto | null;
+  categories: Category[];
   categoryNames: string[];
   isNew: boolean;
 }
@@ -141,34 +163,66 @@ export interface Photo {
   display_order: number;
   approved: boolean;
   created_at: string;
+  // Migration 051; null for older photos, absent from older APIs.
+  width?: number | null;
+  height?: number | null;
+  blur_data_url?: string | null;
+}
+
+/** A gallery Photo in the shape image components take. */
+export function toCardPhoto(photo: Photo): CardPhoto {
+  return {
+    url: photo.photo_url,
+    width: photo.width ?? null,
+    height: photo.height ?? null,
+    blur_data_url: photo.blur_data_url ?? null,
+  };
 }
 
 export function getBusinessPhotos(slug: string): Promise<Photo[]> {
-  return apiFetch<Photo[]>(`/businesses/${encodeURIComponent(slug)}/photos`);
+  return apiFetch<Photo[]>(`/businesses/${encodeURIComponent(slug)}/photos`, PUBLIC_READ);
 }
 
-// Best-effort thumbnail for cards/listings — falls back to undefined so callers can
-// show a placeholder background instead of breaking when a business has no photos yet.
-export async function getListingPhotoUrl(slug: string): Promise<string | undefined> {
-  const photos = await getBusinessPhotos(slug).catch(() => [] as Photo[]);
-  const approved = photos
-    .filter((p) => p.approved)
-    .sort((a, b) => a.display_order - b.display_order);
-  const listing = approved.find((p) => p.photo_type === "listing") ?? approved[0];
-  return listing?.photo_url;
+/** The main ("listing") photo, else the first in display order: the rule the API uses too. */
+export function choosePrimaryPhoto(photos: Photo[]): CardPhoto | null {
+  const approved = photos.filter((p) => p.approved).sort((a, b) => a.display_order - b.display_order);
+  const chosen = approved.find((p) => p.photo_type === "listing") ?? approved[0];
+  return chosen ? toCardPhoto(chosen) : null;
+}
+
+/**
+ * Fills in primary_photo and categories for an API that doesn't send them yet, with one
+ * request each per business (the old, slow way). Businesses that already have them cost
+ * nothing, so once the API is deployed this makes no requests at all.
+ * TODO: remove the per-business fallback once every environment runs the new API.
+ */
+export async function withCardExtras<T extends Business>(
+  businesses: T[]
+): Promise<Array<T & { primary_photo: CardPhoto | null; categories: Category[] }>> {
+  return Promise.all(
+    businesses.map(async (b) => {
+      const [primary_photo, categories] = await Promise.all([
+        b.primary_photo !== undefined
+          ? b.primary_photo
+          : getBusinessPhotos(b.slug).then(choosePrimaryPhoto, () => null),
+        b.categories ?? getBusinessCategories(b.slug).catch(() => [] as Category[]),
+      ]);
+      return { ...b, primary_photo, categories };
+    })
+  );
 }
 
 export function getBusinesses(): Promise<Business[]> {
-  return apiFetch<Business[]>("/businesses");
+  return apiFetch<Business[]>("/businesses", PUBLIC_READ);
 }
 
 export function getBusinessBySlug(slug: string): Promise<Business> {
-  return apiFetch<Business>(`/businesses/${encodeURIComponent(slug)}`);
+  return apiFetch<Business>(`/businesses/${encodeURIComponent(slug)}`, PUBLIC_READ);
 }
 
 // Only one business can be featured at a time — null when none is set.
 export function getFeaturedBusiness(): Promise<Business | null> {
-  return apiFetch<Business | null>("/businesses/featured");
+  return apiFetch<Business | null>("/businesses/featured", PUBLIC_READ);
 }
 
 // Public, no auth, fire-and-forget — never throws, so a tracking failure can't
@@ -187,8 +241,10 @@ export function getBusinessServices(slug: string): Promise<Service[]> {
   return apiFetch<Service[]>(`/businesses/${encodeURIComponent(slug)}/services`);
 }
 
+// PUBLIC_READ only affects server rendering; the admin category pages call this from the
+// browser, where it's ignored, so they always see their own changes.
 export function getCategories(): Promise<Category[]> {
-  return apiFetch<Category[]>("/categories");
+  return apiFetch<Category[]>("/categories", PUBLIC_READ);
 }
 
 export function getBusinessCategories(slug: string): Promise<Category[]> {
@@ -242,19 +298,17 @@ export function isNewBusiness(createdAt: string): boolean {
   return Date.now() - new Date(createdAt).getTime() < THIRTY_DAYS_MS;
 }
 
-// Pulls each business's own category badges (GET /businesses/:slug/categories) rather
-// than inferring categories from its services — those can diverge, and business_categories
-// is what /search's category filter actually matches against, so it's the source of truth.
+// Category badges are each business's own categories (business_categories), not ones
+// inferred from its services — those can diverge, and business_categories is what
+// /search's category filter matches against. GET /businesses includes them, along with
+// each business's main photo, in one request (see withCardExtras for older APIs).
 export async function getEnrichedBusinesses(): Promise<EnrichedBusiness[]> {
-  const businesses = await getBusinesses();
-  const categoryLists = await Promise.all(
-    businesses.map((b) => getBusinessCategories(b.slug).catch(() => [] as Category[]))
-  );
+  const businesses = await withCardExtras(await getBusinesses());
 
   // Preserve GET /businesses's own ordering (premium-first) — don't re-sort by date here.
-  return businesses.map((business, i) => ({
+  return businesses.map((business) => ({
     ...business,
-    categoryNames: categoryLists[i].map((c) => c.name),
+    categoryNames: business.categories.map((c) => c.name),
     isNew: isNewBusiness(business.created_at),
   }));
 }

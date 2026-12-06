@@ -74,7 +74,7 @@ export default function OwnerSection({
       <div className="md:hidden px-[16px] pb-[32px]">
         <h2 className="font-display font-bold text-[26px] text-[#253022] tracking-[0.26px] leading-none">{HEADING}</h2>
         <div className="relative mt-[16px] aspect-square bg-[#c9d2cf] rounded-[12px] overflow-hidden">
-          <Image src={photoUrl} alt="Owner" fill sizes="100vw" className="object-cover" />
+          <Image src={photoUrl} alt="Owner" fill sizes="calc(100vw - 32px)" className="object-cover" />
         </div>
         <p className="font-body text-[12px] text-[#666b61] leading-[22px] mt-[16px]">{bioText}</p>
       </div>

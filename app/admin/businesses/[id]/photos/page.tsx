@@ -1,6 +1,5 @@
 "use client";
 
-import Image from "next/image";
 import { useState } from "react";
 import { useToken } from "@/lib/auth";
 import { useAdminBusiness } from "@/components/dashboard/AdminBusinessContext";
@@ -26,6 +25,7 @@ import Toggle from "@/components/dashboard/Toggle";
 import { useConfirm } from "@/components/dashboard/ConfirmDialog";
 import { useToast } from "@/components/dashboard/ToastProvider";
 import { ApiError } from "@/lib/api";
+import { describePhoto } from "@/lib/compressImage";
 
 const TYPE_LABEL: Record<PhotoType, string> = {
   listing: "Listing",
@@ -167,7 +167,9 @@ export default function AdminBusinessPhotosPage() {
     if (!token) return;
     setUploading(true);
     try {
-      const photo = await uploadPhoto(token, business.id, file, photoType, displayOrder, timelineSlot);
+      // Size, thumbnail and blur preview, as owner uploads send (null if this browser can't).
+      const details = await describePhoto(file);
+      const photo = await uploadPhoto(token, business.id, file, photoType, displayOrder, timelineSlot, details);
       // Uploading to an occupied timeline slot replaces the old photo server-side —
       // drop any existing row for that slot instead of appending a duplicate.
       setPhotos((prev) => [
@@ -282,20 +284,14 @@ export default function AdminBusinessPhotosPage() {
           const status = adminPhotoStatus(photo);
           return (
             <div key={photo.id} className="flex flex-col gap-2 bg-white border border-[#dbe0d9] rounded-[12px] p-3">
-              {photo.photo_url ? (
-                <div className="relative aspect-square rounded-[8px] overflow-hidden bg-[#b7a78c]">
-                  <Image
-                    src={photo.photo_url}
-                    alt=""
-                    fill
-                    sizes="(min-width: 640px) 33vw, 50vw"
-                    className="object-cover"
-                  />
-                </div>
-              ) : (
-                // Private (in review or declined): no public URL, only a signed preview, if any.
-                <PhotoThumb src={photo.preview_url ?? null} alt="" sizes="(min-width: 640px) 33vw, 50vw" className="aspect-square rounded-[8px]" />
-              )}
+              {/* The small thumbnail when there is one (public once approved, signed while
+                  private), else the photo. Three across in a 720px column from sm. */}
+              <PhotoThumb
+                src={photo.preview_url ?? photo.photo_url}
+                alt=""
+                sizes="(min-width: 640px) 230px, 50vw"
+                className="aspect-square rounded-[8px]"
+              />
               <PhotoStatusBadge status={status} />
               {status === "rejected" && photo.review_note && (
                 <p className="font-body text-[12px] text-[#596155]">Note sent to the owner: {photo.review_note}</p>

@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ApiError, ERROR_MESSAGES } from "../api";
-import { IMAGE_MESSAGES, ImageCheckError, preparePhotoForUpload, type PreparedPhoto } from "../compressImage";
+import { IMAGE_MESSAGES, ImageCheckError, preparePhotoForUpload, type PhotoDetails, type PreparedPhoto } from "../compressImage";
 import type { OwnerPhoto } from "./model";
 
 /**
@@ -25,7 +25,9 @@ export interface UploadItem {
   state: UploadState;
   /** Prepared file, once it's ready. */
   file: File | null;
-  /** Object URL of the prepared file, for the thumbnail. */
+  /** Its size, thumbnail and blur preview, sent along with it. */
+  details: PhotoDetails | null;
+  /** Object URL of the thumbnail (or the file, without one), for the preview. */
   previewUrl: string | null;
   caption: string;
   /** The photo can be used, but the person should know (e.g. it's small). */
@@ -38,7 +40,12 @@ export interface UploadItem {
   progress: number;
 }
 
-export type UploadFn = (file: File, caption: string, onProgress: (fraction: number) => void) => Promise<OwnerPhoto>;
+export type UploadFn = (
+  file: File,
+  caption: string,
+  onProgress: (fraction: number) => void,
+  details?: PhotoDetails | null
+) => Promise<OwnerPhoto>;
 
 export interface UploadBatchResult {
   uploaded: number;
@@ -96,6 +103,7 @@ export function useUploadQueue({ upload, onUploaded }: { upload: UploadFn; onUpl
         name: file.name,
         state: "preparing",
         file: null,
+        details: null,
         previewUrl: null,
         caption: "",
         warning: null,
@@ -110,11 +118,13 @@ export function useUploadQueue({ upload, onUploaded }: { upload: UploadFn; onUpl
         const { key } = added[index];
         try {
           const prepared = await preparePhotoForUpload(file);
-          const previewUrl = URL.createObjectURL(prepared.file);
+          // The small thumbnail is plenty for the preview, and much lighter to show.
+          const previewUrl = URL.createObjectURL(prepared.details.thumbnail ?? prepared.file);
           objectUrls.current.set(key, previewUrl);
           update(key, {
             state: "ready",
             file: prepared.file,
+            details: prepared.details,
             previewUrl,
             warning: prepared.warning,
             notes: notesFor(prepared),
@@ -135,7 +145,7 @@ export function useUploadQueue({ upload, onUploaded }: { upload: UploadFn; onUpl
     async (item: UploadItem & { file: File }): Promise<boolean> => {
       update(item.key, { state: "uploading", progress: 0, error: null });
       try {
-        const photo = await upload(item.file, item.caption, (progress) => update(item.key, { progress }));
+        const photo = await upload(item.file, item.caption, (progress) => update(item.key, { progress }), item.details);
         remove(item.key);
         onUploaded(photo);
         return true;

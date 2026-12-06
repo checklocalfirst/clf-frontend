@@ -4,7 +4,8 @@
  * well, so a hidden detail stays hidden even against an older API.
  */
 import { apiFetch, ApiError } from "@/lib/api";
-import type { Business, BusinessHours } from "@/lib/directory";
+import type { Business, BusinessHours, Photo } from "@/lib/directory";
+import { PUBLIC_READ } from "@/lib/publicCache";
 import { isOnlineOnly } from "./location";
 import { isLocationType, type LocationType } from "./types";
 
@@ -20,12 +21,14 @@ export interface PublicListing extends Omit<Business, "phone" | "email" | "city"
   location_types?: LocationType[];
   /** False until the team approves at least one photo. Older APIs leave it out. */
   has_approved_photos?: boolean;
+  /** Approved photos in display order (PLAN §12). Older APIs leave it out: fetch them separately. */
+  photos?: Photo[];
 }
 
 /** The approved listing, or null when there's no listing at that address (404 NOT_FOUND). */
 export async function getPublicListing(slug: string): Promise<PublicListing | null> {
   try {
-    return await apiFetch<PublicListing>(`/businesses/${encodeURIComponent(slug)}`);
+    return await apiFetch<PublicListing>(`/businesses/${encodeURIComponent(slug)}`, PUBLIC_READ);
   } catch (err) {
     if (err instanceof ApiError && err.status === 404) return null;
     throw err;

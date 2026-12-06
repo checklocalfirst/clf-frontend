@@ -39,9 +39,9 @@ export default function OwnerPhotoUploader({
 }) {
   const token = useToken();
   const upload = useCallback<UploadFn>(
-    async (file, caption, onProgress) => {
+    async (file, caption, onProgress, details) => {
       if (!token) throw new ApiError(401, "Your session has ended. Log in again to upload photos.");
-      return uploadOwnerPhoto(token, slug, file, { caption, onProgress });
+      return uploadOwnerPhoto(token, slug, file, { caption, details, onProgress });
     },
     [token, slug]
   );

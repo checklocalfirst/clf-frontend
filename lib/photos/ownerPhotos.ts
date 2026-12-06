@@ -3,7 +3,9 @@
  * photo with its status, delete.
  */
 import { apiFetch } from "../api";
+import type { PhotoDetails } from "../compressImage";
 import type { PhotoType } from "../directory";
+import { appendPhotoDetails } from "./photoForm";
 import { placementFromPhotoType, type OwnerPhoto, type PhotoPlacement, type PhotoStatus } from "./model";
 
 /** The API allows at most this many photos in review per business. */
@@ -52,6 +54,8 @@ export async function listOwnerPhotos(token: string, slug: string): Promise<Owne
 
 export interface UploadOptions {
   caption?: string;
+  /** Size, thumbnail and blur preview from preparePhotoForUpload, sent with the file. */
+  details?: PhotoDetails | null;
   /** Upload progress from 0 to 1. */
   onProgress?: (fraction: number) => void;
   signal?: AbortSignal;
@@ -62,12 +66,13 @@ export async function uploadOwnerPhoto(
   token: string,
   slug: string,
   file: File,
-  { caption, onProgress, signal }: UploadOptions = {}
+  { caption, details, onProgress, signal }: UploadOptions = {}
 ): Promise<OwnerPhoto> {
   const form = new FormData();
   form.append("photo", file, file.name);
   const trimmedCaption = caption?.trim();
   if (trimmedCaption) form.append("caption", trimmedCaption);
+  appendPhotoDetails(form, details);
 
   const { photo } = await apiFetch<{ photo: OwnerPhotoResponse }>(photosPath(slug), {
     method: "POST",

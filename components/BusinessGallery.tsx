@@ -1,29 +1,20 @@
 "use client";
 
-import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
+import StoredPhoto from "@/components/photos/StoredPhoto";
+import type { CardPhoto } from "@/lib/directory";
 
-interface GalleryPhoto {
+interface GalleryPhoto extends CardPhoto {
   id: number;
-  url: string;
 }
 
-function ArrowButton({
-  direction,
-  onClick,
-  size = "md",
-}: {
-  direction: "left" | "right";
-  onClick: () => void;
-  size?: "sm" | "md";
-}) {
-  const dim = size === "sm" ? "w-8 h-8" : "w-11 h-11";
+function ArrowButton({ direction, onClick }: { direction: "left" | "right"; onClick: () => void }) {
   return (
     <button
       type="button"
       onClick={onClick}
       aria-label={direction === "left" ? "Previous" : "Next"}
-      className={`${dim} flex-shrink-0 flex items-center justify-center rounded-full border border-[#dbe0d9] bg-white hover:bg-[#f4f3ee] transition-colors cursor-pointer`}
+      className="w-8 h-8 md:w-11 md:h-11 flex-shrink-0 flex items-center justify-center rounded-full border border-[#dbe0d9] bg-white hover:bg-[#f4f3ee] transition-colors cursor-pointer"
     >
       <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
         {direction === "left" ? (
@@ -44,32 +35,42 @@ const AUTOSCROLL_PX_PER_TICK = 1;
 const AUTOSCROLL_INTERVAL_MS = 30;
 const AUTOSCROLL_RESUME_DELAY_MS = 2500;
 
-export default function BusinessGallery({
-  photos,
-  businessName,
-}: {
-  photos: GalleryPhoto[];
-  businessName: string;
-}) {
-  const desktopRef = useRef<HTMLDivElement>(null);
-  const mobileRef = useRef<HTMLDivElement>(null);
+// One layout for every screen size (md: is the desktop breakpoint), so each photo is in
+// the page once. `sizes` must match the tile widths, or phones download desktop files.
+const TILE = {
+  scroller: {
+    className: "w-[220px] md:w-[380px] flex-shrink-0",
+    sizes: "(min-width: 768px) 380px, 220px",
+  },
+  single: {
+    // Capped so a lone square photo doesn't grow to the full page width.
+    className: "w-full md:w-[500px] md:max-w-full",
+    sizes: "(min-width: 768px) 500px, calc(100vw - 32px)",
+  },
+  pair: {
+    className: "flex-1 md:flex-initial md:w-[500px] md:max-w-full",
+    sizes: "(min-width: 768px) 500px, calc(50vw - 22px)",
+  },
+} as const;
+
+export default function BusinessGallery({ photos, businessName }: { photos: GalleryPhoto[]; businessName: string }) {
+  const scrollerRef = useRef<HTMLDivElement>(null);
   const [paused, setPaused] = useState(false);
   const resumeTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const scrollable = photos.length >= SCROLL_THRESHOLD;
+  const tile = scrollable ? TILE.scroller : photos.length === 1 ? TILE.single : TILE.pair;
 
-  // Creeps both scrollers rightward and loops back to the start — only kicks
-  // in once there are enough photos that scrolling is actually possible.
+  // Creeps the scroller rightward and loops back to the start — only kicks in once there
+  // are enough photos that scrolling is actually possible.
   useEffect(() => {
     if (!scrollable || paused) return;
     const interval = setInterval(() => {
-      for (const ref of [desktopRef, mobileRef]) {
-        const el = ref.current;
-        if (!el) continue;
-        const maxScroll = el.scrollWidth - el.clientWidth;
-        if (maxScroll <= 0) continue;
-        el.scrollLeft = el.scrollLeft >= maxScroll - 1 ? 0 : el.scrollLeft + AUTOSCROLL_PX_PER_TICK;
-      }
+      const el = scrollerRef.current;
+      if (!el) return;
+      const maxScroll = el.scrollWidth - el.clientWidth;
+      if (maxScroll <= 0) return;
+      el.scrollLeft = el.scrollLeft >= maxScroll - 1 ? 0 : el.scrollLeft + AUTOSCROLL_PX_PER_TICK;
     }, AUTOSCROLL_INTERVAL_MS);
     return () => clearInterval(interval);
   }, [scrollable, paused]);
@@ -90,92 +91,45 @@ export default function BusinessGallery({
 
   if (photos.length === 0) return null;
 
-  function scrollBy(ref: { current: HTMLDivElement | null }, dir: "left" | "right", amount: number) {
+  // One tile (plus the gap) per click, whatever the screen size.
+  function scrollOneTile(dir: "left" | "right") {
     pauseThenResume();
-    ref.current?.scrollBy({ left: dir === "right" ? amount : -amount, behavior: "smooth" });
+    const el = scrollerRef.current;
+    const first = el?.firstElementChild as HTMLElement | null;
+    if (!el || !first) return;
+    const amount = first.offsetWidth + parseFloat(getComputedStyle(el).columnGap || "0");
+    el.scrollBy({ left: dir === "right" ? amount : -amount, behavior: "smooth" });
   }
 
   return (
-    <>
-      {/* ── Desktop ── */}
-      <div className="hidden md:block bg-[#faf6e9] px-[64px] pt-[16px] pb-[48px]">
-        {scrollable && (
-          <div className="flex items-center justify-end gap-3 mb-[24px]">
-            <ArrowButton direction="left" onClick={() => scrollBy(desktopRef, "left", 400)} />
-            <ArrowButton direction="right" onClick={() => scrollBy(desktopRef, "right", 400)} />
-          </div>
-        )}
-        <div
-          ref={desktopRef}
-          onMouseEnter={() => scrollable && setPaused(true)}
-          onMouseLeave={() => scrollable && setPaused(false)}
-          className={
-            scrollable
-              ? "flex gap-6 overflow-x-auto pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-              : "flex gap-6 justify-center"
-          }
-        >
-          {photos.map((photo, i) => (
-            <div
-              key={photo.id}
-              className={
-                scrollable
-                  ? "relative w-[380px] aspect-square flex-shrink-0 rounded-[12px] overflow-hidden bg-[#c9d2cf]"
-                  : // Square photos are capped so a lone one doesn't grow to the full page width.
-                    "relative w-[500px] max-w-full aspect-square rounded-[12px] overflow-hidden bg-[#c9d2cf]"
-              }
-            >
-              <Image
-                src={photo.url}
-                alt={`${businessName} gallery photo ${i + 1}`}
-                fill
-                sizes={scrollable ? "380px" : "500px"}
-                className="object-cover"
-              />
-            </div>
-          ))}
+    <div className="bg-[#faf6e9] px-[16px] md:px-[64px] pt-[8px] md:pt-[16px] pb-[32px] md:pb-[48px]">
+      {scrollable && (
+        <div className="flex items-center justify-end gap-2 md:gap-3 mb-[16px] md:mb-[24px]">
+          <ArrowButton direction="left" onClick={() => scrollOneTile("left")} />
+          <ArrowButton direction="right" onClick={() => scrollOneTile("right")} />
         </div>
-      </div>
-
-      {/* ── Mobile ── */}
-      <div className="md:hidden px-[16px] pt-[8px] pb-[32px]">
-        {scrollable && (
-          <div className="flex items-center justify-end gap-2 mb-[16px]">
-            <ArrowButton direction="left" onClick={() => scrollBy(mobileRef, "left", 220)} size="sm" />
-            <ArrowButton direction="right" onClick={() => scrollBy(mobileRef, "right", 220)} size="sm" />
+      )}
+      <div
+        ref={scrollerRef}
+        onMouseEnter={() => scrollable && setPaused(true)}
+        onMouseLeave={() => scrollable && setPaused(false)}
+        onTouchStart={() => scrollable && pauseThenResume()}
+        className={
+          scrollable
+            ? "flex gap-3 md:gap-6 overflow-x-auto pb-1 md:pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+            : "flex gap-3 md:gap-6 md:justify-center"
+        }
+      >
+        {photos.map((photo, i) => (
+          <div
+            key={photo.id}
+            className={`relative aspect-square rounded-[10px] md:rounded-[12px] overflow-hidden bg-[#c9d2cf] ${tile.className}`}
+          >
+            {/* Lazy: the hero above is the page's main image (HeroPhoto). */}
+            <StoredPhoto photo={photo} alt={`${businessName} gallery photo ${i + 1}`} sizes={tile.sizes} />
           </div>
-        )}
-        <div
-          ref={mobileRef}
-          onTouchStart={() => scrollable && pauseThenResume()}
-          className={
-            scrollable
-              ? "flex gap-3 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-              : "flex gap-3"
-          }
-        >
-          {photos.map((photo, i) => (
-            <div
-              key={photo.id}
-              className={
-                scrollable
-                  ? "relative w-[220px] aspect-square flex-shrink-0 rounded-[10px] overflow-hidden bg-[#c9d2cf]"
-                  : photos.length === 1
-                    ? "relative w-full aspect-square rounded-[10px] overflow-hidden bg-[#c9d2cf]"
-                    : "relative flex-1 aspect-square rounded-[10px] overflow-hidden bg-[#c9d2cf]"
-              }
-            >
-              <Image
-                src={photo.url}
-                alt={`${businessName} gallery photo ${i + 1}`}
-                fill
-                sizes={scrollable ? "220px" : photos.length === 1 ? "100vw" : "50vw"}
-                className="object-cover"
-              />
-            </div>
-          ))}
-        </div>
+        ))}
       </div>
-    </>
+    </div>
   );
 }
