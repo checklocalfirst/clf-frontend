@@ -47,8 +47,6 @@ Copy `.env.example` to `.env.local`. Every variable is `NEXT_PUBLIC_*`, which me
 | Name | Required | What it is |
 |---|---|---|
 | `NEXT_PUBLIC_API_BASE_URL` | yes | CLF API base URL, no trailing slash. Local: `http://localhost:4000` |
-| `NEXT_PUBLIC_SUPABASE_URL` | yes | Supabase project URL (password reset emails only) |
-| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | yes | Supabase anon/publishable key. Public by design; safe only because every table has row-level security |
 | `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` | yes | Stripe publishable key. Use `pk_test_…` everywhere except production |
 | `NEXT_PUBLIC_SITE_URL` | no | Canonical site URL for links, sitemap and social cards. On Vercel it defaults to the production domain |
 
@@ -61,11 +59,17 @@ app/                  Pages (Next.js App Router). One folder per URL.
   page.tsx            Home (server-rendered, revalidates every 60s)
   businesses/[slug]/  Public listing page
   search/             Search results
-  signup/ login/      Account pages (signup?type=business opens the business form)
+  signup/ login/      Account pages. signup?type=business is the step-by-step business
+                      signup (signup/_business/); reset-password/ and forgot-password/
+                      go through the API
+  dashboard/listing/  "Build your listing", one step per URL
   account/            Member area      (RequireAuth: user)
   dashboard/          Business owner   (RequireAuth: business)
   admin/              Admin           (RequireAuth: admin)
 components/           Shared UI. FormField, ErrorSummary, StripeCheckout, Header…
+  listing/            Listing editors shared by the wizard, signup and dashboard
+                      (LocationFields, CategoryPicker, KeywordsEditor, DiscountFields,
+                      CompletenessChecklist, ListingPhotoPlaceholder), and the wizard steps
   dashboard/          Pieces shared by the three dashboards (shells, tables, toasts)
 lib/                  Non-UI code
   api.ts              The only way to call the API (errors, session refresh)
@@ -73,6 +77,8 @@ lib/                  Non-UI code
   normalize.ts        Input rules (phone, email, state, ZIP, links), mirrored from the API
   useFormSubmit.ts    The form hook every form uses
   useFormDraft.ts     Optional "keep what I typed" for long forms
+  listing/            The owner's listing: steps, completeness, location rules, public view
+  billing/            Business plans, signup and checkout calls
   admin/ directory.ts business-dashboard.ts users.ts …   Typed wrappers per API area
 docs/                 Architecture notes
 public/               Images and static files
