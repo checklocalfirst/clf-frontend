@@ -24,6 +24,13 @@ const ACCOUNT_LABEL: Record<AccountType, string> = {
   user: "My Account",
 };
 
+// Short label for the always-visible header link to the signed-in person's home.
+const HOME_LINK_LABEL: Record<AccountType, string> = {
+  admin: "Dashboard",
+  business: "Dashboard",
+  user: "My Account",
+};
+
 function AccountIcon() {
   return (
     <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
@@ -167,47 +174,67 @@ export default function Header() {
 
             {!loading && (
               user ? (
-                <div className="relative flex-shrink-0" ref={accountMenuRef}>
-                  <button
-                    type="button"
-                    onClick={() => setAccountMenuOpen((o) => !o)}
-                    aria-label="My account"
-                    aria-expanded={accountMenuOpen}
-                    className="bg-[#2c4a34] w-10 h-10 rounded-full flex items-center justify-center hover:bg-[#253022] transition-colors cursor-pointer"
+                <div className="flex items-center gap-5 flex-shrink-0">
+                  <Link
+                    href={accountHomeFor(user.accountType)}
+                    className={`font-display font-bold text-[20px] uppercase whitespace-nowrap transition-colors ${
+                      pathname.startsWith(accountHomeFor(user.accountType))
+                        ? "text-[#253022]"
+                        : "text-[#596155] hover:text-[#253022]"
+                    }`}
                   >
-                    <AccountIcon />
-                  </button>
+                    {HOME_LINK_LABEL[user.accountType]}
+                  </Link>
+                  <div className="relative flex-shrink-0" ref={accountMenuRef}>
+                    <button
+                      type="button"
+                      onClick={() => setAccountMenuOpen((o) => !o)}
+                      aria-label="My account"
+                      aria-expanded={accountMenuOpen}
+                      className="bg-[#2c4a34] w-10 h-10 rounded-full flex items-center justify-center hover:bg-[#253022] transition-colors cursor-pointer"
+                    >
+                      <AccountIcon />
+                    </button>
 
-                  {accountMenuOpen && (
-                    <div className="absolute right-0 top-[calc(100%+8px)] w-[220px] bg-white border border-[#dbe0d9] rounded-[12px] shadow-lg py-2 flex flex-col z-50">
-                      <Link
-                        href={accountHomeFor(user.accountType)}
-                        onClick={() => setAccountMenuOpen(false)}
-                        className="font-display font-bold text-[13px] text-[#253022] uppercase px-4 py-3 hover:bg-[#faf6e9] transition-colors"
-                      >
-                        {ACCOUNT_LABEL[user.accountType]}
-                      </Link>
-                      <div className="h-px bg-[#dbe0d9] mx-4" />
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setAccountMenuOpen(false);
-                          logout();
-                        }}
-                        className="font-display font-bold text-[13px] text-[#596155] uppercase px-4 py-3 text-left hover:bg-[#faf6e9] transition-colors cursor-pointer"
-                      >
-                        Log Out
-                      </button>
-                    </div>
-                  )}
+                    {accountMenuOpen && (
+                      <div className="absolute right-0 top-[calc(100%+8px)] w-[220px] bg-white border border-[#dbe0d9] rounded-[12px] shadow-lg py-2 flex flex-col z-50">
+                        <Link
+                          href={accountHomeFor(user.accountType)}
+                          onClick={() => setAccountMenuOpen(false)}
+                          className="font-display font-bold text-[13px] text-[#253022] uppercase px-4 py-3 hover:bg-[#faf6e9] transition-colors"
+                        >
+                          {ACCOUNT_LABEL[user.accountType]}
+                        </Link>
+                        <div className="h-px bg-[#dbe0d9] mx-4" />
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setAccountMenuOpen(false);
+                            logout();
+                          }}
+                          className="font-display font-bold text-[13px] text-[#596155] uppercase px-4 py-3 text-left hover:bg-[#faf6e9] transition-colors cursor-pointer"
+                        >
+                          Log Out
+                        </button>
+                      </div>
+                    )}
+                  </div>
                 </div>
               ) : (
-                <Link
-                  href="/login"
-                  className="bg-[#2c4a34] text-white font-display font-bold text-[20px] uppercase px-6 py-[10px] rounded-[6px] whitespace-nowrap hover:bg-[#253022] transition-colors"
-                >
-                  Log In
-                </Link>
+                <div className="flex items-center gap-3 flex-shrink-0">
+                  <Link
+                    href="/signup"
+                    className="border-2 border-[#2c4a34] text-[#2c4a34] font-display font-bold text-[20px] uppercase px-6 py-[8px] rounded-[6px] whitespace-nowrap hover:bg-[#2c4a34] hover:text-white transition-colors"
+                  >
+                    Sign Up
+                  </Link>
+                  <Link
+                    href="/login"
+                    className="bg-[#2c4a34] text-white font-display font-bold text-[20px] uppercase px-6 py-[10px] rounded-[6px] whitespace-nowrap hover:bg-[#253022] transition-colors"
+                  >
+                    Log In
+                  </Link>
+                </div>
               )
             )}
           </div>
@@ -347,7 +374,7 @@ export default function Header() {
                   onClick={() => setMenuOpen(false)}
                   className="w-full bg-[#9ca889] text-[#253022] font-display font-bold text-[15px] uppercase text-center py-4 rounded-[8px] hover:opacity-90 transition-opacity"
                 >
-                  My Account
+                  {HOME_LINK_LABEL[user.accountType]}
                 </Link>
                 <button
                   onClick={() => {
