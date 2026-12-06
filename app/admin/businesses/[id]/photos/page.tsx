@@ -5,9 +5,22 @@ import { useState } from "react";
 import { useToken } from "@/lib/auth";
 import { useAdminBusiness } from "@/components/dashboard/AdminBusinessContext";
 import { useApiResource } from "@/lib/useApiResource";
-import { listAdminPhotos, uploadPhoto, approvePhoto, updatePhoto, deletePhoto } from "@/lib/admin/photos";
-import type { Photo, PhotoType } from "@/lib/directory";
+import {
+  adminPhotoStatus,
+  listAdminPhotos,
+  listPhotoQueue,
+  uploadPhoto,
+  approvePhoto,
+  updatePhoto,
+  deletePhoto,
+  type AdminPhoto,
+  type QueuedPhoto,
+} from "@/lib/admin/photos";
+import type { PhotoType } from "@/lib/directory";
 import FileUpload from "@/components/dashboard/FileUpload";
+import PhotoReviewQueue from "@/components/admin/PhotoReviewQueue";
+import PhotoStatusBadge from "@/components/photos/PhotoStatusBadge";
+import PhotoThumb from "@/components/photos/PhotoThumb";
 import FormField from "@/components/FormField";
 import Toggle from "@/components/dashboard/Toggle";
 import { useConfirm } from "@/components/dashboard/ConfirmDialog";
@@ -26,9 +39,9 @@ function PhotoTypeEditor({
   allPhotos,
   onSave,
 }: {
-  photo: Photo;
-  allPhotos: Photo[];
-  onSave: (photo: Photo, newType: PhotoType, newSlot: 1 | 2 | 3 | null) => Promise<void>;
+  photo: AdminPhoto;
+  allPhotos: AdminPhoto[];
+  onSave: (photo: AdminPhoto, newType: PhotoType, newSlot: 1 | 2 | 3 | null) => Promise<void>;
 }) {
   const [pendingType, setPendingType] = useState<PhotoType>(photo.photo_type);
   const [pendingSlot, setPendingSlot] = useState<1 | 2 | 3>(photo.timeline_slot ?? 1);
@@ -122,10 +135,26 @@ export default function AdminBusinessPhotosPage() {
   const toast = useToast();
   const confirm = useConfirm();
 
-  const { data: photos, loading, error, setData: setPhotos } = useApiResource<Photo[]>(
-    (t) => listAdminPhotos(t, business.id),
-    [business.id]
-  );
+  const {
+    data: photos,
+    loading,
+    error,
+    setData: setPhotos,
+    refetch: refetchPhotos,
+  } = useApiResource<AdminPhoto[]>((t) => listAdminPhotos(t, business.id), [business.id]);
+
+  // Owner uploads waiting for review. The queue endpoint covers every business; this tab
+  // shows only this one's, with the same review controls as /admin/photos.
+  const { data: queue, error: queueError, setData: setQueue } = useApiResource<QueuedPhoto[]>(listPhotoQueue);
+  const inReview = queue?.filter((p) => p.business.id === business.id) ?? [];
+  // Keep the section (and its "Saved" summary) on screen after the last photo is reviewed.
+  const [reviewedHere, setReviewedHere] = useState(false);
+
+  function handleReviewed(ids: number[]) {
+    setReviewedHere(true);
+    setQueue((prev) => prev?.filter((p) => !ids.includes(p.id)) ?? null);
+    refetchPhotos(); // approved photos now have a public URL and a placement
+  }
 
   const [uploading, setUploading] = useState(false);
 
@@ -155,7 +184,7 @@ export default function AdminBusinessPhotosPage() {
     }
   }
 
-  async function handleTypeChange(photo: Photo, newType: PhotoType, newSlot: 1 | 2 | 3 | null) {
+  async function handleTypeChange(photo: AdminPhoto, newType: PhotoType, newSlot: 1 | 2 | 3 | null) {
     if (!token) return;
 
     const patch: { photo_type?: PhotoType; timeline_slot?: 1 | 2 | 3 } = { photo_type: newType };
@@ -195,7 +224,7 @@ export default function AdminBusinessPhotosPage() {
     }
   }
 
-  async function handleApproveToggle(photo: Photo, approved: boolean) {
+  async function handleApproveToggle(photo: AdminPhoto, approved: boolean) {
     if (!token) return;
     try {
       const updated = await approvePhoto(token, photo.id, approved);
@@ -205,7 +234,7 @@ export default function AdminBusinessPhotosPage() {
     }
   }
 
-  function handleDelete(photo: Photo) {
+  function handleDelete(photo: AdminPhoto) {
     confirm.ask({
       title: "Delete this photo?",
       body: "This removes it from the business's public listing permanently.",
@@ -223,37 +252,77 @@ export default function AdminBusinessPhotosPage() {
     <div className="flex flex-col gap-6 max-w-[720px]">
       <h3 className="font-display font-bold text-[18px] text-[#423926]">Photos</h3>
 
+      {(inReview.length > 0 || reviewedHere) && (
+        <section aria-labelledby="in-review-heading" className="flex flex-col gap-3">
+          <h4 id="in-review-heading" className="font-display font-bold text-[16px] text-[#423926]">
+            In review ({inReview.length})
+          </h4>
+          <p className="font-body text-[13px] text-[#596155]">
+            Uploaded by the owner and private until approved. Decisions here work like the Photo review page.
+          </p>
+          <PhotoReviewQueue
+            photos={inReview}
+            onReviewed={handleReviewed}
+            showBusiness={false}
+            emptyMessage="Nothing else from this business is waiting for review."
+          />
+        </section>
+      )}
+      {queueError && (
+        <p className="font-body text-[13px] text-amber-800">Couldn&apos;t load photos waiting for review: {queueError}</p>
+      )}
+
       <FileUpload onUpload={handleUpload} uploading={uploading} existingPhotos={photos ?? undefined} />
 
       {loading && <p className="font-body text-[14px] text-[#596155]">Loading photos…</p>}
       {error && <p className="font-body text-[14px] text-red-600">{error}</p>}
 
       <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
-        {photos?.map((photo) => (
-          <div key={photo.id} className="flex flex-col gap-2 bg-white border border-[#dbe0d9] rounded-[12px] p-3">
-            <div className="relative aspect-square rounded-[8px] overflow-hidden bg-[#b7a78c]">
-              <Image
-                src={photo.photo_url}
-                alt=""
-                fill
-                sizes="(min-width: 640px) 33vw, 50vw"
-                className="object-cover"
-              />
+        {photos?.map((photo) => {
+          const status = adminPhotoStatus(photo);
+          return (
+            <div key={photo.id} className="flex flex-col gap-2 bg-white border border-[#dbe0d9] rounded-[12px] p-3">
+              {photo.photo_url ? (
+                <div className="relative aspect-square rounded-[8px] overflow-hidden bg-[#b7a78c]">
+                  <Image
+                    src={photo.photo_url}
+                    alt=""
+                    fill
+                    sizes="(min-width: 640px) 33vw, 50vw"
+                    className="object-cover"
+                  />
+                </div>
+              ) : (
+                // Private (in review or declined): no public URL, only a signed preview, if any.
+                <PhotoThumb src={photo.preview_url ?? null} alt="" sizes="(min-width: 640px) 33vw, 50vw" className="aspect-square rounded-[8px]" />
+              )}
+              <PhotoStatusBadge status={status} />
+              {status === "rejected" && photo.review_note && (
+                <p className="font-body text-[12px] text-[#596155]">Note sent to the owner: {photo.review_note}</p>
+              )}
+              {photo.photo_url ? (
+                <>
+                  <PhotoTypeEditor photo={photo} allPhotos={photos ?? []} onSave={handleTypeChange} />
+                  <div className="flex items-center justify-between">
+                    <span className="font-body text-[12px] text-[#596155]">Approved</span>
+                    <Toggle checked={photo.approved} onChange={(next) => handleApproveToggle(photo, next)} />
+                  </div>
+                </>
+              ) : (
+                status === "pending" && (
+                  <p className="font-body text-[12px] text-[#596155]">Approve or decline it under In review, above.</p>
+                )
+              )}
+              <button
+                type="button"
+                onClick={() => handleDelete(photo)}
+                className="font-display font-bold text-[11px] text-[#b7a78c] uppercase hover:text-red-600 transition-colors cursor-pointer"
+              >
+                Delete
+              </button>
             </div>
-            <PhotoTypeEditor photo={photo} allPhotos={photos ?? []} onSave={handleTypeChange} />
-            <div className="flex items-center justify-between">
-              <span className="font-body text-[12px] text-[#596155]">Approved</span>
-              <Toggle checked={photo.approved} onChange={(next) => handleApproveToggle(photo, next)} />
-            </div>
-            <button
-              type="button"
-              onClick={() => handleDelete(photo)}
-              className="font-display font-bold text-[11px] text-[#b7a78c] uppercase hover:text-red-600 transition-colors cursor-pointer"
-            >
-              Delete
-            </button>
-          </div>
-        ))}
+          );
+        })}
       </div>
 
       {confirm.dialog}

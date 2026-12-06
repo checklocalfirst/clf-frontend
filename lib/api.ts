@@ -8,6 +8,7 @@
  * - In the browser, a 401 on a signed-in request refreshes the session once and retries
  *   (PLAN §3). If that fails the session is cleared; lib/auth.tsx sends the person to
  *   /login?expired=1.
+ * - File uploads (FormData bodies) can report progress with `onUploadProgress`.
  */
 import {
   clearSession,
@@ -202,16 +203,68 @@ async function refreshAccessToken(staleToken: string): Promise<string | null> {
 
 /* ── Fetch ────────────────────────────────────────────────────────────── */
 
-export type ApiFetchOptions = RequestInit & { token?: string };
+export type ApiFetchOptions = RequestInit & {
+  token?: string;
+  /**
+   * Called with upload progress from 0 to 1 while a FormData body is sent (file uploads).
+   * Browser only; ignored elsewhere. Errors, the envelope and session refresh work as usual.
+   */
+  onUploadProgress?: (fraction: number) => void;
+};
 
-async function send(path: string, init: RequestInit, token: string | undefined): Promise<Response> {
+type ProgressCallback = (fraction: number) => void;
+
+// Statuses whose Response must have a null body (the Response constructor throws otherwise).
+const NULL_BODY_STATUSES = new Set([101, 204, 205, 304]);
+
+/**
+ * fetch() can't report upload progress, so an upload that asks for it goes through
+ * XMLHttpRequest instead. The result is wrapped in a normal Response so everything after
+ * this (error parsing, the envelope, the 401 refresh) is shared with fetch().
+ */
+function sendWithProgress(
+  url: string,
+  init: RequestInit,
+  headers: Headers,
+  body: FormData,
+  onProgress: ProgressCallback
+): Promise<Response> {
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open(init.method ?? "POST", url);
+    headers.forEach((value, key) => xhr.setRequestHeader(key, value));
+    xhr.upload.onprogress = (e) => {
+      if (e.lengthComputable && e.total > 0) onProgress(Math.min(1, e.loaded / e.total));
+    };
+    xhr.onload = () => {
+      const text = NULL_BODY_STATUSES.has(xhr.status) ? null : xhr.responseText;
+      resolve(new Response(text, { status: xhr.status, statusText: xhr.statusText }));
+    };
+    // Same shapes fetch() rejects with, so send() handles both transports alike.
+    xhr.onerror = () => reject(new TypeError("Network request failed"));
+    xhr.onabort = () => reject(new DOMException("The upload was cancelled.", "AbortError"));
+    init.signal?.addEventListener("abort", () => xhr.abort(), { once: true });
+    xhr.send(body);
+  });
+}
+
+async function send(
+  path: string,
+  init: RequestInit,
+  token: string | undefined,
+  onUploadProgress?: ProgressCallback
+): Promise<Response> {
   const headers = new Headers(init.headers);
   // FormData bodies need the browser to set its own multipart boundary.
-  const isFormData = typeof FormData !== "undefined" && init.body instanceof FormData;
-  if (!isFormData && !headers.has("Content-Type")) headers.set("Content-Type", "application/json");
+  const formData = typeof FormData !== "undefined" && init.body instanceof FormData ? init.body : null;
+  if (!formData && !headers.has("Content-Type")) headers.set("Content-Type", "application/json");
   if (token) headers.set("Authorization", `Bearer ${token}`);
+  const url = `${BASE_URL}${path}`;
   try {
-    return await fetch(`${BASE_URL}${path}`, { ...init, headers });
+    if (formData && onUploadProgress && typeof XMLHttpRequest !== "undefined") {
+      return await sendWithProgress(url, init, headers, formData, onUploadProgress);
+    }
+    return await fetch(url, { ...init, headers });
   } catch (err) {
     if (err instanceof Error && err.name === "AbortError") throw err;
     throw new ApiError(0, ERROR_MESSAGES.network, { code: "NETWORK_ERROR" });
@@ -237,14 +290,14 @@ async function readBody<T>(res: Response): Promise<T> {
 }
 
 export async function apiFetch<T = unknown>(path: string, options: ApiFetchOptions = {}): Promise<T> {
-  const { token, ...init } = options;
-  const res = await send(path, init, token);
+  const { token, onUploadProgress, ...init } = options;
+  const res = await send(path, init, token, onUploadProgress);
 
   // Only a request that carried a token can have an expired session. An anonymous 401
   // (e.g. a wrong password on /auth/login) is just an error for the calling page.
   if (res.status === 401 && token && typeof window !== "undefined") {
     const freshToken = await refreshAccessToken(token);
-    const retry = freshToken ? await send(path, init, freshToken) : null;
+    const retry = freshToken ? await send(path, init, freshToken, onUploadProgress) : null;
     // Refresh failed, or the new token was refused too: the session is over. Only clear
     // one that still exists (not one the person just logged out of).
     if ((!retry || retry.status === 401) && readSession()) clearSession("expired");

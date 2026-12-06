@@ -4,7 +4,7 @@ The public website and dashboards for [Check Local First](https://checklocalfirs
 
 - **Visitors** browse and search listings, save favourites, and can join as a member.
 - **Business owners** sign up and pay (Stripe), then manage their listing, hours, photos, services and discounts at `/dashboard`.
-- **Admins** review businesses, photos and discounts at `/admin`.
+- **Admins** review businesses, owners' photos and discounts at `/admin`, and follow up on incomplete listings and stuck signups at `/admin/needs-attention`.
 
 It's a Next.js (App Router) app on Vercel. All data comes from the CLF API (Express, repo `checklocalfirst/checklocalfirst`, hosted on Render), which talks to Supabase and Stripe. This site never holds a secret key.
 
@@ -67,6 +67,8 @@ app/                  Pages (Next.js App Router). One folder per URL.
   admin/              Admin           (RequireAuth: admin)
 components/           Shared UI. FormField, ErrorSummary, StripeCheckout, Header…
   dashboard/          Pieces shared by the three dashboards (shells, tables, toasts)
+  photos/             Owner photo upload, status grid, thumbnails, photo tips
+  admin/              Admin pieces: photo review queue, needs-attention tabs, email preview
 lib/                  Non-UI code
   api.ts              The only way to call the API (errors, session refresh)
   session.ts auth.tsx The signed-in session and the React hook for it
@@ -74,6 +76,8 @@ lib/                  Non-UI code
   useFormSubmit.ts    The form hook every form uses
   useFormDraft.ts     Optional "keep what I typed" for long forms
   admin/ directory.ts business-dashboard.ts users.ts …   Typed wrappers per API area
+  photos/             Photo statuses and placements, owner photo routes, the upload queue hook
+  compressImage.ts    Photo checks before upload: HEIC, size rules, scaling down
 docs/                 Architecture notes
 public/               Images and static files
 *.md at the root      Older API notes from the original build (may be out of date;

@@ -16,8 +16,9 @@ export default function FileUpload({
   onUpload: (file: File, photoType: PhotoType, displayOrder?: number, timelineSlot?: 1 | 2 | 3) => void;
   uploading: boolean;
   // Used only to detect whether the selected timeline slot already has a photo,
-  // so the submit button can say "Replace" instead of "Upload".
-  existingPhotos?: Photo[];
+  // so the submit button can say "Replace" instead of "Upload". Only these two fields
+  // are read, so photos still in review (no public URL yet) can be passed too.
+  existingPhotos?: Pick<Photo, "photo_type" | "timeline_slot">[];
 }) {
   const [file, setFile] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
