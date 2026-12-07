@@ -10,6 +10,7 @@ import {
 } from "react";
 import { useRouter } from "next/navigation";
 import { apiFetch, ApiError, ERROR_MESSAGES } from "./api";
+import { loginHref } from "./safeRedirect";
 import {
   SESSION_STORAGE_KEY,
   clearSession,
@@ -18,6 +19,7 @@ import {
   subscribeToSession,
   writeSession,
   type Session,
+  type SessionEndReason,
 } from "./session";
 
 export type { AccountType } from "./session";
@@ -28,6 +30,11 @@ export type AuthUser = Session;
 interface AuthContextValue {
   user: AuthUser | null;
   loading: boolean;
+  /**
+   * Why the session in this tab last ended ("expired" or "logout"), or null while signed
+   * in or when it wasn't seen ending. RequireAuth uses it to keep /login?expired=1.
+   */
+  sessionEnded: SessionEndReason | null;
   login: (email: string, password: string) => Promise<AuthUser>;
   logout: () => Promise<void>;
 }
@@ -38,6 +45,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const router = useRouter();
   const [user, setUser] = useState<AuthUser | null>(null);
   const [loading, setLoading] = useState(true);
+  const [sessionEnded, setSessionEnded] = useState<SessionEndReason | null>(null);
 
   // Rehydrate from localStorage on mount. This has to be an effect — localStorage
   // doesn't exist during SSR, so the read can't happen during render.
@@ -52,9 +60,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     const unsubscribe = subscribeToSession((session, reason) => {
       setUser(session);
+      setSessionEnded(session ? null : (reason ?? null));
       if (reason === "expired" && !window.location.pathname.startsWith("/login")) {
-        const next = encodeURIComponent(window.location.pathname + window.location.search);
-        router.replace(`/login?expired=1&next=${next}`);
+        router.replace(loginHref({ next: window.location.pathname + window.location.search, expired: true }));
       }
     });
     function onStorage(e: StorageEvent) {
@@ -89,7 +97,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   return (
-    <AuthContext.Provider value={{ user, loading, login, logout }}>
+    <AuthContext.Provider value={{ user, loading, sessionEnded, login, logout }}>
       {children}
     </AuthContext.Provider>
   );

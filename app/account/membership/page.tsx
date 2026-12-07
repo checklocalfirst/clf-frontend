@@ -82,7 +82,8 @@ export default function MembershipPage() {
 
   const isPremium = Boolean(user?.is_premium);
 
-  if (loading) return <p className="font-body text-[14px] text-[#596155]">Loading…</p>;
+  // Only before the first answer: a refetch must not unmount the card form mid-checkout.
+  if (loading && !user) return <p className="font-body text-[14px] text-[#596155]">Loading…</p>;
 
   return (
     <div className="flex flex-col gap-6 max-w-[520px]">

@@ -46,24 +46,26 @@ export function updateMyBusiness(
 
 // Full replace, not a patch — always send all seven day keys, every save, even
 // when only one day actually changed. Available to basic and premium alike.
+// Answers with the saved hours (not the business).
 export function updateMyBusinessHours(
   token: string,
   slug: string,
   hours: BusinessHours
-): Promise<Business> {
-  return apiFetch<Business>(`/businesses/${encodeURIComponent(slug)}/hours`, {
+): Promise<BusinessHours> {
+  return apiFetch<BusinessHours>(`/businesses/${encodeURIComponent(slug)}/hours`, {
     method: "PUT",
     token,
     body: JSON.stringify(hours),
   });
 }
 
+// Answers with a message only; read the categories back with getMyCategories.
 export function updateMyCategories(
   token: string,
   slug: string,
   category_ids: number[]
-): Promise<Category[]> {
-  return apiFetch<Category[]>(`/businesses/${encodeURIComponent(slug)}/categories`, {
+): Promise<void> {
+  return apiFetch<void>(`/businesses/${encodeURIComponent(slug)}/categories`, {
     method: "PUT",
     token,
     body: JSON.stringify({ category_ids }),
@@ -107,8 +109,9 @@ export function getMyServices(token: string, slug: string): Promise<Service[]> {
   });
 }
 
-export function createService(token: string, slug: string, input: ServiceInput): Promise<Service> {
-  return apiFetch<Service>(`/businesses/${encodeURIComponent(slug)}/services`, {
+// Create and update answer with a message only (no row); read the list back with getMyServices.
+export function createService(token: string, slug: string, input: ServiceInput): Promise<void> {
+  return apiFetch<void>(`/businesses/${encodeURIComponent(slug)}/services`, {
     method: "POST",
     token,
     body: JSON.stringify(input),
@@ -120,8 +123,8 @@ export function updateService(
   slug: string,
   id: number,
   input: ServiceInput
-): Promise<Service> {
-  return apiFetch<Service>(`/businesses/${encodeURIComponent(slug)}/services/${id}`, {
+): Promise<void> {
+  return apiFetch<void>(`/businesses/${encodeURIComponent(slug)}/services/${id}`, {
     method: "PUT",
     token,
     body: JSON.stringify(input),
@@ -262,22 +265,7 @@ export function getBusinessAnalytics(
   );
 }
 
-// Unlike the checkout routes, upgrade charges the card already on file immediately —
-// no client_secret/Stripe Elements step, per doc §3 ("charges the prorated difference
-// immediately"). Caller must handle 409 (already premium) and 402 (card declined).
-export function upgradeBusinessTier(token: string, slug: string): Promise<Business> {
-  return apiFetch<Business>(`/stripe/business/${encodeURIComponent(slug)}/upgrade`, {
-    method: "POST",
-    token,
-  });
-}
-
-export function cancelBusinessTier(token: string, slug: string): Promise<{ cancel_at: string }> {
-  return apiFetch<{ cancel_at: string }>(`/stripe/business/${encodeURIComponent(slug)}/cancel`, {
-    method: "POST",
-    token,
-  });
-}
+// Upgrading and cancelling a plan (and undoing a cancel) are in lib/billing/membership.ts.
 
 export function deleteMyBusiness(token: string, slug: string): Promise<void> {
   return apiFetch<void>(`/businesses/${encodeURIComponent(slug)}`, {
@@ -315,16 +303,20 @@ export function getAllRedemptions(token: string, slug: string): Promise<Redempti
   return apiFetch<Redemption[]>(`/businesses/${encodeURIComponent(slug)}/redemptions`, { token });
 }
 
+/** A redemption row as the API writes it: without the joined `users` / `discounts`. */
+export type RedemptionRow = Omit<Redemption, "users" | "discounts">;
+
 // Bookkeeping only — marks that the business saw the customer redeem in person.
 // Does not affect the underlying one-redemption-per-user-per-discount rule.
+// Answers with the updated row only, so merge it into the one already shown.
 export function markRedemptionUsed(
   token: string,
   slug: string,
   discountId: number,
   redemptionId: number,
   used: boolean
-): Promise<Redemption> {
-  return apiFetch<Redemption>(
+): Promise<RedemptionRow> {
+  return apiFetch<RedemptionRow>(
     `/businesses/${encodeURIComponent(slug)}/discounts/${discountId}/redemptions/${redemptionId}`,
     { method: "PATCH", token, body: JSON.stringify({ used }) }
   );

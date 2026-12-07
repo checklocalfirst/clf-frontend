@@ -46,6 +46,12 @@ export interface WaitingListing {
   submitted_at: string;
   billing_status: string;
   completeness: Completeness | null;
+  /**
+   * A fingerprint of the listing's words as this page loaded them. Approving sends it back,
+   * and the API refuses (LISTING_CHANGED) if the owner changed the words since, because
+   * approval publishes them. Empty if the API didn't send one (nothing is then checked).
+   */
+  text_version: string;
 }
 
 /** An owner's suggested change to a live listing's words. */
@@ -137,6 +143,7 @@ export function readReviewQueue(data: unknown): ReviewQueue {
           submitted_at: str(card.listing.submitted_at) ?? "",
           billing_status: str(card.listing.billing_status) ?? "",
           completeness: readCompleteness(card.listing.completeness),
+          text_version: str(card.listing.text_version) ?? "",
         }
       : null;
     return [
@@ -177,8 +184,9 @@ export function cardsOfType(cards: readonly ReviewCard[], type: ReviewType): Rev
 
 /* ── Decisions ─────────────────────────────────────────────────────────── */
 
+/** `text_version` is the one the admin decided on (see WaitingListing). */
 export type ListingDecision =
-  | { business_id: number; decision: "approve" }
+  | { business_id: number; decision: "approve"; text_version?: string }
   | { business_id: number; decision: "needs_changes"; note: string };
 
 /**
@@ -200,6 +208,19 @@ export interface ItemResult<K> {
   ok: boolean;
   /** Why it wasn't saved, for the admin. */
   error: string | null;
+  /** The API's reason code when it wasn't saved, e.g. LISTING_CHANGED. */
+  code: string | null;
+}
+
+/**
+ * Reason codes meaning the item changed somewhere else after this page loaded: the owner
+ * edited it, or another tab or admin decided it. The same decision can't succeed again;
+ * the page offers to reload the queue instead.
+ */
+const CHANGED_ELSEWHERE = new Set(["LISTING_CHANGED", "TEXT_EDIT_CHANGED", "TEXT_EDIT_CLOSED", "PHOTO_ALREADY_REVIEWED", "CONFLICT", "NOT_FOUND"]);
+
+export function changedElsewhere(code: string | null | undefined): boolean {
+  return typeof code === "string" && CHANGED_ELSEWHERE.has(code);
 }
 
 export interface ReviewBatchOutcome {
@@ -214,7 +235,7 @@ function readItemResults(value: unknown, idKey: string): ItemResult<number>[] {
     const key = result[idKey];
     if (typeof key !== "number") return [];
     const ok = result.ok === true;
-    return [{ key, ok, error: ok ? null : (str(result.error) ?? "This decision wasn't saved. Try again.") }];
+    return [{ key, ok, error: ok ? null : (str(result.error) ?? "This decision wasn't saved. Try again."), code: ok ? null : str(result.code) }];
   });
 }
 

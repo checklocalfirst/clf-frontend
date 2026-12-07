@@ -11,6 +11,7 @@ import CategoryNav, { type CategoryTile } from "@/components/search/CategoryNav"
 import PageLinks from "@/components/search/PageLinks";
 import type { Pagination } from "@/lib/api";
 import { paginate, parsePage, resultCountLabel, searchHref } from "@/lib/search/paging";
+import { placeLine } from "@/lib/listing/address";
 import {
   getCategories,
   getEnrichedBusinesses,
@@ -86,10 +87,16 @@ function firstSentence(text: string): string {
 
 const NEAR_ME_RADIUS_MILES = 30;
 
+/** "Reno, NV · 2.4 mi", with whichever of the two the card has. */
+function whereLine(card: Pick<ResultCard, "location" | "distanceMiles">): string {
+  return [card.location, card.distanceMiles != null ? formatMiles(card.distanceMiles) : null].filter(Boolean).join(" · ");
+}
+
 interface ResultCard {
   name: string;
   category: string;
-  location: string;
+  /** "Reno, NV" or "Online"; null when the business has no location to show. */
+  location: string | null;
   description: string;
   photo: CardPhoto | null;
   isNew: boolean;
@@ -124,7 +131,7 @@ async function toResultCards(results: SearchResult[]): Promise<ResultCard[]> {
     return {
       name: business.name,
       category: business.categories[0]?.name ?? COPY.uncategorizedLabel,
-      location: `${business.city}, ${business.state}`,
+      location: placeLine(business),
       description: business.description ?? bestMatch.name,
       photo: business.primary_photo,
       isNew: isNewBusiness(business.created_at),
@@ -189,7 +196,7 @@ async function getSearchView(
   const cards = businesses.map((b) => ({
     name: b.name,
     category: b.categoryNames[0] ?? COPY.uncategorizedLabel,
-    location: `${b.city}, ${b.state}`,
+    location: placeLine(b),
     description: b.description ?? COPY.noDescriptionFallback,
     photo: b.primary_photo,
     isNew: b.isNew,
@@ -409,10 +416,11 @@ function ResultsBlock({ cards, firstIsMain = false }: { cards: ResultCard[]; fir
               {card.addressLabel && (
                 <p className="font-mono font-semibold text-[12px] md:text-[13px] text-[#423926] -mb-[4px] md:-mb-[6px]">{card.addressLabel}</p>
               )}
-              <p className="font-mono text-[12px] md:text-[13px] text-[#b7a78c]">
-                {card.location}
-                {card.distanceMiles != null && ` · ${formatMiles(card.distanceMiles)}`}
-              </p>
+              {(card.location || card.distanceMiles != null) && (
+                <p className="font-mono text-[12px] md:text-[13px] text-[#b7a78c]">
+                  {whereLine(card)}
+                </p>
+              )}
               <p className="font-mono text-[13px] md:text-[14px] text-[#423926] leading-snug line-clamp-2">
                 {firstSentence(card.description)}
               </p>
@@ -445,10 +453,11 @@ function ResultsBlock({ cards, firstIsMain = false }: { cards: ResultCard[]; fir
                   <p className="font-display font-bold text-[15px] md:text-[18px] text-[#423926] uppercase underline leading-none truncate group-hover:text-[#2c4a34] transition-colors">
                     {item.name}
                   </p>
-                  <p className="font-mono text-[12px] md:text-[13px] text-[#b7a78c] whitespace-nowrap flex-shrink-0">
-                    {item.location}
-                    {item.distanceMiles != null && ` · ${formatMiles(item.distanceMiles)}`}
-                  </p>
+                  {(item.location || item.distanceMiles != null) && (
+                    <p className="font-mono text-[12px] md:text-[13px] text-[#b7a78c] whitespace-nowrap flex-shrink-0">
+                      {whereLine(item)}
+                    </p>
+                  )}
                 </div>
                 {item.addressLabel && (
                   <p className="font-mono font-semibold text-[12px] md:text-[13px] text-[#423926] truncate">

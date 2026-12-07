@@ -10,6 +10,8 @@ import SaveBusinessesLink from "@/components/SaveBusinessesLink";
 import RoleAwareLink from "@/components/RoleAwareLink";
 import TextWithBreaks from "@/components/TextWithBreaks";
 import { getEnrichedBusinesses } from "@/lib/directory";
+import { placeLine } from "@/lib/listing/address";
+import { skipsImageOptimiser } from "@/lib/photos/storageUrls";
 
 /* Images served from /public. */
 const IMG = {
@@ -123,7 +125,7 @@ export default async function HomePage() {
   const neighbors = neighborBusinesses.map((b) => ({
     category: b.categoryNames[0] ?? "Local Business",
     name: b.name,
-    neighborhood: `${b.city}, ${b.state}`,
+    neighborhood: placeLine(b),
     addressLabel: b.address_label?.trim() || null,
     description: b.description,
     photo: b.primary_photo,
@@ -323,7 +325,7 @@ export default async function HomePage() {
         </div>
         <div className="px-5 pt-[10px]">
           <div className="relative h-[300px] w-full rounded-[2px] overflow-hidden bg-[#c9d2cf]">
-            <Image src={featuredImg} alt={featured.name} fill sizes="calc(100vw - 40px)" className="object-cover" />
+            <Image src={featuredImg} unoptimized={skipsImageOptimiser(featuredImg)} alt={featured.name} fill sizes="calc(100vw - 40px)" className="object-cover" />
           </div>
         </div>
         <div className="flex flex-col gap-5 items-center text-center pt-7 pb-[56px] px-[30px]">
@@ -346,7 +348,7 @@ export default async function HomePage() {
           <div className="flex gap-20 mt-[48px]">
             {/* Left: photo */}
             <div className="relative h-[340px] w-[560px] flex-shrink-0 rounded-[12px] overflow-hidden bg-[#c9d2cf]">
-              <Image src={featuredImg} alt={featured.name} fill sizes="560px" className="object-cover" />
+              <Image src={featuredImg} unoptimized={skipsImageOptimiser(featuredImg)} alt={featured.name} fill sizes="560px" className="object-cover" />
             </div>
 
             {/* Right: text */}

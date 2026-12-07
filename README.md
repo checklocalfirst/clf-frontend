@@ -6,7 +6,7 @@ The public website and dashboards for [Check Local First](https://checklocalfirs
 - **Business owners** sign up and pay (Stripe), then manage their listing, hours, photos, services and discounts at `/dashboard`.
 - **Admins** review businesses, owners' photos and discounts at `/admin`, and follow up on incomplete listings and stuck signups at `/admin/needs-attention`.
 
-It's a Next.js (App Router) app on Vercel. All data comes from the CLF API (Express, repo `checklocalfirst/checklocalfirst`, hosted on Render), which talks to Supabase and Stripe. This site never holds a secret key.
+It's a Next.js (App Router) app on Vercel. All data comes from the CLF API (Express, repo `checklocalfirst/checklocalfirst`, hosted on Render), which talks to Supabase and Stripe. The only secret this site holds is `SSR_API_KEY`, read on its server and never sent to browsers.
 
 How the pieces fit together: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). How to make a change: [CONTRIBUTING.md](CONTRIBUTING.md).
 
@@ -42,13 +42,15 @@ You need Node 24 and pnpm 12.24 (the sandbox has both). `packageManager` in `pac
 
 ## Environment variables
 
-Copy `.env.example` to `.env.local`. Every variable is `NEXT_PUBLIC_*`, which means it is built into the JavaScript every visitor downloads: **never put a secret here.**
+Copy `.env.example` to `.env.local`. `NEXT_PUBLIC_*` variables are built into the JavaScript every visitor downloads: **never put a secret in one.**
 
 | Name | Required | What it is |
 |---|---|---|
 | `NEXT_PUBLIC_API_BASE_URL` | yes | CLF API base URL, no trailing slash. Local: `http://localhost:4000` |
 | `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` | yes | Stripe publishable key. Use `pk_test_…` everywhere except production |
+| `NEXT_PUBLIC_SUPABASE_URL` | yes, at build time | The Supabase project the API stores photos in (`https://<ref>.supabase.co`). Only public photos on this host go through the image optimiser, and the build stops without it (`lib/photos/storageUrls.ts`) |
 | `NEXT_PUBLIC_SITE_URL` | no | Canonical site URL for links, sitemap and social cards. On Vercel it defaults to the production domain |
+| `SSR_API_KEY` | no (yes in production) | **Secret, server only.** Same value as the API's `SSR_API_KEY`. Server-rendered pages send it as `x-clf-ssr-key` so visitors' renders don't share the API's per-address rate limit. Never sent from the browser (`lib/server/apiHeaders.ts`) |
 
 Vercel sets `VERCEL_ENV` and `VERCEL_PROJECT_PRODUCTION_URL` itself; `robots.ts` uses `VERCEL_ENV` to keep preview deploys out of search engines.
 
