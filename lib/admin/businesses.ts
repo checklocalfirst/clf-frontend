@@ -4,13 +4,15 @@ import type { BusinessProfileInput } from "../business-dashboard";
 import { isLocationType, type LocationType } from "../listing/types";
 import { readAdminTextEdits, type AdminTextEdit } from "./textHistory";
 
+/** One page of every business, newest first; `status` narrows it in the API, so the pages and totals match. */
 export function listAdminBusinesses(
   token: string,
-  params: { page?: number; limit?: number } = {}
+  params: { page?: number; limit?: number; status?: BusinessStatus } = {}
 ): Promise<Paginated<Business>> {
   const qs = new URLSearchParams();
   if (params.page) qs.set("page", String(params.page));
   if (params.limit) qs.set("limit", String(params.limit));
+  if (params.status) qs.set("status", params.status);
   const query = qs.toString();
   return apiFetch<Paginated<Business>>(`/admin/businesses${query ? `?${query}` : ""}`, { token });
 }

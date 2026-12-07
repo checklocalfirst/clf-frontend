@@ -1,5 +1,18 @@
-import { describe, expect, it } from "vitest";
-import { BUSINESS_STATUSES, statusChangeConfirmation } from "./businesses";
+import { describe, expect, it, vi } from "vitest";
+import { BUSINESS_STATUSES, listAdminBusinesses, statusChangeConfirmation } from "./businesses";
+
+const apiFetch = vi.hoisted(() => vi.fn());
+vi.mock("../api", () => ({ apiFetch }));
+
+describe("listAdminBusinesses", () => {
+  it("asks the API for one status, so the pages and totals match the filter", async () => {
+    apiFetch.mockResolvedValue({ data: [], pagination: { page: 1, limit: 20, total: 0, totalPages: 0 } });
+    await listAdminBusinesses("t", { page: 2, limit: 20, status: "suspended" });
+    expect(apiFetch).toHaveBeenLastCalledWith("/admin/businesses?page=2&limit=20&status=suspended", { token: "t" });
+    await listAdminBusinesses("t", { page: 1, limit: 20 });
+    expect(apiFetch).toHaveBeenLastCalledWith("/admin/businesses?page=1&limit=20", { token: "t" });
+  });
+});
 
 describe("statusChangeConfirmation", () => {
   it("asks before taking an approved listing off the site, and says so", () => {
