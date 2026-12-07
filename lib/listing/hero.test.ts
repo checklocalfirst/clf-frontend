@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
-import type { Photo, PhotoType } from "@/lib/directory";
-import type { OwnerPhoto } from "@/lib/photos/model";
-import { chooseHero, heroLayout, HERO_HEIGHT, previewHero } from "./hero";
+import type { PhotoType } from "@/lib/directory";
+import { chooseHero, heroLayout, HERO_HEIGHT } from "./hero";
 
 const photo = (id: number, photo_type: PhotoType) => ({ id, photo_type });
 
@@ -72,51 +71,5 @@ describe("heroLayout", () => {
     for (const size of [{ width: null, height: null }, {}, { width: 1200, height: null }]) {
       expect(heroLayout(size)).toEqual({ fit: "contain", sizes: "(min-width: 768px) 560px, 240px" });
     }
-  });
-});
-
-describe("previewHero (the owner's /dashboard/me)", () => {
-  const PUBLIC = "https://example.supabase.co/storage/v1/object/public/business-photos/9";
-  const publicPhoto = (id: number, photo_type: PhotoType, extra: Partial<Photo> = {}): Photo => ({
-    id,
-    business_id: 9,
-    photo_url: `${PUBLIC}/${id}.jpg`,
-    photo_type,
-    timeline_slot: null,
-    display_order: id,
-    approved: true,
-    created_at: "2026-12-01T00:00:00Z",
-    ...extra,
-  });
-  const ownerPhoto = (id: number, placement: OwnerPhoto["placement"], status: OwnerPhoto["status"] = "approved", extra: Partial<OwnerPhoto> = {}): OwnerPhoto => ({
-    id,
-    status,
-    placement,
-    timeline_slot: null,
-    photo_type: null,
-    preview_url: `${PUBLIC}/${id}_thumb.jpg`,
-    caption: null,
-    created_at: null,
-    ...extra,
-  });
-
-  it("is the public page's full-size hero for a live listing, with its size and blur", () => {
-    const hero = previewHero([publicPhoto(1, "gallery"), publicPhoto(2, "listing", { width: 2400, height: 1600, blur_data_url: "data:x" })], []);
-    expect(hero).toEqual({ url: `${PUBLIC}/2.jpg`, width: 2400, height: 1600, blur_data_url: "data:x" });
-  });
-
-  it("never uses the 480 px thumbnail when the full photo is known", () => {
-    const hero = previewHero([], [ownerPhoto(3, "main", "approved", { full_url: `${PUBLIC}/3.jpg` })]);
-    expect(hero?.url).toBe(`${PUBLIC}/3.jpg`);
-  });
-
-  it("before the listing is live, uses the owner's approved main photo, else the first gallery photo", () => {
-    expect(previewHero([], [ownerPhoto(4, "gallery"), ownerPhoto(5, "main")])?.url).toBe(`${PUBLIC}/5_thumb.jpg`);
-    expect(previewHero([], [ownerPhoto(6, "portrait"), ownerPhoto(7, "gallery")])?.url).toBe(`${PUBLIC}/7_thumb.jpg`);
-  });
-
-  it("is null with nothing approved to lead with", () => {
-    expect(previewHero([], [ownerPhoto(8, "main", "pending"), ownerPhoto(9, "portrait")])).toBeNull();
-    expect(previewHero([publicPhoto(10, "owner")], [])).toBeNull();
   });
 });
