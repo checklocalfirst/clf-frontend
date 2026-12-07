@@ -71,9 +71,11 @@ describe("joinReducer", () => {
 
   it("sends an email that's taken back to the account step, until the email changes", () => {
     const atBusiness = run([{ type: "continue" }, { type: "continue" }]);
-    const taken = joinReducer(atBusiness, { type: "emailTaken" });
-    expect(taken).toMatchObject({ step: "account", emailTaken: true });
-    expect(joinReducer(taken, { type: "emailChanged" }).emailTaken).toBe(false);
+    const taken = joinReducer(atBusiness, { type: "emailTaken", taken: { by: "account" } });
+    expect(taken).toMatchObject({ step: "account", emailTaken: { by: "account" } });
+    expect(joinReducer(taken, { type: "emailChanged" }).emailTaken).toBeNull();
+    const listing = { by: "listing", message: "Another business listing already uses this email." } as const;
+    expect(joinReducer(atBusiness, { type: "emailTaken", taken: listing })).toMatchObject({ step: "account", emailTaken: listing });
   });
 
   it("carries on from the account step when this tab has a draft", () => {

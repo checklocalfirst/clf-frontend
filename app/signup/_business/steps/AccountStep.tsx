@@ -8,7 +8,7 @@ import StepActions from "@/components/listing/ui/StepActions";
 import { ApiError } from "@/lib/api";
 import { normalizeEmail, normalizePhoneForDisplay } from "@/lib/normalize";
 import { useFormSubmit } from "@/lib/useFormSubmit";
-import { checkAccount, MIN_PASSWORD, type JoinValues } from "../flow";
+import { checkAccount, MIN_PASSWORD, type EmailTaken, type JoinValues } from "../flow";
 
 const FIELDS = {
   first_name: { label: "First name", id: "join_first_name" },
@@ -41,12 +41,15 @@ export default function AccountStep({
 }: {
   values: JoinValues;
   onChange: (patch: Partial<JoinValues>) => void;
-  /** The last signup attempt found an account with this email. */
-  emailTaken: boolean;
+  /** Why the last signup attempt refused this email, if it did. */
+  emailTaken: EmailTaken | null;
   onContinue: () => void;
   onBack: () => void;
 }) {
   const form = useFormSubmit({ fields: FIELDS });
+  const emailField = form.field("email");
+  // Another listing's email: said on the field itself, as there's no login to point to.
+  const emailError = emailField.error ?? (emailTaken?.by === "listing" ? emailTaken.message : undefined);
 
   const submit = form.handleSubmit(async () => {
     const fields = checkAccount(values);
@@ -58,7 +61,7 @@ export default function AccountStep({
     <form onSubmit={submit} className="flex flex-col gap-5" noValidate>
       <ErrorSummary {...form.summary} />
 
-      {emailTaken && (
+      {emailTaken?.by === "account" && (
         <Notice tone="warning" role="alert">
           <p className="font-semibold">There&apos;s already an account with this email.</p>
           <p>
@@ -94,7 +97,8 @@ export default function AccountStep({
       </div>
       <FormField
         label="Email"
-        {...form.field("email")}
+        {...emailField}
+        error={emailError}
         type="email"
         autoComplete="email"
         hint={confirmation(values.email, normalizeEmail, (v) => `You'll sign in with ${v}`)}

@@ -10,7 +10,7 @@ import { updateListing } from "@/lib/listing/owner";
 import { emptyToNull } from "@/lib/normalize";
 import { sessionFromAuthResponse, writeSession } from "@/lib/session";
 import { useFormSubmit } from "@/lib/useFormSubmit";
-import { signupPayload, type JoinBusiness, type JoinValues } from "../flow";
+import { signupPayload, type EmailTaken, type JoinBusiness, type JoinValues } from "../flow";
 
 const FIELDS: Record<"business_name" | LocationFieldName, string> = {
   business_name: "Business name",
@@ -31,7 +31,7 @@ export default function BusinessDetailsStep({
   values: JoinValues;
   onChange: (patch: Partial<JoinValues>) => void;
   onSignedUp: (business: JoinBusiness) => void;
-  onEmailTaken: () => void;
+  onEmailTaken: (taken: EmailTaken) => void;
   onBack: () => void;
 }) {
   const form = useFormSubmit({ fields: FIELDS, idPrefix: "join_" });
@@ -44,8 +44,13 @@ export default function BusinessDetailsStep({
     try {
       result = await signupBusiness(prepared.body);
     } catch (err) {
+      // Both go back to the account step, where the email is.
       if (err instanceof ApiError && err.code === "EMAIL_TAKEN") {
-        onEmailTaken();
+        onEmailTaken({ by: "account" });
+        return;
+      }
+      if (err instanceof ApiError && err.code === "BUSINESS_EMAIL_TAKEN") {
+        onEmailTaken({ by: "listing", message: err.fields.email ?? err.message });
         return;
       }
       throw err;

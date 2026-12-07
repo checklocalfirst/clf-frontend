@@ -28,13 +28,20 @@ export interface JoinBusiness {
   name: string;
 }
 
+/**
+ * Why the signup refused the email. "account": it already has a login (so log in or reset
+ * the password). "listing": another business listing shows it publicly; there is no login
+ * to reset, so only a different email helps (the API's message says so).
+ */
+export type EmailTaken = { by: "account" } | { by: "listing"; message: string };
+
 export interface JoinState {
   step: JoinStep;
   business: JoinBusiness | null;
   /** The checkout the payment step confirms; replaced whenever the plan or code changes. */
   intent: CheckoutIntent | null;
-  /** The signup was refused because the email already has an account. */
-  emailTaken: boolean;
+  /** The signup was refused because the email is taken; null otherwise. */
+  emailTaken: EmailTaken | null;
   /** Payment confirmed, but the API hadn't seen it yet when "You're in" opened. */
   syncPending: boolean;
 }
@@ -43,14 +50,14 @@ export const INITIAL_JOIN: JoinState = {
   step: "start",
   business: null,
   intent: null,
-  emailTaken: false,
+  emailTaken: null,
   syncPending: false,
 };
 
 export type JoinEvent =
   | { type: "continue" }
   | { type: "back" }
-  | { type: "emailTaken" }
+  | { type: "emailTaken"; taken: EmailTaken }
   | { type: "emailChanged" }
   | { type: "signedUp"; business: JoinBusiness }
   | { type: "checkoutReady"; intent: CheckoutIntent }
@@ -84,11 +91,11 @@ export function joinReducer(state: JoinState, event: JoinEvent): JoinState {
       return prev ? { ...state, step: prev } : state;
     }
     case "emailTaken":
-      return { ...state, step: "account", emailTaken: true };
+      return { ...state, step: "account", emailTaken: event.taken };
     case "emailChanged":
-      return state.emailTaken ? { ...state, emailTaken: false } : state;
+      return state.emailTaken ? { ...state, emailTaken: null } : state;
     case "signedUp":
-      return { ...state, step: "plan", business: event.business, emailTaken: false };
+      return { ...state, step: "plan", business: event.business, emailTaken: null };
     case "checkoutReady":
       return state.business ? { ...state, step: "payment", intent: event.intent } : state;
     case "paid":

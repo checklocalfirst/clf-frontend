@@ -103,6 +103,25 @@ describe("business signup", () => {
     expect(screen.queryByText("There's already an account with this email.")).toBeNull();
   });
 
+  it("on BUSINESS_EMAIL_TAKEN goes back to the account step with the message on the email field", async () => {
+    const message = "Another business listing already uses this email. Use a different email, or contact us if that listing is yours.";
+    signupBusiness.mockRejectedValue(new ApiError(409, message, { code: "BUSINESS_EMAIL_TAKEN", fields: { email: message } }));
+    render(<BusinessSignupFlow redirectStatus={null} />);
+    await fillAccountAndBusiness();
+    press("Continue");
+
+    expect(await screen.findByRole("heading", { name: "Create your account" })).toBeTruthy();
+    const email = screen.getByLabelText("Email");
+    expect(email.getAttribute("aria-invalid")).toBe("true");
+    expect(document.getElementById(email.getAttribute("aria-describedby")!.split(" ")[0])?.textContent).toContain(message);
+    // Not "log in or reset": there's no login with this email.
+    expect(screen.queryByText("There's already an account with this email.")).toBeNull();
+    expect(screen.queryByRole("link", { name: "reset your password" })).toBeNull();
+
+    type("Email", "jordan@example.org");
+    expect(screen.queryByText(message)).toBeNull();
+  });
+
   it("sends the cleaned signup body, then moves to the plan step", async () => {
     signupBusiness.mockResolvedValue({
       access_token: "access",

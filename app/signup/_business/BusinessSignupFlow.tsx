@@ -140,7 +140,7 @@ export default function BusinessSignupFlow({ redirectStatus }: { redirectStatus:
         <BusinessDetailsStep
           values={values}
           onChange={change}
-          onEmailTaken={() => dispatch({ type: "emailTaken" })}
+          onEmailTaken={(taken) => dispatch({ type: "emailTaken", taken })}
           onSignedUp={(business) => {
             draft.clear();
             dispatch({ type: "signedUp", business });
