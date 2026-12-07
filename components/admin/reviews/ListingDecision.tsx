@@ -19,6 +19,7 @@ export default function ListingDecision({
   onCommit,
   noteId,
   error,
+  notice = null,
   disabled,
 }: {
   business: ReviewBusiness;
@@ -31,10 +32,14 @@ export default function ListingDecision({
   noteId: string;
   /** Why the decision can't go to Ready yet. */
   error: string | null;
+  /** Shown above the decision, e.g. that the listing changed after it was decided. */
+  notice?: string | null;
   disabled: boolean;
 }) {
   const missing = listing.completeness?.items.filter((item) => !item.done) ?? [];
   const note = draft?.note ?? "";
+  // A decision is always about the listing as this page shows it now.
+  const base_version = listing.text_version;
 
   return (
     <div
@@ -56,6 +61,11 @@ export default function ListingDecision({
           Check the full listing<span className="sr-only"> for {business.name}</span>
         </Link>
       </div>
+      {notice && (
+        <p role="status" className="rounded-[8px] border border-amber-300 bg-amber-50 px-3 py-2 font-body text-[13px] font-semibold text-amber-900">
+          {notice}
+        </p>
+      )}
       {listing.billing_status === "awaiting_payment" && (
         <p className="font-body text-[13px] text-amber-900">Not paid yet: approved, it goes live once payment goes through.</p>
       )}
@@ -63,14 +73,14 @@ export default function ListingDecision({
       <fieldset disabled={disabled} className="flex flex-col gap-3">
         <legend className="sr-only">Decision for the {business.name} listing</legend>
         <div className="flex gap-2 sm:max-w-[420px]">
-          <button type="button" className={choiceButton(false, "approve")} onClick={() => onCommit({ decision: "approve", note })}>
+          <button type="button" className={choiceButton(false, "approve")} onClick={() => onCommit({ decision: "approve", note, base_version })}>
             Approve
           </button>
           <button
             type="button"
             aria-pressed={draft?.decision === "needs_changes"}
             className={choiceButton(draft?.decision === "needs_changes", "changes")}
-            onClick={() => onDraft({ decision: "needs_changes", note })}
+            onClick={() => onDraft({ decision: "needs_changes", note, base_version })}
           >
             Needs changes
           </button>
@@ -88,7 +98,7 @@ export default function ListingDecision({
               onChange={(e) => onDraft({ ...draft, note: e.target.value })}
             />
             <div className="flex flex-wrap items-center gap-4">
-              <button type="button" className={confirmButton} onClick={() => onCommit(draft)}>
+              <button type="button" className={confirmButton} onClick={() => onCommit({ ...draft, base_version })}>
                 Send back with this note
               </button>
               <button type="button" className={linkButton} onClick={() => onDraft(null)}>

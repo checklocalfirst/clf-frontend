@@ -97,7 +97,8 @@
                 "href": "/dashboard/listing/photos"
               }
             ]
-          }
+          },
+          "text_version": "54d422d53e15864f2d424c342b4a8ec9"
         },
         "photos": [],
         "text_edits": [],
@@ -114,19 +115,6 @@
         "photos": [],
         "text_edits": [
           {
-            "id": 1,
-            "field": "description",
-            "kind": "change",
-            "status": "in_review",
-            "live_value": "Yoga and Pilates for every body, in a sunny second-floor studio with small classes, friendly teachers and mats to borrow.",
-            "owner_value": "Yoga and Pilates for every body!!! Our sunny second-floor studio has small classes, the friendliest teachers in Reno and mats to borrow, plus a brand new room for private sessions.",
-            "submitted_at": "2026-12-05T22:51:02.625+00:00",
-            "admin_changed_live_at": null,
-            "published_value": null,
-            "review_note": null,
-            "reviewed_at": null
-          },
-          {
             "id": 2,
             "field": "timeline_description_3",
             "kind": "change",
@@ -140,7 +128,93 @@
             "reviewed_at": null
           }
         ],
-        "waiting_since": "2026-12-05T22:51:02.625+00:00"
+        "waiting_since": "2026-12-05T22:51:02.709+00:00"
+      },
+      {
+        "business": {
+          "id": 8,
+          "name": "Sample Stitch Online",
+          "slug": "sample-stitch-online",
+          "status": "pending"
+        },
+        "listing": {
+          "billing_status": "active",
+          "submitted_at": "2026-12-06T21:30:52.120562+00:00",
+          "completeness": {
+            "percent": 25,
+            "ready_to_submit": false,
+            "items": [
+              {
+                "key": "basics",
+                "label": "About your business",
+                "hint": "Add your business name and a description of at least 120 characters: what you offer, who it's for and what makes you different.",
+                "done": false,
+                "required": true,
+                "href": "/dashboard/listing/about"
+              },
+              {
+                "key": "owner_story",
+                "label": "Meet the owner",
+                "hint": "Tell shoppers a little about you and why you started.",
+                "done": false,
+                "required": false,
+                "href": "/dashboard/listing/owner"
+              },
+              {
+                "key": "category",
+                "label": "Categories",
+                "hint": "Choose at least one category so shoppers can find you.",
+                "done": true,
+                "required": true,
+                "href": "/dashboard/listing/categories"
+              },
+              {
+                "key": "contact",
+                "label": "Contact details",
+                "hint": "Add a phone number or an email address.",
+                "done": true,
+                "required": true,
+                "href": "/dashboard/listing/contact"
+              },
+              {
+                "key": "links",
+                "label": "Website and social",
+                "hint": "Add your website or an Instagram, Facebook or Yelp link.",
+                "done": false,
+                "required": false,
+                "href": "/dashboard/listing/links"
+              },
+              {
+                "key": "keywords",
+                "label": "Keywords",
+                "hint": "Add at least 3 keywords for what you sell or offer, so search can find you.",
+                "done": false,
+                "required": false,
+                "href": "/dashboard/listing/keywords"
+              },
+              {
+                "key": "discount",
+                "label": "Member discount",
+                "hint": "Offer Check Local First members a discount.",
+                "done": false,
+                "required": false,
+                "href": "/dashboard/listing/discount"
+              },
+              {
+                "key": "photos",
+                "label": "Photos",
+                "hint": "Upload at least one photo of your business.",
+                "done": false,
+                "required": false,
+                "href": "/dashboard/listing/photos"
+              }
+            ]
+          },
+          "text_version": "31741c3bac0c057dd72245e16884a52e"
+        },
+        "photos": [],
+        "text_edits": [],
+        "waiting_since": "2026-12-06T21:30:52.120562+00:00"
       },
       {
         "business": {
@@ -156,85 +230,262 @@
             "business": {
               "id": 15,
               "name": "Peavine Plant Co.",
-              "slug": "peavine-plant-co"
+              "slug": "peavine-plant-co",
+              "business_tier": "basic"
             },
-            "preview_url": "https://storage.example.test/signed/18.jpg",
+            "preview_url": "https://example.supabase.co/storage/v1/object/sign/business-photos-pending/seed/peavine-plant-co/gallery-2.png?token=signed",
+            "full_url": "https://example.supabase.co/storage/v1/object/sign/business-photos-pending/seed/peavine-plant-co/gallery-2.png?token=signed",
+            "width": null,
+            "height": null,
             "caption": null,
             "uploaded_at": "2026-12-06T21:31:08.213888+00:00",
-            "placement": "gallery"
+            "placement": "gallery",
+            "timeline_slot": null
           },
           {
             "id": 19,
             "business": {
               "id": 15,
               "name": "Peavine Plant Co.",
-              "slug": "peavine-plant-co"
+              "slug": "peavine-plant-co",
+              "business_tier": "basic"
             },
-            "preview_url": "https://storage.example.test/signed/19.jpg",
+            "preview_url": "https://example.supabase.co/storage/v1/object/sign/business-photos-pending/seed/peavine-plant-co/gallery-3.png?token=signed",
+            "full_url": "https://example.supabase.co/storage/v1/object/sign/business-photos-pending/seed/peavine-plant-co/gallery-3.png?token=signed",
+            "width": null,
+            "height": null,
             "caption": null,
             "uploaded_at": "2026-12-06T21:31:08.465565+00:00",
-            "placement": "gallery"
+            "placement": "gallery",
+            "timeline_slot": null
           },
           {
             "id": 55,
             "business": {
               "id": 15,
               "name": "Peavine Plant Co.",
-              "slug": "peavine-plant-co"
+              "slug": "peavine-plant-co",
+              "business_tier": "basic"
             },
-            "preview_url": "https://storage.example.test/signed/55.jpg",
+            "preview_url": "https://example.supabase.co/storage/v1/object/sign/business-photos-pending/15/6c521308-ae67-49c6-8ea9-74dac90029b5.jpg?token=signed",
+            "full_url": "https://example.supabase.co/storage/v1/object/sign/business-photos-pending/15/6c521308-ae67-49c6-8ea9-74dac90029b5.jpg?token=signed",
+            "width": 1600,
+            "height": 2400,
             "caption": "PERF pv 10",
             "uploaded_at": "2026-12-06T23:01:32.859757+00:00",
-            "placement": "gallery"
+            "placement": "gallery",
+            "timeline_slot": null
           },
           {
             "id": 56,
             "business": {
               "id": 15,
               "name": "Peavine Plant Co.",
-              "slug": "peavine-plant-co"
+              "slug": "peavine-plant-co",
+              "business_tier": "basic"
             },
-            "preview_url": "https://storage.example.test/signed/56.jpg",
+            "preview_url": "https://example.supabase.co/storage/v1/object/sign/business-photos-pending/15/c9654e3d-09ac-4836-bbe1-5b40ebd2815f.jpg?token=signed",
+            "full_url": "https://example.supabase.co/storage/v1/object/sign/business-photos-pending/15/c9654e3d-09ac-4836-bbe1-5b40ebd2815f.jpg?token=signed",
+            "width": 2400,
+            "height": 1600,
             "caption": "PERF pv 11",
             "uploaded_at": "2026-12-06T23:01:34.371305+00:00",
-            "placement": "gallery"
+            "placement": "gallery",
+            "timeline_slot": null
           },
           {
             "id": 57,
             "business": {
               "id": 15,
               "name": "Peavine Plant Co.",
-              "slug": "peavine-plant-co"
+              "slug": "peavine-plant-co",
+              "business_tier": "basic"
             },
-            "preview_url": "https://storage.example.test/signed/57.jpg",
+            "preview_url": "https://example.supabase.co/storage/v1/object/sign/business-photos-pending/15/f7e89df9-a318-4edc-9079-e7bf5bb5eefa.jpg?token=signed",
+            "full_url": "https://example.supabase.co/storage/v1/object/sign/business-photos-pending/15/f7e89df9-a318-4edc-9079-e7bf5bb5eefa.jpg?token=signed",
+            "width": 2400,
+            "height": 1600,
             "caption": "PERF pv 12",
             "uploaded_at": "2026-12-06T23:01:35.654651+00:00",
-            "placement": "gallery"
+            "placement": "gallery",
+            "timeline_slot": null
           }
         ],
+        "text_edits": [],
+        "waiting_since": "2026-12-06T21:31:08.213888+00:00"
+      },
+      {
+        "business": {
+          "id": 29,
+          "name": "Walkthrough Coffee",
+          "slug": "walkthrough-coffee",
+          "status": "pending"
+        },
+        "listing": {
+          "billing_status": "active",
+          "submitted_at": "2026-12-06T22:49:05.161+00:00",
+          "completeness": {
+            "percent": 73,
+            "ready_to_submit": true,
+            "items": [
+              {
+                "key": "basics",
+                "label": "About your business",
+                "hint": "Add your business name and a description of at least 120 characters: what you offer, who it's for and what makes you different.",
+                "done": true,
+                "required": true,
+                "href": "/dashboard/listing/about"
+              },
+              {
+                "key": "owner_story",
+                "label": "Meet the owner",
+                "hint": "Tell shoppers a little about you and why you started.",
+                "done": false,
+                "required": false,
+                "href": "/dashboard/listing/owner"
+              },
+              {
+                "key": "category",
+                "label": "Categories",
+                "hint": "Choose at least one category so shoppers can find you.",
+                "done": true,
+                "required": true,
+                "href": "/dashboard/listing/categories"
+              },
+              {
+                "key": "contact",
+                "label": "Contact details",
+                "hint": "Add a phone number or an email address.",
+                "done": true,
+                "required": true,
+                "href": "/dashboard/listing/contact"
+              },
+              {
+                "key": "location",
+                "label": "Address",
+                "hint": "Add your street address, or choose \"Online only\" if customers never visit in person.",
+                "done": true,
+                "required": true,
+                "href": "/dashboard/listing/contact"
+              },
+              {
+                "key": "hours",
+                "label": "Hours",
+                "hint": "Add your opening hours, or turn off \"Show hours\" if you work by appointment.",
+                "done": true,
+                "required": false,
+                "href": "/dashboard/listing/hours"
+              },
+              {
+                "key": "links",
+                "label": "Website and social",
+                "hint": "Add your website or an Instagram, Facebook or Yelp link.",
+                "done": true,
+                "required": false,
+                "href": "/dashboard/listing/links"
+              },
+              {
+                "key": "keywords",
+                "label": "Keywords",
+                "hint": "Add at least 3 keywords for what you sell or offer, so search can find you.",
+                "done": true,
+                "required": false,
+                "href": "/dashboard/listing/keywords"
+              },
+              {
+                "key": "timeline",
+                "label": "Timeline",
+                "hint": "Add a milestone or two: a year and a sentence about what happened.",
+                "done": false,
+                "required": false,
+                "href": "/dashboard/listing/timeline"
+              },
+              {
+                "key": "discount",
+                "label": "Member discount",
+                "hint": "Offer Check Local First members a discount.",
+                "done": true,
+                "required": false,
+                "href": "/dashboard/listing/discount"
+              },
+              {
+                "key": "photos",
+                "label": "Photos",
+                "hint": "Upload at least one photo of your business.",
+                "done": false,
+                "required": false,
+                "href": "/dashboard/listing/photos"
+              }
+            ]
+          },
+          "text_version": "5c8b7c1029ff1cc7ae76832eb3de471c"
+        },
+        "photos": [],
+        "text_edits": [],
+        "waiting_since": "2026-12-06T22:49:05.161+00:00"
+      },
+      {
+        "business": {
+          "id": 9,
+          "name": "Juniper Lane Mercantile",
+          "slug": "juniper-lane-mercantile",
+          "status": "approved"
+        },
+        "listing": null,
+        "photos": [
+          {
+            "id": 51,
+            "business": {
+              "id": 9,
+              "name": "Juniper Lane Mercantile",
+              "slug": "juniper-lane-mercantile",
+              "business_tier": "basic"
+            },
+            "preview_url": "https://example.supabase.co/storage/v1/object/sign/business-photos-pending/9/e92c93b6-fcc1-4277-adcd-f5f94c0ce474.jpg?token=signed",
+            "full_url": "https://example.supabase.co/storage/v1/object/sign/business-photos-pending/9/e92c93b6-fcc1-4277-adcd-f5f94c0ce474.jpg?token=signed",
+            "width": 1600,
+            "height": 2400,
+            "caption": "PERF jun 6",
+            "uploaded_at": "2026-12-06T23:01:22.257097+00:00",
+            "placement": "gallery",
+            "timeline_slot": null
+          }
+        ],
+        "text_edits": [],
+        "waiting_since": "2026-12-06T23:01:22.257097+00:00"
+      },
+      {
+        "business": {
+          "id": 10,
+          "name": "Basin Bike Repair",
+          "slug": "basin-bike-repair",
+          "status": "approved"
+        },
+        "listing": null,
+        "photos": [],
         "text_edits": [
           {
-            "id": 4,
+            "id": 16,
             "field": "description",
             "kind": "change",
             "status": "in_review",
-            "live_value": "Houseplants, succulents and pots, with free plant-care advice and repotting help for anything you buy from the shop floor.",
-            "owner_value": "Houseplants, succulents and pots, with free plant-care advice, repotting help and a succulent bar where you can build your own arrangement.",
-            "submitted_at": "2026-12-05T22:51:03.714+00:00",
-            "admin_changed_live_at": null,
+            "live_value": "QA admin direct edit: Basin Bike Repair fixes road, mountain and kids bikes in Sparks. Tune-ups, flat fixes, brakes and gears, explained before you pay.",
+            "owner_value": "QA test owner edit #2: Basin Bike Repair fixes road, mountain and kids bikes. Tune ups, flats, brakes and gears, plus honest advice before you pay anything at all.",
+            "submitted_at": "2026-12-07T00:17:09.095+00:00",
+            "admin_changed_live_at": "2026-12-07T00:17:48.236+00:00",
             "published_value": null,
             "review_note": null,
             "reviewed_at": null
           }
         ],
-        "waiting_since": "2026-12-05T22:51:03.714+00:00"
+        "waiting_since": "2026-12-07T00:17:09.095+00:00"
       }
     ],
     "counts": {
-      "listings": 4,
-      "photos": 7,
-      "text": 3,
-      "all": 14
+      "listings": 3,
+      "photos": 6,
+      "text": 2,
+      "all": 11
     }
   }
 }

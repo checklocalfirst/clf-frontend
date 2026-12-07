@@ -132,6 +132,8 @@ export interface CardUpdateResult {
   billing_status: BillingStatus;
   plan: Plan;
   current_period_end: string | null;
+  /** When the membership is set to end, else null (as in the sync). */
+  cancel_at?: string | null;
   /** An unpaid invoice was paid with the new card just now. */
   paid_invoice: boolean;
   card: { brand: string; last4: string } | null;

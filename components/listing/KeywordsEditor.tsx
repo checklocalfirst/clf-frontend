@@ -6,12 +6,14 @@ import FormField from "@/components/FormField";
 import { ApiError } from "@/lib/api";
 import { createService, deleteService, getMyServices } from "@/lib/business-dashboard";
 import type { Service } from "@/lib/directory";
+import { KEYWORD_MAX_LENGTH, sameKeyword, splitKeywords } from "@/lib/listing/keywords";
 import { useApiResource } from "@/lib/useApiResource";
 import { useFormSubmit } from "@/lib/useFormSubmit";
 
 /**
  * The owner's search keywords as removable chips. Each keyword is a row of the API's
  * `services` table (search matches on them), so adding or removing one saves straight away.
+ * Several can be added at once, separated by commas ("latte, mocha, decaf").
  *
  * New keywords are filed under the listing's main category, because the API requires a
  * category per row. (Older rows may also have a description; it's kept, just not shown.)
@@ -37,10 +39,16 @@ export default function KeywordsEditor({
   useEffect(() => {
     latest.current = data ?? [];
   }, [data]);
-  // Keywords typed while an earlier one is still saving wait here in order, so a fast
-  // typist (or a slow connection) never loses what they typed.
+  // Every add and remove waits here and saves in order, one at a time, so a fast typist
+  // (or a slow connection) never loses what they typed: a keyword added while a remove is
+  // still saving used to find the form busy and was dropped.
   const queue = useRef<Promise<unknown>>(Promise.resolve());
   const [saving, setSaving] = useState<string[]>([]);
+  const [removing, setRemoving] = useState<number[]>([]);
+
+  function enqueue(task: () => Promise<void>) {
+    queue.current = queue.current.then(task);
+  }
 
   async function reload() {
     const list = await getMyServices(token, slug);
@@ -48,37 +56,61 @@ export default function KeywordsEditor({
     setData(list);
   }
 
+  /** Adds every keyword in the box, in order, as one save (one message if any fail). */
   function add() {
-    const name = draft.trim().replace(/\s+/g, " ");
-    if (!name) return;
+    const names = splitKeywords(draft);
+    if (names.length === 0) return;
     setDraft("");
-    setSaving((names) => [...names, name]);
-    queue.current = queue.current.then(async () => {
+    setSaving((current) => [...current, ...names]);
+    enqueue(async () => {
+      const notSaved: string[] = [];
       const result = await form.run(async () => {
         if (categoryId === null) {
           throw ApiError.validation({ name: "Choose a category first, then add keywords." });
         }
-        if (latest.current.some((k) => k.name.toLowerCase() === name.toLowerCase())) {
-          throw ApiError.validation({ name: `"${name}" is already on your list.` });
+        const tooLong = names.find((name) => name.length > KEYWORD_MAX_LENGTH);
+        if (tooLong) {
+          throw ApiError.validation({ name: `Keep each keyword under ${KEYWORD_MAX_LENGTH} characters.` });
         }
-        await createService(token, slug, { name, category_id: categoryId });
+        // Already on the list: a lone keyword says so; in a list it's just skipped.
+        const fresh = names.filter((name) => !latest.current.some((k) => sameKeyword(k.name, name)));
+        if (fresh.length === 0) {
+          throw ApiError.validation({
+            name: names.length === 1 ? `"${names[0]}" is already on your list.` : "Those are all on your list already.",
+          });
+        }
+        let failure: unknown = null;
+        for (const name of fresh) {
+          try {
+            await createService(token, slug, { name, category_id: categoryId });
+          } catch (err) {
+            notSaved.push(name);
+            failure ??= err;
+          }
+        }
         await reload();
+        if (failure) throw failure;
       });
-      setSaving((names) => names.filter((n) => n !== name));
-      // Give the text back so it can be fixed, unless they've started typing something else.
-      if (!result.ok) setDraft((current) => current || name);
+      setSaving((current) => current.filter((n) => !names.includes(n)));
+      // Give back what didn't save so it can be fixed, unless they've started typing something else.
+      if (!result.ok) setDraft((current) => current || (notSaved.length ? notSaved : names).join(", "));
     });
   }
 
   function remove(keyword: Service) {
-    void form.run(async () => {
-      try {
-        await deleteService(token, slug, keyword.id);
-      } catch (err) {
-        // Already gone (removed in another tab): just refresh the list.
-        if (!(err instanceof ApiError && err.status === 404)) throw err;
-      }
-      await reload();
+    if (removing.includes(keyword.id)) return;
+    setRemoving((ids) => [...ids, keyword.id]);
+    enqueue(async () => {
+      await form.run(async () => {
+        try {
+          await deleteService(token, slug, keyword.id);
+        } catch (err) {
+          // Already gone (removed in another tab): just refresh the list.
+          if (!(err instanceof ApiError && err.status === 404)) throw err;
+        }
+        await reload();
+      });
+      setRemoving((ids) => ids.filter((id) => id !== keyword.id));
     });
   }
 
@@ -109,7 +141,7 @@ export default function KeywordsEditor({
             <button
               type="button"
               onClick={() => remove(k)}
-              disabled={form.submitting}
+              disabled={removing.includes(k.id)}
               aria-label={`Remove ${k.name}`}
               className="w-8 h-8 rounded-full flex items-center justify-center hover:bg-[#dbe0d9] cursor-pointer disabled:opacity-50"
             >
@@ -134,9 +166,9 @@ export default function KeywordsEditor({
           label="Keywords you know you want"
           {...form.field("name")}
           className="flex-1"
-          placeholder="Type one, press Enter"
+          placeholder="Type one or a few, separated by commas"
           autoComplete="off"
-          maxLength={100}
+          maxLength={KEYWORD_MAX_LENGTH * 5}
           value={draft}
           onChange={(e) => {
             setDraft(e.target.value);
@@ -147,7 +179,8 @@ export default function KeywordsEditor({
         <button
           type="button"
           onClick={add}
-          disabled={form.submitting || !draft.trim()}
+          // Adds queue behind whatever is saving, like Enter does.
+          disabled={!draft.trim()}
           className="h-[44px] px-5 rounded-[8px] border border-[#2c4a34] font-display font-bold text-[14px] text-[#2c4a34] hover:bg-[#f0f5ee] cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
         >
           Add

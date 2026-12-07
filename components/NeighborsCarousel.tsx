@@ -9,7 +9,8 @@ import type { CardPhoto } from "@/lib/directory";
 interface Business {
   category: string;
   name: string;
-  neighborhood: string;
+  /** "Reno, NV" or "Online"; null when there's nothing to show (lib/listing/address.ts). */
+  neighborhood: string | null;
   addressLabel?: string | null;
   description?: string | null;
   /** The business's main photo (with its blur preview), or null for the placeholder. */
@@ -99,7 +100,7 @@ export default function NeighborsCarousel({ businesses }: { businesses: Business
                 {b.addressLabel && (
                   <p className="font-body font-semibold text-[10px] text-[#423926]">{b.addressLabel}</p>
                 )}
-                <p className="font-body text-[10px] text-[#596155]">{b.neighborhood}</p>
+                {b.neighborhood && <p className="font-body text-[10px] text-[#596155]">{b.neighborhood}</p>}
               </div>
               <div className="border border-[#253022] flex items-center justify-center py-[11px] rounded-[2px]">
                 <span className="font-display font-bold text-[9px] text-[#253022] tracking-[1.6px] uppercase">

@@ -1,5 +1,6 @@
 import Image from "next/image";
 import { Fragment } from "react";
+import { skipsImageOptimiser } from "@/lib/photos/storageUrls";
 
 export interface TimelineEntry {
   year: string;
@@ -52,7 +53,7 @@ export default function TimelineSection({ entries, visitHref }: { entries: Timel
                   {photoUrl && (
                     <div className="bg-[#faf6e9] rounded-[4px] shadow-[0px_8px_8px_rgba(0,0,0,0.25)] p-[12px] pb-[24px] w-[240px] max-w-full">
                       <div className="relative w-full aspect-square rounded-[2px] overflow-hidden">
-                        <Image src={photoUrl} alt={year} fill sizes="240px" className="object-cover" />
+                        <Image src={photoUrl} unoptimized={skipsImageOptimiser(photoUrl)} alt={year} fill sizes="240px" className="object-cover" />
                       </div>
                     </div>
                   )}
@@ -96,7 +97,7 @@ export default function TimelineSection({ entries, visitHref }: { entries: Timel
               {photoUrl && (
                 <div className="bg-[#faf6e9] rounded-[4px] shadow-[0px_8px_8px_rgba(0,0,0,0.25)] p-[10px] pb-[20px] w-[180px] mx-auto">
                   <div className="relative w-full aspect-square rounded-[2px] overflow-hidden">
-                    <Image src={photoUrl} alt={year} fill sizes="180px" className="object-cover" />
+                    <Image src={photoUrl} unoptimized={skipsImageOptimiser(photoUrl)} alt={year} fill sizes="180px" className="object-cover" />
                   </div>
                 </div>
               )}

@@ -135,7 +135,7 @@ export default function BusinessSignupFlow({ redirectStatus }: { redirectStatus:
   const screens: Record<JoinStep, { title: string; subtitle?: string; body: ReactNode }> = {
     start: {
       title: "Let's get your business listed",
-      subtitle: "Set up your account and your listing in one go. Everything saves as you go.",
+      subtitle: "Set up your account and your listing in one go. Your progress is saved as you continue.",
       body: <StartStep onBusiness={() => dispatch({ type: "continue" })} onShopper={() => router.push("/signup")} />,
     },
     account: {
@@ -197,7 +197,7 @@ export default function BusinessSignupFlow({ redirectStatus }: { redirectStatus:
     },
     done: {
       title: values.first_name.trim() ? `You're in, ${values.first_name.trim()}` : "You're in",
-      subtitle: `${state.syncPending ? "" : "Your membership is active. "}Next, build your listing. It saves as you go, so you can stop anytime.`,
+      subtitle: `${state.syncPending ? "" : "Your membership is active. "}Next, build your listing. Your progress is saved as you continue, so you can stop anytime.`,
       body: confirming ? (
         <Waiting>Confirming your payment…</Waiting>
       ) : (

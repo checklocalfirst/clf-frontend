@@ -25,12 +25,9 @@ vi.mock("@/lib/auth", () => ({
 vi.mock("@/components/dashboard/BusinessContext", () => ({
   useBusiness: () => ({ business: mocks.business as unknown as Business, setBusiness: mocks.setBusiness, refetch: mocks.refetch }),
 }));
-vi.mock("@/lib/business-dashboard", () => ({
-  deleteMyBusiness: mocks.deleteMyBusiness,
-  upgradeBusinessTier: vi.fn(),
-  cancelBusinessTier: vi.fn(),
-}));
+vi.mock("@/lib/business-dashboard", () => ({ deleteMyBusiness: mocks.deleteMyBusiness }));
 vi.mock("@/components/billing/PaymentMethodSection", () => ({ default: () => <section aria-label="Update card" /> }));
+vi.mock("@/components/billing/BillingPlan", () => ({ default: () => <section aria-label="Your plan" /> }));
 
 beforeEach(() => {
   mocks.accountType = "business";
@@ -59,7 +56,7 @@ describe("billing page: the card section", () => {
   it("comes first, so a failed payment is the first thing an owner sees", () => {
     renderPage();
     const card = screen.getByRole("region", { name: "Update card" });
-    const plan = screen.getByText("Current Plan");
+    const plan = screen.getByRole("region", { name: "Your plan" });
     expect(card.compareDocumentPosition(plan) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 });

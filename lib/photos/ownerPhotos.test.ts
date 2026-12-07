@@ -62,6 +62,15 @@ describe("spot requests", () => {
     expect(photo).toMatchObject({ id: 9, placement: "timeline", timeline_slot: 3 });
   });
 
+  it("sends the size and blur preview but not the thumbnail, which the API wouldn't keep", async () => {
+    apiFetch.mockResolvedValue({ photo: { id: 9, status: "pending", preview_url: null } });
+    const thumbnail = new File([new Uint8Array(2)], "shop_thumb.jpg", { type: "image/jpeg" });
+    await uploadOwnerPhoto("t", "sierra-bakes", photoFile, { details: { width: 1200, height: 800, thumbnail, blurDataUrl: "data:image/jpeg;base64,AA" } });
+    expect(sentForm().get("width")).toBe("1200");
+    expect(sentForm().get("blur_data_url")).toBe("data:image/jpeg;base64,AA");
+    expect(sentForm().has("thumbnail")).toBe(false);
+  });
+
   it("leaves the spot out of a plain upload, which goes to the gallery", async () => {
     apiFetch.mockResolvedValue({ photo: { id: 9, status: "pending", preview_url: null } });
     await uploadOwnerPhoto("t", "sierra-bakes", photoFile);

@@ -5,7 +5,7 @@ import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
-import { useAuth, accountHomeFor } from "@/lib/auth";
+import { useAuth, accountHomeFor, type AuthUser } from "@/lib/auth";
 import { ApiError } from "@/lib/api";
 import { safeNextPath } from "@/lib/safeRedirect";
 
@@ -25,6 +25,14 @@ const COPY = {
   genericError: "Something went wrong. Please try again.",
 };
 
+/**
+ * Where to go once signed in: the page that sent them here (?next=, only ever a path on
+ * this site, never another origin), else their account home. Client-only (reads the URL).
+ */
+function destinationFor(accountType: AuthUser["accountType"]): string {
+  return safeNextPath(new URLSearchParams(window.location.search).get("next")) ?? accountHomeFor(accountType);
+}
+
 export default function LoginPage() {
   const router = useRouter();
   const { user, loading: authLoading, login } = useAuth();
@@ -35,12 +43,13 @@ export default function LoginPage() {
   const [loading, setLoading] = useState(false);
   const [justRegistered, setJustRegistered] = useState(false);
   const [sessionExpired, setSessionExpired] = useState(false);
-  const [next, setNext] = useState<string | null>(null);
 
-  // Already signed in — bounce to the account home rather than showing the form again.
+  // Already signed in: go on rather than showing the form again. This also runs right
+  // after a successful login (user changes), so it must go to the same place as the submit
+  // below; it used to always go to the account home, which silently replaced ?next=.
   useEffect(() => {
     if (!authLoading && user) {
-      router.replace(accountHomeFor(user.accountType));
+      router.replace(destinationFor(user.accountType));
     }
   }, [authLoading, user, router]);
 
@@ -51,8 +60,6 @@ export default function LoginPage() {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- URL flags are client-only; setting them during render would cause a hydration mismatch
     setJustRegistered(params.has("registered"));
     setSessionExpired(params.has("expired"));
-    // Only ever a path on this site — never another origin (open-redirect protection).
-    setNext(safeNextPath(params.get("next")));
   }, []);
 
   async function handleSubmit(e: React.FormEvent) {
@@ -61,7 +68,7 @@ export default function LoginPage() {
     setLoading(true);
     try {
       const data = await login(email, password);
-      router.push(next || accountHomeFor(data.accountType));
+      router.push(destinationFor(data.accountType));
     } catch (err) {
       setError(
         err instanceof ApiError

@@ -1,13 +1,18 @@
 /**
- * The real response shape, through the real fetcher. reviews.fixture.json is what
- * GET /admin/reviews returned on clf-dev (signed photo URLs replaced), so this catches
- * the website and the API disagreeing about the envelope or the fields, which mocks on
- * each side can't. Refresh it from a running API when the response changes.
+ * The real response shape, through the real fetcher. The fixtures are what the API
+ * returned on clf-dev (signed photo URLs replaced), so this catches the website and the
+ * API disagreeing about the envelope or the fields, which mocks on each side can't.
+ * Refresh them from a running API when the response changes:
+ * - reviews.fixture.json: GET /admin/reviews.
+ * - reviews-batch.fixture.json: a batch that went through (results and emails).
+ * - reviews-batch-refused.fixture.json: a batch refused item by item, one of each kind
+ *   of refusal (it changed nothing and sent no email).
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
+import refusedFixture from "./reviews-batch-refused.fixture.json";
 import batchFixture from "./reviews-batch.fixture.json";
 import fixture from "./reviews.fixture.json";
-import { getReviewQueue, submitReviewBatch } from "./reviews";
+import { changedElsewhere, getReviewQueue, submitReviewBatch } from "./reviews";
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -33,6 +38,8 @@ describe("GET /admin/reviews, as the API sends it", () => {
 
     const listing = queue.cards.find((card) => card.listing)!.listing!;
     expect(listing.completeness?.items.length).toBeGreaterThan(0);
+    // Sent back with an approval, so the API can refuse words changed since (LISTING_CHANGED).
+    expect(listing.text_version).toMatch(/^[0-9a-f]{32}$/);
     const edit = queue.cards.flatMap((card) => card.text_edits)[0];
     expect(edit.owner_value).not.toBe("");
     expect(edit.submitted_at).toMatch(/^\d{4}-/);
@@ -51,11 +58,32 @@ describe("POST /admin/reviews, as the API sends it", () => {
     const outcome = await submitReviewBatch("admin-token", { listings: [], photos: [], text_edits: [] });
 
     expect(outcome).toEqual({
-      listings: batchFixture.data.results.listings.map((r) => ({ key: r.business_id, ok: r.ok, error: null })),
+      listings: batchFixture.data.results.listings.map((r) => ({ key: r.business_id, ok: r.ok, error: null, code: null })),
       photos: [],
-      text_edits: batchFixture.data.results.text_edits.map((r) => ({ key: r.id, ok: r.ok, error: null })),
+      text_edits: batchFixture.data.results.text_edits.map((r) => ({ key: r.id, ok: r.ok, error: null, code: null })),
       emails: batchFixture.data.emails.map((e) => ({ business_id: e.business_id, sent: e.sent, error: null })),
     });
     expect(outcome.text_edits.length).toBeGreaterThan(0);
+  });
+
+  it("reads each refusal's message and code, and knows which ones a reload answers", async () => {
+    serve(refusedFixture);
+
+    const outcome = await submitReviewBatch("admin-token", { listings: [], photos: [], text_edits: [] });
+
+    const results = [...outcome.listings, ...outcome.photos, ...outcome.text_edits];
+    expect(results.every((result) => !result.ok && result.error && result.code)).toBe(true);
+    expect(results.map((result) => [result.code, changedElsewhere(result.code)])).toEqual([
+      ["LISTING_CHANGED", true],
+      ["NOT_FOUND", true],
+      // Two approvals for one spot: the reviewer has to choose another spot, not reload.
+      ["PHOTO_SPOT_CHOSEN_TWICE", false],
+      ["PHOTO_SPOT_CHOSEN_TWICE", false],
+      ["PHOTO_ALREADY_REVIEWED", true],
+      ["NOT_FOUND", true],
+      ["TEXT_EDIT_CHANGED", true],
+      ["NOT_FOUND", true],
+    ]);
+    expect(outcome.emails).toEqual([]);
   });
 });

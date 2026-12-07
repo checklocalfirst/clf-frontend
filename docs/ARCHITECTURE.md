@@ -8,7 +8,7 @@ How the website works, for someone picking it up cold. The API repo (`checklocal
     └──────── Stripe.js (card form) ─────────────┘ (webhooks)
 ```
 
-The website holds no secrets and never talks to the database. Everything goes through the API, except the card form (Stripe.js directly).
+The website never talks to the database. Everything goes through the API, except the card form (Stripe.js directly). Its only secret is `SSR_API_KEY` (below), which stays on its server.
 
 ## Request flow
 
@@ -17,8 +17,11 @@ The website holds no secrets and never talks to the database. Everything goes th
 - Listing pages (`/businesses/[slug]`) are cached too (ISR): each is rendered on its first visit, then served from Vercel's cache and rebuilt in the background at most once a minute. Search renders on each request.
 - Lists come with each card's photo and categories already attached (`primary_photo`, `categories`), so a page makes one or two API requests, not two per card. See [Performance](#performance).
 - Optional extras (photos, categories, discounts) use `.catch(() => [])`, so one slow call can't take a page down.
+- **The server's API key.** Every visitor's server-rendered page reaches the API from Vercel's few addresses, so they would share the API's per-address rate limit (300 requests per 15 minutes). When `SSR_API_KEY` is set (the same value on the API), `apiFetch` adds `x-clf-ssr-key: <key>` to requests made in server components, ISR and route handlers, and the API lets them skip that limit. `lib/api.ts` gets the header from `#server-api-headers` (package.json `"imports"`): for React Server Components that is `lib/server/apiHeaders.ts`, which imports `server-only` and reads the key; everywhere else (the browser, client components rendered on the server, tests) it is `lib/server/noApiHeaders.ts`, which returns nothing. So the key is never in browser JavaScript and never sent from a browser; `lib/server/apiHeaders.test.ts` pins this.
 
 **Dashboards** (`/account`, `/dashboard`, `/admin`) are client components behind `RequireAuth`. They fetch in the browser with the signed-in person's token, usually with `useApiResource` (loading/error/refetch) from `lib/useApiResource.ts`.
+- It follows who is signed in, not the token: a session refresh (hourly, or from another tab) changes the token and must not refetch, or every dashboard would flash a spinner and lose what the person was doing.
+- `loading` is also true during a refetch while `data` still holds the last answer. Show a full-page spinner only for `loading && !data`, as `BusinessProvider` and `AdminBusinessProvider` do, so uploads, unsaved text and dialogs survive a refetch.
 
 **`lib/api.ts` (`apiFetch`)** is the only way to call the API:
 - It adds `Content-Type` and `Authorization: Bearer <token>`.
@@ -77,9 +80,10 @@ The API stays the authority; both sides test against the same case table (`lib/n
 - `POST /auth/login` returns an access token (about 1 hour) plus, from the current API, a `refresh_token` and `expires_at`.
 - `lib/session.ts` stores that session in `localStorage["clf_session"]` and tells listeners when it changes.
 - `lib/auth.tsx` (`AuthProvider`, `useAuth`, `useToken`) exposes the session to React and follows changes from other tabs.
-- When a signed-in request gets a **401**, `apiFetch` calls `POST /auth/refresh` once and retries. Requests that fail together share one refresh.
+- Before sending, `apiFetch` renews a session that has expired or expires within 30 seconds (by `expires_at`), so an hourly renewal doesn't show up as a 401 in the console.
+- When a signed-in request still gets a **401** (no `expires_at`, a wrong clock, a revoked token), `apiFetch` calls `POST /auth/refresh` once and retries. Requests that renew or fail together share one refresh.
 - If the refresh fails, the session is cleared as "expired", and `AuthProvider` sends the person to `/login?expired=1&next=<where they were>`.
-- `next=` only ever accepts a path on this site (`lib/safeRedirect.ts`), so login can't be used to bounce people to another site.
+- `next=` only ever accepts a path on this site (`lib/safeRedirect.ts`), so login can't be used to bounce people to another site. It checks the path after the URL parser has tidied it, too: `/.//evil.example` becomes `//evil.example`. `loginHref()` builds every `/login?expired=1&next=…` link (`AuthProvider` and `RequireAuth`).
 
 Route protection is client-side (`components/RequireAuth.tsx`), because the session lives in the browser, not in a cookie. **That is a convenience, not security.** The API checks the token and ownership on every request, and Supabase row-level security backs it up.
 
@@ -87,6 +91,8 @@ Storing tokens in `localStorage` means any injected script could read them. So:
 - keep dependencies patched;
 - never use `dangerouslySetInnerHTML` with user content;
 - don't add third-party scripts casually.
+
+Every response carries a few security headers (`lib/securityHeaders.ts`, sent by `next.config.ts`): `nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, no framing by other sites (`X-Frame-Options: DENY` and CSP `frame-ancestors 'none'`), and a `Permissions-Policy` that turns off device features the site doesn't use. There's no full Content-Security-Policy yet: Stripe.js and Next's inline scripts need careful allow-listing first.
 
 ## Signup and billing
 
@@ -100,7 +106,8 @@ Storing tokens in `localStorage` means any injected script could read them. So:
   6. **You're in**: "Build your listing" or "Go to my dashboard".
 - The order of steps and where a visit resumes are plain functions in `app/signup/_business/flow.ts` (tested in `flow.test.ts`). A reload before the account exists keeps what was typed (not the password). After it exists, a reload or a later sign-in resumes at Plan until the business has paid; a paid owner goes to `/dashboard`.
 - If Stripe.js can't load (usually an ad blocker), `StripeCheckout` says so and offers a retry, instead of leaving a dead button.
-- The dashboard home shows a banner while billing needs attention: "Finish payment" for `awaiting_payment` (back to the Plan step) and "Update card" for `past_due`.
+- The dashboard home shows a banner while billing needs attention: "Finish payment" for `awaiting_payment` (back to the Plan step) and "Update card" for `past_due`, which opens the card form on `/dashboard/billing?update=card` (the "payment didn't go through" email links there too).
+- **Update card** (`components/billing/PaymentMethodSection.tsx`, `UpdateCard.tsx`), first on `/dashboard/billing`: `POST /billing/business/payment-method/setup` gives a SetupIntent, `StripeCheckout` confirms it in setup mode, then `POST /billing/business/payment-method` makes it the plan's card and pays an unpaid invoice with it. Past due shows it in red; a declined payment offers "Try another card"; a failed save retries with the same card. Complimentary and ended plans don't show it; `awaiting_payment` links to finishing signup instead.
 
 ## Password reset
 
@@ -197,7 +204,8 @@ Owner sees: In review · Approved (in its spot) · Not approved ("We've emailed 
 **Showing photos in dashboards** (`components/photos/PhotoThumb.tsx`):
 - Owner and admin screens show `preview_url`: the 480 px thumbnail when the photo has one, else the photo. Thumbnails are already small, so they're shown with a plain `<img>`, no optimiser. "Open full size" in the review queue uses `full_url`.
 - Photos in review or declined live in a private bucket and are shown through signed URLs that expire after an hour. They're shown with a plain `<img>`: optimising them would only add billed transformations.
-- Only public Supabase Storage URLs (not thumbnails) go through Next's image optimiser. `next.config.ts` allows only that host and keeps the number of sizes small, because Vercel bills per transformation.
+- Only public photos in our own Supabase project (not thumbnails) go through Next's image optimiser. `next.config.ts` allows exactly the host in `NEXT_PUBLIC_SUPABASE_URL`, public Storage paths and no query string (`lib/photos/storageUrls.ts`), so nobody can bill transformations to us with their own photos, and it keeps the number of sizes small, because Vercel bills per transformation.
+- Photo URLs come from the database, and older rows may be on other hosts. Every component that shows a business photo passes `unoptimized={skipsImageOptimiser(url)}` (`StoredPhoto` does it for you), so such a photo is shown as it is instead of as a broken image. Do the same in any new component that shows a photo URL from the API.
 - Public pages show only approved photos. With none approved, the shared `ListingPhotoPlaceholder` says "Photo in review" when `has_photos_in_review` is true, otherwise "Photos coming soon". The listing page skips the photo request entirely when the API says `has_approved_photos: false`.
 
 Admins can still upload straight onto a listing from a business's Photos tab (`components/dashboard/FileUpload.tsx`, which shrinks big files with `compressImageIfNeeded`). The page then measures the file with `describePhoto` and sends the same size, thumbnail and blur.
@@ -247,7 +255,7 @@ Measured and fixed in PLAN §12 (a phone on a slow connection was waiting 6–20
 **Few API requests per page.**
 - `GET /businesses`, `/featured`, `/carousel` and search results carry each card's `primary_photo` (`{ url, width, height, blur_data_url }`) and `categories`. Use them; never fetch per card. `withCardExtras()` in `lib/directory.ts` only fills them in against an older API that leaves them out (delete it once the API is deployed everywhere).
 - `GET /businesses/:slug` carries the approved `photos`, so a listing page makes two requests (the listing, its discounts) in parallel.
-- Server-side requests share one rate limit (Vercel's IPs), so each extra request per card costs every visitor.
+- Server-side requests share one rate limit (Vercel's IPs) unless `SSR_API_KEY` is set (see Request flow), so each extra request per card costs every visitor.
 
 **Caching.**
 - Public reads in `lib/directory.ts` and `lib/listing/public.ts` pass `PUBLIC_READ` (`lib/publicCache.ts`): Next keeps the answer for 60 seconds. The API also sends `Cache-Control: s-maxage=60`.
@@ -271,7 +279,9 @@ Measured and fixed in PLAN §12 (a phone on a slow connection was waiting 6–20
 - With no approved photo, the hero's place shows `ListingPhotoPlaceholder` ("Photo in review" or "Photos coming soon"), once. There's no stock photo: a generic picture must never pass for the business.
 - `HERO_HEIGHT` must match the classes in `HeroPhoto`; `sizes` is worked out from it.
 
-`/businesses/[slug]` shows only what the owner chose to show (`lib/listing/publicDetails`): no Call button when the phone is hidden, no hours button when hours are hidden, and no street address or map for online-only businesses or hidden addresses. An unknown slug is a real HTTP 404, which needs no `loading.tsx` (or other Suspense boundary) above the page: once streaming has started, Next can only send 200.
+`/businesses/[slug]` shows only what the owner chose to show (`lib/listing/publicDetails`): no Call or Email button when the phone or email is hidden, no hours button when hours are hidden, and no street address or map for online-only businesses or hidden addresses. "Meet the owner" shows a published bio with or without an approved portrait.
+
+**One body, two pages.** Everything from the offer banner to the timeline is `_components/ListingSections.tsx`. The public page renders it, and so does the owner's private preview, `/dashboard/me`, so the preview can't drift from what customers see. The preview feeds it the owner's data (`lib/listing/preview.ts`: a live listing's public photos, or before it's live the owner's approved ones) and says why the listing isn't live in words, never a raw status. It wraps the sections in `components/listing/ListingPreview`, which lays the page out at laptop width and scales it to fit beside the dashboard menu, and makes the buttons inert: `TrackedLink` counts no clicks, and the save and reveal-code buttons are shown switched off. Change the listing page in `ListingSections` and its components, never in the preview. An unknown slug is a real HTTP 404, which needs no `loading.tsx` (or other Suspense boundary) above the page: once streaming has started, Next can only send 200.
 
 ## Email
 

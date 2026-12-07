@@ -6,6 +6,12 @@
   "engines": {
     "node": "24.x"
   },
+  "imports": {
+    "#server-api-headers": {
+      "react-server": "./lib/server/apiHeaders.ts",
+      "default": "./lib/server/noApiHeaders.ts"
+    }
+  },
   "scripts": {
     "dev": "next dev",
     "build": "next build",
