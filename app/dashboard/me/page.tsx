@@ -68,6 +68,11 @@ export default function MyListingPreviewPage() {
           <p className="font-body text-[13px] text-[#423926]">
             <strong>{note}</strong> Until it&apos;s live, this preview is the only way to see your listing.
           </p>
+          {listing.changes_requested?.note && (
+            <p className="font-body text-[13px] text-[#423926] mt-2 whitespace-pre-line">
+              Note from our team: {listing.changes_requested.note}
+            </p>
+          )}
         </div>
       )}
 

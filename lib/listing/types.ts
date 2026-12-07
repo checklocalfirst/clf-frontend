@@ -66,6 +66,14 @@ export interface OwnerListing extends Omit<OwnerBusiness, "phone" | "email" | "c
   text_review_required: boolean;
   /** Per field, the owner's edit in review or the latest one that wasn't published. */
   text_edits: OwnerTextEdits;
+  /** Set while the listing is back in draft because our team asked for changes. */
+  changes_requested: ChangesRequested | null;
+}
+
+/** Our team sent the listing back ("Needs changes"); `note` is what they asked for, as emailed. */
+export interface ChangesRequested {
+  note: string | null;
+  requested_at: string;
 }
 
 type Raw = Record<string, unknown>;
@@ -75,6 +83,12 @@ function isRecord(value: unknown): value is Raw {
 }
 
 const str = (v: unknown): string | null => (typeof v === "string" ? v : null);
+
+function readChangesRequested(value: unknown): ChangesRequested | null {
+  if (!isRecord(value) || typeof value.requested_at !== "string") return null;
+  const note = str(value.note);
+  return { note: note?.trim() ? note : null, requested_at: value.requested_at };
+}
 
 /** Reads the API's completeness; null when it's missing or malformed. */
 export function readCompleteness(value: unknown): Completeness | null {
@@ -127,5 +141,6 @@ export function readOwnerListing(data: unknown): OwnerListing {
     completeness: readCompleteness(raw.completeness),
     text_review_required: raw.text_review_required === true,
     text_edits: readOwnerTextEdits(raw.text_edits),
+    changes_requested: readChangesRequested(raw.changes_requested),
   };
 }

@@ -75,6 +75,12 @@ describe("notLiveNote", () => {
     expect(notLiveNote({ status: "approved" })).toBeNull();
     expect(notLiveNote({ status: "pending", listing_submitted_at: "2026-12-01T00:00:00Z" })).toMatch(/^Not live yet: in review\./);
     expect(notLiveNote({ status: "pending", listing_submitted_at: null })).toMatch(/^Not live yet: not submitted\./);
+    // Sent back with "Needs changes": back in draft, but not "not submitted".
+    const sentBack = { note: "Add your hours.", requested_at: "2026-12-06T10:00:00Z" };
+    expect(notLiveNote({ status: "pending", listing_submitted_at: null, changes_requested: sentBack })).toBe(
+      "Not live yet: changes requested. See the note from our team."
+    );
+    expect(notLiveNote({ status: "pending", listing_submitted_at: "2026-12-07T00:00:00Z", changes_requested: null })).toMatch(/in review/);
     expect(notLiveNote({ status: "suspended" })).toMatch(/^Paused/);
     expect(notLiveNote({ status: "rejected" })).toMatch(/^Not live/);
     for (const status of ["pending", "suspended", "rejected"] as const) {
