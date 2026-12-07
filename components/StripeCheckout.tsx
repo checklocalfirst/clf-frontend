@@ -70,6 +70,14 @@ export const FAILED = "Payment could not be completed. Please try again.";
 export const FAILED_UNEXPECTEDLY =
   "We couldn't reach our payment provider, so nothing was saved or charged. Check your connection and try again.";
 
+/**
+ * Errors the Payment Element already shows next to the card fields ("Your card was
+ * declined.", "Your card number is incomplete."). Showing them in our alert as well put two
+ * nearly identical messages on screen, so for these the card form itself is brought into
+ * view and focused instead. Every other error gets the alert.
+ */
+const SHOWN_BY_CARD_FORM = new Set<StripeError["type"]>(["card_error", "validation_error"]);
+
 /** What Stripe answers when the intent was already confirmed, e.g. in another tab. */
 const ALREADY_CONFIRMED = new Set(["payment_intent_unexpected_state", "setup_intent_unexpected_state"]);
 
@@ -105,15 +113,25 @@ function CheckoutForm({
   const elements = useElements();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  /** Bumped when the card form is showing a problem, to bring it into view. */
+  const [cardProblem, setCardProblem] = useState(0);
   const alertRef = useRef<HTMLDivElement>(null);
+  const cardFormRef = useRef<HTMLDivElement>(null);
 
-  // The message is above the card form, often off-screen by the time someone presses the
+  // The alert is above the card form, often off-screen by the time someone presses the
   // button (on a phone, far above it): bring it into view and move focus to it.
   useEffect(() => {
     if (!error) return;
     alertRef.current?.scrollIntoView?.({ block: "center", behavior: "smooth" });
     alertRef.current?.focus({ preventScroll: true });
   }, [error]);
+
+  // Same for a problem the card form shows itself: scroll to it and focus the card fields.
+  useEffect(() => {
+    if (!cardProblem) return;
+    cardFormRef.current?.scrollIntoView?.({ block: "center", behavior: "smooth" });
+    elements?.getElement("payment")?.focus();
+  }, [cardProblem, elements]);
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
@@ -147,8 +165,10 @@ function CheckoutForm({
       if (elsewhere) {
         confirmed = true;
         onSuccess(elsewhere.id);
+      } else if (result.error && SHOWN_BY_CARD_FORM.has(result.error.type)) {
+        setCardProblem((n) => n + 1);
       } else if (result.error) {
-        // Stripe's own messages are written for the person paying ("Your card was declined.").
+        // Stripe's own messages are written for the person paying.
         setError(result.error.message ?? FAILED);
       } else if (result.status === "succeeded" || result.status === "processing") {
         confirmed = true;
@@ -167,11 +187,14 @@ function CheckoutForm({
   return (
     <form onSubmit={handleSubmit} className="flex flex-col gap-5 w-full">
       {error && (
-        <div ref={alertRef} role="alert" tabIndex={-1} className="bg-red-50 border border-red-200 rounded-[8px] px-4 py-3 scroll-mt-6 outline-none">
+        <div ref={alertRef} role="alert" tabIndex={-1} className="bg-red-50 border border-red-200 rounded-[8px] px-4 py-3 scroll-mt-28 outline-none">
           <p className="font-body text-[13px] text-red-700">{error}</p>
         </div>
       )}
-      <PaymentElement onLoadError={onLoadError} />
+      <div ref={cardFormRef} className="scroll-mt-28">
+        {/* The card fields open straight away rather than behind a "Card" row to tap. */}
+        <PaymentElement onLoadError={onLoadError} options={{ layout: { type: "accordion", defaultCollapsed: false } }} />
+      </div>
       {beforeSubmit}
       <PayButton loading={loading} submitLabel={submitLabel} />
     </form>

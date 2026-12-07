@@ -11,6 +11,7 @@ const fake = vi.hoisted(() => ({
   stripe: { confirmSetup: vi.fn(), confirmPayment: vi.fn(), retrievePaymentIntent: vi.fn(), retrieveSetupIntent: vi.fn() },
   getStripe: vi.fn(),
   elementFailsToLoad: false,
+  paymentElement: { focus: vi.fn() },
 }));
 
 vi.mock("@/lib/stripe", () => ({ getStripe: () => fake.getStripe() }));
@@ -21,7 +22,7 @@ vi.mock("@stripe/react-stripe-js", () => ({
     return <div data-testid="payment-element" />;
   },
   useStripe: () => fake.stripe,
-  useElements: () => ({}),
+  useElements: () => ({ getElement: () => fake.paymentElement }),
 }));
 
 beforeEach(() => {
@@ -51,15 +52,26 @@ describe("StripeCheckout", () => {
     expect(onSuccess).not.toHaveBeenCalled();
   });
 
-  it("shows Stripe's own message for a declined card, brings it into view, and the button comes back", async () => {
+  it("leaves a declined card's message to the card form (no second copy), brings it into view, and the button comes back", async () => {
     const scrolled = vi.fn();
     window.HTMLElement.prototype.scrollIntoView = scrolled;
     fake.stripe.confirmSetup.mockResolvedValue({ error: { type: "card_error", code: "card_declined", message: "Your card was declined." } });
     renderCheckout();
     fireEvent.click(button());
+    await waitFor(() => expect(fake.paymentElement.focus).toHaveBeenCalled());
+    expect(scrolled).toHaveBeenCalled();
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(button().disabled).toBe(false);
+  });
+
+  it("shows other Stripe errors in one alert, scrolled into view and focused", async () => {
+    const scrolled = vi.fn();
+    window.HTMLElement.prototype.scrollIntoView = scrolled;
+    fake.stripe.confirmSetup.mockResolvedValue({ error: { type: "invalid_request_error", message: "This card form has expired. Reload the page." } });
+    renderCheckout();
+    fireEvent.click(button());
     const alert = await screen.findByRole("alert");
-    expect(alert.textContent).toBe("Your card was declined.");
-    // Above the form, so often off-screen: scrolled to and focused.
+    expect(alert.textContent).toBe("This card form has expired. Reload the page.");
     await waitFor(() => expect(document.activeElement).toBe(alert));
     expect(scrolled).toHaveBeenCalled();
     expect(button().disabled).toBe(false);

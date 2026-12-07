@@ -142,7 +142,7 @@ export default function UpdateCard({
       ref={sectionRef}
       id="update-card"
       aria-labelledby="update-card-title"
-      className={`bg-white border rounded-[16px] p-6 md:p-8 flex flex-col gap-4 scroll-mt-6 ${
+      className={`bg-white border rounded-[16px] p-6 md:p-8 flex flex-col gap-4 scroll-mt-28 ${
         pastDue ? "border-red-300 ring-2 ring-red-100" : "border-[#dbe0d9]"
       }`}
     >
