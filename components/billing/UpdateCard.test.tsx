@@ -75,6 +75,17 @@ describe("UpdateCard", () => {
     expect(mocks.startCardUpdate).toHaveBeenCalledTimes(1);
   });
 
+  it("brings the result into view and focuses it (the card form above it is gone)", async () => {
+    const scrolled = vi.fn();
+    window.HTMLElement.prototype.scrollIntoView = scrolled;
+    renderCard("past_due");
+    fireEvent.click(screen.getByRole("button", { name: "Update card" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Save card and pay" }));
+    const message = await screen.findByText(/Your payment went through/);
+    expect(document.activeElement?.contains(message)).toBe(true);
+    expect(scrolled).toHaveBeenCalled();
+  });
+
   it("when the new card is declined, says so and offers another card", async () => {
     mocks.finishCardUpdate.mockRejectedValueOnce(new ApiError(402, DECLINED, { code: "PAYMENT_FAILED" }));
     const onSaved = renderCard("past_due");

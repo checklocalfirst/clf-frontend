@@ -104,6 +104,15 @@ export default function UpdateCard({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // When the long card form gives way to a short message, the page shrinks and the message
+  // can end up off-screen (on a phone, behind the footer): bring it back and focus it.
+  const resultRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (step.name !== "saving" && step.name !== "saved" && step.name !== "failed") return;
+    sectionRef.current?.scrollIntoView?.({ block: "start", behavior: "smooth" });
+    resultRef.current?.focus({ preventScroll: true });
+  }, [step.name]);
+
   // The API calls run here, keyed to the step, so a double render can't send them twice
   // and a step left behind ignores its late answer.
   const pending = step.name === "starting" ? "start" : step.name === "saving" ? step.setupIntentId : null;
@@ -190,16 +199,20 @@ export default function UpdateCard({
       )}
 
       {step.name === "saved" && (
-        <Notice tone="success" role="status">
-          {savedMessage(step.result)}
-        </Notice>
+        <div ref={resultRef} tabIndex={-1} className="outline-none">
+          <Notice tone="success" role="status">
+            {savedMessage(step.result)}
+          </Notice>
+        </div>
       )}
 
       {step.name === "failed" && (
         <>
-          <Notice tone="danger" role="alert">
-            {step.message}
-          </Notice>
+          <div ref={resultRef} tabIndex={-1} className="outline-none">
+            <Notice tone="danger" role="alert">
+              {step.message}
+            </Notice>
+          </div>
           <button type="button" onClick={() => setStep(step.retry)} className={`self-start ${primaryButtonCls}`}>
             {step.retryLabel}
           </button>
