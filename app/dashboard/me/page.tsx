@@ -5,6 +5,12 @@ import { useBusiness } from "@/components/dashboard/BusinessContext";
 import { useApiResource } from "@/lib/useApiResource";
 import { getMyDiscounts, type Discount } from "@/lib/business-dashboard";
 import { OwnerPhotoPromptCard } from "@/components/listing/OwnerPhotoPrompt";
+import { isOptimizableImageUrl } from "@/components/photos/PhotoThumb";
+import StoredPhoto from "@/components/photos/StoredPhoto";
+import { getBusinessPhotos, type Photo } from "@/lib/directory";
+import { mapsSearchUrl } from "@/lib/listing/address";
+import { previewHero } from "@/lib/listing/hero";
+import { publicDetails } from "@/lib/listing/public";
 import type { OwnerPhoto } from "@/lib/photos/model";
 import { listOwnerPhotos } from "@/lib/photos/ownerPhotos";
 import TextWithBreaks from "@/components/TextWithBreaks";
@@ -13,6 +19,11 @@ import BusinessHoursButton from "@/components/BusinessHoursButton";
 const HERO_IMG = "/mainpage3.JPG";
 const OWNER_IMG = "/people.JPG";
 const PILOT_BADGE_IMG = "/newpilotlogo.png";
+
+/** Files from /public, or our public photos: the optimiser takes them. Thumbnails and other hosts are shown as they are. */
+function isLocalOrOptimizable(src: string): boolean {
+  return src.startsWith("/") || isOptimizableImageUrl(src);
+}
 
 function isCurrentlyActive(d: Discount, now: Date): boolean {
   if (!d.active) return false;
@@ -32,27 +43,34 @@ export default function MyListingPreviewPage() {
     (token) => getMyDiscounts(token, business.slug),
     [business.slug]
   );
+  // A live listing's public photos: the full-size hero the public page shows, with its
+  // stored size and blur. Before it's live the public photo route has none to give.
+  const live = business.status === "approved" && business.has_approved_photos !== false;
+  const { data: publicPhotos, loading: publicPhotosLoading } = useApiResource<Photo[]>(
+    () => (live ? getBusinessPhotos(business.slug).catch(() => []) : Promise.resolve([])),
+    [business.slug, live]
+  );
 
-  const loading = photosLoading || discountsLoading;
+  const loading = photosLoading || discountsLoading || publicPhotosLoading;
 
   // Mirror what a customer actually sees: approved photos only, and the same
   // "currently active, in-window" rule the public discounts route applies.
-  // The owner's photo list says where each one is (PLAN §13); an approved photo's preview
-  // is its public URL.
+  // The owner's photo list says where each one is (PLAN §13).
   const approvedPhotos = (photos ?? []).filter((p) => p.status === "approved");
-  const listingPhoto = approvedPhotos.find((p) => p.placement === "main");
   const ownerPhoto = approvedPhotos.find((p) => p.placement === "portrait");
   const timelinePhotos = approvedPhotos.filter((p) => p.placement === "timeline");
-  const heroPhotoUrl = listingPhoto?.preview_url ?? HERO_IMG;
+  const heroPhoto = previewHero(publicPhotos ?? [], approvedPhotos);
+  // The portrait and milestone slots are small: their 480 px previews are plenty.
   const ownerPhotoUrl = ownerPhoto?.preview_url ?? OWNER_IMG;
-  // No approved photo at all: the hero invites an upload (or says one is in review).
-  const photoPrompt = approvedPhotos.length === 0 ? { inReview: (photos ?? []).some((p) => p.status === "pending") } : null;
+  // Nothing to lead the listing with: the hero invites an upload (or says one is in review),
+  // so the stock picture behind it never passes for the business.
+  const photoPrompt = heroPhoto ? null : { inReview: (photos ?? []).some((p) => p.status === "pending") };
 
   const activeDiscount = (discounts ?? []).find((d) => isCurrentlyActive(d, new Date())) ?? null;
 
-  const fullAddress = `${business.address}, ${business.city}, ${business.state} ${business.zip}`;
-  const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(fullAddress)}`;
-  const phoneDigits = business.phone.replace(/\D/g, "");
+  // Exactly what the public page shows: the street (as a map link) or "Online", the phone
+  // and hours only when the owner shows them (lib/listing/public.ts).
+  const details = publicDetails(business);
 
   const timelineEntries = (
     [
@@ -111,17 +129,23 @@ export default function MyListingPreviewPage() {
                 <h1 className="font-display font-bold text-[32px] md:text-[42px] text-[#423926] tracking-[-0.32px] leading-none">
                   {business.name.toUpperCase()}
                 </h1>
-                <a
-                  href={mapsUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="font-body text-[15px] text-[rgba(66,57,38,0.8)] hover:opacity-70 transition-opacity"
-                >
-                  {fullAddress}
-                </a>
-                {business.hours && (
+                {details.streetAddress ? (
+                  <a
+                    href={mapsSearchUrl(details.streetAddress)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="font-body text-[15px] text-[rgba(66,57,38,0.8)] hover:opacity-70 transition-opacity"
+                  >
+                    {details.streetAddress}
+                  </a>
+                ) : (
+                  details.placeLine && (
+                    <p className="font-body text-[15px] text-[rgba(66,57,38,0.8)]">{details.placeLine}</p>
+                  )
+                )}
+                {details.hours && (
                   <BusinessHoursButton
-                    hours={business.hours}
+                    hours={details.hours}
                     businessName={business.name}
                     className="self-start font-body text-[13px] text-[#2c4a34] underline hover:opacity-70 transition-opacity cursor-pointer"
                   />
@@ -129,12 +153,14 @@ export default function MyListingPreviewPage() {
               </div>
 
               <div className="flex items-center gap-3 flex-shrink-0">
-                <a
-                  href={`tel:+1${phoneDigits}`}
-                  className="bg-[#423926] text-[#f3f5e7] font-display font-bold text-[13px] tracking-[1px] px-5 py-3 rounded-full whitespace-nowrap hover:bg-[#2c4a34] transition-colors"
-                >
-                  Call Now
-                </a>
+                {details.phone && (
+                  <a
+                    href={`tel:+1${details.phone}`}
+                    className="bg-[#423926] text-[#f3f5e7] font-display font-bold text-[13px] tracking-[1px] px-5 py-3 rounded-full whitespace-nowrap hover:bg-[#2c4a34] transition-colors"
+                  >
+                    Call Now
+                  </a>
+                )}
                 {business.website_url && (
                   <a
                     href={business.website_url}
@@ -190,7 +216,17 @@ export default function MyListingPreviewPage() {
 
             {/* ── Hero Photo ── */}
             <div className="relative h-[280px] md:h-[420px] bg-[#b7a78c] overflow-hidden">
-              <Image src={heroPhotoUrl} alt={`${business.name} storefront`} fill sizes="100vw" className="object-cover" />
+              {heroPhoto ? (
+                // The preview card is at most about 900px wide beside the dashboard menu.
+                <StoredPhoto
+                  photo={heroPhoto}
+                  alt={`${business.name} storefront`}
+                  important
+                  sizes="(min-width: 768px) 900px, calc(100vw - 32px)"
+                />
+              ) : (
+                <Image src={HERO_IMG} alt="" fill sizes="(min-width: 768px) 900px, calc(100vw - 32px)" className="object-cover" />
+              )}
               {photoPrompt && (
                 <div className="absolute inset-0 z-10 flex items-center justify-center bg-[#253022]/40 p-4">
                   <OwnerPhotoPromptCard inReview={photoPrompt.inReview} />
@@ -226,7 +262,7 @@ export default function MyListingPreviewPage() {
             <div className="bg-[#9ca889] px-6 md:px-10 py-10 flex flex-col md:flex-row items-start gap-8 md:gap-16">
               <div className="relative flex-shrink-0 bg-[#faf6e9] rounded-[4px] shadow-[0px_8px_16px_0px_rgba(0,0,0,0.25)] w-full md:w-[220px] h-[240px] p-3">
                 <div className="relative w-full h-[180px] rounded-[2px] overflow-hidden">
-                  <Image src={ownerPhotoUrl} alt="Owner" fill sizes="220px" className="object-cover" />
+                  <Image src={ownerPhotoUrl} unoptimized={!isLocalOrOptimizable(ownerPhotoUrl)} alt="Owner" fill sizes="220px" className="object-cover" />
                 </div>
               </div>
               <div className="flex-1 min-w-0">
@@ -252,7 +288,7 @@ export default function MyListingPreviewPage() {
                     {img && (
                       <div className="relative w-full h-[140px] rounded-[4px] overflow-hidden bg-[#faf6e9] p-2">
                         <div className="relative w-full h-full rounded-[2px] overflow-hidden">
-                          <Image src={img} alt={year} fill sizes="240px" className="object-cover" />
+                          <Image src={img} unoptimized={!isLocalOrOptimizable(img)} alt={year} fill sizes="240px" className="object-cover" />
                         </div>
                       </div>
                     )}

@@ -1,5 +1,6 @@
 import { apiFetch, type Paginated } from "./api";
 import { PUBLIC_READ } from "./publicCache";
+import type { LocationType } from "./listing/types";
 import type { AnalyticsEventType } from "./business-dashboard";
 
 export type BusinessStatus = "pending" | "approved" | "suspended" | "rejected";
@@ -32,15 +33,20 @@ export interface Business {
   name: string;
   description: string | null;
   // Public routes null address/zip (and latitude/longitude) when hide_address is on;
-  // GET /businesses/me and /admin/* always return the real values.
+  // GET /businesses/me and /admin/* always return the real values. An online-only
+  // business has no address, city, state or ZIP at all. Print them with
+  // lib/listing/address.ts, never by joining the fields yourself.
   address: string | null;
-  city: string;
-  state: string;
+  city: string | null;
+  state: string | null;
   zip: string | null;
   address_label?: string | null;
   hide_address?: boolean;
-  phone: string;
-  email: string;
+  /** How customers find the business (lib/listing/types.ts); ["online"] alone is online-only. */
+  location_types?: LocationType[];
+  // Both optional: an owner can clear them, and the public API nulls them when hidden.
+  phone: string | null;
+  email: string | null;
   slug: string;
   status: BusinessStatus;
   business_tier: BusinessTier;

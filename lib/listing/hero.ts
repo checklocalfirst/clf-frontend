@@ -9,7 +9,8 @@
  * The decision uses the size stored at upload (API migration 051).
  */
 import type { CSSProperties } from "react";
-import type { CardPhoto, Photo } from "@/lib/directory";
+import { toCardPhoto, type CardPhoto, type Photo } from "@/lib/directory";
+import type { OwnerPhoto } from "@/lib/photos/model";
 
 /** Band height in CSS pixels. Must match HeroPhoto's classes (`h-[240px] md:h-[560px]`). */
 export const HERO_HEIGHT = { phone: 240, desktop: 560 } as const;
@@ -51,6 +52,21 @@ export function chooseHero<P extends Pick<Photo, "photo_type">>(photos: P[]): { 
   if (main) return { hero: main, gallery };
   const [first = null, ...rest] = gallery;
   return { hero: first, gallery: rest };
+}
+
+/**
+ * The hero of the owner's private preview (/dashboard/me): the photo the public page leads
+ * with, full size. A live listing's public photos carry their stored size and blur. Before
+ * the listing is live there are none, so it's the owner's approved main photo (or first
+ * gallery photo): full size when the API sends `full_url`, else its preview.
+ */
+export function previewHero(publicPhotos: readonly Photo[], ownerPhotos: readonly OwnerPhoto[]): CardPhoto | null {
+  const { hero } = chooseHero(publicPhotos.filter((p) => p.approved));
+  if (hero) return toCardPhoto(hero);
+  const approved = ownerPhotos.filter((p) => p.status === "approved");
+  const own = approved.find((p) => p.placement === "main") ?? approved.find((p) => p.placement === "gallery");
+  const url = own?.full_url ?? own?.preview_url;
+  return url ? { url, width: null, height: null, blur_data_url: null } : null;
 }
 
 /** How the hero photo fits the band, from its stored size. */
