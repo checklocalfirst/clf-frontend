@@ -204,18 +204,28 @@ async function requestRefresh(current: Session): Promise<string | null> {
 /** Renew this long before the access token expires, so it doesn't run out on the way. */
 const REFRESH_AHEAD_SECONDS = 30;
 
+/** A session this new is never renewed early, whatever the clocks say (a backstop against loops). */
+const MIN_SESSION_AGE_SECONDS = 60;
+
 /**
  * Whether to renew the session before sending: the token is the stored session's, and that
- * session has expired or is about to (by `expires_at`). Waiting for the API's 401 left an
- * error in the browser console and repeated the request on every renewal (about hourly).
- * The 401 path in apiFetch stays as the fallback: for sessions without `expires_at`, a
- * wrong clock, or a token revoked early.
+ * session has expired or is about to. Waiting for the API's 401 left an error in the browser
+ * console and repeated the request on every renewal (about hourly).
+ *
+ * The expiry is by this device's clock (`localExpiresAt`), not the server's `expires_at`:
+ * with a device clock an hour fast, every new token looked expired, and each renewal set
+ * off the next. Sessions saved before `localExpiresAt` existed use `expires_at` until
+ * their first renewal. The 401 path in apiFetch stays as the fallback: for sessions with
+ * neither, and for a token revoked early.
  */
 function isDueForRefresh(token: string): boolean {
   if (typeof window === "undefined") return false;
   const current = readSession();
-  if (!current?.expires_at || current.access_token !== token) return false;
-  return current.expires_at - Date.now() / 1000 <= REFRESH_AHEAD_SECONDS;
+  if (!current || current.access_token !== token) return false;
+  const now = Date.now() / 1000;
+  if (current.receivedAt !== undefined && now - current.receivedAt < MIN_SESSION_AGE_SECONDS) return false;
+  const expiresAt = current.localExpiresAt ?? current.expires_at;
+  return expiresAt !== undefined && expiresAt - now <= REFRESH_AHEAD_SECONDS;
 }
 
 /** Returns a fresh access token to retry with, or null if the session can't be renewed. */

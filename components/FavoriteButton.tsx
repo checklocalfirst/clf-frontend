@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useEffectEvent, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/lib/auth";
 import { getFavorites, addFavorite, removeFavorite } from "@/lib/favorites";
@@ -53,14 +53,19 @@ function LiveFavoriteButton({ businessId, slug, className = "" }: FavoriteButton
   const [checking, setChecking] = useState(true);
   const [saving, setSaving] = useState(false);
 
+  // Follows who is signed in, not the token: a session refresh gives a new token, and
+  // fetching again on each one fed a refresh loop (see useApiResource for the same rule).
+  const userId = user?.user_id;
+  const loadFavorites = useEffectEvent(() => getFavorites(user?.access_token ?? ""));
+
   useEffect(() => {
-    if (!user) {
+    if (!userId) {
       // eslint-disable-next-line react-hooks/set-state-in-effect -- no fetch to run when signed out, just settling the initial "checking" state
       setChecking(false);
       return;
     }
     let cancelled = false;
-    getFavorites(user.access_token)
+    loadFavorites()
       .then((favorites) => {
         if (!cancelled) setIsFavorited(favorites.some((f) => f.business_id === businessId));
       })
@@ -73,7 +78,7 @@ function LiveFavoriteButton({ businessId, slug, className = "" }: FavoriteButton
     return () => {
       cancelled = true;
     };
-  }, [user, businessId]);
+  }, [userId, businessId]);
 
   async function handleClick() {
     if (!user) {

@@ -77,11 +77,13 @@ The API stays the authority; both sides test against the same case table (`lib/n
 
 ## Auth and sessions
 
-- `POST /auth/login` returns an access token (about 1 hour) plus, from the current API, a `refresh_token` and `expires_at`.
+- `POST /auth/login` returns an access token (about 1 hour) plus, from the current API, a `refresh_token`, `expires_at` and `expires_in`.
 - `lib/session.ts` stores that session in `localStorage["clf_session"]` and tells listeners when it changes.
 - `lib/auth.tsx` (`AuthProvider`, `useAuth`, `useToken`) exposes the session to React and follows changes from other tabs.
-- Before sending, `apiFetch` renews a session that has expired or expires within 30 seconds (by `expires_at`), so an hourly renewal doesn't show up as a 401 in the console.
-- When a signed-in request still gets a **401** (no `expires_at`, a wrong clock, a revoked token), `apiFetch` calls `POST /auth/refresh` once and retries. Requests that renew or fail together share one refresh.
+- Before sending, `apiFetch` renews a session that has expired or expires within 30 seconds, so an hourly renewal doesn't show up as a 401 in the console.
+  - It goes by the device's own clock: when a session arrives, `lib/session.ts` stores `localExpiresAt` (arrival time plus `expires_in`). `expires_at` is the server's clock, and a device clock an hour fast made every new token look expired, so each renewal set off the next.
+  - A session that arrived in the last minute is never renewed early, whatever the clocks say.
+- When a signed-in request still gets a **401** (an old session with no expiry, a revoked token), `apiFetch` calls `POST /auth/refresh` once and retries. Requests that renew or fail together share one refresh.
 - If the refresh fails, the session is cleared as "expired", and `AuthProvider` sends the person to `/login?expired=1&next=<where they were>`.
 - `next=` only ever accepts a path on this site (`lib/safeRedirect.ts`), so login can't be used to bounce people to another site. It checks the path after the URL parser has tidied it, too: `/.//evil.example` becomes `//evil.example`. `loginHref()` builds every `/login?expired=1&next=…` link (`AuthProvider` and `RequireAuth`).
 

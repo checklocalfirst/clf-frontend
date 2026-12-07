@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiError, ERROR_MESSAGES, apiFetch, parseApiError } from "./api";
-import { readSession, subscribeToSession, writeSession, type Session } from "./session";
+import { readSession, sessionFromAuthResponse, subscribeToSession, writeSession, type Session } from "./session";
 
 describe("parseApiError", () => {
   it("reads the current contract: fields keyed by field name", () => {
@@ -191,6 +191,7 @@ describe("apiFetch", () => {
       access_token: "new-token",
       refresh_token: "refresh-2",
       expires_at: 1_700_003_600,
+      receivedAt: expect.any(Number),
     });
   });
 
@@ -237,6 +238,75 @@ describe("apiFetch", () => {
         "Bearer new-token",
         "Bearer new-token",
       ]);
+    });
+
+    it("never renews a session that arrived in the last minute (a backstop against loops)", async () => {
+      writeSession({ ...SESSION, expires_at: now() - 60, receivedAt: now() - 30 });
+      fetchMock.mockResolvedValueOnce(json(200, { success: true, data: { ok: true } }));
+      await apiFetch("/favorites", { token: "old-token" });
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+      expect(authHeader(0)).toBe("Bearer old-token");
+    });
+
+    describe("when the device clock is 65 minutes fast", () => {
+      const serverNow = () => now() - 65 * 60;
+      /** What the API sends: expires_at by its own clock, an hour after it issued the token. */
+      const fromApi = (accessToken: string) => ({
+        access_token: accessToken,
+        refresh_token: "refresh-2",
+        expires_at: serverNow() + 3600,
+        expires_in: 3600,
+      });
+      /** An unsigned JWT issued now by the server's clock, like Supabase's. */
+      const jwt = () => `h.${Buffer.from(JSON.stringify({ iat: serverNow(), exp: serverNow() + 3600 })).toString("base64url")}.s`;
+      const signIn = (data: object) => writeSession(sessionFromAuthResponse({ ...SESSION, ...data })!);
+
+      afterEach(() => vi.useRealTimers());
+
+      it("doesn't renew a new session over and over (one request, no refresh)", async () => {
+        signIn(fromApi("old-token"));
+        fetchMock.mockImplementation(async () => json(200, { success: true, data: [] }));
+        vi.useFakeTimers({ toFake: ["Date"] });
+        vi.setSystemTime(Date.now() + 5 * 60_000); // past the one-minute backstop
+        for (let i = 0; i < 3; i++) await apiFetch("/favorites", { token: "old-token" });
+        expect(refreshCalls()).toHaveLength(0);
+        expect(fetchMock).toHaveBeenCalledTimes(3);
+      });
+
+      it("renews it when it really runs out, by the device's clock", async () => {
+        signIn(fromApi("old-token"));
+        fetchMock.mockImplementation(async (input) =>
+          String(input).endsWith("/auth/refresh") ? json(200, { success: true, data: fromApi("new-token") }) : json(200, { success: true, data: [] })
+        );
+        vi.useFakeTimers({ toFake: ["Date"] });
+        vi.setSystemTime(Date.now() + 3590 * 1000);
+        await apiFetch("/favorites", { token: "old-token" });
+        expect(refreshCalls()).toHaveLength(1);
+        expect(readSession()?.access_token).toBe("new-token");
+      });
+
+      it("works out the lifetime from the token when the API doesn't send expires_in", async () => {
+        signIn({ access_token: jwt(), refresh_token: "refresh-2", expires_at: serverNow() + 3600 }); // no expires_in
+        const token = readSession()!.access_token;
+        fetchMock.mockImplementation(async () => json(200, { success: true, data: [] }));
+        vi.useFakeTimers({ toFake: ["Date"] });
+        vi.setSystemTime(Date.now() + 5 * 60_000);
+        await apiFetch("/favorites", { token });
+        expect(refreshCalls()).toHaveLength(0);
+      });
+
+      it("renews a session saved before the fix once, then not again", async () => {
+        writeSession({ ...SESSION, expires_at: serverNow() + 3600 }); // looks an hour past expiry here
+        fetchMock.mockImplementation(async (input) =>
+          String(input).endsWith("/auth/refresh") ? json(200, { success: true, data: fromApi("new-token") }) : json(200, { success: true, data: [] })
+        );
+        await apiFetch("/favorites", { token: "old-token" });
+        vi.useFakeTimers({ toFake: ["Date"] });
+        vi.setSystemTime(Date.now() + 5 * 60_000);
+        await apiFetch("/favorites", { token: readSession()!.access_token });
+        await apiFetch("/favorites", { token: readSession()!.access_token });
+        expect(refreshCalls()).toHaveLength(1);
+      });
     });
 
     it("falls back to the 401 path when the early renewal fails", async () => {

@@ -1,3 +1,5 @@
+import { readTokenClaims } from "@/lib/tokenClaims";
+
 /**
  * Password emails sent by the old site (before the API handled passwords) linked to
  * Supabase, which sent the browser on to /reset-password with the outcome in the URL hash
@@ -27,13 +29,6 @@ export function readOldEmailLink(hash: string): OldEmailLink | null {
  * see and change, so the token isn't verified (and is never sent anywhere).
  */
 function emailInToken(token: string): string | null {
-  const payload = token.split(".")[1];
-  if (!payload) return null;
-  try {
-    const json = atob(payload.replace(/-/g, "+").replace(/_/g, "/"));
-    const email: unknown = (JSON.parse(json) as Record<string, unknown>).email;
-    return typeof email === "string" && email.includes("@") ? email : null;
-  } catch {
-    return null;
-  }
+  const email = readTokenClaims(token)?.email;
+  return typeof email === "string" && email.includes("@") ? email : null;
 }

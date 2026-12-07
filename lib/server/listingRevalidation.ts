@@ -3,6 +3,7 @@ import { revalidatePath, revalidateTag } from "next/cache";
 import { apiFetch, ApiError } from "@/lib/api";
 import type { ListingRef } from "@/lib/listing/revalidation";
 import { businessCacheTag } from "@/lib/publicCache";
+import { readTokenClaims } from "@/lib/tokenClaims";
 
 /**
  * The server half of on-demand revalidation (POST /api/revalidate): who may rebuild which
@@ -21,15 +22,8 @@ interface BusinessRef {
  * signature); it turns away garbage and expired tokens without a request to the API.
  */
 export function looksLikeLiveSession(token: string, now = Date.now()): boolean {
-  const parts = token.split(".");
-  if (parts.length !== 3) return false;
-  try {
-    const payload: unknown = JSON.parse(Buffer.from(parts[1], "base64url").toString("utf8"));
-    const exp = typeof payload === "object" && payload !== null ? (payload as { exp?: unknown }).exp : undefined;
-    return typeof exp === "number" && exp * 1000 > now;
-  } catch {
-    return false;
-  }
+  const exp = readTokenClaims(token)?.exp;
+  return typeof exp === "number" && exp * 1000 > now;
 }
 
 /** Fresh answers only: these decide who may do what. */
