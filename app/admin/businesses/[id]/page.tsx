@@ -73,7 +73,7 @@ const EDIT_FIELDS = {
   longitude: { label: "Longitude", id: "admin_lng" },
   neighborhood: "Neighborhood",
   website_url: { label: "Website", id: "admin_website" },
-  about_owner: { label: "About the owner", id: "admin_about" },
+  about_owner: { label: "Meet the owner", id: "admin_about" },
   facebook_url: { label: "Facebook", id: "admin_fb" },
   instagram_url: { label: "Instagram", id: "admin_ig" },
   yelp_url: { label: "Yelp", id: "admin_yelp" },
@@ -259,7 +259,7 @@ export default function AdminBusinessProfilePage() {
       title: "Feature this business?",
       body: "Only one business can be featured at a time — this will remove the current featured business, if any.",
       danger: false,
-      confirmLabel: "Feature This Business",
+      confirmLabel: "Feature this business",
       onConfirm: async () => {
         await setFeatured(token, business.id, true);
         setBusiness({ ...business, is_featured: true });
@@ -282,7 +282,7 @@ export default function AdminBusinessProfilePage() {
     confirm.ask({
       title: "Delete this business permanently?",
       body: `This deletes "${business.name}", all of its services, photos, discounts, and the owner's login — permanently.`,
-      confirmLabel: "Delete Everything",
+      confirmLabel: "Delete everything",
       onConfirm: async () => {
         if (!token) return;
         await deleteAdminBusiness(token, business.id);
@@ -324,19 +324,19 @@ export default function AdminBusinessProfilePage() {
       <div className="bg-white border border-[#dbe0d9] rounded-[16px] p-6 flex flex-col gap-4">
         <p className="font-display font-bold text-[13px] text-[#b7a78c] uppercase tracking-widest">Flags</p>
         <div className="flex items-center justify-between">
-          <span className="font-body text-[14px] text-[#423926]">Pilot Business</span>
-          <Toggle checked={!!business.pilot_business} onChange={handlePilotToggle} />
+          <span className="font-body text-[14px] text-[#423926]">Pilot business</span>
+          <Toggle checked={!!business.pilot_business} onChange={handlePilotToggle} label="Pilot business" />
         </div>
         <div className="flex items-center justify-between">
           <span className="font-body text-[14px] text-[#423926]">Featured (homepage hero)</span>
-          <Toggle checked={business.is_featured} onChange={handleFeaturedToggle} disabled={!isPremium} />
+          <Toggle checked={business.is_featured} onChange={handleFeaturedToggle} disabled={!isPremium} label="Featured (homepage hero)" />
         </div>
         <div className="flex items-center justify-between">
-          <span className="font-body text-[14px] text-[#423926]">In Carousel</span>
-          <Toggle checked={business.in_carousel} onChange={handleCarouselToggle} disabled={!isPremium} />
+          <span className="font-body text-[14px] text-[#423926]">In carousel</span>
+          <Toggle checked={business.in_carousel} onChange={handleCarouselToggle} disabled={!isPremium} label="In carousel" />
         </div>
         {!isPremium && (
-          <p className="font-body text-[12px] text-[#b7a78c]">Featured and Carousel require Premium tier.</p>
+          <p className="font-body text-[12px] text-[#b7a78c]">Featured and carousel need the Premium tier.</p>
         )}
       </div>
 
@@ -344,7 +344,7 @@ export default function AdminBusinessProfilePage() {
         onSubmit={handleSubmit}
         className="flex flex-col gap-5 bg-white border border-[#dbe0d9] rounded-[16px] p-6 md:p-8"
       >
-        <p className="font-display font-bold text-[13px] text-[#b7a78c] uppercase tracking-widest">Full Editor</p>
+        <p className="font-display font-bold text-[13px] text-[#b7a78c] uppercase tracking-widest">Full editor</p>
         <ErrorSummary {...editor.summary} />
 
         <FormField
@@ -363,7 +363,7 @@ export default function AdminBusinessProfilePage() {
           &ldquo;by admin&rdquo; in that field&apos;s history. Owners&apos; own edits are reviewed on the{" "}
           <Link href="/admin/reviews?type=text" className="underline">Reviews page</Link>.
         </p>
-        <FormField label="Business Name" {...editor.field("name")} value={form.name ?? ""} onChange={(e) => set("name", e.target.value)} />
+        <FormField label="Business name" {...editor.field("name")} value={form.name ?? ""} onChange={(e) => set("name", e.target.value)} />
         <ReviewedFieldHistory field="name" edits={business.text_edits} live={business.name} />
         <FormField label="Description" {...editor.field("description")} as="textarea" value={form.description ?? ""} onChange={(e) => set("description", e.target.value)} />
         <ReviewedFieldHistory field="description" edits={business.text_edits} live={business.description ?? null} />
@@ -374,11 +374,11 @@ export default function AdminBusinessProfilePage() {
           selected={form.location_types ?? []}
           onToggle={(type) => set("location_types", toggleLocationType(form.location_types ?? [], type))}
         />
-        <FormField label="Street Address" {...editor.field("address")} value={form.address ?? ""} onChange={(e) => set("address", e.target.value)} />
+        <FormField label="Street address" {...editor.field("address")} value={form.address ?? ""} onChange={(e) => set("address", e.target.value)} />
         <div className="flex gap-3">
           <FormField label="City" {...editor.field("city")} value={form.city ?? ""} onChange={(e) => set("city", e.target.value)} className="flex-1" />
           <FormField label="State" {...editor.field("state")} value={form.state ?? ""} onChange={(e) => set("state", e.target.value)} normalize={normalizeState} onNormalize={(v) => set("state", v)} className="w-24" />
-          <FormField label="Zip" {...editor.field("zip")} value={form.zip ?? ""} onChange={(e) => set("zip", e.target.value)} normalize={normalizeZip} onNormalize={(v) => set("zip", v)} className="w-28" />
+          <FormField label="ZIP" {...editor.field("zip")} value={form.zip ?? ""} onChange={(e) => set("zip", e.target.value)} normalize={normalizeZip} onNormalize={(v) => set("zip", v)} className="w-28" />
         </div>
         <FormField
           label="Address label"
@@ -388,15 +388,13 @@ export default function AdminBusinessProfilePage() {
           maxLength={100}
           placeholder="Find us at the Riverside Market"
         />
-        <div className="flex items-start justify-between gap-4">
-          <div>
-            <p className="font-body text-[14px] text-[#423926]">Hide street address</p>
-            <p className="font-body text-[12px] text-[#b7a78c] mt-1">
-              Public pages show city and neighborhood only — no street address or map pin.
-            </p>
-          </div>
-          <Toggle checked={!!form.hide_address} onChange={(next) => set("hide_address", next)} label="Hide street address" />
-        </div>
+        {/* Same wording and direction as the owner's switch (LocationFields); stored as hide_address. */}
+        <SwitchRow
+          label="Show street address on listing"
+          detail="When it's off, shoppers see the city but not the street or a map pin."
+          checked={!form.hide_address}
+          onChange={(show) => set("hide_address", !show)}
+        />
         <div className="flex flex-col gap-4 sm:flex-row">
           <FormField label="Phone" {...editor.field("phone")} type="tel" value={form.phone ?? ""} onChange={(e) => set("phone", e.target.value)} normalize={normalizePhoneForDisplay} onNormalize={(v) => set("phone", v)} className="flex-1" />
           <FormField label="Email" {...editor.field("email")} type="email" value={form.email ?? ""} onChange={(e) => set("email", e.target.value)} normalize={normalizeEmail} onNormalize={(v) => set("email", v)} className="flex-1" />
@@ -419,7 +417,7 @@ export default function AdminBusinessProfilePage() {
         </p>
 
         <p className="font-display font-bold text-[11px] text-[#b7a78c] uppercase tracking-widest pt-2">
-          Geocoding Override
+          Geocoding override
         </p>
         <div className="flex gap-3">
           <FormField
@@ -450,10 +448,10 @@ export default function AdminBusinessProfilePage() {
         </div>
 
         <p className="font-display font-bold text-[11px] text-[#b7a78c] uppercase tracking-widest pt-2">
-          Links &amp; About
+          Links and owner story
         </p>
         <FormField label="Website" {...editor.field("website_url")} value={form.website_url ?? ""} onChange={(e) => set("website_url", e.target.value)} normalize={normalizeUrl} onNormalize={(v) => set("website_url", v)} />
-        <FormField label="About the Owner" {...editor.field("about_owner")} as="textarea" value={form.about_owner ?? ""} onChange={(e) => set("about_owner", e.target.value)} />
+        <FormField label="Meet the owner" {...editor.field("about_owner")} as="textarea" value={form.about_owner ?? ""} onChange={(e) => set("about_owner", e.target.value)} />
         <ReviewedFieldHistory field="about_owner" edits={business.text_edits} live={business.about_owner ?? null} />
         <div className="flex flex-col gap-4 sm:flex-row">
           <FormField label="Facebook" {...editor.field("facebook_url")} value={form.facebook_url ?? ""} onChange={(e) => set("facebook_url", e.target.value)} normalize={normalizeFacebook} onNormalize={(v) => set("facebook_url", v)} className="flex-1" />
@@ -483,14 +481,14 @@ export default function AdminBusinessProfilePage() {
           <div key={n} className="flex flex-col gap-3">
           <div className="flex gap-3">
             <FormField
-              label={`Timeline Year ${n}`}
+              label={`Timeline year ${n}`}
               {...editor.field(`timeline_year_${n}`)}
               value={(form[`timeline_year_${n}` as keyof AdminBusinessEditInput] as string) ?? ""}
               onChange={(e) => set(`timeline_year_${n}` as keyof AdminBusinessEditInput, e.target.value as never)}
               className="w-32"
             />
             <FormField
-              label={`Timeline ${n} Description`}
+              label={`Timeline ${n} description`}
               {...editor.field(`timeline_description_${n}`)}
               value={(form[`timeline_description_${n}` as keyof AdminBusinessEditInput] as string) ?? ""}
               onChange={(e) =>
@@ -512,18 +510,18 @@ export default function AdminBusinessProfilePage() {
           disabled={editor.submitting}
           className="self-start bg-[#2c4a34] rounded-[8px] px-6 py-[12px] font-display font-bold text-[14px] text-white uppercase hover:bg-[#253022] transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
         >
-          {editor.submitting ? "Saving..." : "Save Changes"}
+          {editor.submitting ? "Saving..." : "Save changes"}
         </button>
       </form>
 
       <div className="bg-white border border-red-200 rounded-[16px] p-6 flex flex-col gap-4">
-        <p className="font-display font-bold text-[13px] text-red-600 uppercase tracking-widest">Danger Zone</p>
+        <p className="font-display font-bold text-[13px] text-red-600 uppercase tracking-widest">Danger zone</p>
         <button
           type="button"
           onClick={handleDelete}
           className="self-start border border-red-300 text-red-600 rounded-[8px] px-6 py-[10px] font-display font-bold text-[13px] uppercase hover:bg-red-50 transition-colors cursor-pointer"
         >
-          Delete Business
+          Delete business
         </button>
       </div>
 
