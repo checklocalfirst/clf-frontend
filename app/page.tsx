@@ -10,10 +10,15 @@ import SaveBusinessesLink from "@/components/SaveBusinessesLink";
 import RoleAwareLink from "@/components/RoleAwareLink";
 import TextWithBreaks from "@/components/TextWithBreaks";
 import { getEnrichedBusinesses } from "@/lib/directory";
+import { INSTAGRAM_URL } from "@/lib/site";
 import { placeLine } from "@/lib/listing/address";
 import { skipsImageOptimiser } from "@/lib/photos/storageUrls";
 
 /* Images served from /public. */
+// Both heroes' wordmarks are the same file. With the same `sizes` they share one preload,
+// whichever hero is shown; different ones preloaded a file the hidden hero never used.
+const WORDMARK_SIZES = "(min-width: 768px) 383px, 288px";
+
 const IMG = {
   heroDesktop:     "/mainpage2.JPG",
   wordmarkDesktop: "/clfheadlogo.png",
@@ -27,7 +32,6 @@ const IMG = {
   ig4:             "/sasquatchsnacks.jpg",
 };
 
-const INSTAGRAM_URL = "https://www.instagram.com/checklocalfirstreno/";
 
 // User-facing copy, kept together so wording can be edited without touching layout/markup below.
 const COPY = {
@@ -60,7 +64,7 @@ const COPY = {
     desktopEyebrow: "FEATURED BUSINESS",
     mobileCta: "View full profile",
     desktopCta: "VIEW FULL PROFILE",
-    fallbackDescription: "No description provided yet..",
+    fallbackDescription: "No description provided yet.",
   },
   becomeMember: {
     eyebrow: "Membership",
@@ -170,16 +174,17 @@ export default async function HomePage() {
         <div className="absolute inset-0 bg-gradient-to-b from-transparent to-black/45 pointer-events-none" />
 
         {/* Wordmark */}
-        <div className="absolute left-1/2 -translate-x-1/2 top-16 w-[383px] h-[270px]">
+        {/* The page's h1 is the wordmark, here and in the phone hero (only one is shown). */}
+        <h1 className="absolute left-1/2 -translate-x-1/2 top-16 w-[383px] h-[270px]">
           <Image
             src={IMG.wordmarkDesktop}
             alt="Check Local First"
             fill
             loading="eager"
-            sizes="383px"
+            sizes={WORDMARK_SIZES}
             className="object-contain"
           />
-        </div>
+        </h1>
 
         {/* Tagline */}
         <p className="absolute bottom-32 left-1/2 -translate-x-1/2 w-[1029px] text-center font-display font-bold text-[40px] text-[#faf6e9]">
@@ -205,17 +210,18 @@ export default async function HomePage() {
         />
         <div className="absolute inset-0 bg-[rgba(21,24,20,0.36)] pointer-events-none" />
 
-        <div className="relative w-[288px] h-[203px]">
+        <h1 className="relative w-[288px] h-[203px]">
           <Image
             src={IMG.wordmarkMobile}
             alt="Check Local First"
             fill
             loading="eager"
-            sizes="288px"
+            sizes={WORDMARK_SIZES}
             className="object-contain"
           />
-        </div>
+        </h1>
 
+        {/* Phones get SearchBar's short placeholder: this one is cut off mid-word there. */}
         <SearchBar placeholder={COPY.heroSearchPlaceholder} className="w-full" />
 
         <p className="relative font-body text-[12px] text-[#f0edd8] text-center leading-5">
@@ -418,14 +424,15 @@ export default async function HomePage() {
           <h2 className="font-display font-bold text-[17px] text-[#253022] tracking-[0.5px] uppercase w-full">{COPY.followCommunity.mobileHeading}</h2>
           <a href={INSTAGRAM_URL} target="_blank" rel="noopener noreferrer" className="font-body text-[11px] text-[#596155] w-full hover:underline">{COPY.followCommunity.handle}</a>
         </div>
+        {/* Pictures for pointer users; the handle above is the same link for everyone else. */}
         <div className="flex gap-[2px] h-[128px]">
-          <a href={INSTAGRAM_URL} target="_blank" rel="noopener noreferrer" className="flex-1 relative overflow-hidden">
+          <a href={INSTAGRAM_URL} target="_blank" rel="noopener noreferrer" tabIndex={-1} aria-hidden="true" className="flex-1 relative overflow-hidden">
             <Image src={IMG.ig1} alt="" fill sizes="33vw" className="object-cover" />
           </a>
-          <a href={INSTAGRAM_URL} target="_blank" rel="noopener noreferrer" className="flex-1 relative overflow-hidden">
+          <a href={INSTAGRAM_URL} target="_blank" rel="noopener noreferrer" tabIndex={-1} aria-hidden="true" className="flex-1 relative overflow-hidden">
             <Image src={IMG.ig2} alt="" fill sizes="33vw" className="object-cover" />
           </a>
-          <a href={INSTAGRAM_URL} target="_blank" rel="noopener noreferrer" className="flex-1 relative overflow-hidden">
+          <a href={INSTAGRAM_URL} target="_blank" rel="noopener noreferrer" tabIndex={-1} aria-hidden="true" className="flex-1 relative overflow-hidden">
             <Image src={IMG.ig3} alt="" fill sizes="33vw" className="object-cover" />
           </a>
         </div>

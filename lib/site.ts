@@ -20,3 +20,6 @@ export const DEFAULT_OG_IMAGE = {
   height: 630,
   alt: "Check Local First — Reno's Local Business Directory",
 } as const;
+
+/** Check Local First on Instagram (home page "Follow the community", phone footer). */
+export const INSTAGRAM_URL = "https://www.instagram.com/checklocalfirstreno/";

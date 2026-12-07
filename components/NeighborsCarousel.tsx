@@ -1,10 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { useRef } from "react";
+import { useRef, type RefObject } from "react";
+import ScrollArrow from "@/components/ScrollArrow";
 import ListingPhotoPlaceholder from "@/components/listing/ListingPhotoPlaceholder";
 import StoredPhoto from "@/components/photos/StoredPhoto";
 import type { CardPhoto } from "@/lib/directory";
+import { usePrefersReducedMotion } from "@/lib/useMediaQuery";
+import { useScrollOverflow } from "@/lib/useScrollOverflow";
 
 interface Business {
   category: string;
@@ -20,37 +23,33 @@ interface Business {
   photosInReview?: boolean;
 }
 
-function ArrowButton({
-  direction,
-  onClick,
+/**
+ * The row's "<" / ">" buttons: each disabled at its end, and none at all when every card
+ * already fits (one or two businesses), since they would do nothing.
+ */
+function RowArrows({
+  row,
+  step,
   size = "md",
 }: {
-  direction: "left" | "right";
-  onClick: () => void;
+  row: RefObject<HTMLDivElement | null>;
+  /** How far one click scrolls: about one card. */
+  step: number;
   size?: "sm" | "md";
 }) {
-  const dim = size === "sm" ? "w-8 h-8" : "w-11 h-11";
+  // Most visits have more neighbours than fit, so start with arrows rather than pop them in.
+  const { canScrollLeft, canScrollRight } = useScrollOverflow(row, { canScrollLeft: false, canScrollRight: true });
+  const reducedMotion = usePrefersReducedMotion();
+  if (!canScrollLeft && !canScrollRight) return null;
+
+  function scroll(dir: "left" | "right") {
+    row.current?.scrollBy({ left: dir === "right" ? step : -step, behavior: reducedMotion ? "auto" : "smooth" });
+  }
   return (
-    <button
-      type="button"
-      onClick={onClick}
-      aria-label={direction === "left" ? "Previous" : "Next"}
-      className={`${dim} flex-shrink-0 flex items-center justify-center rounded-full border border-[#dbe0d9] bg-white hover:bg-[#f4f3ee] transition-colors cursor-pointer`}
-    >
-      <svg
-        width="16"
-        height="16"
-        viewBox="0 0 16 16"
-        fill="none"
-        xmlns="http://www.w3.org/2000/svg"
-      >
-        {direction === "left" ? (
-          <path d="M10 4L4 8l6 4" stroke="#253022" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-        ) : (
-          <path d="M6 4l6 4-6 4" stroke="#253022" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-        )}
-      </svg>
-    </button>
+    <>
+      <ScrollArrow direction="left" label="Previous businesses" size={size} disabled={!canScrollLeft} onClick={() => scroll("left")} />
+      <ScrollArrow direction="right" label="More businesses" size={size} disabled={!canScrollRight} onClick={() => scroll("right")} />
+    </>
   );
 }
 
@@ -58,19 +57,14 @@ export default function NeighborsCarousel({ businesses }: { businesses: Business
   const desktopRef = useRef<HTMLDivElement>(null);
   const mobileRef = useRef<HTMLDivElement>(null);
 
-  function scrollBy(ref: { current: HTMLDivElement | null }, dir: "left" | "right", amount: number) {
-    ref.current?.scrollBy({ left: dir === "right" ? amount : -amount, behavior: "smooth" });
-  }
-
   return (
     <>
       {/* ── Mobile ── */}
       <section className="md:hidden bg-[#faf6e9] flex flex-col gap-[22px] pt-[52px] pb-[56px]">
         <div className="flex items-center justify-between px-5">
-          <h2 className="font-display font-bold text-[17px] text-[#253022]">Meet Your Neighbors</h2>
+          <h2 className="font-display font-bold text-[17px] text-[#253022] tracking-[0.5px] uppercase">Meet Your Neighbors</h2>
           <div className="flex items-center gap-2">
-            <ArrowButton direction="left" onClick={() => scrollBy(mobileRef, "left", 220)} size="sm" />
-            <ArrowButton direction="right" onClick={() => scrollBy(mobileRef, "right", 220)} size="sm" />
+            <RowArrows row={mobileRef} step={220} size="sm" />
             <Link
               href="/search"
               className="ml-1 font-display font-bold text-[9px] text-[#596155] tracking-[1.8px] uppercase underline"
@@ -81,7 +75,7 @@ export default function NeighborsCarousel({ businesses }: { businesses: Business
         </div>
         <div
           ref={mobileRef}
-          className="flex gap-[12px] overflow-x-auto pl-[20px] pr-[20px] pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          className="flex justify-center-safe gap-[12px] overflow-x-auto pl-[20px] pr-[20px] pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
         >
           {businesses.map((b) => (
             <Link key={b.name} href={b.href} className="flex flex-col gap-[12px] w-[206px] flex-shrink-0">
@@ -119,8 +113,7 @@ export default function NeighborsCarousel({ businesses }: { businesses: Business
             Meet Your Neighbors
           </h2>
           <div className="flex items-center gap-3">
-            <ArrowButton direction="left" onClick={() => scrollBy(desktopRef, "left", 380)} />
-            <ArrowButton direction="right" onClick={() => scrollBy(desktopRef, "right", 380)} />
+            <RowArrows row={desktopRef} step={380} />
             <Link
               href="/search"
               className="ml-2 font-display font-bold text-[20px] text-[#253022] uppercase flex items-center gap-2 hover:opacity-70 transition-opacity"
@@ -131,7 +124,8 @@ export default function NeighborsCarousel({ businesses }: { businesses: Business
         </div>
         <div
           ref={desktopRef}
-          className="flex gap-8 items-stretch overflow-x-auto pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          // Centred when every card fits; "safe" keeps a row that overflows starting at the left.
+          className="flex justify-center-safe gap-8 items-stretch overflow-x-auto pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
         >
           {businesses.map((b) => (
             <Link

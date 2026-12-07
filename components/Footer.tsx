@@ -1,10 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useId, useState } from "react";
 import { apiFetch, ApiError } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { footerBusinessLinks } from "@/lib/join-now";
+import { INSTAGRAM_URL } from "@/lib/site";
+
+/** The phone footer's newsletter signup, for the "Newsletter" link below it. */
+const NEWSLETTER_ID = "newsletter";
 
 const EXPLORE = [
   { label: "Home", href: "/" },
@@ -75,6 +79,7 @@ function NewsletterForm() {
   const [email, setEmail] = useState("");
   const [status, setStatus] = useState<"idle" | "loading" | "success">("idle");
   const [error, setError] = useState("");
+  const inputId = useId();
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -108,9 +113,14 @@ function NewsletterForm() {
   return (
     <form onSubmit={handleSubmit} className="flex flex-col gap-2 pb-3">
       <div className="border-b border-[#6b7d67] flex items-center justify-between pb-3">
+        <label htmlFor={inputId} className="sr-only">
+          Email address for the newsletter
+        </label>
         <input
+          id={inputId}
           type="email"
           required
+          autoComplete="email"
           value={email}
           onChange={(e) => setEmail(e.target.value)}
           placeholder="Email address"
@@ -180,7 +190,7 @@ export default function Footer() {
       {/* ── Mobile (< md) ── */}
       <div className="md:hidden bg-[#253022] flex flex-col pt-[52px] pb-9 px-7">
         {/* Newsletter */}
-        <div className="flex flex-col gap-[14px] pb-9">
+        <div id={NEWSLETTER_ID} className="flex flex-col gap-[14px] pb-9 scroll-mt-[80px]">
           <p className="font-display font-bold text-[16px] text-[#faf6e9] tracking-[0.5px] uppercase">
             Check Local First
           </p>
@@ -197,8 +207,15 @@ export default function Footer() {
 
         {/* Legal */}
         <div className="flex flex-col gap-[10px] pt-7">
+          {/* There's no TikTok account to link to yet; add it here when there is. */}
           <p className="font-display font-bold text-[9px] text-[#8c9c81] tracking-[1.6px] uppercase">
-            Instagram · TikTok · Newsletter
+            <a href={INSTAGRAM_URL} target="_blank" rel="noopener noreferrer" className="hover:text-[#faf6e9] transition-colors">
+              Instagram
+            </a>
+            <span aria-hidden="true"> · </span>
+            <a href={`#${NEWSLETTER_ID}`} className="hover:text-[#faf6e9] transition-colors">
+              Newsletter
+            </a>
           </p>
           <p className="font-body text-[10px] text-[#6b7d67]">
             © 2026 Check Local First. All rights reserved.
