@@ -7,6 +7,8 @@ import {
   INITIAL_JOIN,
   joinPosition,
   joinReducer,
+  planDraft,
+  restorePlanChoice,
   signupPayload,
   type JoinEvent,
   type JoinState,
@@ -76,6 +78,15 @@ describe("joinReducer", () => {
     expect(joinReducer(taken, { type: "emailChanged" }).emailTaken).toBeNull();
     const listing = { by: "listing", message: "Another business listing already uses this email." } as const;
     expect(joinReducer(atBusiness, { type: "emailTaken", taken: listing })).toMatchObject({ step: "account", emailTaken: listing });
+  });
+
+  it("restores a saved plan and promo only for the business they were chosen for", () => {
+    const saved = planDraft("nest", { plan: "premium", coupon: "PILOTBUSINESS" });
+    expect(restorePlanChoice(saved, "nest")).toEqual({ plan: "premium", coupon: "PILOTBUSINESS" });
+    expect(restorePlanChoice(saved, "other-business")).toBeNull();
+    expect(restorePlanChoice({ ...saved, plan: "gold" }, "nest")).toBeNull(); // never a promo without its plan
+    expect(restorePlanChoice({ business_slug: "nest", plan: "basic" }, "nest")).toEqual({ plan: "basic", coupon: "" });
+    expect(restorePlanChoice(null, "nest")).toBeNull();
   });
 
   it("carries on from the account step when this tab has a draft", () => {

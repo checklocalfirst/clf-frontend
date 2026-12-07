@@ -171,6 +171,60 @@ describe("business signup", () => {
     expect(router.replace).not.toHaveBeenCalled();
   });
 
+  describe("the plan and promo, across a reload", () => {
+    const awaitingPayment = { slug: "example-goods", name: "Example Goods Co.", billing_status: "awaiting_payment" };
+    const intent = { client_secret: "pi_secret", intent_type: "payment", amount_due_cents: 4999, discount: null, subscription_id: "sub_1" };
+    const premium = () => screen.getByRole("button", { name: /^Premium/ });
+    const promo = () => screen.getByLabelText("Promo code (optional)") as HTMLInputElement;
+
+    beforeEach(() => {
+      currentUser = OWNER;
+      getMyBusiness.mockResolvedValue(awaitingPayment);
+      startBusinessCheckout.mockResolvedValue(intent);
+    });
+
+    it("come back after reloading the payment step, and checkout carries on with them", async () => {
+      const first = render(<BusinessSignupFlow redirectStatus={null} />);
+      await screen.findByRole("heading", { name: "Choose your plan" });
+      fireEvent.click(premium());
+      type("Promo code (optional)", "pilotbusiness");
+      press("Continue");
+      await screen.findByRole("heading", { name: "Add a payment method" });
+
+      first.unmount(); // the reload
+      render(<BusinessSignupFlow redirectStatus={null} />);
+      await screen.findByRole("heading", { name: "Choose your plan" });
+      expect(premium().getAttribute("aria-pressed")).toBe("true");
+      expect(promo().value).toBe("pilotbusiness");
+      expect(window.sessionStorage.getItem("clf_draft:join-business-plan")).not.toContain("correct horse");
+
+      press("Continue");
+      await screen.findByRole("heading", { name: "Add a payment method" });
+      expect(startBusinessCheckout).toHaveBeenLastCalledWith("t", { business_slug: "example-goods", plan: "premium", coupon_code: "PILOTBUSINESS" });
+    });
+
+    it("never bring another business's promo back, nor a promo without the plan it was entered with", async () => {
+      window.sessionStorage.setItem(
+        "clf_draft:join-business-plan",
+        JSON.stringify({ business_slug: "another-business", plan: "premium", coupon: "PILOTBUSINESS" })
+      );
+      render(<BusinessSignupFlow redirectStatus={null} />);
+      await screen.findByRole("heading", { name: "Choose your plan" });
+      expect(premium().getAttribute("aria-pressed")).toBe("false");
+      expect(promo().value).toBe("");
+    });
+
+    it("are forgotten once the business is paid", async () => {
+      window.sessionStorage.setItem(
+        "clf_draft:join-business-plan",
+        JSON.stringify({ business_slug: "example-goods", plan: "premium", coupon: "PILOTBUSINESS" })
+      );
+      render(<BusinessSignupFlow redirectStatus="succeeded" />);
+      await screen.findByRole("heading", { name: /You're in/ });
+      await waitFor(() => expect(window.sessionStorage.getItem("clf_draft:join-business-plan")).toBeNull());
+    });
+  });
+
   it("sends an owner who has already paid to the dashboard", async () => {
     currentUser = OWNER;
     getMyBusiness.mockResolvedValue({ slug: "example-goods", name: "Example Goods Co.", billing_status: "active" });

@@ -9,7 +9,7 @@
  * plan step until the business has paid.
  */
 import type { BusinessSignupInput, CheckoutIntent } from "@/lib/billing/business";
-import type { BillingStatus } from "@/lib/billing/plans";
+import { isPlan, type BillingStatus, type Plan } from "@/lib/billing/plans";
 import type { AccountType } from "@/lib/session";
 import { cleanLocation, type LocationValues } from "@/lib/listing/location";
 import { normalizeEmail, normalizePhone } from "@/lib/normalize";
@@ -139,6 +139,33 @@ export function decideResume({ accountType, business, redirectStatus }: ResumeIn
   const owned = { slug: business.slug, name: business.name };
   if (redirectStatus === "succeeded") return { kind: "step", step: "done", business: owned };
   return { kind: "step", step: "plan", business: owned };
+}
+
+/* ── The plan step's choice ───────────────────────────────────────────── */
+
+export interface PlanChoice {
+  plan: Plan;
+  coupon: string;
+}
+
+export const DEFAULT_PLAN_CHOICE: PlanChoice = { plan: "basic", coupon: "" };
+
+/**
+ * The plan and promo code are kept in this tab's drafts (lib/useFormDraft.ts) from the
+ * plan step until the business is paid, so a reload doesn't forget them. They're saved
+ * with the business they were chosen for, and together, so a promo never comes back on
+ * its own for a plan, or a business, it wasn't entered with.
+ */
+export const PLAN_DRAFT_KEY = "join-business-plan";
+
+export function planDraft(businessSlug: string, choice: PlanChoice): Record<string, unknown> {
+  return { business_slug: businessSlug, plan: choice.plan, coupon: choice.coupon };
+}
+
+/** The saved choice for this business, or null (none, another business's, or unreadable). */
+export function restorePlanChoice(saved: Record<string, unknown> | null, businessSlug: string): PlanChoice | null {
+  if (!saved || saved.business_slug !== businessSlug || !isPlan(saved.plan)) return null;
+  return { plan: saved.plan, coupon: typeof saved.coupon === "string" ? saved.coupon : "" };
 }
 
 /* ── The details asked before the account exists ──────────────────────── */

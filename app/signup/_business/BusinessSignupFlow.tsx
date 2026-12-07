@@ -9,23 +9,28 @@ import { useAuth } from "@/lib/auth";
 import { confirmBusinessPaid } from "@/lib/billing/business";
 import { getMyBusiness } from "@/lib/business-dashboard";
 import { readOwnerListing } from "@/lib/listing/types";
-import { useFormDraft } from "@/lib/useFormDraft";
+import { clearDraft, readDraft, useFormDraft, writeDraft } from "@/lib/useFormDraft";
 import {
   decideResume,
+  DEFAULT_PLAN_CHOICE,
   EMPTY_JOIN_VALUES,
   INITIAL_JOIN,
   joinPosition,
   joinReducer,
+  PLAN_DRAFT_KEY,
+  planDraft,
+  restorePlanChoice,
   type JoinBusiness,
   type JoinStep,
   type JoinValues,
+  type PlanChoice,
   type ResumeInput,
 } from "./flow";
 import AccountStep from "./steps/AccountStep";
 import BusinessDetailsStep from "./steps/BusinessDetailsStep";
 import DoneStep from "./steps/DoneStep";
 import PaymentStep, { paymentSummary } from "./steps/PaymentStep";
-import PlanStep, { type PlanChoice } from "./steps/PlanStep";
+import PlanStep from "./steps/PlanStep";
 import StartStep from "./steps/StartStep";
 
 /** The signed-in owner's business, if it's waiting for payment; null when there's none. */
@@ -57,7 +62,7 @@ export default function BusinessSignupFlow({ redirectStatus }: { redirectStatus:
   const { user, loading: authLoading } = useAuth();
   const [state, dispatch] = useReducer(joinReducer, INITIAL_JOIN);
   const [values, setValues] = useState<JoinValues>(EMPTY_JOIN_VALUES);
-  const [choice, setChoice] = useState<PlanChoice>({ plan: "basic", coupon: "" });
+  const [choice, setChoice] = useState<PlanChoice>(DEFAULT_PLAN_CHOICE);
   const [checking, setChecking] = useState(true);
   const [confirming, setConfirming] = useState(false);
   const decided = useRef(false);
@@ -72,6 +77,16 @@ export default function BusinessSignupFlow({ redirectStatus }: { redirectStatus:
     },
     { omit: ["password"] }
   );
+
+  // The plan and promo survive a reload from the plan or payment step (see PLAN_DRAFT_KEY),
+  // and go once the business is paid.
+  const businessSlug = state.business?.slug ?? null;
+  useEffect(() => {
+    if (state.step === "done") clearDraft(PLAN_DRAFT_KEY);
+    else if (businessSlug && (state.step === "plan" || state.step === "payment")) {
+      writeDraft(PLAN_DRAFT_KEY, planDraft(businessSlug, choice));
+    }
+  }, [state.step, businessSlug, choice]);
 
   const token = user?.access_token ?? null;
 
@@ -94,6 +109,8 @@ export default function BusinessSignupFlow({ redirectStatus }: { redirectStatus:
         const decision = decideResume({ accountType: user?.accountType ?? null, business, redirectStatus });
         if (decision.kind === "leave") return router.replace(decision.href);
         if (decision.kind === "step") {
+          const saved = decision.business && restorePlanChoice(readDraft(PLAN_DRAFT_KEY), decision.business.slug);
+          if (saved && decision.step === "plan") setChoice(saved);
           dispatch({ type: "resume", step: decision.step, business: decision.business });
           if (decision.step === "done" && decision.business && accessToken) {
             void confirmPaid(decision.business, accessToken);
