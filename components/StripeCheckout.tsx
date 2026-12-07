@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 import {
   Elements,
   PaymentElement,
@@ -222,6 +222,10 @@ export default function StripeCheckout({
   const [attempt, setAttempt] = useState(0);
   const [stripePromise, setStripePromise] = useState<Promise<Stripe | null>>(() => getStripe());
   const [loadFailed, setLoadFailed] = useState(false);
+  // <Elements> awaits the load without handling a failure, which surfaced as an uncaught
+  // error (and a Sentry report) on every blocked load. It gets a load that settles to null
+  // instead; the effect below reports the real failure.
+  const elementsStripe = useMemo(() => stripePromise.catch(() => null), [stripePromise]);
 
   // If Stripe.js never loads, <Elements> just waits and the pay button stays disabled
   // with no explanation, so watch the load (with a time limit) and say what happened.
@@ -265,7 +269,7 @@ export default function StripeCheckout({
   }
 
   return (
-    <Elements key={attempt} stripe={stripePromise} options={options}>
+    <Elements key={attempt} stripe={elementsStripe} options={options}>
       <CheckoutForm {...formProps} clientSecret={clientSecret} onLoadError={() => setLoadFailed(true)} />
     </Elements>
   );
