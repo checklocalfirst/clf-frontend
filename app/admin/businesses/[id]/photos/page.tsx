@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import { useToken } from "@/lib/auth";
 import { useAdminBusiness } from "@/components/dashboard/AdminBusinessContext";
@@ -26,17 +27,16 @@ import { useConfirm } from "@/components/dashboard/ConfirmDialog";
 import { useToast } from "@/components/dashboard/ToastProvider";
 import { ApiError } from "@/lib/api";
 import { describePhoto } from "@/lib/compressImage";
+import { allSpots, isSingleSpot, photoTypeOfSpot, sameSpot, spotFromKey, spotKey, spotLabel, spotOfPhotoType, type PhotoSpot } from "@/lib/photos/model";
 
-const TYPE_LABEL: Record<PhotoType, string> = {
-  listing: "Listing",
-  owner: "Owner",
-  gallery: "Gallery",
-  timeline: "Timeline",
-};
+/** Where a photo is (approved) or asked to go (in review), as the Reviews page names it. */
+function spotOfPhoto(photo: AdminPhoto): PhotoSpot | null {
+  return spotOfPhotoType(photo.photo_type, photo.timeline_slot);
+}
 
-/** The approved photo in a timeline slot. Photos in review only asked for it. */
-function holdsSlot(photo: AdminPhoto, slot: 1 | 2 | 3): boolean {
-  return adminPhotoStatus(photo) === "approved" && photo.photo_type === "timeline" && photo.timeline_slot === slot;
+/** Only an approved photo holds a spot; one in review just asked for it (PLAN §13). */
+function holdsSpot(photo: AdminPhoto, spot: PhotoSpot): boolean {
+  return adminPhotoStatus(photo) === "approved" && sameSpot(spotOfPhoto(photo), spot);
 }
 
 function PhotoTypeEditor({
@@ -46,34 +46,31 @@ function PhotoTypeEditor({
 }: {
   photo: AdminPhoto;
   allPhotos: AdminPhoto[];
-  onSave: (photo: AdminPhoto, newType: PhotoType, newSlot: 1 | 2 | 3 | null) => Promise<void>;
+  onSave: (photo: AdminPhoto, spot: PhotoSpot) => Promise<void>;
 }) {
-  const [pendingType, setPendingType] = useState<PhotoType>(photo.photo_type);
-  const [pendingSlot, setPendingSlot] = useState<1 | 2 | 3>(photo.timeline_slot ?? 1);
+  const current = spotOfPhoto(photo);
+  const [pendingKey, setPendingKey] = useState(current ? spotKey(current) : "gallery");
   const [saving, setSaving] = useState(false);
 
   // Keep local selection in sync once a save round-trips and the saved row changes underneath us.
   // Adjusting state during render (instead of in an effect) avoids an extra cascading render.
-  const [syncedType, setSyncedType] = useState(photo.photo_type);
-  const [syncedSlot, setSyncedSlot] = useState(photo.timeline_slot);
-  if (photo.photo_type !== syncedType || photo.timeline_slot !== syncedSlot) {
-    setSyncedType(photo.photo_type);
-    setSyncedSlot(photo.timeline_slot);
-    setPendingType(photo.photo_type);
-    setPendingSlot(photo.timeline_slot ?? 1);
+  const [syncedKey, setSyncedKey] = useState(current ? spotKey(current) : null);
+  const currentKey = current ? spotKey(current) : null;
+  if (currentKey !== syncedKey) {
+    setSyncedKey(currentKey);
+    setPendingKey(currentKey ?? "gallery");
   }
 
-  const isTimeline = pendingType === "timeline";
-  const changed = pendingType !== photo.photo_type || (isTimeline && pendingSlot !== photo.timeline_slot);
-  // Only an approved photo holds a slot; one in review just asked for it (PLAN §13).
-  const occupant = isTimeline
-    ? allPhotos.find((p) => p.id !== photo.id && holdsSlot(p, pendingSlot))
-    : undefined;
+  const pending = spotFromKey(pendingKey);
+  const changed = pending !== null && pendingKey !== currentKey;
+  // Moving into a taken single spot sends its photo to the gallery (API migration 052); nothing is deleted.
+  const occupied = pending !== null && isSingleSpot(pending) && allPhotos.some((p) => p.id !== photo.id && holdsSpot(p, pending));
 
   async function handleSave() {
+    if (!pending) return;
     setSaving(true);
     try {
-      await onSave(photo, pendingType, isTimeline ? pendingSlot : null);
+      await onSave(photo, pending);
     } finally {
       setSaving(false);
     }
@@ -81,44 +78,16 @@ function PhotoTypeEditor({
 
   return (
     <div className="flex flex-col gap-2">
-      <div className="flex gap-2">
-        <FormField
-          label="Type"
-          id={`photo-type-${photo.id}`}
-          as="select"
-          value={pendingType}
-          onChange={(e) => setPendingType(e.target.value as PhotoType)}
-          className="flex-1"
-        >
-          {Object.entries(TYPE_LABEL).map(([value, label]) => (
-            <option key={value} value={value}>
-              {label}
-            </option>
-          ))}
-        </FormField>
-        {isTimeline && (
-          <FormField
-            label="Slot"
-            id={`photo-slot-${photo.id}`}
-            as="select"
-            value={pendingSlot}
-            onChange={(e) => setPendingSlot(Number(e.target.value) as 1 | 2 | 3)}
-            className="flex-1"
-          >
-            {([1, 2, 3] as const).map((slot) => (
-              <option key={slot} value={slot}>
-                Slot {slot}
-                {allPhotos.some((p) => p.id !== photo.id && holdsSlot(p, slot))
-                  ? " (occupied)"
-                  : ""}
-              </option>
-            ))}
-          </FormField>
-        )}
-      </div>
-      {occupant && (
+      <FormField label="Spot" id={`photo-spot-${photo.id}`} as="select" value={pendingKey} onChange={(e) => setPendingKey(e.target.value)}>
+        {allSpots().map((spot) => (
+          <option key={spotKey(spot)} value={spotKey(spot)}>
+            {spotLabel(spot)}
+          </option>
+        ))}
+      </FormField>
+      {changed && occupied && (
         <p className="font-body text-[11px] text-amber-700">
-          Slot {pendingSlot} is already used by another photo — saving will replace it.
+          This business already has a {spotLabel(pending).toLowerCase()}. Saving moves that one to the gallery.
         </p>
       )}
       {changed && (
@@ -150,7 +119,7 @@ export default function AdminBusinessPhotosPage() {
   } = useApiResource<AdminPhoto[]>((t) => listAdminPhotos(t, business.id), [business.id]);
 
   // Owner uploads waiting for review. The queue endpoint covers every business; this tab
-  // shows only this one's, with the same review controls as /admin/photos.
+  // shows only this one's, with the same review controls as the Reviews page.
   const { data: queue, error: queueError, setData: setQueue } = useApiResource<QueuedPhoto[]>(listPhotoQueue);
   const inReview = queue?.filter((p) => p.business.id === business.id) ?? [];
   // Keep the section (and its "Saved" summary) on screen after the last photo is reviewed.
@@ -164,81 +133,61 @@ export default function AdminBusinessPhotosPage() {
 
   const [uploading, setUploading] = useState(false);
 
-  async function handleUpload(
-    file: File,
-    photoType: PhotoType,
-    displayOrder?: number,
-    timelineSlot?: 1 | 2 | 3
-  ) {
-    if (!token) return;
+  /** True once the photo is saved, so the form empties itself (no duplicate on a second click). */
+  async function handleUpload(file: File, photoType: PhotoType, displayOrder?: number, timelineSlot?: 1 | 2 | 3): Promise<boolean> {
+    if (!token) return false;
     setUploading(true);
     try {
-      // Size, thumbnail and blur preview, as owner uploads send (null if this browser can't).
+      // Size and blur preview, as owner uploads send (null if this browser can't).
       const details = await describePhoto(file);
       const photo = await uploadPhoto(token, business.id, file, photoType, displayOrder, timelineSlot, details);
-      // Uploading to an occupied timeline slot replaces the old photo server-side —
-      // drop any existing row for that slot instead of appending a duplicate.
-      setPhotos((prev) => [
-        ...(prev ?? []).filter(
-          (p) => !(photoType === "timeline" && p.photo_type === "timeline" && p.timeline_slot === timelineSlot)
-        ),
-        photo,
-      ]);
+      setPhotos((prev) => [...(prev ?? []), photo]);
+      // A photo already in that spot moved to the gallery (API migration 052): show where it is now.
+      refetchPhotos();
       toast.success("Photo uploaded.");
+      return true;
     } catch (err) {
       toast.error(err instanceof ApiError ? err.message : "Upload failed.");
+      return false;
     } finally {
       setUploading(false);
     }
   }
 
-  async function handleTypeChange(photo: AdminPhoto, newType: PhotoType, newSlot: 1 | 2 | 3 | null) {
+  async function handleTypeChange(photo: AdminPhoto, spot: PhotoSpot) {
     if (!token) return;
-
-    const patch: { photo_type?: PhotoType; timeline_slot?: 1 | 2 | 3 } = { photo_type: newType };
-    if (newType === "timeline" && newSlot) patch.timeline_slot = newSlot;
-
-    // Moving into an occupied timeline slot silently deletes the photo already there server-side —
-    // confirm with the admin first so they aren't surprised, then drop it from local state too.
-    const occupant =
-      newType === "timeline"
-        ? (photos ?? []).find((p) => p.id !== photo.id && newSlot !== null && holdsSlot(p, newSlot))
-        : undefined;
-
-    const commit = async () => {
-      const updated = await updatePhoto(token, photo.id, patch);
-      setPhotos((prev) =>
-        (prev ?? [])
-          .filter((p) => !(occupant && p.id === occupant.id))
-          .map((p) => (p.id === photo.id ? updated : p))
-      );
-      // A new main photo or portrait sends the old one to the gallery (migration 052).
-      refetchPhotos();
-      toast.success("Photo type updated.");
-    };
-
-    if (occupant) {
-      confirm.ask({
-        title: `Replace photo in Slot ${newSlot}?`,
-        body: `Slot ${newSlot} is currently used by another photo. Moving this photo there will delete the existing one — this can't be undone.`,
-        confirmLabel: "Replace",
-        onConfirm: commit,
-      });
-      return;
-    }
-
+    const { photo_type, timeline_slot } = photoTypeOfSpot(spot);
     try {
-      await commit();
+      const updated = await updatePhoto(token, photo.id, timeline_slot ? { photo_type, timeline_slot } : { photo_type });
+      setPhotos((prev) => (prev ?? []).map((p) => (p.id === photo.id ? updated : p)));
+      // A photo already in that spot moved to the gallery (API migration 052).
+      refetchPhotos();
+      toast.success(`Moved to ${spotLabel(spot).toLowerCase()}.`);
     } catch (err) {
       toast.error(err instanceof ApiError ? err.message : "Couldn't update photo.");
     }
   }
 
-  async function handleApproveToggle(photo: AdminPhoto, approved: boolean) {
+  async function setApproved(photo: AdminPhoto, approved: boolean) {
     if (!token) return;
+    const updated = await approvePhoto(token, photo.id, approved);
+    setPhotos((prev) => prev?.map((p) => (p.id === photo.id ? updated : p)) ?? null);
+  }
+
+  /** Turning a live photo off takes it off the public listing at once, so it asks first. */
+  async function handleApproveToggle(photo: AdminPhoto, approved: boolean) {
+    if (!approved) {
+      confirm.ask({
+        title: "Hide this photo?",
+        body: "It stops showing on the public listing right away. You can turn it back on here.",
+        confirmLabel: "Hide photo",
+        danger: true,
+        onConfirm: () => setApproved(photo, false),
+      });
+      return;
+    }
     try {
-      const updated = await approvePhoto(token, photo.id, approved);
-      setPhotos((prev) => prev?.map((p) => (p.id === photo.id ? updated : p)) ?? null);
+      await setApproved(photo, true);
     } catch (err) {
       toast.error(err instanceof ApiError ? err.message : "Couldn't update photo.");
     }
@@ -268,7 +217,11 @@ export default function AdminBusinessPhotosPage() {
             In review ({inReview.length})
           </h4>
           <p className="font-body text-[13px] text-[#596155]">
-            Uploaded by the owner and private until approved. Decisions here work like the Photo review page.
+            Uploaded by the owner and private until approved. Decisions here work like those on the{" "}
+            <Link href="/admin/reviews?type=photos" className="font-semibold text-[#2c4a34] underline">
+              Reviews page
+            </Link>
+            .
           </p>
           <PhotoReviewQueue
             photos={inReview}
@@ -282,7 +235,11 @@ export default function AdminBusinessPhotosPage() {
         <p className="font-body text-[13px] text-amber-800">Couldn&apos;t load photos waiting for review: {queueError}</p>
       )}
 
-      <FileUpload onUpload={handleUpload} uploading={uploading} existingPhotos={photos ?? undefined} />
+      <FileUpload
+        onUpload={handleUpload}
+        uploading={uploading}
+        existingPhotos={(photos ?? []).filter((photo) => adminPhotoStatus(photo) === "approved")}
+      />
 
       {loading && <p className="font-body text-[14px] text-[#596155]">Loading photos…</p>}
       {error && <p className="font-body text-[14px] text-red-600">{error}</p>}
