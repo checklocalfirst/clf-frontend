@@ -30,6 +30,12 @@ describe("UserDetails", () => {
     expect(screen.getByRole("link", { name: "QA Admin Owner Supply" }).getAttribute("href")).toBe("/admin/businesses/42");
   });
 
+  it("says when they joined in the site's date style, on Reno's calendar", () => {
+    // 03:00 UTC on Dec 8 is still Dec 7 in Reno.
+    render(<UserDetails user={{ ...base, created_at: "2026-12-08T03:00:00Z" }} />);
+    expect(screen.getByText("Joined").parentElement!.querySelector("dd")!.textContent).toBe("Dec 7, 2026");
+  });
+
   it("names the account type in words when nothing is owned", () => {
     render(<UserDetails user={{ ...base, account_type: "user", phone: null, businesses: [] }} />);
     expect(screen.getByText("Account type").parentElement!.querySelector("dd")!.textContent).toBe("Shopper");
