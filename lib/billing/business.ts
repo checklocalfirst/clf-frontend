@@ -46,7 +46,10 @@ export interface BusinessSignupResult {
   business: SignupBusinessSummary;
 }
 
-/** Throws ApiError 409 `EMAIL_TAKEN` when the email already has an account. */
+/**
+ * Throws ApiError 409 `EMAIL_TAKEN` when the email already has a login, and 409
+ * `BUSINESS_EMAIL_TAKEN` (keyed to `email`) when another listing shows it publicly.
+ */
 export function signupBusiness(input: BusinessSignupInput): Promise<BusinessSignupResult> {
   return apiFetch<BusinessSignupResult>("/auth/signup/business", {
     method: "POST",
@@ -99,6 +102,52 @@ export function syncBusinessBilling(token: string, businessSlug: string): Promis
     method: "POST",
     token,
     body: JSON.stringify({ business_slug: businessSlug }),
+  });
+}
+
+/* ── Update card ("Update card" on /dashboard/billing) ───────────────────── */
+
+/** Where the past-due banner and the "payment didn't go through" email send the owner. */
+export const UPDATE_CARD_HREF = "/dashboard/billing?update=card";
+
+export interface CardSetup {
+  client_secret: string;
+  setup_intent_id: string;
+}
+
+/**
+ * Step 1: a SetupIntent for the new card, confirmed with StripeCheckout in "setup" mode.
+ * Safe to call again: an unfinished one is reused.
+ * Errors: 409 `NO_ACTIVE_PLAN` (complimentary, not paid for yet, or ended; the message says which).
+ */
+export function startCardUpdate(token: string, businessSlug: string): Promise<CardSetup> {
+  return apiFetch<CardSetup>("/billing/business/payment-method/setup", {
+    method: "POST",
+    token,
+    body: JSON.stringify({ business_slug: businessSlug }),
+  });
+}
+
+export interface CardUpdateResult {
+  billing_status: BillingStatus;
+  plan: Plan;
+  current_period_end: string | null;
+  /** An unpaid invoice was paid with the new card just now. */
+  paid_invoice: boolean;
+  card: { brand: string; last4: string } | null;
+}
+
+/**
+ * Step 2, after Stripe confirms: makes the new card the one the plan bills, and pays an
+ * unpaid invoice with it. Safe to retry with the same SetupIntent.
+ * Errors: 402 `PAYMENT_FAILED` (card saved, payment declined: try another card),
+ * 400 `CARD_NOT_SAVED` (enter the card again), 409 `NO_ACTIVE_PLAN`.
+ */
+export function finishCardUpdate(token: string, businessSlug: string, setupIntentId: string): Promise<CardUpdateResult> {
+  return apiFetch<CardUpdateResult>("/billing/business/payment-method", {
+    method: "POST",
+    token,
+    body: JSON.stringify({ business_slug: businessSlug, setup_intent_id: setupIntentId }),
   });
 }
 
