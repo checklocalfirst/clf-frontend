@@ -116,6 +116,11 @@ describe("AdminBusinessPhotosPage", () => {
     expect(api.approvePhoto).toHaveBeenCalledWith("admin-token", 1, false);
   });
 
+  it("labels a declined photo's note as sent to the owner, and a hidden photo's note as a note", () => {
+    expect(screen.getByText("Note sent to the owner: Too dark.")).toBeTruthy();
+    expect(screen.getByText("Note: Hidden before the review system")).toBeTruthy();
+  });
+
   it("points at the Reviews page for photos in review", async () => {
     cleanup();
     api.listPhotoQueue.mockResolvedValue([

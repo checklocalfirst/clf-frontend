@@ -259,7 +259,11 @@ export default function AdminBusinessPhotosPage() {
               />
               <PhotoStatusBadge status={status} />
               {status === "rejected" && photo.review_note && (
-                <p className="font-body text-[12px] text-[#596155]">Note sent to the owner: {photo.review_note}</p>
+                // Declined in review: the note was emailed. A photo hidden by an admin (it keeps its
+                // public file, e.g. "Hidden before the review system") was never emailed about.
+                <p className="font-body text-[12px] text-[#596155]">
+                  {photo.photo_url ? "Note" : "Note sent to the owner"}: {photo.review_note}
+                </p>
               )}
               {photo.photo_url ? (
                 <>
