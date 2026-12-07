@@ -95,7 +95,6 @@ export function outcomeMessages(planned: PlannedBatch, saved: ReadonlySet<ItemKe
   const savedKeys = planned.keys.filter((key) => saved.has(key));
   const approved = savedKeys.filter((key) => planned.approved.get(key)).length;
   const notApproved = (kind: string) => savedKeys.filter((key) => key.startsWith(`${kind}:`) && !planned.approved.get(key)).length;
-  const failed = planned.keys.length - savedKeys.length;
   const names = new Map(cards.map((card) => [card.business.id, card.business.name]));
   const name = (id: number) => names.get(id) ?? `business #${id}`;
   const sent = outcome.emails.filter((email) => email.sent).length;
@@ -110,8 +109,12 @@ export function outcomeMessages(planned: PlannedBatch, saved: ReadonlySet<ItemKe
   if (unsent.length > 0) {
     lines.push(`Couldn't email about ${unsent.map((email) => `${name(email.business_id)}${email.error ? ` (${email.error})` : ""}`).join(", ")}.`);
   }
-  if (failed > 0) lines.push(`${plural(failed, "decision wasn't", "decisions weren't")} saved. ${failed === 1 ? "It's" : "They're"} back in Ready to send, with the reason.`);
   return lines;
+}
+
+/** The status line for decisions a save refused that are still in Ready with their reason. */
+export function unsavedLine(count: number): string {
+  return `${plural(count, "decision wasn't", "decisions weren't")} saved. ${count === 1 ? "It's" : "They're"} back in Ready to send, with the reason.`;
 }
 
 const chip = (on: boolean) =>
@@ -136,7 +139,9 @@ export default function ReviewsPage({ initialType = "all" }: { initialType?: Rev
   const [failures, setFailures] = useState<Partial<Record<ItemKey, string>>>({});
   // Refused because they changed elsewhere (the owner edited, another tab decided): reload, don't resend.
   const [needReload, setNeedReload] = useState<ItemKey[]>([]);
-  const [status, setStatus] = useState<string[] | null>(null);
+  // What the last save said, and the decisions it refused. Those are counted again on each
+  // render, so a Reload or Change that clears their reasons also clears the line.
+  const [status, setStatus] = useState<{ lines: string[]; unsaved: ItemKey[] } | null>(null);
   const statusHeading = useRef<HTMLParagraphElement>(null);
   const form = useFormSubmit();
 
@@ -161,6 +166,8 @@ export default function ReviewsPage({ initialType = "all" }: { initialType?: Rev
   const allPhotos = useMemo(() => cards.flatMap((card) => card.photos), [cards]);
   const conflicts = useMemo(() => placementConflicts(allPhotos, drafts.photos), [allPhotos, drafts.photos]);
   const readyCount = planned.keys.length;
+  const stillUnsaved = status ? status.unsaved.filter((key) => failures[key] && readySet.has(key)).length : 0;
+  const statusLines = status ? [...status.lines, ...(stillUnsaved > 0 ? [unsavedLine(stillUnsaved)] : [])] : null;
 
   useEffect(() => {
     if (status) statusHeading.current?.focus();
@@ -251,7 +258,7 @@ export default function ReviewsPage({ initialType = "all" }: { initialType?: Rev
     const clashes = placementConflicts(allPhotos, sentPhotos);
     if (clashes.size > 0) {
       setFailures(Object.fromEntries([...clashes].map(([id, why]) => [itemKey.photo(id), why])));
-      setStatus(["Nothing was saved.", "Two photos of one business are set for the same spot. Use Change on one of them, then save."]);
+      setStatus({ lines: ["Nothing was saved.", "Two photos of one business are set for the same spot. Use Change on one of them, then save."], unsaved: [] });
       return;
     }
     const result = await form.run(async () => {
@@ -285,7 +292,7 @@ export default function ReviewsPage({ initialType = "all" }: { initialType?: Rev
     const saved = new Set(batchPlan.keys.filter((key) => !failed.has(key)));
     const ids = (kind: string) => new Set([...saved].filter((key) => key.startsWith(`${kind}:`)).map((key) => Number(key.split(":")[1])));
 
-    setStatus(outcomeMessages(batchPlan, saved, outcome, cards));
+    setStatus({ lines: outcomeMessages(batchPlan, saved, outcome, cards), unsaved: [...failed.keys()] });
     setFailures(Object.fromEntries(failed));
     setNeedReload(refused.filter((r) => changedElsewhere(r.code)).map((r) => r.key));
     setReady((prev) => prev.filter((key) => !saved.has(key)));
@@ -433,12 +440,12 @@ export default function ReviewsPage({ initialType = "all" }: { initialType?: Rev
         </p>
       </div>
 
-      {status && (
+      {statusLines && (
         <div role="status" className="flex flex-col gap-1 rounded-[12px] border border-[#9ca889] bg-[#f0f5ee] p-4 font-body text-[13px] text-[#253022]">
           <p ref={statusHeading} tabIndex={-1} className="font-display text-[15px] font-bold outline-none">
-            {status[0]}
+            {statusLines[0]}
           </p>
-          {status.slice(1).map((line) => (
+          {statusLines.slice(1).map((line) => (
             <p key={line} className={line.startsWith("Couldn't") ? "text-amber-800" : line.includes("wasn't") || line.includes("weren't") ? "text-red-700" : undefined}>
               {line}
             </p>

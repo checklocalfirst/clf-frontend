@@ -51,6 +51,8 @@ const cardOf = (name: string) => within(screen.getByRole("region", { name }));
 const ready = () => within(screen.getByRole("region", { name: /^Ready to send/ }));
 const editItem = () => within(screen.getByRole("listitem", { name: "Suggested edit: About the business" }));
 const photoItem = () => within(screen.getByRole("listitem", { name: "Photo from Juniper Lane: Front" }));
+/** A photo's line in Ready to send: whose it is, the spot its owner asked for, and its caption. */
+const readyPhoto = (caption: string, spot = "Gallery") => `Photo · Juniper Lane · ${spot} · “${caption}”`;
 const click = async (element: HTMLElement) => {
   await act(async () => {
     fireEvent.click(element);
@@ -148,7 +150,9 @@ describe("ReviewsPage: deciding moves items to Ready to send", () => {
     await click(photoItem().getByLabelText("Decline"));
     fireEvent.change(photoItem().getByLabelText("Note to the owner (required)"), { target: { value: "Too dark." } });
     await click(screen.getByRole("button", { name: "Decline with this note" }));
-    const item = ready().getByRole("listitem", { name: "Juniper Lane: Photo: Front" });
+    const item = ready().getByRole("listitem", { name: readyPhoto("Front") });
+    // Not just "Photo": whose, and which spot.
+    expect(item.textContent).toContain("Photo · Juniper Lane · Gallery · “Front”");
     expect(item.textContent).toContain("Not approved");
     expect(item.textContent).toContain("Too dark.");
     expect(screen.getByRole("button", { name: "Photos (0)" })).toBeTruthy();
@@ -179,7 +183,7 @@ describe("ReviewsPage: photo spots", () => {
     expect(photoItem().getByText("Owner asked for: Milestone 2 photo")).toBeTruthy();
     await click(photoItem().getByLabelText("Approve"));
 
-    expect(ready().getByRole("listitem", { name: "Juniper Lane: Photo: Front" }).textContent).toContain("Approved as milestone 2 photo");
+    expect(ready().getByRole("listitem", { name: readyPhoto("Front", "Milestone 2 photo") }).textContent).toContain("Approved as milestone 2 photo");
     await click(ready().getByRole("button", { name: "Save 1 decision and email owners" }));
     expect(mocks.submitReviewBatch).toHaveBeenCalledWith("admin-token", {
       listings: [],
@@ -191,13 +195,13 @@ describe("ReviewsPage: photo spots", () => {
   it("Change keeps the chosen spot, and choosing another sends the photo back to Ready", async () => {
     await renderMilestoneRequest();
     await click(photoItem().getByLabelText("Approve"));
-    await click(within(ready().getByRole("listitem", { name: "Juniper Lane: Photo: Front" })).getByRole("button", { name: /^Change/ }));
+    await click(within(ready().getByRole("listitem", { name: readyPhoto("Front", "Milestone 2 photo") })).getByRole("button", { name: /^Change/ }));
 
     expect(photoItem().getByLabelText("Placement")).toHaveProperty("value", "timeline-2");
     await act(async () => {
       fireEvent.change(photoItem().getByLabelText("Placement"), { target: { value: "main" } });
     });
-    expect(ready().getByRole("listitem", { name: "Juniper Lane: Photo: Front" }).textContent).toContain("Approved as main photo");
+    expect(ready().getByRole("listitem", { name: readyPhoto("Front", "Milestone 2 photo") }).textContent).toContain("Approved as main photo");
   });
 
   it("drops a photo decision saved before photo spots, so the photo waits again", async () => {
@@ -230,7 +234,7 @@ describe("ReviewsPage: saving", () => {
     });
     await decideAll();
     expect(ready().getByRole("listitem", { name: "Juniper Lane: About the business" }).textContent).toContain("Publish edit to About the business (polished)");
-    expect(ready().getByRole("listitem", { name: "Juniper Lane: Photo: Front" }).textContent).toContain("Approved for the gallery");
+    expect(ready().getByRole("listitem", { name: readyPhoto("Front") }).textContent).toContain("Approved for the gallery");
 
     await click(ready().getByRole("button", { name: "Save 3 decisions and email owners" }));
 
@@ -354,7 +358,7 @@ describe("ReviewsPage: something changed after the page opened", () => {
 
     const item = within(ready().getByRole("listitem", { name: "Comstock Clay: New listing" }));
     expect(item.getByText("Not saved: This listing changed after you opened it. Reload to see the latest.")).toBeTruthy();
-    expect(ready().queryByRole("listitem", { name: "Juniper Lane: Photo: Front" })).toBeNull();
+    expect(ready().queryByRole("listitem", { name: readyPhoto("Front") })).toBeNull();
 
     // Reload reads the queue again: the listing's words changed, so its approval waits again with a notice.
     const changed = queue();
@@ -385,16 +389,19 @@ describe("ReviewsPage: something changed after the page opened", () => {
     );
     await click(photoItem().getByLabelText("Approve"));
     await click(ready().getByRole("button", { name: "Save 1 decision and email owners" }));
-    const item = within(ready().getByRole("listitem", { name: "Juniper Lane: Photo: Front" }));
+    const item = within(ready().getByRole("listitem", { name: readyPhoto("Front") }));
     expect(item.getByText(/Not saved: This photo was reviewed somewhere else/)).toBeTruthy();
 
     const decided = queue();
     decided.cards[0].photos = [];
     mocks.getReviewQueue.mockResolvedValue(decided);
+    expect(within(screen.getByRole("status")).getByText(/1 decision wasn't saved/)).toBeTruthy();
     await click(item.getByRole("button", { name: /^Reload/ }));
 
     expect(screen.queryByRole("listitem", { name: /Photo from Juniper Lane/ })).toBeNull();
     expect(screen.queryByRole("region", { name: /^Ready to send/ })).toBeNull();
+    // Nothing is back in Ready any more, so the status stops saying so.
+    expect(screen.getByRole("status").textContent).not.toMatch(/wasn't saved|back in Ready/);
   });
 
   it("says it is reloading, not saving, and saves nothing until the queue is back", async () => {
@@ -483,7 +490,7 @@ describe("ReviewsPage: two photos for one spot", () => {
   /** Approve (to Ready, in the owner's spot), Change, then choose `spot`. */
   async function approveAs(item: () => ReturnType<typeof within>, caption: string, spot: string) {
     await click(item().getByLabelText("Approve"));
-    await click(within(ready().getByRole("listitem", { name: `Juniper Lane: Photo: ${caption}` })).getByRole("button", { name: /^Change/ }));
+    await click(within(ready().getByRole("listitem", { name: readyPhoto(caption) })).getByRole("button", { name: /^Change/ }));
     await act(async () => {
       fireEvent.change(item().getByLabelText("Placement"), { target: { value: spot } });
     });
@@ -492,19 +499,19 @@ describe("ReviewsPage: two photos for one spot", () => {
   it("keeps the second photo for the main spot waiting, with the warning, until one changes", async () => {
     await renderTwoPhotos();
     await approveAs(photoItem, "Front", "main");
-    expect(ready().getByRole("listitem", { name: "Juniper Lane: Photo: Front" }).textContent).toContain("Approved as main photo");
+    expect(ready().getByRole("listitem", { name: readyPhoto("Front") }).textContent).toContain("Approved as main photo");
 
     await approveAs(counterItem, "Counter", "main");
 
     expect(counterItem().getByText(/Another photo of this business is also set as the main photo/)).toBeTruthy();
-    expect(ready().queryByRole("listitem", { name: "Juniper Lane: Photo: Counter" })).toBeNull();
+    expect(ready().queryByRole("listitem", { name: readyPhoto("Counter") })).toBeNull();
     expect(ready().getByRole("heading", { name: "Ready to send (1)" })).toBeTruthy();
 
     // Choosing the gallery instead sends it to Ready.
     await act(async () => {
       fireEvent.change(counterItem().getByLabelText("Placement"), { target: { value: "gallery" } });
     });
-    expect(ready().getByRole("listitem", { name: "Juniper Lane: Photo: Counter" }).textContent).toContain("Approved for the gallery");
+    expect(ready().getByRole("listitem", { name: readyPhoto("Counter") }).textContent).toContain("Approved for the gallery");
   });
 
   it("never sends two photos for one spot, even restored to Ready together", async () => {
@@ -524,6 +531,6 @@ describe("ReviewsPage: two photos for one spot", () => {
 
     expect(mocks.submitReviewBatch).not.toHaveBeenCalled();
     expect(within(screen.getByRole("status")).getByText(/Two photos of one business are set for the same spot/)).toBeTruthy();
-    expect(within(ready().getByRole("listitem", { name: "Juniper Lane: Photo: Counter" })).getByText(/Not saved: Another photo of this business/)).toBeTruthy();
+    expect(within(ready().getByRole("listitem", { name: readyPhoto("Counter") })).getByText(/Not saved: Another photo of this business/)).toBeTruthy();
   });
 });

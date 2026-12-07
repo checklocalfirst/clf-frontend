@@ -18,6 +18,7 @@
  * Ready and waits with a notice, its note or rewrite kept, until the admin decides again.
  */
 import { ADMIN_FIELD_LABELS, type ListingDecision, type ReviewBatch, type ReviewCard, type TextDecision } from "@/lib/admin/reviews";
+import { requestedSpot } from "@/lib/admin/photos";
 import { spotFromKey, spotLabel, type PhotoSpot } from "@/lib/photos/model";
 import { draftToDecision, type DecisionDraft } from "../PhotoReviewCard";
 
@@ -209,8 +210,13 @@ function photoDecisionText(spot: PhotoSpot): string {
 /** One decided item, as the Ready list shows it. */
 export interface ReadyItem {
   key: ItemKey;
-  /** What it is: "New listing", "Photo", or the field's name. */
+  /**
+   * What it is: "New listing", the field's name, or for a photo its business, the spot its
+   * owner asked for and its caption ("Photo · Juniper Lane · Main photo · “Front”").
+   */
   subject: string;
+  /** The line's accessible name: the subject, with the business when it doesn't say it. */
+  label: string;
   /** A signed preview for photos. */
   thumbnail: string | null;
   /** The decision in words, e.g. "Approved as main photo" or "Approved as milestone 2 photo". */
@@ -229,12 +235,14 @@ export interface ReadyGroup {
 export function readyGroups(cards: readonly ReviewCard[], drafts: Drafts, ready: ReadonlySet<ItemKey>): ReadyGroup[] {
   return cards.flatMap((card) => {
     const items: ReadyItem[] = [];
+    const ofBusiness = (subject: string) => `${card.business.name}: ${subject}`;
     const listingDraft = drafts.listings[card.business.id];
     if (card.listing && listingDraft && ready.has(itemKey.listing(card.business.id))) {
       const approved = listingDraft.decision === "approve";
       items.push({
         key: itemKey.listing(card.business.id),
         subject: "New listing",
+        label: ofBusiness("New listing"),
         thumbnail: null,
         decision: approved ? "Approved: the listing goes live" : "Needs changes",
         note: approved ? null : listingDraft.note.trim(),
@@ -245,9 +253,14 @@ export function readyGroups(cards: readonly ReviewCard[], drafts: Drafts, ready:
       const draft = drafts.photos[photo.id];
       if (!draft || !ready.has(itemKey.photo(photo.id))) continue;
       const approved = draft.decision === "approve";
+      // Photos look alike in a list: say whose, and which spot it was sent for.
+      const subject = ["Photo", card.business.name, spotLabel(requestedSpot(photo)), photo.caption && `“${photo.caption}”`]
+        .filter(Boolean)
+        .join(" · ");
       items.push({
         key: itemKey.photo(photo.id),
-        subject: photo.caption ? `Photo: ${photo.caption}` : "Photo",
+        subject,
+        label: subject,
         thumbnail: photo.preview_url,
         decision: approved ? photoDecisionText(draft.spot) : "Not approved",
         note: approved ? null : draft.note.trim(),
@@ -263,6 +276,7 @@ export function readyGroups(cards: readonly ReviewCard[], drafts: Drafts, ready:
       items.push({
         key: itemKey.text(edit.id),
         subject: label,
+        label: ofBusiness(label),
         thumbnail: null,
         decision: publish ? `Publish edit to ${label}${polished ? " (polished)" : ""}` : `Dismiss edit to ${label}`,
         note: publish ? null : draft.note.trim(),
