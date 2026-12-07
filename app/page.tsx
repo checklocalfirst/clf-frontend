@@ -9,6 +9,7 @@ import NeighborsCarousel from "@/components/NeighborsCarousel";
 import SaveBusinessesLink from "@/components/SaveBusinessesLink";
 import TextWithBreaks from "@/components/TextWithBreaks";
 import { getEnrichedBusinesses } from "@/lib/directory";
+import { placeLine } from "@/lib/listing/address";
 import { skipsImageOptimiser } from "@/lib/photos/storageUrls";
 import { BUSINESS_SIGNUP_HREF } from "@/lib/join-now";
 
@@ -124,7 +125,7 @@ export default async function HomePage() {
   const neighbors = neighborBusinesses.map((b) => ({
     category: b.categoryNames[0] ?? "Local Business",
     name: b.name,
-    neighborhood: `${b.city}, ${b.state}`,
+    neighborhood: placeLine(b),
     addressLabel: b.address_label?.trim() || null,
     description: b.description,
     photo: b.primary_photo,

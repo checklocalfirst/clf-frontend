@@ -273,19 +273,6 @@ export function searchBusinesses(
   return apiFetch<SearchResponse>(`/search?${params.toString()}`);
 }
 
-// "City, ST", prefixed with the neighborhood when there is one — what shoppers see in
-// place of a street address when it's hidden.
-export function cityLine(b: Pick<Business, "city" | "state" | "neighborhood">): string {
-  const city = `${b.city}, ${b.state}`;
-  return b.neighborhood ? `${b.neighborhood} · ${city}` : city;
-}
-
-// Full street address, or null when the owner hid it (the public API nulls the street).
-export function fullStreetAddress(b: Pick<Business, "address" | "city" | "state" | "zip">): string | null {
-  if (!b.address) return null;
-  return `${b.address}, ${b.city}, ${b.state}${b.zip ? ` ${b.zip}` : ""}`;
-}
-
 // Hidden-address businesses get a whole-number distance from the API — show it as sent
 // rather than padding it to a fake "3.0".
 export function formatMiles(miles: number): string {

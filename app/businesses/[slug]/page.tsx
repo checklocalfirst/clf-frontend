@@ -6,6 +6,7 @@ import Header from "@/components/Header";
 import SearchBar from "@/components/SearchBar";
 import { getPublicDiscounts } from "@/lib/business-dashboard";
 import { getBusinessPhotos, toCardPhoto, type Photo } from "@/lib/directory";
+import { mapsSearchUrl } from "@/lib/listing/address";
 import { chooseHero } from "@/lib/listing/hero";
 import { getPublicListing, publicDetails, type PublicDetails, type PublicListing } from "@/lib/listing/public";
 import { getSiteUrl } from "@/lib/site";
@@ -42,9 +43,7 @@ async function approvedPhotos(listing: PublicListing): Promise<Photo[]> {
 }
 
 function mapsUrlFor(details: PublicDetails): string | null {
-  return details.streetAddress
-    ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(details.streetAddress)}`
-    : null;
+  return details.streetAddress ? mapsSearchUrl(details.streetAddress) : null;
 }
 
 function timelineEntries(listing: PublicListing, photos: Photo[]): TimelineEntry[] {

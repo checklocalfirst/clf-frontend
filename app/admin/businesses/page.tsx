@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useApiResource } from "@/lib/useApiResource";
 import { listAdminBusinesses } from "@/lib/admin/businesses";
 import type { Business, BusinessStatus } from "@/lib/directory";
+import { placeLine } from "@/lib/listing/address";
 import DataTable, { type Column } from "@/components/dashboard/DataTable";
 import Pager from "@/components/dashboard/Pager";
 
@@ -53,7 +54,7 @@ export default function AdminBusinessesPage() {
       ),
     },
     { key: "tier", header: "Tier", render: (b) => (b.business_tier === "premium" ? "Premium" : "Basic") },
-    { key: "city", header: "City", render: (b) => `${b.city}, ${b.state}` },
+    { key: "city", header: "City", render: (b) => placeLine(b) ?? "—" },
     { key: "created", header: "Created", render: (b) => new Date(b.created_at).toLocaleDateString() },
   ];
 
