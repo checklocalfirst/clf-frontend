@@ -35,6 +35,8 @@ describe("next.config.ts", () => {
     expect(headers["Permissions-Policy"]).toContain("camera=()");
     expect(headers["Permissions-Policy"]).toContain("microphone=()");
     expect(headers["Permissions-Policy"]).toContain("geolocation=(self)");
+    // Chrome warns on every page about features it doesn't recognise, such as bluetooth.
+    expect(headers["Permissions-Policy"]).not.toContain("bluetooth");
     // Stripe's wallets need the payment feature: never switch it off here.
     expect(headers["Permissions-Policy"]).not.toContain("payment");
     // Not a full CSP yet (Stripe and Next's inline scripts): only frame-ancestors.

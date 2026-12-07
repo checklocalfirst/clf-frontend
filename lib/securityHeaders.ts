@@ -14,8 +14,8 @@
  *   an `<iframe sandbox srcDoc>`.
  * - Permissions-Policy: turns off device features the site never uses. Geolocation stays
  *   on for this site only ("Near me" on search). `payment` is left alone so Stripe's
- *   wallets (Apple Pay, Google Pay) keep working. Only list features Chrome recognises,
- *   or it logs a console error on every page.
+ *   wallets (Apple Pay, Google Pay) keep working. Only list features Chrome recognises:
+ *   it logs a console warning on every page for any other (it doesn't know `bluetooth`).
  */
 export const SECURITY_HEADERS: ReadonlyArray<{ key: string; value: string }> = [
   { key: "X-Content-Type-Options", value: "nosniff" },
@@ -24,6 +24,6 @@ export const SECURITY_HEADERS: ReadonlyArray<{ key: string; value: string }> = [
   { key: "Content-Security-Policy", value: "frame-ancestors 'none'" },
   {
     key: "Permissions-Policy",
-    value: "camera=(), microphone=(), geolocation=(self), usb=(), serial=(), hid=(), bluetooth=(), browsing-topics=()",
+    value: "camera=(), microphone=(), geolocation=(self), usb=(), serial=(), hid=(), browsing-topics=()",
   },
 ];
