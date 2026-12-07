@@ -23,7 +23,7 @@ export default function BillingPage() {
     confirm.ask({
       title: "Delete this business permanently?",
       body: deleteWarning(business.name, isAdmin),
-      confirmLabel: "Delete Everything",
+      confirmLabel: "Delete everything",
       onConfirm: async () => {
         if (!token) return;
         const { account_deleted } = await deleteMyBusiness(token, business.slug);

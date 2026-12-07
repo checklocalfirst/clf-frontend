@@ -48,7 +48,7 @@ const renderPage = () =>
 
 async function deleteBusiness() {
   fireEvent.click(screen.getByRole("button", { name: "Delete Business" }));
-  fireEvent.click(await screen.findByRole("button", { name: "Delete Everything" }));
+  fireEvent.click(await screen.findByRole("button", { name: "Delete everything" }));
   await waitFor(() => expect(mocks.deleteMyBusiness).toHaveBeenCalledWith("owner-token", "nest"));
 }
 
