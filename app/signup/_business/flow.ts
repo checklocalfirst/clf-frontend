@@ -14,7 +14,7 @@ import { isPlan, type BillingStatus, type Plan } from "@/lib/billing/plans";
 import type { AccountType } from "@/lib/session";
 import { cleanLocation, type LocationValues } from "@/lib/listing/location";
 import { normalizeEmail, normalizePhone } from "@/lib/normalize";
-import { MIN_PASSWORD, passwordProblem } from "@/lib/password";
+import { passwordProblem } from "@/lib/password";
 
 export const JOIN_STEPS = ["start", "account", "business", "plan", "payment", "done"] as const;
 export type JoinStep = (typeof JOIN_STEPS)[number];
@@ -227,7 +227,6 @@ export const ACCOUNT_MESSAGES = {
   last_name: "Enter your last name.",
   email: "Enter your email address.",
   phone: "Enter a mobile number, so we can reach you about your listing.",
-  password: `Choose a password with ${MIN_PASSWORD} or more characters.`,
   business_name: "Enter your business name.",
 } as const;
 
@@ -246,11 +245,9 @@ export function checkAccount(values: JoinValues): Record<string, string> {
     const phone = normalizePhone(values.phone);
     if (!phone.ok) fields.phone = phone.error;
   }
-  if (values.password.length < MIN_PASSWORD) fields.password = ACCOUNT_MESSAGES.password;
-  else {
-    const problem = passwordProblem(values.password);
-    if (problem) fields.password = problem;
-  }
+  // lib/password.ts has the API's wording, so the message is the same whichever checks it.
+  const passwordIssue = passwordProblem(values.password);
+  if (passwordIssue) fields.password = passwordIssue;
   return fields;
 }
 

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { ApiError } from "@/lib/api";
 import type { CheckoutIntent } from "@/lib/billing/business";
+import { PASSWORD_MESSAGES } from "@/lib/password";
 import {
   checkAccount,
   decideResume,
@@ -155,7 +156,9 @@ describe("account and signup checks", () => {
       ["email", "first_name", "last_name", "password", "phone"].sort()
     );
     expect(checkAccount(filled)).toEqual({});
-    expect(checkAccount({ ...filled, password: "short" })).toHaveProperty("password");
+    // The API's wording (lib/password.ts), blank or short.
+    expect(checkAccount({ ...filled, password: "short" }).password).toBe(PASSWORD_MESSAGES.tooShort);
+    expect(checkAccount({ ...filled, password: "" }).password).toBe("Use at least 8 characters for your password.");
     expect(checkAccount({ ...filled, phone: "555-0142" })).toHaveProperty("phone");
   });
 
