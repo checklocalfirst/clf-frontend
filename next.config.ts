@@ -1,5 +1,6 @@
 import type { NextConfig } from "next";
 import { storageImagePattern } from "./lib/photos/storageUrls";
+import { SECURITY_HEADERS } from "./lib/securityHeaders";
 
 const nextConfig: NextConfig = {
   images: {
@@ -17,6 +18,11 @@ const nextConfig: NextConfig = {
     // timeline photos), never another host: see lib/photos/storageUrls.ts. Fails the build
     // when NEXT_PUBLIC_SUPABASE_URL isn't set.
     remotePatterns: [storageImagePattern()],
+  },
+  // nosniff, referrer policy, no framing by other sites, device features off: see
+  // lib/securityHeaders.ts.
+  async headers() {
+    return [{ source: "/:path*", headers: [...SECURITY_HEADERS] }];
   },
 };
 
