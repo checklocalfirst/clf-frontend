@@ -5,6 +5,7 @@
  */
 import type { BusinessStatus, Photo, PhotoType } from "@/lib/directory";
 import type { OwnerPhoto, PhotoPlacement } from "@/lib/photos/model";
+import type { ChangesRequested } from "./types";
 
 const PHOTO_TYPE_BY_PLACEMENT: Record<PhotoPlacement, PhotoType> = {
   main: "listing",
@@ -46,13 +47,18 @@ export function previewPhotos(publicPhotos: readonly Photo[], ownerPhotos: reado
  * Why the listing isn't on the site, in the dashboard's words (and the copy rules: no
  * names, no promised times). Null once it's live.
  */
-export function notLiveNote(listing: { status: BusinessStatus; listing_submitted_at?: string | null }): string | null {
+export function notLiveNote(listing: {
+  status: BusinessStatus;
+  listing_submitted_at?: string | null;
+  changes_requested?: ChangesRequested | null;
+}): string | null {
   switch (listing.status) {
     case "approved":
       return null;
     case "pending":
-      return listing.listing_submitted_at
-        ? "Not live yet: in review. We'll email you when it's approved."
+      if (listing.listing_submitted_at) return "Not live yet: in review. We'll email you when it's approved.";
+      return listing.changes_requested
+        ? "Not live yet: changes requested. See the note from our team."
         : "Not live yet: not submitted. Finish your listing and submit it for review.";
     case "suspended":
       return "Paused: your listing is hidden from shoppers.";

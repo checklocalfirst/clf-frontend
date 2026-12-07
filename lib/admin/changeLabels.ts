@@ -7,15 +7,16 @@ import type { BillingStatus } from "../billing/plans";
 import type { BusinessStatus } from "../directory";
 import { DAY_KEYS, DAY_LABELS, formatDayRange } from "../hours";
 import { isLocationType, LOCATION_TYPE_LABELS } from "../listing/types";
-import type { ChangeAction } from "./changeLog";
+import type { ChangeAction, ChangeLogEntry } from "./changeLog";
 
 export const ACTION_LABELS: Record<ChangeAction, string> = {
   profile_updated: "Listing details updated",
   hours_updated: "Hours updated",
   categories_updated: "Categories updated",
-  service_created: "Service added",
-  service_updated: "Service updated",
-  service_deleted: "Service deleted",
+  // The API calls keywords "services".
+  service_created: "Keyword added",
+  service_updated: "Keyword changed",
+  service_deleted: "Keyword removed",
   status_changed: "Status changed",
   listing_submitted: "Submitted for review",
   listing_needs_changes: "Sent back for changes",
@@ -70,6 +71,15 @@ const FIELD_LABELS: Record<string, string> = {
   category_id: "Category",
 };
 
+/** A keyword's fields (LOGGED_SERVICE_FIELDS), which share names with the business's. */
+const KEYWORD_FIELD_LABELS: Record<string, string> = {
+  name: "Keyword",
+  description: "Keyword description",
+  category_id: "Category",
+};
+
+const isKeywordAction = (action: string | undefined) => action?.startsWith("service_") ?? false;
+
 const STATUS_WORDS: Record<BusinessStatus, string> = {
   pending: "Pending",
   approved: "Approved",
@@ -96,8 +106,36 @@ export function actionLabel(action: string): string {
   return ACTION_LABELS[action as ChangeAction] ?? readable(action);
 }
 
-export function fieldLabel(field: string): string {
+/** A logged field's name. Pass the entry's action: a keyword's `name` is the keyword, not the business name. */
+export function fieldLabel(field: string, action?: string): string {
+  if (isKeywordAction(action) && KEYWORD_FIELD_LABELS[field]) return KEYWORD_FIELD_LABELS[field];
   return FIELD_LABELS[field] ?? readable(field);
+}
+
+type LoggedChanges = ChangeLogEntry["changes"];
+
+/** The keyword a keyword entry is about: its name before a removal, else its (new) name. */
+function keywordOf(action: string, changes: LoggedChanges): string | null {
+  if (!isKeywordAction(action)) return null;
+  const name = changes?.name;
+  const keyword = action === "service_deleted" ? name?.from : (name?.to ?? name?.from);
+  return typeof keyword === "string" && keyword.trim() ? keyword : null;
+}
+
+/** An entry's heading: the action, and for a keyword which one, e.g. "Keyword added: decaf". */
+export function entryTitle(action: string, changes: LoggedChanges): string {
+  const keyword = keywordOf(action, changes);
+  return keyword ? `${actionLabel(action)}: ${keyword}` : actionLabel(action);
+}
+
+/**
+ * The changes to list under an entry's heading. Adding or removing a keyword names it in the
+ * heading already, so its name isn't listed again (a rename still is).
+ */
+export function listedChanges(action: string, changes: LoggedChanges): [string, { from: unknown; to: unknown }][] {
+  const all = Object.entries(changes ?? {});
+  const named = keywordOf(action, changes) !== null && action !== "service_updated";
+  return named ? all.filter(([field]) => field !== "name") : all;
 }
 
 /** Names the log can't carry itself: category ids are stored, names live in the categories list. */

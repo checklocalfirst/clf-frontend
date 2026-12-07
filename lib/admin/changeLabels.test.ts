@@ -1,6 +1,15 @@
 import { describe, expect, it } from "vitest";
 import { CHANGE_ACTIONS } from "./changeLog";
-import { ACTION_LABELS, actionLabel, fieldLabel, formatChangeValue, hoursChanges, listChanges } from "./changeLabels";
+import {
+  ACTION_LABELS,
+  actionLabel,
+  entryTitle,
+  fieldLabel,
+  formatChangeValue,
+  hoursChanges,
+  listChanges,
+  listedChanges,
+} from "./changeLabels";
 
 const names = { categories: new Map([[4, "Bakeries"], [15, "Coffee"]]) };
 
@@ -10,6 +19,20 @@ describe("change log labels", () => {
     expect(actionLabel("billing_updated")).toBe("Billing updated");
     expect(actionLabel("text_edit_published")).toBe("Wording edit published");
     expect(actionLabel("something_new")).toBe("Something new");
+  });
+
+  it("names keywords (the API's services) by their words, not as the business", () => {
+    const added = { name: { from: null, to: "decaf" }, category_id: { from: null, to: 15 } };
+    expect(entryTitle("service_created", added)).toBe("Keyword added: decaf");
+    expect(entryTitle("service_deleted", { name: { from: "decaf", to: null } })).toBe("Keyword removed: decaf");
+    expect(entryTitle("service_updated", { name: { from: "coffee", to: "decaf" } })).toBe("Keyword changed: decaf");
+    expect(entryTitle("service_updated", { description: { from: null, to: "Half-caf too" } })).toBe("Keyword changed");
+    expect(fieldLabel("name", "service_updated")).toBe("Keyword");
+    expect(fieldLabel("name", "profile_updated")).toBe("Business name");
+    // The heading already says which keyword was added; a rename is still listed.
+    expect(listedChanges("service_created", added).map(([field]) => field)).toEqual(["category_id"]);
+    expect(listedChanges("service_updated", { name: { from: "coffee", to: "decaf" } }).map(([field]) => field)).toEqual(["name"]);
+    expect(entryTitle("profile_updated", { name: { from: "Old", to: "New" } })).toBe("Listing details updated");
   });
 
   it("names fields as the admin pages do", () => {

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { ACCOUNT_TYPE_LABELS, type AdminUserDetail } from "@/lib/admin/users";
+import { formatDate } from "@/lib/dates";
 import { formatPhone } from "@/lib/normalize";
 
 const linkClass = "text-[#2c4a34] underline hover:text-[#253022]";
@@ -8,7 +9,7 @@ const linkClass = "text-[#2c4a34] underline hover:text-[#253022]";
  * The facts on the admin user page. The phone reads the way the site shows phones,
  * "(775) 555-0142", and the account type names the business the person owns, linked to
  * its admin page: "Business owner · owns Basin Bike Repair", or "Admin · owns …" for an
- * admin who also runs a business.
+ * admin who also runs a business. Dates read "Dec 7, 2026", on Reno's calendar.
  */
 export default function UserDetails({ user }: { user: AdminUserDetail }) {
   const businesses = user.businesses ?? [];
@@ -43,7 +44,7 @@ export default function UserDetails({ user }: { user: AdminUserDetail }) {
       </div>
       <div className="flex justify-between gap-4">
         <dt>Joined</dt>
-        <dd className="text-[#423926] text-right">{new Date(user.created_at).toLocaleDateString()}</dd>
+        <dd className="text-[#423926] text-right">{formatDate(user.created_at)}</dd>
       </div>
     </dl>
   );

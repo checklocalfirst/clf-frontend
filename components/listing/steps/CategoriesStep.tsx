@@ -59,6 +59,7 @@ export default function CategoriesStep() {
           value={choice}
           onChange={setChoice}
           error={form.errors.fields.category_ids}
+          onInput={() => form.clearFieldError("category_ids")}
           limit={categoryLimit(mine.data?.length ?? 0)}
         />
       ) : (

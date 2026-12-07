@@ -44,8 +44,10 @@ describe("ChangeLogView", () => {
         entry(3, "profile_updated", { show_email: { from: true, to: false } }),
         entry(4, "business_created", { slug: { from: null, to: "sierra-bakes" } }),
         entry(5, "text_edit_published", { description: { from: "Old words", to: "New words" } }),
+        { ...entry(6, "service_created", { name: { from: null, to: "decaf" } }), entity_id: 39 },
+        { ...entry(7, "service_updated", { name: { from: "coffee", to: "espresso" } }), entity_id: 40 },
       ],
-      pagination: { page: 1, limit: 20, total: 5, totalPages: 1 },
+      pagination: { page: 1, limit: 20, total: 7, totalPages: 1 },
     });
     await act(async () => {
       render(<ChangeLogView />);
@@ -59,5 +61,9 @@ describe("ChangeLogView", () => {
     expect(screen.getByText("Email on listing:").parentElement!.textContent).toBe("Email on listing: Shown → Hidden");
     expect(screen.getByText("Billing:").parentElement!.textContent).toBe("Billing: Awaiting payment → Active");
     expect(screen.getByText("Web address:").parentElement!.textContent).toBe("Web address: set to /businesses/sierra-bakes");
+    // Keywords: named by their words, never "Business name", and no raw ids.
+    expect(screen.getByText("Keyword added: decaf", { selector: "span" })).toBeTruthy();
+    expect(screen.getByText("Keyword:").parentElement!.textContent).toBe("Keyword: coffee → espresso");
+    expect(text).not.toMatch(/Business name|service #|#39|#40/);
   });
 });

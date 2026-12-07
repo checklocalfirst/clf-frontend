@@ -62,7 +62,7 @@ export default function ReadyList({
           <h4 className="font-display text-[14px] font-bold text-[#423926]">{business.name}</h4>
           <ul className="flex flex-col divide-y divide-[#eef0ec] rounded-[10px] border border-[#dbe0d9]">
             {items.map((item) => (
-              <li key={item.key} aria-label={`${business.name}: ${item.subject}`} className="flex items-start gap-3 px-3 py-2">
+              <li key={item.key} aria-label={item.label} className="flex items-start gap-3 px-3 py-2">
                 {item.thumbnail !== null || item.key.startsWith("photo:") ? (
                   <PhotoThumb src={item.thumbnail} alt={item.subject} sizes="48px" className="h-12 w-12 flex-shrink-0 rounded-[6px]" />
                 ) : null}

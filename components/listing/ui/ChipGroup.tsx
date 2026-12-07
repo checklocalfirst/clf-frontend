@@ -3,7 +3,8 @@
 /**
  * A labelled set of toggle chips ("How do customers find you?", categories). Each chip is
  * a button with aria-pressed; the group's id is where useFormSubmit sends focus when the
- * group has an error.
+ * group has an error. Spread useFormSubmit's `field(name)` onto it, as onto a FormField:
+ * its onInput clears the group's error as soon as a chip is toggled.
  */
 export interface ChipOption<V extends string | number> {
   value: V;
@@ -20,6 +21,7 @@ export default function ChipGroup<V extends string | number>({
   options,
   selected,
   onToggle,
+  onInput,
   isDisabled,
 }: {
   id: string;
@@ -29,6 +31,8 @@ export default function ChipGroup<V extends string | number>({
   options: readonly ChipOption<V>[];
   selected: readonly V[];
   onToggle: (value: V) => void;
+  /** Runs on every toggle, like a text box's onInput (useFormSubmit clears the error here). */
+  onInput?: () => void;
   /** Disables an unselected chip, e.g. once the maximum is chosen. */
   isDisabled?: (value: V) => boolean;
 }) {
@@ -55,7 +59,10 @@ export default function ChipGroup<V extends string | number>({
               type="button"
               aria-pressed={on}
               disabled={disabled}
-              onClick={() => onToggle(option.value)}
+              onClick={() => {
+                onInput?.();
+                onToggle(option.value);
+              }}
               className={`min-h-[40px] px-4 py-2 rounded-full border font-body text-[13px] transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
                 on
                   ? "bg-[#2c4a34] border-[#2c4a34] text-white"

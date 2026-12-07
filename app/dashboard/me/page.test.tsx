@@ -122,6 +122,18 @@ describe("/dashboard/me, the owner's preview", () => {
     expect(container.textContent).not.toMatch(/status:|pending/);
   });
 
+  it("says when our team asked for changes, and shows their note", async () => {
+    state.business = business({
+      status: "pending",
+      listing_submitted_at: null,
+      changes_requested: { note: "Add your hours, please.", requested_at: "2026-12-06T10:00:00Z" },
+    });
+    const { container } = render(<MyListingPreviewPage />);
+    expect(await screen.findByText("Not live yet: changes requested. See the note from our team.")).toBeTruthy();
+    expect(screen.getByText("Note from our team: Add your hours, please.")).toBeTruthy();
+    expect(container.textContent).not.toMatch(/not submitted/);
+  });
+
   it("leads with the full-size main photo, and shows the gallery and the owner's bio", async () => {
     state.business = business({ has_approved_photos: true, about_owner: "I started this shop in 2019." });
     state.publicPhotos = [

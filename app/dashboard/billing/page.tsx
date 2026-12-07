@@ -1,7 +1,9 @@
 "use client";
 
+import { useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth, useToken } from "@/lib/auth";
+import { clearSession } from "@/lib/session";
 import { useBusiness } from "@/components/dashboard/BusinessContext";
 import { deleteMyBusiness } from "@/lib/business-dashboard";
 import { useConfirm } from "@/components/dashboard/ConfirmDialog";
@@ -10,14 +12,28 @@ import BillingPlan from "@/components/billing/BillingPlan";
 import PaymentMethodSection from "@/components/billing/PaymentMethodSection";
 import { deleteWarning } from "./deleteWarning";
 
+/** Shown on the home page after an owner deletes their only business, and with it their login. */
+const ACCOUNT_DELETED_MESSAGE = "Your business and login have been deleted.";
+
 export default function BillingPage() {
   const token = useToken();
   const router = useRouter();
-  const { user, logout } = useAuth();
+  const { user } = useAuth();
   const { business, refetch } = useBusiness();
   const isAdmin = user?.accountType === "admin";
   const toast = useToast();
   const confirm = useConfirm();
+
+  // Once the login itself is deleted there is no server session to end (POST /auth/logout
+  // would 401), so the session is only cleared here, and only as the dashboard goes:
+  // clearing it while RequireAuth is still showing would send them to /login, not home.
+  const signOutOnLeave = useRef(false);
+  useEffect(
+    () => () => {
+      if (signOutOnLeave.current) clearSession("logout");
+    },
+    []
+  );
 
   function handleDeleteBusiness() {
     confirm.ask({
@@ -28,7 +44,8 @@ export default function BillingPage() {
         if (!token) return;
         const { account_deleted } = await deleteMyBusiness(token, business.slug);
         if (account_deleted) {
-          await logout();
+          signOutOnLeave.current = true;
+          toast.success(ACCOUNT_DELETED_MESSAGE);
           router.push("/");
           return;
         }

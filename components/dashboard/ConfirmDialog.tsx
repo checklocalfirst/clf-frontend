@@ -17,11 +17,41 @@ interface ConfirmDialogProps {
 }
 
 const FOCUSABLE = 'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+const HEADINGS = "h1, h2, h3, h4";
+
+/**
+ * Where focus goes when the dialog closes: back to what opened it, if it's still there and
+ * usable. Confirming often removes or switches off that button (a deleted photo, the status
+ * just chosen), so then it's the nearest heading still around it, else the page's heading,
+ * rather than nowhere (<body>).
+ */
+function restoreFocus(opener: HTMLElement | null, around: readonly HTMLElement[]) {
+  if (opener?.isConnected && !opener.matches(":disabled")) {
+    opener.focus();
+    return;
+  }
+  const section = around.find((el) => el.isConnected && el.querySelector(HEADINGS));
+  const heading = section?.querySelector<HTMLElement>(HEADINGS) ?? document.querySelector<HTMLElement>("main h1, main h2");
+  if (!heading) return;
+  if (!heading.hasAttribute("tabindex")) heading.tabIndex = -1; // focusable from script only
+  heading.focus();
+}
+
+/** The elements around `el`, nearest first, up to <main> (or <body>): recorded on open, since a removed button loses them. */
+function ancestorsOf(el: HTMLElement | null): HTMLElement[] {
+  const chain: HTMLElement[] = [];
+  for (let node = el?.parentElement ?? null; node && node !== document.body; node = node.parentElement) {
+    chain.push(node);
+    if (node.tagName === "MAIN") break;
+  }
+  return chain;
+}
 
 /**
  * A modal confirmation (WAI-ARIA dialog pattern): `role="dialog"` with `aria-modal`, named
  * by its title and described by its body. While open, Tab stays inside it, Escape cancels,
- * and focus starts on Cancel (the safe choice). On close, focus goes back to whatever opened it.
+ * and focus starts on Cancel (the safe choice). On close, focus goes back to whatever opened it,
+ * or near it if confirming removed it (restoreFocus).
  */
 export default function ConfirmDialog(props: ConfirmDialogProps) {
   if (!props.open) return null;
@@ -51,7 +81,9 @@ function DialogPanel({
   });
 
   useEffect(() => {
-    const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const active = document.activeElement;
+    const opener = active instanceof HTMLElement && active !== document.body ? active : null;
+    const around = ancestorsOf(opener);
     cancelButton.current?.focus();
 
     // On the document, not the panel, so Tab is kept in even after a click on the backdrop
@@ -81,8 +113,7 @@ function DialogPanel({
 
     return () => {
       document.removeEventListener("keydown", handleKeyDown);
-      // Back to the button that opened the dialog, if it's still on the page.
-      if (opener?.isConnected) opener.focus();
+      restoreFocus(opener, around);
     };
   }, []);
 

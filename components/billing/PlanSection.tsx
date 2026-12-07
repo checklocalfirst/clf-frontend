@@ -22,14 +22,15 @@ import { formatCents, PLANS, type BillingStatus, type Plan } from "@/lib/billing
 import { getMyBusiness } from "@/lib/business-dashboard";
 import { billingCard, billingHint, billingLabel, primaryButton } from "./styles";
 
-/** checking: reading the amount due. paid: charged, reading the plan back. unconfirmed: still Basic after every read. */
+/** checking: reading the amount due. paid: upgraded, reading the plan back. unconfirmed: still Basic after every read. */
 type UpgradeStep = "idle" | "checking" | "paid" | "unconfirmed";
 
 /**
  * "Your plan": the plan and its price, and how to change it.
  *  - Basic: "Upgrade to Premium". A confirm step shows the exact amount due today (Stripe's
- *    own preview) before anything is charged; after paying, "Payment received" until the
- *    plan reads Premium (polled through sync, so it never waits on the webhook).
+ *    own preview) before anything is charged; after upgrading, "Premium turns on in a moment"
+ *    (with "Payment received" when something was charged) until the plan reads Premium
+ *    (polled through sync, so it never waits on the webhook).
  *  - Premium: there is no self-serve switch to Basic yet, so one line points to our team.
  *  - Complimentary or ended: no billed plan to change here; our team can help.
  */
@@ -52,6 +53,8 @@ export default function PlanSection({
   const toast = useToast();
   const confirm = useConfirm();
   const [step, setStep] = useState<UpgradeStep>("idle");
+  // False when the preview said nothing was due (a promotion or credit covered it).
+  const [charged, setCharged] = useState(true);
 
   /** Reloads the business, so every dashboard page sees the plan the API now has. */
   async function refreshBusiness() {
@@ -93,11 +96,13 @@ export default function PlanSection({
       }
       throw err; // the dialog shows the message and stays open for a retry
     }
+    // Without a preview the amount is unknown, so assume it was charged (the confirm step said so).
+    setCharged(!preview || preview.amount_due_cents > 0);
     void finishUpgrade();
   }
 
   async function startUpgrade() {
-    if (!token) return;
+    if (!token || step === "checking") return;
     setStep("checking");
     let preview: UpgradePreview | null = null;
     try {
@@ -124,19 +129,25 @@ export default function PlanSection({
     });
   }
 
-  const paid = step === "paid" || step === "unconfirmed";
+  // Until the plan reads Premium; then the plan line says it, so the message goes.
+  const waitingForPremium = (step === "paid" || step === "unconfirmed") && plan !== "premium";
 
   // Paying removes the Upgrade button that had focus (the dialog can't hand it back), so
-  // focus the notice in its place: screen readers read it out.
-  const paidRef = useRef<HTMLDivElement>(null);
+  // focus the notice in its place: screen readers read it out. When the plan then reads
+  // Premium the notice goes too, so focus moves to the plan line, which now says so.
+  const noticeRef = useRef<HTMLDivElement>(null);
+  const planLineRef = useRef<HTMLParagraphElement>(null);
+  const wasWaiting = useRef(false);
   useEffect(() => {
-    if (paid) revealMessage(paidRef.current, "nearest");
-  }, [paid]);
+    if (waitingForPremium) revealMessage(noticeRef.current, "nearest");
+    else if (wasWaiting.current && document.activeElement === document.body) planLineRef.current?.focus();
+    wasWaiting.current = waitingForPremium;
+  }, [waitingForPremium]);
   const cancelPending = Boolean(membership?.cancel_at);
   const canUpgrade = plan === "basic" && !isComped && status === "active" && membership !== null && !cancelPending;
 
   function planChange() {
-    if (paid) return null;
+    if (waitingForPremium) return null;
     if (status === "canceled") {
       return (
         <p className={billingHint}>
@@ -163,7 +174,9 @@ export default function PlanSection({
     if (canUpgrade || step === "checking") {
       return (
         <>
-          <button type="button" onClick={startUpgrade} disabled={step === "checking"} className={primaryButton}>
+          {/* aria-disabled, not disabled, while checking: a disabled button loses focus, and then
+              the dialog can't hand it back when "Not now" is pressed. */}
+          <button type="button" onClick={startUpgrade} aria-disabled={step === "checking"} className={primaryButton}>
             {step === "checking" ? "Checking the price…" : "Upgrade to Premium"}
           </button>
           <p className={billingHint}>
@@ -183,14 +196,14 @@ export default function PlanSection({
       <h3 id="billing-plan" className={billingLabel}>
         Your plan
       </h3>
-      <p className="font-body text-[16px] text-[#423926]">
+      <p ref={planLineRef} tabIndex={-1} className="font-body text-[16px] text-[#423926] outline-none">
         {isComped ? `${PLANS[plan].name} · complimentary` : planLabel(plan)}
       </p>
 
-      {paid && (
-        <div ref={paidRef} tabIndex={-1} className="outline-none">
+      {waitingForPremium && (
+        <div ref={noticeRef} tabIndex={-1} className="outline-none">
           <Notice tone="success" role="status">
-            Payment received. Premium turns on in a moment.
+            {charged && "Payment received. "}Premium turns on in a moment.
             {step === "unconfirmed" && " If this page still says Basic, refresh it."}
           </Notice>
         </div>

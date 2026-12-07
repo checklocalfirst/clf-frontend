@@ -6,15 +6,17 @@ import { secondaryLinkCls } from "@/components/listing/ui/StepActions";
 import type { CheckoutIntent } from "@/lib/billing/business";
 import { formatCents, PLANS, type Plan } from "@/lib/billing/plans";
 
-/** The line under "Add a payment method": what today costs and what comes after. */
+/**
+ * The line under "Add a payment method": what today costs and what comes after. The promo
+ * box above already says what the promo is, so this doesn't repeat it.
+ */
 export function paymentSummary(intent: Pick<CheckoutIntent, "amount_due_cents" | "discount">, plan: Plan): string {
   const monthly = `${PLANS[plan].name} is ${formatCents(PLANS[plan].monthlyCents)} a month`;
-  if (intent.amount_due_cents === 0) {
-    return intent.discount
-      ? `Nothing is charged today. After your promo (${intent.discount.description}), ${monthly}.`
-      : `Nothing is charged today. ${monthly}.`;
-  }
-  return `${monthly}.`;
+  if (intent.amount_due_cents > 0) return `${monthly}.`;
+  if (!intent.discount) return `Nothing is charged today. ${monthly}.`;
+  // A promo that never ends has no price after it.
+  if (intent.discount.forever) return "Nothing is charged today.";
+  return `Nothing is charged today. ${monthly} after your promo ends.`;
 }
 
 /**

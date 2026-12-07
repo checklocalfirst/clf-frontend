@@ -13,12 +13,13 @@ import {
 } from "@/lib/admin/changeLog";
 import {
   ACTION_LABELS,
-  actionLabel,
+  entryTitle,
   fieldLabel,
   formatChangeValue,
   hoursChanges,
   isEmptyValue,
   listChanges,
+  listedChanges,
   type ChangeValueNames,
 } from "@/lib/admin/changeLabels";
 import { getCategories, type Category } from "@/lib/directory";
@@ -37,8 +38,20 @@ function formatDate(iso: string): string {
   return new Date(iso).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
 }
 
-function ChangeRow({ field, from, to, names }: { field: string; from: unknown; to: unknown; names: ChangeValueNames }) {
-  const label = fieldLabel(field);
+function ChangeRow({
+  action,
+  field,
+  from,
+  to,
+  names,
+}: {
+  action: string;
+  field: string;
+  from: unknown;
+  to: unknown;
+  names: ChangeValueNames;
+}) {
+  const label = fieldLabel(field, action);
   const isHours = field === "hours";
   const isList = Array.isArray(from) || Array.isArray(to);
   const isObject = !isList && [from, to].some((v) => v !== null && typeof v === "object");
@@ -96,18 +109,12 @@ function ChangeRow({ field, from, to, names }: { field: string; from: unknown; t
 }
 
 function EntryCard({ entry, showBusiness, names }: { entry: ChangeLogEntry; showBusiness: boolean; names: ChangeValueNames }) {
-  const changes = Object.entries(entry.changes ?? {});
-  const isService = entry.action.startsWith("service_");
+  const changes = listedChanges(entry.action, entry.changes);
 
   return (
     <div className="bg-white border border-[#dbe0d9] rounded-[12px] p-4 flex flex-col gap-3">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-        <span className="font-display font-bold text-[14px] text-[#253022]">
-          {actionLabel(entry.action)}
-          {isService && entry.entity_id != null && (
-            <span className="font-body font-normal text-[12px] text-[#b7a78c]"> · service #{entry.entity_id}</span>
-          )}
-        </span>
+        <span className="font-display font-bold text-[14px] text-[#253022]">{entryTitle(entry.action, entry.changes)}</span>
         <span
           className={`px-2 py-[2px] rounded-full font-display font-bold text-[10px] uppercase tracking-wide ${ROLE_STYLES[entry.actor_role] ?? ROLE_STYLES.system}`}
         >
@@ -131,7 +138,7 @@ function EntryCard({ entry, showBusiness, names }: { entry: ChangeLogEntry; show
       {changes.length > 0 && (
         <ul className="flex flex-col gap-1">
           {changes.map(([field, change]) => (
-            <ChangeRow key={field} field={field} from={change?.from} to={change?.to} names={names} />
+            <ChangeRow key={field} action={entry.action} field={field} from={change?.from} to={change?.to} names={names} />
           ))}
         </ul>
       )}

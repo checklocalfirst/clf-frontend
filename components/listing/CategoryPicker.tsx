@@ -57,6 +57,7 @@ export default function CategoryPicker({
   value,
   onChange,
   error,
+  onInput,
   limit = MAX_CATEGORIES,
 }: {
   idPrefix: string;
@@ -64,6 +65,8 @@ export default function CategoryPicker({
   value: CategoryChoice;
   onChange: (next: CategoryChoice) => void;
   error?: string;
+  /** Runs when a category is toggled, so the form can clear `error`. */
+  onInput?: () => void;
   /** categoryLimit(how many the listing has saved). */
   limit?: number;
 }) {
@@ -78,6 +81,7 @@ export default function CategoryPicker({
         label="Categories"
         hint={hint}
         error={error}
+        onInput={onInput}
         options={categories.map((c) => ({
           value: c.id,
           label: c.name,

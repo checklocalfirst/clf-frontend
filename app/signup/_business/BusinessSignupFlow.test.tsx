@@ -182,6 +182,20 @@ describe("business signup", () => {
     expect(text.findIndex((t) => t.includes("business name"))).toBeLessThan(text.findIndex((t) => t.includes("City")));
   });
 
+  it("clears the location type error as soon as one is chosen, like the text fields", async () => {
+    render(<BusinessSignupFlow redirectStatus={null} />);
+    await fillAccountAndBusiness();
+    press("Storefront"); // chosen at the start: none now
+    press("Continue");
+    const problem = /Choose at least one way customers find you/;
+    // Under the chips, and in the summary.
+    await waitFor(() => expect(screen.getAllByText(problem).length).toBe(2));
+
+    press("Storefront");
+    expect(screen.queryByText(problem)).toBeNull();
+    expect(signupBusiness).not.toHaveBeenCalled();
+  });
+
   it("sends the cleaned signup body, then moves to the plan step", async () => {
     signupBusiness.mockResolvedValue({
       access_token: "access",
