@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { ToastProvider } from "@/components/dashboard/ToastProvider";
 import type { Business } from "@/lib/directory";
+import { readSession, writeSession } from "@/lib/session";
 import BillingPage from "./page";
 
 const mocks = vi.hoisted(() => ({
@@ -20,7 +21,7 @@ const mocks = vi.hoisted(() => ({
 vi.mock("next/navigation", () => ({ useRouter: () => mocks.router, useSearchParams: () => new URLSearchParams() }));
 vi.mock("@/lib/auth", () => ({
   useToken: () => "owner-token",
-  useAuth: () => ({ user: { accountType: mocks.accountType }, logout: mocks.logout }),
+  useAuth: () => ({ user: { user_id: "owner-1", access_token: "owner-token", accountType: mocks.accountType }, logout: mocks.logout }),
 }));
 vi.mock("@/components/dashboard/BusinessContext", () => ({
   useBusiness: () => ({ business: mocks.business as unknown as Business, setBusiness: mocks.setBusiness, refetch: mocks.refetch }),
@@ -37,6 +38,7 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   vi.clearAllMocks();
+  window.localStorage.clear();
 });
 
 const renderPage = () =>
@@ -62,12 +64,20 @@ describe("billing page: the card section", () => {
 });
 
 describe("billing page: deleting the business", () => {
-  it("says the login goes too, and signs the owner out when it did", async () => {
-    renderPage();
+  it("says the login goes too, and when it did, goes home saying so and signs out without asking the API", async () => {
+    writeSession({ user_id: "owner-1", email: "avery@example.com", accountType: "business", access_token: "owner-token" });
+    const page = renderPage();
     expect(screen.getAllByText(/Your login is deleted too, unless you own another business\./).length).toBeGreaterThan(0);
     await deleteBusiness();
     await waitFor(() => expect(mocks.router.push).toHaveBeenCalledWith("/"));
-    expect(mocks.logout).toHaveBeenCalled();
+    // The toast lives in the root layout, so it is still showing on the home page.
+    expect(await screen.findByText("Your business and login have been deleted.")).toBeTruthy();
+    // POST /auth/logout would 401: the login is gone.
+    expect(mocks.logout).not.toHaveBeenCalled();
+    // Signed out as the dashboard goes, not before (RequireAuth would send them to /login).
+    expect(readSession()).not.toBeNull();
+    page.unmount();
+    expect(readSession()).toBeNull();
   });
 
   it("tells an admin their login stays, and takes them back to admin still signed in", async () => {
