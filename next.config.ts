@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import { storageImagePattern } from "./lib/photos/storageUrls";
 
 const nextConfig: NextConfig = {
   images: {
@@ -12,14 +13,10 @@ const nextConfig: NextConfig = {
     imageSizes: [128, 256, 384], // default has 7 widths
     qualities: [75],
     formats: ["image/webp"],
-    remotePatterns: [
-      // Supabase Storage — business listing/owner/gallery/timeline photos
-      {
-        protocol: "https",
-        hostname: "*.supabase.co",
-        pathname: "/storage/v1/object/public/**",
-      },
-    ],
+    // Only public photos in this project's Supabase Storage (listing, owner, gallery and
+    // timeline photos), never another host: see lib/photos/storageUrls.ts. Fails the build
+    // when NEXT_PUBLIC_SUPABASE_URL isn't set.
+    remotePatterns: [storageImagePattern()],
   },
 };
 

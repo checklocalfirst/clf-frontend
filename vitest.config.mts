@@ -13,5 +13,8 @@ export default defineConfig({
     exclude: ["node_modules/**", ".next/**"],
     environment: "node",
     restoreMocks: true,
+    // A placeholder Supabase project. lib/photos/storageUrls.ts reads it to decide which
+    // photo URLs go through the image optimiser, so test photos use this host.
+    env: { NEXT_PUBLIC_SUPABASE_URL: "https://example.supabase.co" },
   },
 });

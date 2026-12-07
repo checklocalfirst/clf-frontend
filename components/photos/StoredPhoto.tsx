@@ -1,7 +1,8 @@
 import Image, { type ImageProps } from "next/image";
 import type { CardPhoto } from "@/lib/directory";
+import { skipsImageOptimiser } from "@/lib/photos/storageUrls";
 
-type StoredPhotoProps = Omit<ImageProps, "src" | "fill" | "width" | "height" | "placeholder" | "blurDataURL" | "loading" | "fetchPriority" | "priority" | "preload"> & {
+type StoredPhotoProps = Omit<ImageProps, "src" | "unoptimized" | "fill" | "width" | "height" | "placeholder" | "blurDataURL" | "loading" | "fetchPriority" | "priority" | "preload"> & {
   photo: Pick<CardPhoto, "url" | "blur_data_url">;
   /**
    * The image most likely to be the page's largest paint (the first result card, the first
@@ -13,7 +14,8 @@ type StoredPhotoProps = Omit<ImageProps, "src" | "fill" | "width" | "height" | "
 
 /**
  * A business photo filling its container (give the container a size or aspect ratio,
- * so nothing shifts while it loads). Goes through next/image like every public photo,
+ * so nothing shifts while it loads). Goes through next/image like every public photo
+ * (a URL the optimiser wouldn't accept is shown as it is, see skipsImageOptimiser),
  * shows the photo's stored blur preview (migration 051) until it arrives, and loads
  * lazily unless `important`. `sizes` is required: say how wide the photo is shown,
  * or phones download desktop-sized files.
@@ -23,6 +25,7 @@ export default function StoredPhoto({ photo, alt, important = false, className =
     <Image
       {...rest}
       src={photo.url}
+      unoptimized={skipsImageOptimiser(photo.url)}
       alt={alt}
       fill
       sizes={sizes}
