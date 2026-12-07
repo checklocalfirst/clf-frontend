@@ -66,10 +66,10 @@ export default function ListingSections({ listing, photos, discount, afterHero }
       <AboutSection description={listing.description} />
 
       {ownerBio && (
-        <OwnerSection bio={ownerBio} photoUrl={ownerPhoto?.photo_url ?? null} firstName={listing.users?.first_name ?? listing.name} />
+        <OwnerSection bio={ownerBio} photoUrl={ownerPhoto?.photo_url ?? null} firstName={listing.users?.first_name ?? listing.name} businessName={listing.name} />
       )}
 
-      {timeline.length > 0 && <TimelineSection entries={timeline} visitHref={mapsUrl ?? listing.website_url} />}
+      {timeline.length > 0 && <TimelineSection entries={timeline} visitHref={mapsUrl ?? listing.website_url} businessName={listing.name} />}
     </>
   );
 }
