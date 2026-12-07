@@ -1,23 +1,12 @@
 "use client";
 
 import { useRef, useState, type KeyboardEvent } from "react";
-import { canUseBusinessDashboard, useAuth } from "@/lib/auth";
 import { countLabel, uploadResultMessage, type SingleSpot } from "@/lib/photos/model";
 import { MAX_PENDING_PHOTOS } from "@/lib/photos/ownerPhotos";
 import { useUploadQueue } from "@/lib/photos/useUploadQueue";
 import PhotoDropzone from "./PhotoDropzone";
 import { usePhotoSpots } from "./PhotoSpotsProvider";
 import UploadQueueItem from "./UploadQueueItem";
-
-/**
- * An admin who owns a business is its reviewer too: the API puts their photos straight onto
- * the listing, with no review queue and no in-review limit. Same rule as the account menu's
- * business dashboard (canUseBusinessDashboard), narrowed to admins.
- */
-function usePublishesOwnPhotos(): boolean {
-  const { user } = useAuth();
-  return user?.accountType === "admin" && canUseBusinessDashboard(user);
-}
 
 /** The send button: "Send 2 photos for review", or "Add photo" when the photos skip review. */
 export function sendLabel(count: number, publishes: boolean): string {
@@ -30,8 +19,7 @@ export function sendLabel(count: number, publishes: boolean): string {
  * them to the review queue. A spot takes one photo: picking another replaces the one waiting.
  */
 export function useOwnerUploads(spot?: SingleSpot) {
-  const { uploaderFor, added, pendingCount, announce } = usePhotoSpots();
-  const publishes = usePublishesOwnPhotos();
+  const { uploaderFor, added, pendingCount, announce, skipsReview: publishes } = usePhotoSpots();
   // Uploads in this batch that came back approved (an admin's own business), for the message.
   const published = useRef(0);
   const queue = useUploadQueue({
@@ -138,7 +126,7 @@ export function UploadQueuePanel({ uploads, listLabel }: { uploads: OwnerUploads
   );
 }
 
-/** Pick or drop photos for the gallery, check them, then send them to the review queue. */
+/** Pick or drop photos for the gallery, check them, then send them (to review, or straight on for an admin's own business). */
 export default function OwnerPhotoUploader() {
   const uploads = useOwnerUploads();
   return (

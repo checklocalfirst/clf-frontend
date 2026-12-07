@@ -78,7 +78,7 @@ describe("timeline step photo spots", () => {
     await renderTimelineStep();
     const file = new File([new Uint8Array(10)], "opening-day.jpg", { type: "image/jpeg" });
     await act(async () => {
-      fireEvent.change(screen.getByLabelText("Choose a photo for Milestone 1 photo"), { target: { files: [file] } });
+      fireEvent.change(screen.getByLabelText("Choose a photo for milestone 1"), { target: { files: [file] } });
     });
     const spot = within(screen.getByRole("region", { name: "Milestone 1 photo" }));
     const caption = spot.getByLabelText("Caption (optional)");

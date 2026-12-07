@@ -1,7 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { NOT_APPROVED_HELP, placementLabel, photoAltText, type OwnerPhoto } from "@/lib/photos/model";
+import { NOT_APPROVED_HELP, placementLabel, type OwnerPhoto } from "@/lib/photos/model";
 import { photoDragProps } from "@/lib/photos/usePhotoDrop";
 import PhotoMoveMenu, { photoActionCls } from "./PhotoMoveMenu";
 import PhotoStatusBadge from "./PhotoStatusBadge";
@@ -10,12 +10,6 @@ import PhotoThumb from "./PhotoThumb";
 
 function uploadedOn(photo: OwnerPhoto): string | null {
   return photo.created_at ? new Date(photo.created_at).toLocaleDateString(undefined, { dateStyle: "medium" }) : null;
-}
-
-/** How a photo is named to screen readers and in its buttons: its caption, else when it was uploaded. */
-export function ownerPhotoName(photo: OwnerPhoto): string {
-  const date = uploadedOn(photo);
-  return photoAltText(photo, date ? `Photo uploaded ${date}` : "Your photo");
 }
 
 /** Where a card says the photo is (approved) or was sent for (in review). The gallery goes without saying. */
@@ -31,9 +25,9 @@ function spotLine(photo: OwnerPhoto): string | null {
  * spot) and Delete. The reviewer's note is emailed, never shown here (PLAN §10.3).
  */
 export function OwnerPhotoCard({ photo }: { photo: OwnerPhoto }) {
-  const { remove } = usePhotoSpots();
+  const { remove, nameOf } = usePhotoSpots();
   const date = uploadedOn(photo);
-  const name = ownerPhotoName(photo);
+  const name = nameOf(photo);
   const line = spotLine(photo);
   const approved = photo.status === "approved";
 

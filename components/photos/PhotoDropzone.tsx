@@ -68,8 +68,8 @@ export default function PhotoDropzone({
 }: {
   onFiles: (files: File[]) => void;
   disabled?: boolean;
-  /** One photo, for this spot, e.g. "Owner portrait". */
-  single?: { spotLabel: string };
+  /** One photo, for one spot; `chooseLabel` names the button, e.g. "Choose an owner portrait" (choosePhotoLabel). */
+  single?: { chooseLabel: string };
 }) {
   const hintId = useId();
   const { dragging, dropProps } = usePhotoDrop({ onFiles, disabled });
@@ -90,7 +90,7 @@ export default function PhotoDropzone({
         onFiles={onFiles}
         multiple={!single}
         disabled={disabled}
-        accessibleLabel={single ? `Choose a photo for ${single.spotLabel}` : undefined}
+        accessibleLabel={single?.chooseLabel}
         describedBy={hintId}
       >
         {single ? "Choose a photo" : "Choose photos"}

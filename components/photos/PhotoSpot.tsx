@@ -2,19 +2,23 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 import {
+  choosePhotoLabel,
+  isSingleSpot,
   NOT_APPROVED_HELP,
   moveLabel,
+  placeLabel,
+  replacePhotoLabel,
   sameSpot,
   spotAnchor,
   spotHelp,
   spotKey,
   spotLabel,
   spotOf,
+  GALLERY_SPOT,
   type OwnerPhoto,
   type SingleSpot,
 } from "@/lib/photos/model";
 import { photoDragProps, usePhotoDrop } from "@/lib/photos/usePhotoDrop";
-import { ownerPhotoName } from "./OwnerPhotoCards";
 import { UploadQueuePanel, useOwnerUploads } from "./OwnerPhotoUploader";
 import PhotoDropzone, { ChoosePhotoButton } from "./PhotoDropzone";
 import PhotoMoveMenu, { photoActionCls } from "./PhotoMoveMenu";
@@ -29,11 +33,21 @@ function candidatesFor(photos: readonly OwnerPhoto[] | null, spot: SingleSpot): 
   return (photos ?? []).filter((p) => p.status === "approved" && !sameSpot(spotOf(p), spot));
 }
 
-/** "Use an approved photo": the keyboard and phone way to drag a photo onto an empty spot. */
+/**
+ * "Use an approved photo": the keyboard and phone way to drag a photo onto an empty spot.
+ * Each photo says where it is now, since choosing one from another spot moves it out of
+ * that spot and leaves it empty.
+ */
 function ApprovedPhotoPicker({ spot, photos }: { spot: SingleSpot; photos: OwnerPhoto[] }) {
-  const { move } = usePhotoSpots();
+  const { move, nameOf } = usePhotoSpots();
   const [open, setOpen] = useState(false);
-  const listId = useId();
+  const id = useId();
+  const listId = `${id}-list`;
+  const hintId = `${id}-hint`;
+  const takesFromASpot = photos.some((photo) => {
+    const from = spotOf(photo);
+    return from !== null && isSingleSpot(from);
+  });
   return (
     <div className="flex flex-col gap-2">
       <button
@@ -46,23 +60,32 @@ function ApprovedPhotoPicker({ spot, photos }: { spot: SingleSpot; photos: Owner
         Use an approved photo
       </button>
       {open && (
-        <ul id={listId} aria-label={`Approved photos for ${spotLabel(spot)}`} className="grid grid-cols-3 gap-2 sm:grid-cols-4">
-          {photos.map((photo) => {
-            const name = ownerPhotoName(photo);
-            return (
-              <li key={photo.id}>
-                <button
-                  type="button"
-                  onClick={() => void move(photo, spot)}
-                  aria-label={`${moveLabel(spot)}: ${name}`}
-                  className="block w-full rounded-[8px] focus-visible:ring-2 focus-visible:ring-[#2c4a34] focus-visible:ring-offset-2 cursor-pointer"
-                >
-                  <PhotoThumb src={photo.preview_url} alt="" sizes="96px" className="aspect-square rounded-[8px]" />
-                </button>
-              </li>
-            );
-          })}
-        </ul>
+        <div id={listId} className="flex flex-col gap-2">
+          <p id={hintId} className="font-body text-[12px] text-[#596155]">
+            Choosing a photo moves it here.{takesFromASpot && " A photo from another spot leaves that spot empty."}
+          </p>
+          <ul aria-label={`Approved photos for the ${spotLabel(spot).toLowerCase()}`} className="grid grid-cols-3 gap-2 sm:grid-cols-4">
+            {photos.map((photo) => {
+              const whereId = `${id}-where-${photo.id}`;
+              return (
+                <li key={photo.id}>
+                  <button
+                    type="button"
+                    onClick={() => void move(photo, spot)}
+                    aria-label={`${moveLabel(spot)}: ${nameOf(photo)}`}
+                    aria-describedby={`${whereId} ${hintId}`}
+                    className="flex w-full flex-col gap-1 rounded-[8px] text-left focus-visible:ring-2 focus-visible:ring-[#2c4a34] focus-visible:ring-offset-2 cursor-pointer"
+                  >
+                    <PhotoThumb src={photo.preview_url} alt="" sizes="96px" className="aspect-square rounded-[8px]" />
+                    <span id={whereId} className="font-body text-[11px] text-[#596155]">
+                      Now: {placeLabel(spotOf(photo) ?? GALLERY_SPOT)}
+                    </span>
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
       )}
     </div>
   );
@@ -70,8 +93,8 @@ function ApprovedPhotoPicker({ spot, photos }: { spot: SingleSpot; photos: Owner
 
 /** The newest photo sent for this spot: in review, or (when the spot is empty) not approved. */
 function SpotRequest({ request, filled }: { request: OwnerPhoto; filled: boolean }) {
-  const { remove } = usePhotoSpots();
-  const name = ownerPhotoName(request);
+  const { remove, nameOf } = usePhotoSpots();
+  const name = nameOf(request);
   const pending = request.status === "pending";
   return (
     <div className="flex gap-3 rounded-[10px] bg-[#faf6e9] p-3">
@@ -112,7 +135,7 @@ export default function PhotoSpot({
   headingLevel?: 2 | 3 | 4;
   className?: string;
 }) {
-  const { arrangement, photos, error, move, remove, focusTarget } = usePhotoSpots();
+  const { arrangement, photos, error, move, remove, focusTarget, nameOf } = usePhotoSpots();
   const uploads = useOwnerUploads(spot);
   const key = spotKey(spot);
   const label = spotLabel(spot);
@@ -173,16 +196,16 @@ export default function PhotoSpot({
       ) : photo ? (
         <div className="flex gap-3">
           <div {...photoDragProps(photo.id)} className="cursor-grab active:cursor-grabbing">
-            <PhotoThumb src={photo.preview_url} alt={ownerPhotoName(photo)} sizes="(min-width: 640px) 144px, 112px" className={thumbCls} />
+            <PhotoThumb src={photo.preview_url} alt={nameOf(photo)} sizes="(min-width: 640px) 144px, 112px" className={thumbCls} />
           </div>
           <div className="flex min-w-0 flex-col gap-2">
             <PhotoStatusBadge status="approved" />
             {photo.caption && <p className="font-body text-[13px] text-[#423926]">{photo.caption}</p>}
-            <PhotoMoveMenu photo={photo} photoName={ownerPhotoName(photo)} />
+            <PhotoMoveMenu photo={photo} photoName={nameOf(photo)} />
             <ChoosePhotoButton
               onFiles={uploads.addFiles}
               disabled={uploads.queue.uploading}
-              accessibleLabel={`Replace photo: ${label}`}
+              accessibleLabel={replacePhotoLabel(spot)}
               className={`${photoActionCls} self-start`}
             >
               Replace photo
@@ -190,7 +213,7 @@ export default function PhotoSpot({
             <button
               type="button"
               onClick={() => remove(photo)}
-              aria-label={`Delete ${ownerPhotoName(photo)}`}
+              aria-label={`Delete ${nameOf(photo)}`}
               className={`${photoActionCls} self-start hover:text-red-700`}
             >
               Delete
@@ -201,14 +224,14 @@ export default function PhotoSpot({
         <div className="flex flex-col gap-2">
           {/* One photo waits for review at a time here; delete it to send a different one. */}
           {request?.status !== "pending" && (
-            <PhotoDropzone single={{ spotLabel: label }} onFiles={uploads.addFiles} disabled={uploads.queue.uploading} />
+            <PhotoDropzone single={{ chooseLabel: choosePhotoLabel(spot) }} onFiles={uploads.addFiles} disabled={uploads.queue.uploading} />
           )}
           {candidates.length > 0 && <ApprovedPhotoPicker spot={spot} photos={candidates} />}
         </div>
       )}
 
       {request && <SpotRequest request={request} filled={photo !== null} />}
-      <UploadQueuePanel uploads={uploads} listLabel={`Photo to send for ${label}`} />
+      <UploadQueuePanel uploads={uploads} listLabel={`New ${label.toLowerCase()}`} />
     </section>
   );
 }

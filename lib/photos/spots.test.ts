@@ -1,7 +1,11 @@
 import { describe, expect, it } from "vitest";
 import {
+  choosePhotoLabel,
+  galleryEmptyMessage,
   milestoneSpot,
   moveLabel,
+  placeLabel,
+  replacePhotoLabel,
   placementLabel,
   singleSpotsFor,
   spotAnchor,
@@ -16,7 +20,7 @@ import {
   type PhotoStatus,
   type TimelineSlot,
 } from "./model";
-import { applyMove, arrangePhotos, moveTargets } from "./spots";
+import { applyMove, arrangePhotos, moveTargets, photoNames } from "./spots";
 
 function photo(id: number, status: PhotoStatus, placement: PhotoPlacement | null, slot: TimelineSlot | null = null, minute = id): OwnerPhoto {
   return {
@@ -53,6 +57,55 @@ describe("spots", () => {
     expect(moveLabel(milestoneSpot(2))).toBe("Use for milestone 2");
     expect(moveLabel(GALLERY_SPOT)).toBe("Move to gallery");
     expect(placementLabel({ placement: "timeline", timeline_slot: 3 })).toBe("Milestone 3 photo");
+  });
+
+  it("name their file buttons without saying photo twice", () => {
+    expect(premium.map(choosePhotoLabel)).toEqual([
+      "Choose a main photo",
+      "Choose an owner portrait",
+      "Choose a photo for milestone 1",
+      "Choose a photo for milestone 2",
+      "Choose a photo for milestone 3",
+    ]);
+    expect(replacePhotoLabel(milestoneSpot(2))).toBe("Replace the milestone 2 photo");
+    expect(replacePhotoLabel(PORTRAIT_SPOT)).toBe("Replace the owner portrait");
+    expect([MAIN_SPOT, milestoneSpot(1), GALLERY_SPOT].map(placeLabel)).toEqual(["Main photo", "Milestone 1", "Gallery"]);
+  });
+});
+
+describe("galleryEmptyMessage", () => {
+  it("points to photos in review instead of saying there are none", () => {
+    expect(galleryEmptyMessage(0)).toBe("No gallery photos yet.");
+    expect(galleryEmptyMessage(1)).toBe("No gallery photos on your listing yet. 1 photo is in review below.");
+    expect(galleryEmptyMessage(4)).toBe("No gallery photos on your listing yet. 4 photos are in review below.");
+  });
+});
+
+describe("photoNames", () => {
+  it("names each photo by caption, else by its spot or its place in its list", () => {
+    const captioned = { ...photo(5, "approved", "gallery"), caption: "Patio" };
+    const arrangement = arrangePhotos(
+      [
+        photo(1, "approved", "main"),
+        photo(2, "pending", "main"),
+        photo(3, "approved", "gallery"),
+        photo(4, "approved", "gallery"),
+        captioned,
+        photo(6, "pending", "gallery"),
+        photo(7, "rejected", "gallery"),
+        photo(8, "approved", "timeline", 2),
+      ],
+      premium
+    );
+    const names = photoNames(arrangement);
+    expect(names.get(1)).toBe("Main photo");
+    expect(names.get(2)).toBe("Main photo (in review)");
+    expect(names.get(8)).toBe("Milestone 2 photo");
+    expect(names.get(5)).toBe("Patio");
+    expect(new Set(names.values()).size).toBe(8);
+    expect(names.get(6)).toBe("Photo 1 in review");
+    expect(names.get(7)).toBe("Photo 1 not approved");
+    expect([names.get(3), names.get(4)]).toEqual(["Gallery photo 1", "Gallery photo 2"]);
   });
 });
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { GALLERY_SPOT, NOT_APPROVED_HELP, PHOTO_REVIEW_HELP, spotHelp, spotKey } from "@/lib/photos/model";
+import { galleryEmptyMessage, GALLERY_SPOT, NOT_APPROVED_HELP, PHOTO_REVIEW_HELP, spotHelp, spotKey } from "@/lib/photos/model";
 import { usePhotoDrop } from "@/lib/photos/usePhotoDrop";
 import { OwnerPhotoSection } from "./OwnerPhotoCards";
 import OwnerPhotoUploader from "./OwnerPhotoUploader";
@@ -32,7 +32,7 @@ function Gallery({ headingLevel }: { headingLevel: 2 | 3 }) {
         description={spotHelp(GALLERY_SPOT)}
         photos={arrangement.gallery}
         headingLevel={headingLevel}
-        empty="No gallery photos yet."
+        empty={galleryEmptyMessage(arrangement.inReview.length)}
       >
         <OwnerPhotoUploader />
       </OwnerPhotoSection>
@@ -46,7 +46,7 @@ function Gallery({ headingLevel }: { headingLevel: 2 | 3 }) {
  * photos step, inside a PhotoSpotsProvider.
  */
 export default function PhotoSpotsBoard({ headingLevel }: { headingLevel: 2 | 3 }) {
-  const { spots, arrangement, loading, error } = usePhotoSpots();
+  const { spots, arrangement, loading, error, skipsReview } = usePhotoSpots();
   const Heading = `h${headingLevel}` as const;
   const spotHeading = headingLevel === 2 ? 3 : 4;
 
@@ -66,7 +66,9 @@ export default function PhotoSpotsBoard({ headingLevel }: { headingLevel: 2 | 3 
               Photo spots
             </Heading>
             <p className="-mt-2 font-body text-[13px] text-[#596155]">
-              Choose where each photo goes. New photos are reviewed first; approved ones move straight away.
+              {skipsReview
+                ? "Choose where each photo goes. New photos go on your listing straight away, and you can move them at any time."
+                : "Choose where each photo goes. New photos are reviewed first; approved ones move straight away."}
             </p>
             <div className="grid gap-4 md:grid-cols-2">
               {spots.map((spot) => (

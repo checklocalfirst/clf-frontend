@@ -39,6 +39,13 @@ export function photoStatusLabel(status: PhotoStatus): string {
 export const PHOTO_REVIEW_HELP =
   "Every photo is reviewed before it appears on your listing. We'll email you once it's done.";
 
+/**
+ * Shown instead of PHOTO_REVIEW_HELP to an admin who owns the business: the API puts their
+ * photos straight onto the listing.
+ */
+export const OWN_PHOTOS_LIVE_HELP =
+  "Photos you add go on your listing straight away. As an admin, you don't need to send them for review.";
+
 /** Shown next to photos that were not approved. The reviewer's note is emailed, never shown on the page. */
 export const NOT_APPROVED_HELP = "We've emailed you the details.";
 
@@ -125,6 +132,22 @@ export function spotOf(photo: { placement: PhotoPlacement | null; timeline_slot?
 /** "Main photo", "Owner portrait", "Milestone 2 photo", "Gallery". */
 export function spotLabel(spot: PhotoSpot): string {
   return spot.placement === "timeline" ? `Milestone ${spot.slot} photo` : PLACEMENT_LABELS[spot.placement];
+}
+
+/** Where a photo is now, in a word or two: "Main photo", "Owner portrait", "Milestone 2", "Gallery". */
+export function placeLabel(spot: PhotoSpot): string {
+  return spot.placement === "timeline" ? `Milestone ${spot.slot}` : PLACEMENT_LABELS[spot.placement];
+}
+
+/** The button that picks a file for an empty spot: "Choose a main photo", "Choose a photo for milestone 2". */
+export function choosePhotoLabel(spot: SingleSpot): string {
+  if (spot.placement === "timeline") return `Choose a photo for milestone ${spot.slot}`;
+  return spot.placement === "portrait" ? "Choose an owner portrait" : "Choose a main photo";
+}
+
+/** The button that picks a file to replace a spot's photo: "Replace the main photo", "Replace the milestone 2 photo". */
+export function replacePhotoLabel(spot: SingleSpot): string {
+  return `Replace the ${spotLabel(spot).toLowerCase()}`;
 }
 
 /** One short line saying where a spot's photo appears (PLAN §13; §10.3a copy rules). */
@@ -225,12 +248,16 @@ export function uploadResultMessage({ uploaded, failed, published = 0 }: { uploa
   return parts.join(" ");
 }
 
+/**
+ * What the gallery says when it has no photos on the listing. Photos in review are listed
+ * further down the page, so say so rather than suggest there are none at all.
+ */
+export function galleryEmptyMessage(inReview: number): string {
+  if (inReview === 0) return "No gallery photos yet.";
+  return `No gallery photos on your listing yet. ${countLabel(inReview, "photo is", "photos are")} in review below.`;
+}
+
 /** "1 photo", "3 photos". */
 export function countLabel(n: number, one: string, many: string): string {
   return `${n} ${n === 1 ? one : many}`;
-}
-
-/** Alt text for a photo nobody has described: the caption if there is one. */
-export function photoAltText(photo: Pick<OwnerPhoto, "caption">, fallback: string): string {
-  return photo.caption?.trim() || fallback;
 }
