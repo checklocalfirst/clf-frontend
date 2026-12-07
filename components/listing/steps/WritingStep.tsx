@@ -5,7 +5,7 @@ import ErrorSummary from "@/components/ErrorSummary";
 import FormField from "@/components/FormField";
 import { emptyToNull } from "@/lib/normalize";
 import { updateListing, type ListingPatch } from "@/lib/listing/owner";
-import { AUTOSAVE_TEXT, useAutosave, type AutosaveOptions } from "@/lib/listing/useAutosave";
+import { AUTOSAVE_TEXT, restoreAutosaveDraft, useAutosave, type AutosaveOptions } from "@/lib/listing/useAutosave";
 import { useFormSubmit } from "@/lib/useFormSubmit";
 import TextReviewNotice from "../TextReviewNotice";
 import StepActions from "../ui/StepActions";
@@ -17,7 +17,8 @@ import { useTextReview } from "./useTextReview";
  * "Meet the owner" (about_owner). The answer saves as the owner types, and again on
  * Continue. There's no hard length limit beyond the API's; our team polishes the wording.
  * Once the listing has been live, a change waits for review (PLAN §11) and the box starts
- * from the owner's edit in review.
+ * from the owner's edit in review. After a reload that beat the last autosave to the
+ * server, the box starts from the text this tab kept, and saves it again.
  */
 export default function WritingStep({
   name,
@@ -37,7 +38,9 @@ export default function WritingStep({
 }) {
   const { listing, token, nextHref, backHref, finish } = useWizard();
   const review = useTextReview(name);
-  const [text, setText] = useState(review.initial);
+  const draftKey = `listing:${listing.slug}:${name}`;
+  // Steps only render in the browser (they need the session), so storage is there.
+  const [text, setText] = useState(() => restoreAutosaveDraft(draftKey, review.initial));
   const fields = useMemo(() => ({ [name]: { label, id: `listing_${name}` } }), [name, label]);
   const form = useFormSubmit({ fields });
 
@@ -49,11 +52,15 @@ export default function WritingStep({
       name === "description" ? { description: emptyToNull(value) } : { about_owner: emptyToNull(value) };
     return updateListing(token, listing.slug, patch, options);
   };
-  const autosave = useAutosave(text, async (value, options) => {
-    await save(value, options);
-    // The page is going away: nothing left to refresh.
-    if (!options.keepalive) await review.refreshIfReviewed();
-  });
+  const autosave = useAutosave(
+    text,
+    async (value, options) => {
+      await save(value, options);
+      // The page is going away: nothing left to refresh.
+      if (!options.keepalive) await review.refreshIfReviewed();
+    },
+    { draftKey, savedValue: review.initial }
+  );
 
   async function withdraw() {
     await autosave.settle();
