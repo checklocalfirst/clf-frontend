@@ -7,9 +7,9 @@ import SearchBar from "@/components/SearchBar";
 import FollowCarousel from "@/components/FollowCarousel";
 import NeighborsCarousel from "@/components/NeighborsCarousel";
 import SaveBusinessesLink from "@/components/SaveBusinessesLink";
+import RoleAwareLink from "@/components/RoleAwareLink";
 import TextWithBreaks from "@/components/TextWithBreaks";
 import { getEnrichedBusinesses } from "@/lib/directory";
-import { BUSINESS_SIGNUP_HREF } from "@/lib/join-now";
 
 /* Images served from /public. */
 const IMG = {
@@ -399,10 +399,11 @@ export default async function HomePage() {
         <p className="hidden md:block font-body text-[20px] text-[#596155] leading-[1.6]">
           {COPY.beFound.desktopBody}
         </p>
-        <Link href={BUSINESS_SIGNUP_HREF} className="border border-[#253022] md:bg-[#253022] md:border-transparent md:text-white text-[#253022] font-display font-bold text-[10px] md:text-[20px] tracking-[1.8px] md:tracking-normal uppercase px-7 md:px-10 py-[15px] md:py-4 rounded-[2px] md:rounded-[100px] inline-flex items-center gap-2 hover:opacity-80 transition-opacity">
+        {/* Signed-out visitors only: signup would bounce a signed-in person to their account. */}
+        <RoleAwareLink cta="list-business" className="border border-[#253022] md:bg-[#253022] md:border-transparent md:text-white text-[#253022] font-display font-bold text-[10px] md:text-[20px] tracking-[1.8px] md:tracking-normal uppercase px-7 md:px-10 py-[15px] md:py-4 rounded-[2px] md:rounded-[100px] inline-flex items-center gap-2 hover:opacity-80 transition-opacity">
           {COPY.beFound.cta}
           <span className="hidden md:block"><ChevronRight color="white" /></span>
-        </Link>
+        </RoleAwareLink>
       </section>
 
       {/* ════════════════════════════════

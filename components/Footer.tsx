@@ -3,18 +3,13 @@
 import Link from "next/link";
 import { useState } from "react";
 import { apiFetch, ApiError } from "@/lib/api";
-import { BUSINESS_SIGNUP_HREF } from "@/lib/join-now";
+import { useAuth } from "@/lib/auth";
+import { footerBusinessLinks } from "@/lib/join-now";
 
 const EXPLORE = [
   { label: "Home", href: "/" },
   { label: "Search", href: "/search" },
   { label: "About", href: "/about" },
-];
-
-const FOR_BUSINESSES = [
-  { label: "Add Your Business", href: BUSINESS_SIGNUP_HREF },
-  { label: "Business Login", href: "/login" },
-  { label: "Dashboard", href: "/dashboard" },
 ];
 
 const OTHER = [
@@ -138,6 +133,11 @@ function NewsletterForm() {
 }
 
 export default function Footer() {
+  // "For Businesses" depends on who's signed in: a shopper's "Business Login" and
+  // "Dashboard" only bounced them to their own account (lib/join-now.ts).
+  const { user } = useAuth();
+  const forBusinesses = footerBusinessLinks(user);
+
   return (
     <footer>
       {/* ── Desktop (md+) ── */}
@@ -156,7 +156,7 @@ export default function Footer() {
           {/* Nav columns */}
           <div className="flex gap-20 items-start">
             <NavColumn heading="Explore" links={EXPLORE} />
-            <NavColumn heading="For Businesses" links={FOR_BUSINESSES} />
+            {forBusinesses.length > 0 && <NavColumn heading="For Businesses" links={forBusinesses} />}
             <NavColumn heading="Other" links={OTHER} />
           </div>
         </div>
@@ -192,7 +192,7 @@ export default function Footer() {
 
         {/* Nav sections */}
         <MobileNavSection heading="Explore" links={EXPLORE} />
-        <MobileNavSection heading="For Businesses" links={FOR_BUSINESSES} />
+        {forBusinesses.length > 0 && <MobileNavSection heading="For Businesses" links={forBusinesses} />}
         <MobileNavSection heading="Other" links={OTHER} />
 
         {/* Legal */}
