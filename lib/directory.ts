@@ -1,5 +1,5 @@
 import { apiFetch, type Paginated } from "./api";
-import { PUBLIC_READ } from "./publicCache";
+import { PUBLIC_READ, publicBusinessRead } from "./publicCache";
 import type { LocationType } from "./listing/types";
 import type { AnalyticsEventType } from "./business-dashboard";
 
@@ -186,7 +186,7 @@ export function toCardPhoto(photo: Photo): CardPhoto {
 }
 
 export function getBusinessPhotos(slug: string): Promise<Photo[]> {
-  return apiFetch<Photo[]>(`/businesses/${encodeURIComponent(slug)}/photos`, PUBLIC_READ);
+  return apiFetch<Photo[]>(`/businesses/${encodeURIComponent(slug)}/photos`, publicBusinessRead(slug));
 }
 
 /** The main ("listing") photo, else the first in display order: the rule the API uses too. */
@@ -223,7 +223,7 @@ export function getBusinesses(): Promise<Business[]> {
 }
 
 export function getBusinessBySlug(slug: string): Promise<Business> {
-  return apiFetch<Business>(`/businesses/${encodeURIComponent(slug)}`, PUBLIC_READ);
+  return apiFetch<Business>(`/businesses/${encodeURIComponent(slug)}`, publicBusinessRead(slug));
 }
 
 // Only one business can be featured at a time — null when none is set.

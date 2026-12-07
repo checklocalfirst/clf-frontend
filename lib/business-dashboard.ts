@@ -1,4 +1,5 @@
 import { apiFetch } from "./api";
+import { publicBusinessRead } from "./publicCache";
 import type { Business, BusinessHours, Category, OwnerBusiness, Photo, Service } from "./directory";
 
 export interface BusinessProfileInput {
@@ -163,7 +164,7 @@ export interface PublicDiscount {
 }
 
 export function getPublicDiscounts(slug: string): Promise<PublicDiscount[]> {
-  return apiFetch<PublicDiscount[]>(`/businesses/${encodeURIComponent(slug)}/discounts`);
+  return apiFetch<PublicDiscount[]>(`/businesses/${encodeURIComponent(slug)}/discounts`, publicBusinessRead(slug));
 }
 
 // Owner-scoped replacement for the public GET /businesses/:slug/discounts route — works
