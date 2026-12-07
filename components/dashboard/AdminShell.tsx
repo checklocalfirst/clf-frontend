@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import SidebarNav, { type NavLink } from "@/components/dashboard/SidebarNav";
-import { useAdminNavCounts } from "@/lib/admin/needsAttention";
+import { NeedsAttentionProvider, useAdminNavCounts } from "@/components/admin/NeedsAttentionProvider";
 
 const LINKS: NavLink[] = [
   { label: "Overview", href: "/admin" },
@@ -21,9 +21,18 @@ const LINKS: NavLink[] = [
   { label: "Activity", href: "/admin/activity" },
 ];
 
+/** The admin area's frame. Its NeedsAttentionProvider is the one needs-attention fetch for the nav and the pages. */
 export default function AdminShell({ children }: { children: ReactNode }) {
-  // Both badges come from one GET /admin/needs-attention; see useAdminNavCounts. Reviews
-  // counts new listings, photos and suggested edits (PLAN §14).
+  return (
+    <NeedsAttentionProvider>
+      <AdminFrame>{children}</AdminFrame>
+    </NeedsAttentionProvider>
+  );
+}
+
+function AdminFrame({ children }: { children: ReactNode }) {
+  // Both badges come from the shared GET /admin/needs-attention. Reviews counts new
+  // listings, photos and suggested edits (PLAN §14).
   const counts = useAdminNavCounts();
   const links = LINKS.map((link) =>
     link.href === "/admin/needs-attention"

@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useApiResource } from "@/lib/useApiResource";
-import { listAdminUsers, type AdminUser } from "@/lib/admin/users";
+import { ACCOUNT_TYPE_LABELS, listAdminUsers, type AdminUser } from "@/lib/admin/users";
 import DataTable, { type Column } from "@/components/dashboard/DataTable";
 import Pager from "@/components/dashboard/Pager";
 
@@ -25,7 +25,7 @@ export default function AdminUsersPage() {
       ),
     },
     { key: "email", header: "Email", render: (u) => u.email },
-    { key: "type", header: "Account Type", render: (u) => <span className="capitalize">{u.account_type}</span> },
+    { key: "type", header: "Account type", render: (u) => ACCOUNT_TYPE_LABELS[u.account_type] ?? u.account_type },
     { key: "created", header: "Created", render: (u) => new Date(u.created_at).toLocaleDateString() },
   ];
 

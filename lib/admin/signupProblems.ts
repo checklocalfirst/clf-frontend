@@ -16,6 +16,13 @@ export interface SignupProblem {
   last_attempt_at: string | null;
   user_id?: string | null;
   business?: { id: number; slug: string; name: string; billing_status: string } | null;
+  /** awaiting_payment rows: when the account was made (they never reached Stripe checkout). */
+  awaiting_since?: string;
+}
+
+/** True when this person reached Stripe checkout at least once (every kind but awaiting_payment). */
+export function startedCheckout(problem: SignupProblem): boolean {
+  return problem.attempts > 0 || problem.last_attempt_at !== null;
 }
 
 export function listSignupProblems(token: string): Promise<SignupProblem[]> {

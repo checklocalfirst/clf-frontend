@@ -28,8 +28,11 @@ export default function DataTable<T>({
     );
   }
 
+  // `relative` keeps absolutely positioned content (such as a link's `sr-only` text) inside
+  // this scroll box. Without it, that text is placed against the page instead, and a column
+  // past the edge of a phone screen makes the whole page scroll sideways.
   return (
-    <div className="bg-white border border-[#dbe0d9] rounded-[16px] overflow-x-auto">
+    <div className="relative bg-white border border-[#dbe0d9] rounded-[16px] overflow-x-auto">
       <table className="w-full text-left border-collapse min-w-[560px]">
         <thead>
           <tr className="border-b border-[#dbe0d9]">

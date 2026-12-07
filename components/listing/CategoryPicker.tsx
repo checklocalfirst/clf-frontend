@@ -4,8 +4,31 @@ import FormField from "@/components/FormField";
 import type { Category } from "@/lib/directory";
 import ChipGroup from "./ui/ChipGroup";
 
-/** PUT /businesses/:slug/categories accepts 1–3 (PLAN §10.2). */
+/** PUT /businesses/:slug/categories accepts 1–3 (PLAN §10.2), or more for an older listing: see categoryLimit. */
 export const MAX_CATEGORIES = 3;
+
+/**
+ * How many categories an owner may save. Listings made before the limit can have more:
+ * the API lets them keep that many, swap one for another or drop some, but not grow
+ * (checkOwnerCategoryCount). `saved` is how many the listing has now.
+ */
+export function categoryLimit(saved: number): number {
+  return Math.max(MAX_CATEGORIES, saved);
+}
+
+/** The line under the chips: what can be picked now, given how many are picked and the limit. */
+export function categoryHint(count: number, limit: number): string {
+  if (count === 0) return "Choose at least one category.";
+  if (limit > MAX_CATEGORIES) {
+    const over = `This listing has more categories than new listings can choose (${MAX_CATEGORIES}).`;
+    return count >= limit
+      ? `${over} You can remove some, but not add more. To swap one, tap it to remove it, then pick another.`
+      : `${over} You can remove some, but not go above the ${limit} it had.`;
+  }
+  return count < limit
+    ? `Pick up to ${limit}.`
+    : "That's the most you can pick. To swap one, tap it to remove it, then pick another.";
+}
 
 // Added in migration 041 for yoga and Pilates studios; flagged so owners notice it.
 const NEW_CATEGORY_SLUGS = new Set(["fitness-and-movement", "fitness-movement"]);
@@ -24,8 +47,9 @@ export function toggleCategory(choice: CategoryChoice, id: number): CategoryChoi
 }
 
 /**
- * Category chips (up to three) and, once there are two or more, which one shows on the
- * listing card. Used by the wizard's categories step.
+ * Category chips (up to `limit`, three for most listings) and, once there are two or more,
+ * which one shows on the listing card. Picked chips can always be tapped off; the others
+ * are disabled once the limit is reached. Used by the wizard's categories step.
  */
 export default function CategoryPicker({
   idPrefix,
@@ -33,20 +57,18 @@ export default function CategoryPicker({
   value,
   onChange,
   error,
+  limit = MAX_CATEGORIES,
 }: {
   idPrefix: string;
   categories: readonly Category[];
   value: CategoryChoice;
   onChange: (next: CategoryChoice) => void;
   error?: string;
+  /** categoryLimit(how many the listing has saved). */
+  limit?: number;
 }) {
   const count = value.ids.length;
-  const hint =
-    count === 0
-      ? "Choose at least one category."
-      : count < MAX_CATEGORIES
-        ? `Pick up to ${MAX_CATEGORIES}.`
-        : `That's the most you can pick. Tap one to swap it out.`;
+  const hint = categoryHint(count, limit);
   const chosen = categories.filter((c) => value.ids.includes(c.id));
 
   return (
@@ -63,7 +85,7 @@ export default function CategoryPicker({
         }))}
         selected={value.ids}
         onToggle={(id) => onChange(toggleCategory(value, id))}
-        isDisabled={() => count >= MAX_CATEGORIES}
+        isDisabled={() => count >= limit}
       />
       <FormField
         as="select"

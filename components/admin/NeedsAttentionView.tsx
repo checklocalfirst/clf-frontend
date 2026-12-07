@@ -2,8 +2,10 @@
 
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { getNeedsAttention, reviewsPending, type NeedsAttention } from "@/lib/admin/needsAttention";
+import { reviewsPending, type NeedsAttention } from "@/lib/admin/needsAttention";
+import { listSignupProblems, type SignupProblem } from "@/lib/admin/signupProblems";
 import { useApiResource } from "@/lib/useApiResource";
+import { useNeedsAttention } from "./NeedsAttentionProvider";
 import IncompleteListingsTab from "./IncompleteListingsTab";
 import NeverSignedInTab from "./NeverSignedInTab";
 import ReadyForReviewTab from "./ReadyForReviewTab";
@@ -17,12 +19,12 @@ function isTabId(value: string | null): value is TabId {
   return TAB_IDS.some((id) => id === value);
 }
 
-function tabsFor(data: NeedsAttention | null): TabItem[] {
+/** Every tab shows its row count once its list has loaded. */
+function tabsFor(data: NeedsAttention | null, signupProblems: SignupProblem[] | null): TabItem[] {
   return [
     { id: "incomplete", label: "Incomplete listings", count: data?.incomplete.length },
     { id: "never-signed-in", label: "Never signed in", count: data?.never_signed_in.length },
-    // No count: that list comes from Stripe and only loads when its tab is opened.
-    { id: "signup-problems", label: "Signup problems" },
+    { id: "signup-problems", label: "Signup problems", count: signupProblems?.length },
     { id: "ready", label: "Ready for review", count: data?.ready_for_review.length },
   ];
 }
@@ -36,7 +38,11 @@ export default function NeedsAttentionView() {
   const searchParams = useSearchParams();
   const requested = searchParams.get("tab");
   const active: TabId = isTabId(requested) ? requested : "incomplete";
-  const { data, loading, error, refetch } = useApiResource<NeedsAttention>(getNeedsAttention);
+  // The same request as the nav badges (see NeedsAttentionProvider), not a second one.
+  const { data, loading, error, refetch } = useNeedsAttention();
+  // Its own request (the API reads Stripe for it, and caches the answer for 5 minutes),
+  // started with the page so the tab can show its count. It never holds up the other tabs.
+  const signupProblems = useApiResource<SignupProblem[]>(listSignupProblems);
 
   function selectTab(id: string) {
     const params = new URLSearchParams(window.location.search);
@@ -47,7 +53,10 @@ export default function NeedsAttentionView() {
 
   function renderPanel() {
     // Signup problems has its own data, so it doesn't wait for the main list.
-    if (active === "signup-problems") return <SignupProblemsTab />;
+    if (active === "signup-problems") {
+      const { data: rows, loading: checking, error: failed, refetch: recheck } = signupProblems;
+      return <SignupProblemsTab data={rows} loading={checking} error={failed} refetch={recheck} />;
+    }
     if (loading && !data) return <p className="font-body text-[14px] text-[#596155]">Loading…</p>;
     if (error || !data) {
       return (
@@ -84,7 +93,7 @@ export default function NeedsAttentionView() {
         </p>
       )}
 
-      <Tabs label="Needs attention" tabs={tabsFor(data)} active={active} onChange={selectTab}>
+      <Tabs label="Needs attention" tabs={tabsFor(data, signupProblems.data)} active={active} onChange={selectTab}>
         {renderPanel()}
       </Tabs>
     </div>

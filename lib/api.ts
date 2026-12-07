@@ -9,6 +9,8 @@
  *   (PLAN §3). If that fails the session is cleared; lib/auth.tsx sends the person to
  *   /login?expired=1.
  * - File uploads (FormData bodies) can report progress with `onUploadProgress`.
+ * - In the browser, after a change that shows on a public listing, it has that page
+ *   rebuilt straight away, in the background (lib/listing/revalidation.ts).
  * - On the website's own server (server components, ISR, the sitemap) it adds the
  *   server's API key header when SSR_API_KEY is set, so visitors' page renders don't
  *   share one rate limit. That never happens in the browser: see lib/server/apiHeaders.ts.
@@ -16,6 +18,7 @@
 // Resolves to lib/server/apiHeaders.ts in React Server Components and to an empty
 // version everywhere else (package.json "imports"), so the key can't reach the browser.
 import { serverApiHeaders } from "#server-api-headers";
+import { noteListingChanges } from "./listing/revalidation";
 import {
   clearSession,
   readSession,
@@ -330,7 +333,14 @@ export async function apiFetch<T = unknown>(path: string, options: ApiFetchOptio
     // Refresh failed, or the new token was refused too: the session is over. Only clear
     // one that still exists (not one the person just logged out of).
     if ((!retry || retry.status === 401) && readSession()) clearSession("expired");
-    if (retry) return readBody<T>(retry);
+    if (retry) return settle<T>(retry, path, init, freshToken ?? undefined);
   }
-  return readBody<T>(res);
+  return settle<T>(res, path, init, token);
+}
+
+/** The answer's data; after a successful write, also rebuilds any public listing it changed. */
+async function settle<T>(res: Response, path: string, init: RequestInit, token: string | undefined): Promise<T> {
+  const data = await readBody<T>(res);
+  noteListingChanges(path, init, data, token);
+  return data;
 }

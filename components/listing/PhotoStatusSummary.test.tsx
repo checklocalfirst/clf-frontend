@@ -33,6 +33,24 @@ describe("owner photo statuses", () => {
     expect(screen.queryByText(/pending|waiting|rejected/i)).toBeNull();
   });
 
+  it("doesn't claim an email for photos taken down without one", () => {
+    photos = [
+      { id: 1, status: "rejected", review_emailed: false },
+      { id: 2, status: "rejected", review_emailed: false },
+    ];
+    render(<PhotoStatusSummary slug="example-goods" />);
+    expect(screen.getByText("They aren't shown on your listing.")).toBeTruthy();
+    expect(screen.queryByText(/emailed/)).toBeNull();
+    cleanup();
+
+    photos = [
+      { id: 1, status: "rejected", review_emailed: false },
+      { id: 2, status: "rejected", review_emailed: true },
+    ];
+    render(<PhotoStatusSummary slug="example-goods" />);
+    expect(screen.getByText("They aren't shown on your listing. We've emailed you about the ones declined in review.")).toBeTruthy();
+  });
+
   it("reads the older approved flag", () => {
     photos = [{ id: 1, approved: true }, { id: 2, approved: false }];
     render(<PhotoStatusSummary slug="example-goods" />);

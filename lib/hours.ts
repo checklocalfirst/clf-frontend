@@ -23,9 +23,22 @@ export const DAY_LABELS: Record<DayKey, string> = {
 };
 
 // Sensible starting point for a business that's never set hours before —
-// the API has no default of its own, so the client makes one up.
+// the API has no default of its own, so the client makes one up. The owner's
+// listing wizard starts here; anything that edits someone else's listing should
+// use BLANK_HOURS instead, so it never publishes hours nobody entered.
 export const DEFAULT_HOURS: BusinessHours = DAY_KEYS.reduce((acc, day) => {
   acc[day] = { closed: false, open: "09:00", close: "17:00" };
+  return acc;
+}, {} as BusinessHours);
+
+/**
+ * A week with nothing filled in: every day open, with no times. validateHours() flags
+ * every day until it has both times or is switched to Closed, so a save can only send
+ * hours someone actually entered. Used when the admin adds hours to a business that has
+ * none (the business's `hours` is null).
+ */
+export const BLANK_HOURS: BusinessHours = DAY_KEYS.reduce((acc, day) => {
+  acc[day] = { closed: false, open: "", close: "" };
   return acc;
 }, {} as BusinessHours);
 
@@ -58,6 +71,17 @@ export function validateHours(hours: BusinessHours): Partial<Record<DayKey, stri
     }
   }
   return errors;
+}
+
+/**
+ * validateHours() problems as form-summary fields, each starting with its day
+ * ("Monday: Set both an open and a close time."), for `ApiError.validation()`. The
+ * day rows show the bare message; the summary needs the day to make sense.
+ */
+export function hoursProblemFields(problems: Partial<Record<DayKey, string>>): Record<string, string> {
+  return Object.fromEntries(
+    Object.entries(problems).map(([day, message]) => [day, `${DAY_LABELS[day as DayKey]}: ${message}`])
+  );
 }
 
 // Picks out hours problems by day from an ApiError's `fields`. Keys are dotted paths

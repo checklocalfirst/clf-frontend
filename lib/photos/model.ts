@@ -39,8 +39,39 @@ export function photoStatusLabel(status: PhotoStatus): string {
 export const PHOTO_REVIEW_HELP =
   "Every photo is reviewed before it appears on your listing. We'll email you once it's done.";
 
+/**
+ * Shown instead of PHOTO_REVIEW_HELP to an admin who owns the business: the API puts their
+ * photos straight onto the listing.
+ */
+export const OWN_PHOTOS_LIVE_HELP =
+  "Photos you add go on your listing straight away. As an admin, you don't need to send them for review.";
+
 /** Shown next to photos that were not approved. The reviewer's note is emailed, never shown on the page. */
 export const NOT_APPROVED_HELP = "We've emailed you the details.";
+
+/** Shown instead of NOT_APPROVED_HELP for a photo taken down without an email (wasEmailedAbout). */
+export const NOT_SHOWN_HELP = "Not shown on your listing.";
+
+/**
+ * Whether the owner was emailed about a photo that wasn't approved: yes when it was declined
+ * in review; no when an admin hid it before the review system or unpublished it.
+ */
+export function wasEmailedAbout(photo: { review_emailed?: boolean | null }): boolean {
+  return photo.review_emailed !== false;
+}
+
+/** The line under one photo that wasn't approved. Only claims an email when one was sent. */
+export function notApprovedHelp(photo: { review_emailed?: boolean | null }): string {
+  return wasEmailedAbout(photo) ? NOT_APPROVED_HELP : NOT_SHOWN_HELP;
+}
+
+/** The line for a group of photos that weren't approved (a list or a count). Only claims emails that were sent. */
+export function notApprovedGroupHelp(photos: readonly { review_emailed?: boolean | null }[]): string {
+  const emailed = photos.filter(wasEmailedAbout).length;
+  if (emailed === photos.length) return NOT_APPROVED_HELP;
+  if (emailed === 0) return "They aren't shown on your listing.";
+  return "They aren't shown on your listing. We've emailed you about the ones declined in review.";
+}
 
 /**
  * The status of any photo row the API returns. Reads `status` (migration 042) and falls
@@ -147,6 +178,22 @@ export function spotLabel(spot: PhotoSpot): string {
   return spot.placement === "timeline" ? `Milestone ${spot.slot} photo` : PLACEMENT_LABELS[spot.placement];
 }
 
+/** Where a photo is now, in a word or two: "Main photo", "Owner portrait", "Milestone 2", "Gallery". */
+export function placeLabel(spot: PhotoSpot): string {
+  return spot.placement === "timeline" ? `Milestone ${spot.slot}` : PLACEMENT_LABELS[spot.placement];
+}
+
+/** The button that picks a file for an empty spot: "Choose a main photo", "Choose a photo for milestone 2". */
+export function choosePhotoLabel(spot: SingleSpot): string {
+  if (spot.placement === "timeline") return `Choose a photo for milestone ${spot.slot}`;
+  return spot.placement === "portrait" ? "Choose an owner portrait" : "Choose a main photo";
+}
+
+/** The button that picks a file to replace a spot's photo: "Replace the main photo", "Replace the milestone 2 photo". */
+export function replacePhotoLabel(spot: SingleSpot): string {
+  return `Replace the ${spotLabel(spot).toLowerCase()}`;
+}
+
 /** One short line saying where a spot's photo appears (PLAN §13; §10.3a copy rules). */
 export function spotHelp(spot: PhotoSpot): string {
   switch (spot.placement) {
@@ -196,6 +243,12 @@ export interface OwnerPhoto {
   full_url?: string | null;
   caption: string | null;
   created_at: string | null;
+  /**
+   * Not approved only: whether the owner was emailed why. False for photos taken down
+   * without review (hidden before the review system, or unpublished by an admin). Older
+   * APIs leave it out, which reads as emailed, as before.
+   */
+  review_emailed?: boolean | null;
 }
 
 /** "Main photo", "Owner portrait", "Milestone 2 photo", "Gallery", or null when it has no place yet. */
@@ -250,12 +303,16 @@ export function uploadResultMessage({ uploaded, failed, published = 0 }: { uploa
   return parts.join(" ");
 }
 
+/**
+ * What the gallery says when it has no photos on the listing. Photos in review are listed
+ * further down the page, so say so rather than suggest there are none at all.
+ */
+export function galleryEmptyMessage(inReview: number): string {
+  if (inReview === 0) return "No gallery photos yet.";
+  return `No gallery photos on your listing yet. ${countLabel(inReview, "photo is", "photos are")} in review below.`;
+}
+
 /** "1 photo", "3 photos". */
 export function countLabel(n: number, one: string, many: string): string {
   return `${n} ${n === 1 ? one : many}`;
-}
-
-/** Alt text for a photo nobody has described: the caption if there is one. */
-export function photoAltText(photo: Pick<OwnerPhoto, "caption">, fallback: string): string {
-  return photo.caption?.trim() || fallback;
 }

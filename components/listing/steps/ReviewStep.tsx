@@ -6,6 +6,7 @@ import ErrorSummary from "@/components/ErrorSummary";
 import { submitListing } from "@/lib/listing/owner";
 import { useFormSubmit } from "@/lib/useFormSubmit";
 import CompletenessChecklist from "../CompletenessChecklist";
+import PublicListingLink from "../PublicListingLink";
 import Notice from "../ui/Notice";
 import StepActions, { primaryButtonCls } from "../ui/StepActions";
 import { useWizard } from "../wizard/WizardContext";
@@ -59,9 +60,9 @@ export default function ReviewStep() {
       {listing.status === "approved" ? (
         <Notice tone="success">
           Your listing is live.{" "}
-          <Link href={`/businesses/${listing.slug}`} className="underline font-semibold">
+          <PublicListingLink slug={listing.slug} className="underline font-semibold">
             See it as shoppers do
-          </Link>
+          </PublicListingLink>
         </Notice>
       ) : submittedAt ? (
         <Notice>

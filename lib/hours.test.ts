@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { BusinessHours } from "./directory";
-import { DAY_KEYS, businessTime, isOpenNow, todayKey } from "./hours";
+import { BLANK_HOURS, DAY_KEYS, DEFAULT_HOURS, businessTime, hoursProblemFields, isOpenNow, todayKey, validateHours } from "./hours";
 
 // Every day 09:00–17:00, except Sunday, which is closed.
 const HOURS = Object.fromEntries(
@@ -50,5 +50,34 @@ describe("business hours run on Reno's clock, not the device's", () => {
   it("says closed on a closed day and nothing when no hours are set", () => {
     expect(isOpenNow(HOURS, new Date("2026-12-06T20:00:00Z"))).toBe(false); // Sunday noon
     expect(isOpenNow(null)).toBeNull();
+  });
+});
+
+describe("BLANK_HOURS", () => {
+  it("makes up no times", () => {
+    for (const day of DAY_KEYS) expect(BLANK_HOURS[day]).toEqual({ closed: false, open: "", close: "" });
+  });
+
+  it("can't be saved until each day has times or is Closed", () => {
+    const problems = validateHours(BLANK_HOURS);
+    expect(Object.keys(problems)).toEqual(DAY_KEYS);
+    expect(problems.monday).toBe("Set both an open and a close time.");
+
+    const filled = { ...BLANK_HOURS };
+    for (const day of DAY_KEYS) filled[day] = { closed: true };
+    filled.monday = { closed: false, open: "10:00", close: "16:00" };
+    expect(validateHours(filled)).toEqual({});
+  });
+
+  it("is a different week from the wizard's 9 to 5 starting point", () => {
+    expect(DEFAULT_HOURS.monday).toEqual({ closed: false, open: "09:00", close: "17:00" });
+  });
+});
+
+describe("hoursProblemFields", () => {
+  it("names the day, for the form's error summary", () => {
+    expect(hoursProblemFields({ monday: "Open must be earlier than close." })).toEqual({
+      monday: "Monday: Open must be earlier than close.",
+    });
   });
 });

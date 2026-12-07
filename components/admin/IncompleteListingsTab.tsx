@@ -42,12 +42,13 @@ export default function IncompleteListingsTab({ rows, onSent }: { rows: Incomple
         </div>
       ),
     },
-    { key: "percent", header: "Complete", render: (row) => <PercentBar percent={row.percent} /> },
+    // Right after the business, so it's on screen at 390 px without scrolling the table.
     {
       key: "missing",
       header: "Missing",
       render: (row) => (row.missing.length ? row.missing.map(missingItemLabel).join(", ") : "Nothing required"),
     },
+    { key: "percent", header: "Complete", render: (row) => <PercentBar percent={row.percent} /> },
     { key: "signin", header: "Last sign-in", render: (row) => <TimeAgo iso={row.last_sign_in_at} /> },
     { key: "reminder", header: "Last reminder", render: (row) => <TimeAgo iso={row.last_reminder_at} fallback="None yet" /> },
   ];
