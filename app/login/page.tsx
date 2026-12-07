@@ -3,12 +3,16 @@
 import Link from "next/link";
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
-import Header from "@/components/Header";
+import ErrorSummary from "@/components/ErrorSummary";
 import Footer from "@/components/Footer";
+import FormField from "@/components/FormField";
+import Header from "@/components/Header";
 import { useAuth, accountHomeFor, type AuthUser } from "@/lib/auth";
 import { ApiError } from "@/lib/api";
 import { memberSignupHref } from "@/lib/join-now";
+import { normalizeEmail } from "@/lib/normalize";
 import { safeNextPath } from "@/lib/safeRedirect";
+import { useFormSubmit } from "@/lib/useFormSubmit";
 
 const COPY = {
   heading: "LOG IN",
@@ -22,8 +26,15 @@ const COPY = {
   submitLoading: "Logging in...",
   noAccountPrompt: "Don't have an account?",
   signUpLink: "Sign up",
-  invalidCredentials: "Invalid email or password.",
-  genericError: "Something went wrong. Please try again.",
+  enterEmail: "Enter your email address.",
+  enterPassword: "Enter your password.",
+  // Never says which of the two is wrong, so it can't reveal who has an account.
+  mismatch: "That email and password don't match. Try again, or reset your password.",
+};
+
+const FIELDS = {
+  email: COPY.emailLabel,
+  password: COPY.passwordLabel,
 };
 
 /**
@@ -34,14 +45,18 @@ function destinationFor(accountType: AuthUser["accountType"]): string {
   return safeNextPath(new URLSearchParams(window.location.search).get("next")) ?? accountHomeFor(accountType);
 }
 
+/** The API answers a wrong email or password with Supabase's wording; say it plainly. */
+function loginError(error: unknown): unknown {
+  return error instanceof ApiError && error.status === 401 ? new ApiError(401, COPY.mismatch, { code: error.code }) : error;
+}
+
 export default function LoginPage() {
   const router = useRouter();
   const { user, loading: authLoading, login } = useAuth();
+  const form = useFormSubmit({ fields: FIELDS });
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [error, setError] = useState("");
-  const [loading, setLoading] = useState(false);
   const [justRegistered, setJustRegistered] = useState(false);
   const [sessionExpired, setSessionExpired] = useState(false);
   // "Sign up" keeps ?next= too, so signing up instead still returns them there.
@@ -66,23 +81,22 @@ export default function LoginPage() {
     setSignupHref(memberSignupHref(params.get("next")));
   }, []);
 
-  async function handleSubmit(e: React.FormEvent) {
-    e.preventDefault();
-    setError("");
-    setLoading(true);
+  // Checked here first, so the boxes are marked without a round trip; the API checks again.
+  const submit = form.handleSubmit(async () => {
+    const normalized = normalizeEmail(email);
+    const fields: Partial<Record<keyof typeof FIELDS, string>> = {};
+    if (!email.trim()) fields.email = COPY.enterEmail;
+    else if (!normalized.ok) fields.email = normalized.error;
+    if (!password) fields.password = COPY.enterPassword;
+    if (!normalized.ok || !password) throw ApiError.validation(fields);
+
     try {
-      const data = await login(email, password);
+      const data = await login(normalized.value, password);
       router.push(destinationFor(data.accountType));
     } catch (err) {
-      setError(
-        err instanceof ApiError
-          ? err.message || COPY.invalidCredentials
-          : COPY.genericError
-      );
-    } finally {
-      setLoading(false);
+      throw loginError(err);
     }
-  }
+  });
 
   return (
     <>
@@ -117,57 +131,41 @@ export default function LoginPage() {
               </div>
             )}
 
-            {error && (
-              <div className="bg-red-50 border border-red-200 rounded-[8px] px-4 py-3">
-                <p className="font-body text-[13px] text-red-700">{error}</p>
-              </div>
-            )}
+            <form onSubmit={submit} className="flex flex-col gap-6 w-full" noValidate>
+              <ErrorSummary {...form.summary} />
 
-            <form onSubmit={handleSubmit} className="flex flex-col gap-6 w-full">
-              <div className="flex flex-col gap-2">
-                <label htmlFor="email" className="font-body font-semibold text-[13px] text-[#423926]">
-                  {COPY.emailLabel}
-                </label>
-                <input
-                  id="email"
-                  type="email"
-                  autoComplete="email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  required
-                  className="h-[44px] w-full bg-white border border-[#dbe0d9] rounded-[8px] px-4 font-body text-[14px] text-[#423926] placeholder:text-tan-ink outline-none focus:border-[#2c4a34] transition-colors"
-                />
-              </div>
+              <FormField
+                label={COPY.emailLabel}
+                {...form.field("email")}
+                type="email"
+                autoComplete="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+              />
 
               <div className="flex flex-col gap-2">
-                <div className="flex items-center justify-between">
-                  <label htmlFor="password" className="font-body font-semibold text-[13px] text-[#423926]">
-                    {COPY.passwordLabel}
-                  </label>
-                  <Link
-                    href="/forgot-password"
-                    className="font-body text-[12px] text-tan-ink hover:text-[#2c4a34] transition-colors"
-                  >
-                    {COPY.forgotPassword}
-                  </Link>
-                </div>
-                <input
-                  id="password"
+                <FormField
+                  label={COPY.passwordLabel}
+                  {...form.field("password")}
                   type="password"
                   autoComplete="current-password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  required
-                  className="h-[44px] w-full bg-white border border-[#dbe0d9] rounded-[8px] px-4 font-body text-[14px] text-[#423926] placeholder:text-tan-ink outline-none focus:border-[#2c4a34] transition-colors"
                 />
+                <Link
+                  href="/forgot-password"
+                  className="self-end font-body text-[12px] text-tan-ink hover:text-[#2c4a34] transition-colors"
+                >
+                  {COPY.forgotPassword}
+                </Link>
               </div>
 
               <button
                 type="submit"
-                disabled={loading}
+                disabled={form.submitting}
                 className="w-full bg-[#2c4a34] rounded-[8px] py-[14px] font-display font-bold text-[16px] text-white uppercase hover:bg-[#253022] transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
               >
-                {loading ? COPY.submitLoading : COPY.submitIdle}
+                {form.submitting ? COPY.submitLoading : COPY.submitIdle}
               </button>
             </form>
 
