@@ -3,17 +3,11 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useToast } from "@/components/dashboard/ToastProvider";
+import { searchHref } from "@/lib/search/paging";
 
+// Turning Near Me on or off keeps the words and category, and starts again from page 1.
 function buildHref(query: string, category: string, coords?: { lat: number; lng: number }) {
-  const params = new URLSearchParams();
-  if (query) params.set("q", query);
-  if (category) params.set("category", category);
-  if (coords) {
-    params.set("lat", String(coords.lat));
-    params.set("lng", String(coords.lng));
-  }
-  const qs = params.toString();
-  return qs ? `/search?${qs}` : "/search";
+  return searchHref({ q: query, category, coords });
 }
 
 export default function NearMeButton({
