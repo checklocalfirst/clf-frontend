@@ -122,3 +122,17 @@ describe("draftToDecision", () => {
     expect(draftToDecision(5, { decision: "reject", spot: PORTRAIT_SPOT, note: " Too dark. " })).toEqual({ photo_id: 5, decision: "reject", note: "Too dark." });
   });
 });
+
+describe("PhotoReviewCard: the photo", () => {
+  it("is shown whole, not cropped, so nothing at its edges escapes review", () => {
+    render(
+      <PhotoReviewQueue
+        photos={[queued(3, basic, { preview_url: "https://xyz.supabase.co/storage/v1/object/sign/pending/3.jpg?token=t" })]}
+        onReviewed={vi.fn()}
+      />
+    );
+    const image = screen.getByRole("img", { name: /Photo 3$/ });
+    expect(image.className).toContain("object-contain");
+    expect(image.className).not.toContain("object-cover");
+  });
+});

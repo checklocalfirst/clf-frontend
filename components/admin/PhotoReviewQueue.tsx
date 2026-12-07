@@ -31,8 +31,12 @@ function without<T>(record: Record<number, T>, key: number): Record<number, T> {
   return next;
 }
 
-/** Warnings for two photos of one business both set for one spot (main photo, portrait, a milestone). */
-export function placementConflicts(photos: QueuedPhoto[], drafts: Record<number, DecisionDraft>): Map<number, string> {
+/**
+ * Warnings for two photos of one business both set for one spot (main photo, portrait, a
+ * milestone). Only one can go there, so such decisions are never sent together: the Reviews
+ * page keeps the second one waiting with this warning, and the API refuses the pair.
+ */
+export function placementConflicts(photos: readonly QueuedPhoto[], drafts: Record<number, DecisionDraft>): Map<number, string> {
   const claims = new Map<string, number[]>();
   for (const photo of photos) {
     const draft = drafts[photo.id];
@@ -45,7 +49,7 @@ export function placementConflicts(photos: QueuedPhoto[], drafts: Record<number,
     if (ids.length < 2) continue;
     const label = spotLabel(drafts[ids[0]].spot).toLowerCase();
     for (const id of ids) {
-      warnings.set(id, `Another photo of this business is also set as the ${label}. Only one can be; the other would move to the gallery.`);
+      warnings.set(id, `Another photo of this business is also set as the ${label}. Only one photo can be the ${label}: choose another spot for one of them.`);
     }
   }
   return warnings;
