@@ -42,9 +42,9 @@ describe("ErrorSummary", () => {
 
   it("drops repeated lines", () => {
     const lines = summaryLines(
-      "This link or code has expired. Request a new one.",
+      "That link or code didn't work. Check the code, or request a new one.",
       [
-        { key: "token_hash", message: "This link or code has expired. Request a new one." },
+        { key: "token_hash", message: "That link or code didn't work. Check the code, or request a new one." },
         { key: "x", message: "Something else." },
         { key: "y", message: "Something else." },
       ],

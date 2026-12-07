@@ -38,7 +38,7 @@ export type ResetProof = { token_hash: string } | { email: string; code: string 
 
 /**
  * Verifies the link or code and sets the new password in one call, returning the same
- * session as POST /auth/login. 400 TOKEN_INVALID: "This link or code has expired."
+ * session as POST /auth/login. 400 TOKEN_INVALID: the link or code is wrong, used or expired.
  * Only ever called when the person submits: mail scanners that open the link can't use it up.
  */
 export function resetPassword(password: string, proof: ResetProof): Promise<unknown> {

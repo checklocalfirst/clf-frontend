@@ -96,9 +96,9 @@ describe("ResetPasswordForm", () => {
     expect(rememberEmailForNewLink).toHaveBeenCalledWith("jordan@example.com");
   });
 
-  it("offers a new link when the link or code has expired", async () => {
+  it("offers a new link when the link or code didn't work (wrong, used or expired)", async () => {
     resetPassword.mockRejectedValue(
-      new ApiError(400, "This link or code has expired. Request a new one.", { code: "TOKEN_INVALID" })
+      new ApiError(400, "That link or code didn't work. Check the code, or request a new one.", { code: "TOKEN_INVALID" })
     );
     render(<ResetPasswordForm tokenHash="pkce_old" />);
     type("New password", "correct horse");
@@ -107,7 +107,7 @@ describe("ResetPasswordForm", () => {
 
     const link = await screen.findByRole("link", { name: "Send me a new link and code" });
     expect(link.getAttribute("href")).toBe("/forgot-password");
-    expect(screen.getByText("This link or code has expired. Request a new one.")).toBeTruthy();
+    expect(screen.getByText("That link or code didn't work. Check the code, or request a new one.")).toBeTruthy();
     expect(router.replace).not.toHaveBeenCalled();
   });
 });
