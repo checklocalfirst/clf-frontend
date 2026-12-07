@@ -60,7 +60,7 @@ Every form uses the same three pieces:
 | Piece | Job |
 |---|---|
 | `useFormSubmit` (`lib/useFormSubmit.ts`) | Tracks `submitting` and blocks double submits. Catches whatever the submit throws, puts field messages next to fields and everything in the summary, then focuses the first problem. |
-| `ErrorSummary` (`components/ErrorSummary.tsx`) | The red box at the top of the form, with links to each field. It is announced to screen readers. |
+| `ErrorSummary` (`components/ErrorSummary.tsx`) | The red box at the top of the form, with links to each field. It is announced to screen readers. A line that repeats the heading is left out, and a field that isn't on the page gets no link. |
 | `FormField` (`components/FormField.tsx`) | Label, input and message, with `aria-invalid` and `aria-describedby`. It can clean a value on blur (`normalize`). |
 
 The rule that fixed the "nothing happens when I press submit" bug: **an error is never dropped.** If a message names a field the form doesn't show, or names no field at all, it still appears in the summary.
@@ -115,6 +115,10 @@ Every response carries a few security headers (`lib/securityHeaders.ts`, sent by
 - The email has a link (`/reset-password?token_hash=…`) and a code. `/reset-password` with a token asks only for the new password; without one it asks for the email, the code and the new password.
 - **Nothing is verified until the person presses the button** (`POST /auth/password/reset`). Email security scanners open links to check them, so a link verified on page load could be used up before its owner sees it. A test guards this.
 - The API answers with a session, so the person is signed in and goes straight to their home. `TOKEN_INVALID` offers a new link.
+- After 5 wrong codes for one email the API answers `429` with its message on the code field; `parseApiError` keeps a 429's own message when it names a field (a plain 429 gets the generic "slow down"). The form then offers a new link too.
+- "Send me a new link and code" hands the typed email to `/forgot-password` through this tab's sessionStorage drafts (`rememberEmailForNewLink()` in `app/reset-password/password.ts`), never the URL.
+- The new password is checked in the browser first with `lib/password.ts` (8+ characters, at most 72 bytes; the API's rule), because the API uses up the link or code before it saves the password.
+- Links from emails the old site sent arrive as `/reset-password#access_token=…&type=recovery` (or `#error_code=…` once expired). `OldEmailLinkGate` says "This link is from an older email", offers a new one (with the email from the old token filled in), and removes the token from the address bar.
 
 ## Building a listing
 
