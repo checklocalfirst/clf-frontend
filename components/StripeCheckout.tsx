@@ -21,9 +21,12 @@ const appearance: StripeElementsOptions["appearance"] = {
   },
 };
 
-const LOAD_ERROR =
+export const LOAD_ERROR =
   "We couldn't load the secure payment form. An ad or tracker blocker may be blocking Stripe: " +
   "allow js.stripe.com (or try another browser), then try again.";
+
+/** How long to wait for Stripe.js before saying it didn't load (a stalled network never errors). */
+export const LOAD_TIMEOUT_MS = 20_000;
 
 const fonts: StripeElementsOptions["fonts"] = [
   { cssSrc: "https://fonts.googleapis.com/css2?family=Fragment+Mono&display=swap" },
@@ -53,7 +56,8 @@ function PayButton({
 export type CheckoutMode = "payment" | "setup";
 
 interface CheckoutFormProps {
-  onSuccess: () => void;
+  /** Called once Stripe confirms. Gets the confirmed intent's id (null if Stripe didn't return it). */
+  onSuccess: (intentId: string | null) => void;
   returnPath: string;
   submitLabel?: string;
   mode?: CheckoutMode;
@@ -61,9 +65,19 @@ interface CheckoutFormProps {
   beforeSubmit?: ReactNode;
 }
 
-const FAILED = "Payment could not be completed. Please try again.";
+export const FAILED = "Payment could not be completed. Please try again.";
+/** Stripe.js itself failed mid-way (lost connection, a script error): nothing was confirmed. */
+export const FAILED_UNEXPECTEDLY =
+  "We couldn't reach our payment provider, so nothing was saved or charged. Check your connection and try again.";
 
-function CheckoutForm({ onSuccess, returnPath, submitLabel = "Pay now", mode = "payment", beforeSubmit }: CheckoutFormProps) {
+function CheckoutForm({
+  onSuccess,
+  returnPath,
+  submitLabel = "Pay now",
+  mode = "payment",
+  beforeSubmit,
+  onLoadError,
+}: CheckoutFormProps & { onLoadError: () => void }) {
   const stripe = useStripe();
   const elements = useElements();
   const [loading, setLoading] = useState(false);
@@ -71,7 +85,7 @@ function CheckoutForm({ onSuccess, returnPath, submitLabel = "Pay now", mode = "
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
-    if (!stripe || !elements) return;
+    if (!stripe || !elements || loading) return;
 
     setLoading(true);
     setError("");
@@ -84,22 +98,33 @@ function CheckoutForm({ onSuccess, returnPath, submitLabel = "Pay now", mode = "
       redirect: "if_required" as const,
     };
 
-    const result =
-      mode === "setup"
-        ? await stripe.confirmSetup(confirmParams).then((r) => ({ error: r.error, status: r.setupIntent?.status }))
-        : await stripe.confirmPayment(confirmParams).then((r) => ({ error: r.error, status: r.paymentIntent?.status }));
+    // Whatever happens, the button comes back unless Stripe confirmed: a thrown error used to
+    // leave it disabled ("Processing…") for good.
+    let confirmed = false;
+    try {
+      const result =
+        mode === "setup"
+          ? await stripe
+              .confirmSetup(confirmParams)
+              .then((r) => ({ error: r.error, status: r.setupIntent?.status, id: r.setupIntent?.id }))
+          : await stripe
+              .confirmPayment(confirmParams)
+              .then((r) => ({ error: r.error, status: r.paymentIntent?.status, id: r.paymentIntent?.id }));
 
-    if (result.error) {
-      // Stripe's own messages are written for the person paying ("Your card was declined.").
-      setError(result.error.message ?? FAILED);
-      setLoading(false);
-      return;
-    }
-    if (result.status === "succeeded" || result.status === "processing") {
-      onSuccess();
-    } else {
-      setError(FAILED);
-      setLoading(false);
+      if (result.error) {
+        // Stripe's own messages are written for the person paying ("Your card was declined.").
+        setError(result.error.message ?? FAILED);
+      } else if (result.status === "succeeded" || result.status === "processing") {
+        confirmed = true;
+        onSuccess(result.id ?? null);
+      } else {
+        setError(FAILED);
+      }
+    } catch {
+      setError(FAILED_UNEXPECTEDLY);
+    } finally {
+      // After a confirmation the parent moves on; keeping the button disabled stops a second charge.
+      if (!confirmed) setLoading(false);
     }
   }
 
@@ -110,7 +135,7 @@ function CheckoutForm({ onSuccess, returnPath, submitLabel = "Pay now", mode = "
           <p className="font-body text-[13px] text-red-700">{error}</p>
         </div>
       )}
-      <PaymentElement />
+      <PaymentElement onLoadError={onLoadError} />
       {beforeSubmit}
       <PayButton loading={loading} submitLabel={submitLabel} />
     </form>
@@ -122,7 +147,12 @@ function CheckoutForm({ onSuccess, returnPath, submitLabel = "Pay now", mode = "
  * `mode: "setup"` confirms a SetupIntent (card saved, not charged) instead of a
  * PaymentIntent: pass the API's `intent_type`, which is "setup" when a coupon such as
  * PILOTBUSINESS makes the first invoice free.
- * Shared by business signup's Payment step and the member Premium upgrade.
+ * Shared by business signup's Payment step, "Update card" on the billing page and the
+ * member Premium upgrade.
+ *
+ * Nothing here can leave the person stuck: if Stripe.js or the card form doesn't load
+ * (a blocker, no network) they're told and can try again, and if confirming fails in any
+ * way the error shows and the button comes back.
  */
 export default function StripeCheckout({
   clientSecret,
@@ -135,18 +165,24 @@ export default function StripeCheckout({
   const [loadFailed, setLoadFailed] = useState(false);
 
   // If Stripe.js never loads, <Elements> just waits and the pay button stays disabled
-  // with no explanation, so watch the load and say what happened.
+  // with no explanation, so watch the load (with a time limit) and say what happened.
   useEffect(() => {
     let current = true;
+    const timer = setTimeout(() => {
+      if (current) setLoadFailed(true);
+    }, LOAD_TIMEOUT_MS);
     stripePromise
       .then((stripe) => {
+        clearTimeout(timer);
         if (current && !stripe) setLoadFailed(true);
       })
       .catch(() => {
+        clearTimeout(timer);
         if (current) setLoadFailed(true);
       });
     return () => {
       current = false;
+      clearTimeout(timer);
     };
   }, [stripePromise]);
 
@@ -171,7 +207,7 @@ export default function StripeCheckout({
 
   return (
     <Elements key={attempt} stripe={stripePromise} options={options}>
-      <CheckoutForm {...formProps} />
+      <CheckoutForm {...formProps} onLoadError={() => setLoadFailed(true)} />
     </Elements>
   );
 }
