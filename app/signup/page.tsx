@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import Footer from "@/components/Footer";
 import Header from "@/components/Header";
-import { safeNextPath } from "@/lib/safeRedirect";
+import { loginHref, safeNextPath } from "@/lib/safeRedirect";
 import BusinessSignupFlow from "./_business/BusinessSignupFlow";
 import MemberSignup from "./_member/MemberSignup";
 
@@ -22,6 +22,8 @@ const one = (value: string | string[] | undefined): string | null =>
 export default async function SignupPage({ searchParams }: { searchParams: SearchParams }) {
   const params = await searchParams;
   const business = one(params.type) === "business";
+  // The page to return to after signing up or logging in (e.g. the listing whose Save sent them).
+  const next = safeNextPath(one(params.next));
 
   return (
     <>
@@ -38,10 +40,10 @@ export default async function SignupPage({ searchParams }: { searchParams: Searc
             </Link>
             <h1 className="font-display font-bold text-[32px] text-[#423926] leading-none">CREATE YOUR ACCOUNT</h1>
             <p className="font-body text-[14px] text-[#596155]">Join the Check Local First community.</p>
-            <MemberSignup next={safeNextPath(one(params.next))} />
+            <MemberSignup next={next} />
             <p className="font-body text-[13px] text-[#596155]">
               Already have an account?{" "}
-              <Link href="/login" className="text-[#2c4a34] underline hover:text-[#253022] transition-colors">
+              <Link href={loginHref({ next })} className="text-[#2c4a34] underline hover:text-[#253022] transition-colors">
                 Log in
               </Link>
             </p>

@@ -19,7 +19,8 @@ export default function AccountProfilePage() {
     fields: { first_name: "First name", last_name: "Last name", phone: "Phone" },
   });
 
-  const [values, setValues] = useState({ first_name: "", last_name: "", email: "", phone: "" });
+  // Email isn't edited here (it's the sign-in address), so it isn't sent either.
+  const [values, setValues] = useState({ first_name: "", last_name: "", phone: "" });
 
   // Reset the editable form whenever a freshly-fetched user comes in, adjusted
   // during render instead of in an effect so it lands in the same commit.
@@ -30,7 +31,6 @@ export default function AccountProfilePage() {
       setValues({
         first_name: user.first_name ?? "",
         last_name: user.last_name ?? "",
-        email: user.email ?? "",
         phone: user.phone ? formatPhone(user.phone) : "",
       });
     }
@@ -38,10 +38,9 @@ export default function AccountProfilePage() {
 
   const handleSubmit = form.handleSubmit(async () => {
     if (!token) return;
-    // A blank phone is left out: the API only accepts a full number or nothing.
+    // A blank phone is sent as "", which clears it (leaving it out kept the old number).
     const { values: payload, fields } = normalizeFields(values, {
-      phone: { rule: "phone", optional: true },
-      email: { rule: "email", optional: true },
+      phone: { rule: "phone", optional: true, clearWhenBlank: true },
     });
     if (Object.keys(fields).length > 0) throw ApiError.validation(fields);
     const updated = await updateMe(token, payload);

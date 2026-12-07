@@ -7,6 +7,7 @@ import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import { useAuth, accountHomeFor, type AuthUser } from "@/lib/auth";
 import { ApiError } from "@/lib/api";
+import { memberSignupHref } from "@/lib/join-now";
 import { safeNextPath } from "@/lib/safeRedirect";
 
 const COPY = {
@@ -43,6 +44,8 @@ export default function LoginPage() {
   const [loading, setLoading] = useState(false);
   const [justRegistered, setJustRegistered] = useState(false);
   const [sessionExpired, setSessionExpired] = useState(false);
+  // "Sign up" keeps ?next= too, so signing up instead still returns them there.
+  const [signupHref, setSignupHref] = useState("/signup");
 
   // Already signed in: go on rather than showing the form again. This also runs right
   // after a successful login (user changes), so it must go to the same place as the submit
@@ -60,6 +63,7 @@ export default function LoginPage() {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- URL flags are client-only; setting them during render would cause a hydration mismatch
     setJustRegistered(params.has("registered"));
     setSessionExpired(params.has("expired"));
+    setSignupHref(memberSignupHref(params.get("next")));
   }, []);
 
   async function handleSubmit(e: React.FormEvent) {
@@ -170,7 +174,7 @@ export default function LoginPage() {
             <p className="font-body text-[13px] text-tan-ink text-center">
               {COPY.noAccountPrompt}{" "}
               <Link
-                href="/signup"
+                href={signupHref}
                 className="text-[#2c4a34] underline hover:text-[#253022] transition-colors"
               >
                 {COPY.signUpLink}

@@ -10,7 +10,7 @@ export const MIN_PASSWORD = 8;
 export const MAX_PASSWORD_BYTES = 72;
 
 export const PASSWORD_MESSAGES = {
-  tooShort: `Use ${MIN_PASSWORD} or more characters.`,
+  tooShort: `Use at least ${MIN_PASSWORD} characters for your password.`, // the API's wording (auth.schemas.ts)
   tooLong: "Use a shorter password (72 characters at most).",
 } as const;
 

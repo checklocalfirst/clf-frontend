@@ -10,16 +10,15 @@ export interface UserProfile {
   account_type: AccountType;
   created_at: string;
   updated_at: string;
-  // Premium-status fields aren't spelled out in the API doc's GET /users/me shape —
-  // read defensively (optional chaining) until confirmed against a live response.
+  /** A copy of the membership for the rest of the site. The membership page reads Stripe through lib/premium.ts instead. */
   is_premium?: boolean;
-  premium_cancel_at?: string | null;
 }
 
 export interface UserProfileInput {
   first_name?: string;
   last_name?: string;
   email?: string;
+  /** "" clears the phone. */
   phone?: string;
 }
 

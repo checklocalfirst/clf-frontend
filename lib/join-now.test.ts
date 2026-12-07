@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { AuthUser } from "./auth";
-import { ctaHref, footerBusinessLinks, getJoinNowHref, getSaveBusinessesHref } from "./join-now";
+import { businessSignupHref, ctaHref, footerBusinessLinks, getJoinNowHref, getSaveBusinessesHref, memberSignupHref } from "./join-now";
 
 const signedIn = (accountType: AuthUser["accountType"], extra: Partial<AuthUser> = {}): AuthUser => ({
   user_id: "u1",
@@ -77,5 +77,18 @@ describe("footerBusinessLinks", () => {
 
   it("gives shoppers none: those links only bounced them to their account", () => {
     expect(footerBusinessLinks(shopper)).toEqual([]);
+  });
+});
+
+describe("signup links keep ?next=", () => {
+  it("carries a safe path, encoded", () => {
+    expect(memberSignupHref("/businesses/juniper-lane?tab=photos")).toBe("/signup?next=%2Fbusinesses%2Fjuniper-lane%3Ftab%3Dphotos");
+    expect(businessSignupHref("/businesses/juniper-lane")).toBe("/signup?type=business&next=%2Fbusinesses%2Fjuniper-lane");
+  });
+
+  it("drops a missing or off-site next", () => {
+    expect(memberSignupHref(null)).toBe("/signup");
+    expect(memberSignupHref("//evil.example")).toBe("/signup");
+    expect(businessSignupHref("https://evil.example")).toBe("/signup?type=business");
   });
 });
