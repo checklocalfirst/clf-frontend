@@ -80,7 +80,8 @@ The API stays the authority; both sides test against the same case table (`lib/n
 - `POST /auth/login` returns an access token (about 1 hour) plus, from the current API, a `refresh_token` and `expires_at`.
 - `lib/session.ts` stores that session in `localStorage["clf_session"]` and tells listeners when it changes.
 - `lib/auth.tsx` (`AuthProvider`, `useAuth`, `useToken`) exposes the session to React and follows changes from other tabs.
-- When a signed-in request gets a **401**, `apiFetch` calls `POST /auth/refresh` once and retries. Requests that fail together share one refresh.
+- Before sending, `apiFetch` renews a session that has expired or expires within 30 seconds (by `expires_at`), so an hourly renewal doesn't show up as a 401 in the console.
+- When a signed-in request still gets a **401** (no `expires_at`, a wrong clock, a revoked token), `apiFetch` calls `POST /auth/refresh` once and retries. Requests that renew or fail together share one refresh.
 - If the refresh fails, the session is cleared as "expired", and `AuthProvider` sends the person to `/login?expired=1&next=<where they were>`.
 - `next=` only ever accepts a path on this site (`lib/safeRedirect.ts`), so login can't be used to bounce people to another site. It checks the path after the URL parser has tidied it, too: `/.//evil.example` becomes `//evil.example`. `loginHref()` builds every `/login?expired=1&next=…` link (`AuthProvider` and `RequireAuth`).
 
@@ -277,7 +278,9 @@ Measured and fixed in PLAN §12 (a phone on a slow connection was waiting 6–20
 - With no approved photo, the hero's place shows `ListingPhotoPlaceholder` ("Photo in review" or "Photos coming soon"), once. There's no stock photo: a generic picture must never pass for the business.
 - `HERO_HEIGHT` must match the classes in `HeroPhoto`; `sizes` is worked out from it.
 
-`/businesses/[slug]` shows only what the owner chose to show (`lib/listing/publicDetails`): no Call button when the phone is hidden, no hours button when hours are hidden, and no street address or map for online-only businesses or hidden addresses. An unknown slug is a real HTTP 404, which needs no `loading.tsx` (or other Suspense boundary) above the page: once streaming has started, Next can only send 200.
+`/businesses/[slug]` shows only what the owner chose to show (`lib/listing/publicDetails`): no Call or Email button when the phone or email is hidden, no hours button when hours are hidden, and no street address or map for online-only businesses or hidden addresses. "Meet the owner" shows a published bio with or without an approved portrait.
+
+**One body, two pages.** Everything from the offer banner to the timeline is `_components/ListingSections.tsx`. The public page renders it, and so does the owner's private preview, `/dashboard/me`, so the preview can't drift from what customers see. The preview feeds it the owner's data (`lib/listing/preview.ts`: a live listing's public photos, or before it's live the owner's approved ones) and says why the listing isn't live in words, never a raw status. It wraps the sections in `components/listing/ListingPreview`, which lays the page out at laptop width and scales it to fit beside the dashboard menu, and makes the buttons inert: `TrackedLink` counts no clicks, and the save and reveal-code buttons are shown switched off. Change the listing page in `ListingSections` and its components, never in the preview. An unknown slug is a real HTTP 404, which needs no `loading.tsx` (or other Suspense boundary) above the page: once streaming has started, Next can only send 200.
 
 ## Email
 
