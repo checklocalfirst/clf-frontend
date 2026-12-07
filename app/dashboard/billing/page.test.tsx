@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
-// The billing page: where "Update card" shows, and what deleting the business says and does.
+// The billing page: what deleting the business says and does. (The card section has its
+// own tests in components/billing.)
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { ToastProvider } from "@/components/dashboard/ToastProvider";
@@ -29,9 +30,7 @@ vi.mock("@/lib/business-dashboard", () => ({
   upgradeBusinessTier: vi.fn(),
   cancelBusinessTier: vi.fn(),
 }));
-vi.mock("./UpdateCard", () => ({
-  default: ({ billingStatus }: { billingStatus: string }) => <section aria-label="Update card">{billingStatus}</section>,
-}));
+vi.mock("@/components/billing/PaymentMethodSection", () => ({ default: () => <section aria-label="Update card" /> }));
 
 beforeEach(() => {
   mocks.accountType = "business";
@@ -56,33 +55,12 @@ async function deleteBusiness() {
   await waitFor(() => expect(mocks.deleteMyBusiness).toHaveBeenCalledWith("owner-token", "nest"));
 }
 
-describe("billing page: Update card", () => {
-  it("puts it first for a past-due owner", () => {
-    mocks.business.billing_status = "past_due";
+describe("billing page: the card section", () => {
+  it("comes first, so a failed payment is the first thing an owner sees", () => {
     renderPage();
     const card = screen.getByRole("region", { name: "Update card" });
     const plan = screen.getByText("Current Plan");
     expect(card.compareDocumentPosition(plan) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-  });
-
-  it("offers it to a healthy owner, but not on a complimentary or ended plan", () => {
-    renderPage();
-    expect(screen.getByRole("region", { name: "Update card" })).toBeTruthy();
-    cleanup();
-    mocks.business.is_comped = true;
-    renderPage();
-    expect(screen.queryByRole("region", { name: "Update card" })).toBeNull();
-    cleanup();
-    mocks.business = { ...mocks.business, is_comped: false, billing_status: "canceled" };
-    renderPage();
-    expect(screen.queryByRole("region", { name: "Update card" })).toBeNull();
-  });
-
-  it("sends an owner who hasn't paid yet to finish signing up", () => {
-    mocks.business.billing_status = "awaiting_payment";
-    renderPage();
-    expect(screen.queryByRole("region", { name: "Update card" })).toBeNull();
-    expect(screen.getByRole("link", { name: "Finish payment" }).getAttribute("href")).toBe("/signup?type=business");
   });
 });
 
