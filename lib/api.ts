@@ -199,18 +199,17 @@ async function requestRefresh(current: Session): Promise<string | null> {
 const REFRESH_AHEAD_SECONDS = 30;
 
 /**
- * The token to send. If it's the stored session's and that session has expired, or is
- * about to (by `expires_at`), the session is renewed first, sharing the one refresh in
- * flight. Waiting for the API's 401 left an error in the browser console and repeated the
- * request on every renewal (about hourly). The 401 path in apiFetch stays as the fallback:
- * for sessions without `expires_at`, a wrong clock, or a token revoked early.
+ * Whether to renew the session before sending: the token is the stored session's, and that
+ * session has expired or is about to (by `expires_at`). Waiting for the API's 401 left an
+ * error in the browser console and repeated the request on every renewal (about hourly).
+ * The 401 path in apiFetch stays as the fallback: for sessions without `expires_at`, a
+ * wrong clock, or a token revoked early.
  */
-async function tokenToSend(token: string): Promise<string> {
-  if (typeof window === "undefined") return token;
+function isDueForRefresh(token: string): boolean {
+  if (typeof window === "undefined") return false;
   const current = readSession();
-  if (!current?.expires_at || current.access_token !== token) return token;
-  if (current.expires_at - Date.now() / 1000 > REFRESH_AHEAD_SECONDS) return token;
-  return (await refreshAccessToken(token)) ?? token;
+  if (!current?.expires_at || current.access_token !== token) return false;
+  return current.expires_at - Date.now() / 1000 <= REFRESH_AHEAD_SECONDS;
 }
 
 /** Returns a fresh access token to retry with, or null if the session can't be renewed. */
@@ -317,7 +316,10 @@ async function readBody<T>(res: Response): Promise<T> {
 
 export async function apiFetch<T = unknown>(path: string, options: ApiFetchOptions = {}): Promise<T> {
   const { token: givenToken, onUploadProgress, ...init } = options;
-  const token = givenToken ? await tokenToSend(givenToken) : givenToken;
+  // Renewed first when due, sharing the one refresh in flight. (Otherwise the request goes
+  // out straight away, without waiting a tick.)
+  const token =
+    givenToken && isDueForRefresh(givenToken) ? ((await refreshAccessToken(givenToken)) ?? givenToken) : givenToken;
   const res = await send(path, init, token, onUploadProgress);
 
   // Only a request that carried a token can have an expired session. An anonymous 401
