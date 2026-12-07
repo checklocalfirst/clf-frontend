@@ -7,13 +7,18 @@ import SearchBar from "@/components/SearchBar";
 import FollowCarousel from "@/components/FollowCarousel";
 import NeighborsCarousel from "@/components/NeighborsCarousel";
 import SaveBusinessesLink from "@/components/SaveBusinessesLink";
+import RoleAwareLink from "@/components/RoleAwareLink";
 import TextWithBreaks from "@/components/TextWithBreaks";
 import { getEnrichedBusinesses } from "@/lib/directory";
+import { INSTAGRAM_URL } from "@/lib/site";
 import { placeLine } from "@/lib/listing/address";
 import { skipsImageOptimiser } from "@/lib/photos/storageUrls";
-import { BUSINESS_SIGNUP_HREF } from "@/lib/join-now";
 
 /* Images served from /public. */
+// Both heroes' wordmarks are the same file. With the same `sizes` they share one preload,
+// whichever hero is shown; different ones preloaded a file the hidden hero never used.
+const WORDMARK_SIZES = "(min-width: 768px) 383px, 288px";
+
 const IMG = {
   heroDesktop:     "/mainpage2.JPG",
   wordmarkDesktop: "/clfheadlogo.png",
@@ -27,7 +32,6 @@ const IMG = {
   ig4:             "/sasquatchsnacks.jpg",
 };
 
-const INSTAGRAM_URL = "https://www.instagram.com/checklocalfirstreno/";
 
 // User-facing copy, kept together so wording can be edited without touching layout/markup below.
 const COPY = {
@@ -60,7 +64,7 @@ const COPY = {
     desktopEyebrow: "FEATURED BUSINESS",
     mobileCta: "View full profile",
     desktopCta: "VIEW FULL PROFILE",
-    fallbackDescription: "No description provided yet..",
+    fallbackDescription: "No description provided yet.",
   },
   becomeMember: {
     eyebrow: "Membership",
@@ -170,16 +174,17 @@ export default async function HomePage() {
         <div className="absolute inset-0 bg-gradient-to-b from-transparent to-black/45 pointer-events-none" />
 
         {/* Wordmark */}
-        <div className="absolute left-1/2 -translate-x-1/2 top-16 w-[383px] h-[270px]">
+        {/* The page's h1 is the wordmark, here and in the phone hero (only one is shown). */}
+        <h1 className="absolute left-1/2 -translate-x-1/2 top-16 w-[383px] h-[270px]">
           <Image
             src={IMG.wordmarkDesktop}
             alt="Check Local First"
             fill
             loading="eager"
-            sizes="383px"
+            sizes={WORDMARK_SIZES}
             className="object-contain"
           />
-        </div>
+        </h1>
 
         {/* Tagline */}
         <p className="absolute bottom-32 left-1/2 -translate-x-1/2 w-[1029px] text-center font-display font-bold text-[40px] text-[#faf6e9]">
@@ -205,17 +210,18 @@ export default async function HomePage() {
         />
         <div className="absolute inset-0 bg-[rgba(21,24,20,0.36)] pointer-events-none" />
 
-        <div className="relative w-[288px] h-[203px]">
+        <h1 className="relative w-[288px] h-[203px]">
           <Image
             src={IMG.wordmarkMobile}
             alt="Check Local First"
             fill
             loading="eager"
-            sizes="288px"
+            sizes={WORDMARK_SIZES}
             className="object-contain"
           />
-        </div>
+        </h1>
 
+        {/* Phones get SearchBar's short placeholder: this one is cut off mid-word there. */}
         <SearchBar placeholder={COPY.heroSearchPlaceholder} className="w-full" />
 
         <p className="relative font-body text-[12px] text-[#f0edd8] text-center leading-5">
@@ -317,7 +323,7 @@ export default async function HomePage() {
       {/* Mobile */}
       <section className="md:hidden bg-[#d9d1c7] flex flex-col">
         <div className="flex flex-col gap-[14px] items-center text-center pt-[56px] pb-6 px-[30px]">
-          <p className="font-display font-bold text-[9px] text-[#6b7d67] tracking-[3px] uppercase w-full">{COPY.featured.mobileEyebrow}</p>
+          <p className="font-display font-bold text-[9px] text-[#41523d] tracking-[3px] uppercase w-full">{COPY.featured.mobileEyebrow}</p>
           <h2 className="font-display font-bold text-[30px] text-[#253022] leading-[38px] w-full">{featured.name}</h2>
           <p className="font-display font-bold text-[9px] text-[#423926] tracking-[1.8px] uppercase w-full">
             {featuredCategory}
@@ -341,7 +347,7 @@ export default async function HomePage() {
       {/* Desktop */}
       <section className="hidden md:block relative bg-[#faf6e9] py-24 overflow-hidden">
         <div className="px-20">
-          <p className="font-display font-bold text-[13px] text-[#b7a78c] uppercase tracking-wider">{COPY.featured.desktopEyebrow}</p>
+          <p className="font-display font-bold text-[13px] text-tan-ink uppercase tracking-wider">{COPY.featured.desktopEyebrow}</p>
           <p className="font-display font-bold text-[40px] text-[#151814] mt-[6px]">{featured.name.toUpperCase()}</p>
           <p className="font-display font-bold text-[13px] text-[#596155] uppercase mt-1">{featuredCategory}</p>
 
@@ -401,10 +407,11 @@ export default async function HomePage() {
         <p className="hidden md:block font-body text-[20px] text-[#596155] leading-[1.6]">
           {COPY.beFound.desktopBody}
         </p>
-        <Link href={BUSINESS_SIGNUP_HREF} className="border border-[#253022] md:bg-[#253022] md:border-transparent md:text-white text-[#253022] font-display font-bold text-[10px] md:text-[20px] tracking-[1.8px] md:tracking-normal uppercase px-7 md:px-10 py-[15px] md:py-4 rounded-[2px] md:rounded-[100px] inline-flex items-center gap-2 hover:opacity-80 transition-opacity">
+        {/* Signed-out visitors only: signup would bounce a signed-in person to their account. */}
+        <RoleAwareLink cta="list-business" className="border border-[#253022] md:bg-[#253022] md:border-transparent md:text-white text-[#253022] font-display font-bold text-[10px] md:text-[20px] tracking-[1.8px] md:tracking-normal uppercase px-7 md:px-10 py-[15px] md:py-4 rounded-[2px] md:rounded-[100px] inline-flex items-center gap-2 hover:opacity-80 transition-opacity">
           {COPY.beFound.cta}
           <span className="hidden md:block"><ChevronRight color="white" /></span>
-        </Link>
+        </RoleAwareLink>
       </section>
 
       {/* ════════════════════════════════
@@ -417,14 +424,15 @@ export default async function HomePage() {
           <h2 className="font-display font-bold text-[17px] text-[#253022] tracking-[0.5px] uppercase w-full">{COPY.followCommunity.mobileHeading}</h2>
           <a href={INSTAGRAM_URL} target="_blank" rel="noopener noreferrer" className="font-body text-[11px] text-[#596155] w-full hover:underline">{COPY.followCommunity.handle}</a>
         </div>
+        {/* Pictures for pointer users; the handle above is the same link for everyone else. */}
         <div className="flex gap-[2px] h-[128px]">
-          <a href={INSTAGRAM_URL} target="_blank" rel="noopener noreferrer" className="flex-1 relative overflow-hidden">
+          <a href={INSTAGRAM_URL} target="_blank" rel="noopener noreferrer" tabIndex={-1} aria-hidden="true" className="flex-1 relative overflow-hidden">
             <Image src={IMG.ig1} alt="" fill sizes="33vw" className="object-cover" />
           </a>
-          <a href={INSTAGRAM_URL} target="_blank" rel="noopener noreferrer" className="flex-1 relative overflow-hidden">
+          <a href={INSTAGRAM_URL} target="_blank" rel="noopener noreferrer" tabIndex={-1} aria-hidden="true" className="flex-1 relative overflow-hidden">
             <Image src={IMG.ig2} alt="" fill sizes="33vw" className="object-cover" />
           </a>
-          <a href={INSTAGRAM_URL} target="_blank" rel="noopener noreferrer" className="flex-1 relative overflow-hidden">
+          <a href={INSTAGRAM_URL} target="_blank" rel="noopener noreferrer" tabIndex={-1} aria-hidden="true" className="flex-1 relative overflow-hidden">
             <Image src={IMG.ig3} alt="" fill sizes="33vw" className="object-cover" />
           </a>
         </div>
@@ -436,7 +444,7 @@ export default async function HomePage() {
           <h2 className="font-display font-bold text-[64px] text-[#151814] uppercase">{COPY.followCommunity.desktopHeading}</h2>
         </div>
         <FollowCarousel />
-        <a href={INSTAGRAM_URL} target="_blank" rel="noopener noreferrer" className="font-body text-[20px] text-[#6b7d67] text-center py-6 hover:underline">{COPY.followCommunity.handle}</a>
+        <a href={INSTAGRAM_URL} target="_blank" rel="noopener noreferrer" className="font-body text-[20px] text-[#596155] text-center py-6 hover:underline">{COPY.followCommunity.handle}</a>
       </section>
 
       <Footer />

@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import Image from "next/image";
-import Link from "next/link";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import SearchBar from "@/components/SearchBar";
+import RoleAwareLink from "@/components/RoleAwareLink";
 
 export const metadata: Metadata = {
   title: "About",
@@ -97,7 +97,7 @@ export default function AboutPage() {
 
       {/* Mobile */}
       <section className="md:hidden bg-[#faf6e9] flex flex-col gap-5 items-center text-center pt-[44px] pb-[36px] px-[28px]">
-        <p className="font-display font-bold text-[9px] text-[#b7a78c] tracking-[3px] uppercase w-full">
+        <p className="font-display font-bold text-[9px] text-tan-ink tracking-[3px] uppercase w-full">
           {COPY.storyMobileEyebrow}
         </p>
         <h1 className="font-display font-bold text-[34px] text-[#151814] uppercase tracking-[0.5px] leading-[42px] w-full">
@@ -125,7 +125,7 @@ export default function AboutPage() {
       <section className="hidden md:flex flex-col items-center gap-12 bg-[#faf6e9] px-[280px] py-[120px]">
         {/* Founder block */}
         <div className="flex flex-col gap-8 w-full">
-          <p className="font-display font-bold text-[13px] text-[#b7a78c] uppercase tracking-widest">{COPY.founderEyebrowDesktop}</p>
+          <p className="font-display font-bold text-[13px] text-tan-ink uppercase tracking-widest">{COPY.founderEyebrowDesktop}</p>
           <div className="relative h-[480px] w-full rounded-[12px] overflow-hidden">
             <Image src={IMG.founder} alt={FOUNDER_ALT} fill sizes="100vw" className="object-cover" />
           </div>
@@ -143,12 +143,12 @@ export default function AboutPage() {
           </div>
         </div>
 
-        <Link
-          href="/signup"
+        <RoleAwareLink
+          cta="sign-up"
           className="bg-[#2c3b2a] text-[#f0edd8] font-display font-bold text-[20px] uppercase px-12 py-5 rounded-[2px] hover:opacity-90 transition-opacity"
         >
           {COPY.joinCtaDesktop}
-        </Link>
+        </RoleAwareLink>
 
         <p className="font-body text-[16px] text-[#596155] leading-[1.7] text-center max-w-[640px]">
           {JOIN_SNIPPET}
@@ -160,7 +160,7 @@ export default function AboutPage() {
       ════════════════════════════════ */}
       <section className="md:hidden bg-[#f4f3ee] flex flex-col">
         <div className="flex items-center justify-center pt-[52px] pb-[22px] px-[28px]">
-          <p className="font-display font-bold text-[9px] text-[#b7a78c] tracking-[3px] uppercase text-center w-full">
+          <p className="font-display font-bold text-[9px] text-tan-ink tracking-[3px] uppercase text-center w-full">
             {COPY.founderEyebrowMobile}
           </p>
         </div>
@@ -190,12 +190,12 @@ export default function AboutPage() {
         <h2 className="font-display font-bold text-[18px] text-[#253022] uppercase tracking-[0.5px] leading-[26px] text-center">
           {COPY.joinHeadingMobile}
         </h2>
-        <Link
-          href="/signup"
+        <RoleAwareLink
+          cta="sign-up"
           className="bg-[#151814] text-[#faf6e9] font-display font-bold text-[10px] tracking-[1.8px] uppercase px-[30px] py-4 rounded-[2px] hover:opacity-90 transition-opacity"
         >
           {COPY.joinCtaMobile}
-        </Link>
+        </RoleAwareLink>
         <p className="font-body text-[12px] text-[#596155] leading-[22px] text-center">
           {JOIN_SNIPPET}
         </p>

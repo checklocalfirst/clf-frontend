@@ -71,7 +71,7 @@ export default function FavoritesPage() {
               type="button"
               onClick={() => handleRemove(fav.business_id)}
               disabled={removingId === fav.business_id}
-              className="flex-shrink-0 font-display font-bold text-[12px] text-[#b7a78c] uppercase hover:text-red-600 transition-colors cursor-pointer disabled:opacity-60"
+              className="flex-shrink-0 font-display font-bold text-[12px] text-tan-ink uppercase hover:text-red-600 transition-colors cursor-pointer disabled:opacity-60"
             >
               {removingId === fav.business_id ? "Removing…" : "Remove"}
             </button>

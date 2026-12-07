@@ -30,8 +30,8 @@ describe("photos from the database on any host", () => {
     const { container } = render(
       <div>
         <StoredPhoto photo={{ url: OURS, blur_data_url: null }} alt="Card" sizes="100px" />
-        <OwnerSection bio="Short bio." photoUrl={OURS} firstName="Ada" />
-        <TimelineSection entries={[{ year: "2020", description: "Opened.", photoUrl: OURS }]} visitHref={null} />
+        <OwnerSection bio="Short bio." photoUrl={OURS} firstName="Ada" businessName="Juniper Lane" />
+        <TimelineSection entries={[{ year: "2020", description: "Opened.", photoUrl: OURS }]} visitHref={null} businessName="Juniper Lane" />
         <PhotoThumb src={OURS} alt="Thumb" sizes="100px" />
       </div>
     );
@@ -43,8 +43,8 @@ describe("photos from the database on any host", () => {
       <div>
         <StoredPhoto photo={{ url, blur_data_url: null }} alt="Card" sizes="100px" />
         <HeroPhoto name="Juniper Lane" photo={{ url, width: 1000, height: 1000, blur_data_url: null }} pilot={false} listing={{ has_photos_in_review: false }} />
-        <OwnerSection bio="Short bio." photoUrl={url} firstName="Ada" />
-        <TimelineSection entries={[{ year: "2020", description: "Opened.", photoUrl: url }]} visitHref={null} />
+        <OwnerSection bio="Short bio." photoUrl={url} firstName="Ada" businessName="Juniper Lane" />
+        <TimelineSection entries={[{ year: "2020", description: "Opened.", photoUrl: url }]} visitHref={null} businessName="Juniper Lane" />
         <PhotoThumb src={url} alt="Thumb" sizes="100px" />
       </div>
     );

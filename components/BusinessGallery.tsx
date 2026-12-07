@@ -3,6 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 import StoredPhoto from "@/components/photos/StoredPhoto";
 import type { CardPhoto } from "@/lib/directory";
+import { squareCoverSizes } from "@/lib/photos/coverSizes";
+import { usePrefersReducedMotion } from "@/lib/useMediaQuery";
 
 interface GalleryPhoto extends CardPhoto {
   id: number;
@@ -36,26 +38,34 @@ const AUTOSCROLL_INTERVAL_MS = 30;
 const AUTOSCROLL_RESUME_DELAY_MS = 2500;
 
 // One layout for every screen size (md: is the desktop breakpoint), so each photo is in
-// the page once. `sizes` must match the tile widths, or phones download desktop files.
+// the page once. `width` must match the tile widths, or phones download desktop files;
+// squareCoverSizes widens it for landscape photos, which the square tiles crop.
 const TILE = {
   scroller: {
     className: "w-[220px] md:w-[380px] flex-shrink-0",
-    sizes: "(min-width: 768px) 380px, 220px",
+    width: { desktop: "380px", mobile: "220px" },
   },
   single: {
     // Capped so a lone square photo doesn't grow to the full page width.
     className: "w-full md:w-[500px] md:max-w-full",
-    sizes: "(min-width: 768px) 500px, calc(100vw - 32px)",
+    width: { desktop: "500px", mobile: "calc(100vw - 32px)" },
   },
   pair: {
     className: "flex-1 md:flex-initial md:w-[500px] md:max-w-full",
-    sizes: "(min-width: 768px) 500px, calc(50vw - 22px)",
+    width: { desktop: "500px", mobile: "calc(50vw - 22px)" },
   },
 } as const;
 
 export default function BusinessGallery({ photos, businessName }: { photos: GalleryPhoto[]; businessName: string }) {
   const scrollerRef = useRef<HTMLDivElement>(null);
-  const [paused, setPaused] = useState(false);
+  // Autoscroll stops while the pointer is over the photos, while keyboard focus is on the
+  // gallery's controls, for a moment after a tap or arrow click, and always for visitors
+  // whose device asks for less motion.
+  const [hovering, setHovering] = useState(false);
+  const [focused, setFocused] = useState(false);
+  const [interacting, setInteracting] = useState(false);
+  const reducedMotion = usePrefersReducedMotion();
+  const paused = hovering || focused || interacting || reducedMotion;
   const resumeTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const scrollable = photos.length >= SCROLL_THRESHOLD;
@@ -84,9 +94,9 @@ export default function BusinessGallery({ photos, businessName }: { photos: Gall
   // Manual interaction (arrow click, touch drag) pauses autoscroll briefly
   // instead of fighting the user's own scroll.
   function pauseThenResume() {
-    setPaused(true);
+    setInteracting(true);
     if (resumeTimeoutRef.current) clearTimeout(resumeTimeoutRef.current);
-    resumeTimeoutRef.current = setTimeout(() => setPaused(false), AUTOSCROLL_RESUME_DELAY_MS);
+    resumeTimeoutRef.current = setTimeout(() => setInteracting(false), AUTOSCROLL_RESUME_DELAY_MS);
   }
 
   if (photos.length === 0) return null;
@@ -98,11 +108,17 @@ export default function BusinessGallery({ photos, businessName }: { photos: Gall
     const first = el?.firstElementChild as HTMLElement | null;
     if (!el || !first) return;
     const amount = first.offsetWidth + parseFloat(getComputedStyle(el).columnGap || "0");
-    el.scrollBy({ left: dir === "right" ? amount : -amount, behavior: "smooth" });
+    el.scrollBy({ left: dir === "right" ? amount : -amount, behavior: reducedMotion ? "auto" : "smooth" });
   }
 
   return (
-    <div className="bg-[#faf6e9] px-[16px] md:px-[64px] pt-[8px] md:pt-[16px] pb-[32px] md:pb-[48px]">
+    <div
+      className="bg-[#faf6e9] px-[16px] md:px-[64px] pt-[8px] md:pt-[16px] pb-[32px] md:pb-[48px]"
+      onFocus={() => setFocused(true)}
+      onBlur={(e) => {
+        if (!(e.relatedTarget instanceof Node && e.currentTarget.contains(e.relatedTarget))) setFocused(false);
+      }}
+    >
       {scrollable && (
         <div className="flex items-center justify-end gap-2 md:gap-3 mb-[16px] md:mb-[24px]">
           <ArrowButton direction="left" onClick={() => scrollOneTile("left")} />
@@ -111,8 +127,8 @@ export default function BusinessGallery({ photos, businessName }: { photos: Gall
       )}
       <div
         ref={scrollerRef}
-        onMouseEnter={() => scrollable && setPaused(true)}
-        onMouseLeave={() => scrollable && setPaused(false)}
+        onMouseEnter={() => scrollable && setHovering(true)}
+        onMouseLeave={() => scrollable && setHovering(false)}
         onTouchStart={() => scrollable && pauseThenResume()}
         className={
           scrollable
@@ -126,7 +142,7 @@ export default function BusinessGallery({ photos, businessName }: { photos: Gall
             className={`relative aspect-square rounded-[10px] md:rounded-[12px] overflow-hidden bg-[#c9d2cf] ${tile.className}`}
           >
             {/* Lazy: the hero above is the page's main image (HeroPhoto). */}
-            <StoredPhoto photo={photo} alt={`${businessName} gallery photo ${i + 1}`} sizes={tile.sizes} />
+            <StoredPhoto photo={photo} alt={`${businessName} gallery photo ${i + 1}`} sizes={squareCoverSizes(tile.width, photo)} />
           </div>
         ))}
       </div>

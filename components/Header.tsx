@@ -3,7 +3,9 @@
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useId, useRef } from "react";
+import { useDropdownDismiss } from "@/lib/a11y/useDropdownDismiss";
+import { useModalFocus } from "@/lib/a11y/useModalFocus";
 import { useAuth, accountHomeFor, accountLinks, type AccountType } from "@/lib/auth";
 
 // Rendered before the Membership dropdown, which always comes last.
@@ -25,13 +27,16 @@ const HOME_LINK_LABEL: Record<AccountType, string> = {
   user: "My Account",
 };
 
-function AccountIcon() {
+/** Where "Skip to main content" lands: just after the header, on every page that has one. */
+export const MAIN_CONTENT_ID = "main-content";
+
+function AccountIcon({ color = "white", size = 16 }: { color?: string; size?: number }) {
   return (
-    <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
-      <circle cx="8" cy="5.5" r="2.75" stroke="white" strokeWidth="1.4" />
+    <svg width={size} height={size} viewBox="0 0 16 16" fill="none" aria-hidden="true">
+      <circle cx="8" cy="5.5" r="2.75" stroke={color} strokeWidth="1.4" />
       <path
         d="M2.5 14c0-3 2.5-5 5.5-5s5.5 2 5.5 5"
-        stroke="white"
+        stroke={color}
         strokeWidth="1.4"
         strokeLinecap="round"
       />
@@ -47,6 +52,7 @@ function ChevronIcon({ open }: { open: boolean }) {
       viewBox="0 0 12 12"
       fill="none"
       className={`transition-transform flex-shrink-0 ${open ? "rotate-180" : ""}`}
+      aria-hidden="true"
     >
       <path d="M2.5 4.5L6 8L9.5 4.5" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
@@ -61,7 +67,11 @@ export default function Header() {
   const [membershipMenuOpen, setMembershipMenuOpen] = useState(false);
   const [mobileMembershipOpen, setMobileMembershipOpen] = useState(false);
   const accountMenuRef = useRef<HTMLDivElement>(null);
+  const accountButtonRef = useRef<HTMLButtonElement>(null);
   const membershipMenuRef = useRef<HTMLDivElement>(null);
+  const membershipButtonRef = useRef<HTMLButtonElement>(null);
+  const mobileMenuRef = useRef<HTMLDivElement>(null);
+  const ids = { membership: useId(), account: useId(), mobileMenu: useId() };
 
   const membershipActive = pathname.startsWith("/membership");
 
@@ -75,29 +85,21 @@ export default function Header() {
     setMembershipMenuOpen(false);
   }
 
-  // Close the account dropdown on an outside click
-  useEffect(() => {
-    if (!accountMenuOpen) return;
-    function handleClick(e: MouseEvent) {
-      if (accountMenuRef.current && !accountMenuRef.current.contains(e.target as Node)) {
-        setAccountMenuOpen(false);
-      }
-    }
-    document.addEventListener("mousedown", handleClick);
-    return () => document.removeEventListener("mousedown", handleClick);
-  }, [accountMenuOpen]);
+  // The desktop dropdowns close on an outside click, on Escape, and when focus leaves them.
+  useDropdownDismiss(accountMenuRef, {
+    open: accountMenuOpen,
+    onClose: () => setAccountMenuOpen(false),
+    trigger: accountButtonRef,
+  });
+  useDropdownDismiss(membershipMenuRef, {
+    open: membershipMenuOpen,
+    onClose: () => setMembershipMenuOpen(false),
+    trigger: membershipButtonRef,
+  });
 
-  // Close the membership dropdown on an outside click
-  useEffect(() => {
-    if (!membershipMenuOpen) return;
-    function handleClick(e: MouseEvent) {
-      if (membershipMenuRef.current && !membershipMenuRef.current.contains(e.target as Node)) {
-        setMembershipMenuOpen(false);
-      }
-    }
-    document.addEventListener("mousedown", handleClick);
-    return () => document.removeEventListener("mousedown", handleClick);
-  }, [membershipMenuOpen]);
+  // The phone menu covers the page, so it behaves as a modal dialog: focus moves in and
+  // stays in, Escape closes it, and focus returns to the menu button afterwards.
+  useModalFocus(mobileMenuRef, { open: menuOpen, onClose: () => setMenuOpen(false) });
 
   // Lock body scroll while menu is open
   useEffect(() => {
@@ -114,6 +116,12 @@ export default function Header() {
 
   return (
     <>
+      <a
+        href={`#${MAIN_CONTENT_ID}`}
+        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[70] focus:bg-[#253022] focus:text-[#faf6e9] focus:font-display focus:font-bold focus:text-[14px] focus:uppercase focus:px-4 focus:py-3 focus:rounded-[8px]"
+      >
+        Skip to main content
+      </a>
       <header className="sticky top-0 z-50 md:relative">
         {/* ── Desktop (md+) ── */}
         <div className="hidden md:flex items-center justify-between h-24 pl-16 pr-10 bg-[#faf6e9] border-b border-[#dbe0d9]">
@@ -137,9 +145,11 @@ export default function Header() {
 
               <div className="relative flex-shrink-0" ref={membershipMenuRef}>
                 <button
+                  ref={membershipButtonRef}
                   type="button"
                   onClick={() => setMembershipMenuOpen((o) => !o)}
                   aria-expanded={membershipMenuOpen}
+                  aria-controls={ids.membership}
                   className={`font-display font-bold text-[20px] uppercase whitespace-nowrap transition-colors flex items-center gap-1 cursor-pointer ${
                     membershipActive ? "text-[#253022]" : "text-[#596155] hover:text-[#253022]"
                   }`}
@@ -149,7 +159,7 @@ export default function Header() {
                 </button>
 
                 {membershipMenuOpen && (
-                  <div className="absolute left-0 top-[calc(100%+8px)] w-[200px] bg-white border border-[#dbe0d9] rounded-[12px] shadow-lg py-2 flex flex-col z-50">
+                  <div id={ids.membership} className="absolute left-0 top-[calc(100%+8px)] w-[200px] bg-white border border-[#dbe0d9] rounded-[12px] shadow-lg py-2 flex flex-col z-50">
                     {MEMBERSHIP_LINKS.map(({ label, href }) => (
                       <Link
                         key={href}
@@ -181,17 +191,19 @@ export default function Header() {
                   </Link>
                   <div className="relative flex-shrink-0" ref={accountMenuRef}>
                     <button
+                      ref={accountButtonRef}
                       type="button"
                       onClick={() => setAccountMenuOpen((o) => !o)}
                       aria-label="My account"
                       aria-expanded={accountMenuOpen}
+                      aria-controls={ids.account}
                       className="bg-[#2c4a34] w-10 h-10 rounded-full flex items-center justify-center hover:bg-[#253022] transition-colors cursor-pointer"
                     >
                       <AccountIcon />
                     </button>
 
                     {accountMenuOpen && (
-                      <div className="absolute right-0 top-[calc(100%+8px)] w-[220px] bg-white border border-[#dbe0d9] rounded-[12px] shadow-lg py-2 flex flex-col z-50">
+                      <div id={ids.account} className="absolute right-0 top-[calc(100%+8px)] w-[220px] bg-white border border-[#dbe0d9] rounded-[12px] shadow-lg py-2 flex flex-col z-50">
                         {accountLinks(user).map((link) => (
                           <Link
                             key={link.href}
@@ -245,65 +257,60 @@ export default function Header() {
               <Image src="/clfblacklogo.png" alt="Check Local First" width={38} height={43} priority className="w-full h-full object-contain" />
             </Link>
 
+            {/* The open menu covers this button and has its own close button. */}
             <button
-              onClick={() => setMenuOpen((o) => !o)}
-              aria-label={menuOpen ? "Close menu" : "Open menu"}
+              type="button"
+              onClick={() => setMenuOpen(true)}
+              aria-label="Menu"
+              aria-expanded={menuOpen}
+              aria-controls={ids.mobileMenu}
               className="flex flex-col gap-[5px] items-center justify-center w-6 h-6 flex-shrink-0 cursor-pointer"
             >
-              {menuOpen ? (
-                /* X */
-                <svg width="18" height="18" viewBox="0 0 18 18" fill="none">
-                  <path d="M1 1L17 17M17 1L1 17" stroke="#151814" strokeWidth="1.8" strokeLinecap="round" />
-                </svg>
-              ) : (
-                /* Hamburger */
-                <>
-                  <span className="bg-[#151814] block h-[1.5px] w-5" />
-                  <span className="bg-[#151814] block h-[1.5px] w-5" />
-                  <span className="bg-[#151814] block h-[1.5px] w-3" />
-                </>
-              )}
+              <span className="bg-[#151814] block h-[1.5px] w-5" />
+              <span className="bg-[#151814] block h-[1.5px] w-5" />
+              <span className="bg-[#151814] block h-[1.5px] w-3" />
             </button>
           </div>
 
           {/* Right icons */}
           <div className="flex items-center gap-4 flex-shrink-0">
             <Link href="/search" aria-label="Search">
-              <svg width="17" height="17" viewBox="0 0 17 17" fill="none">
+              <svg width="17" height="17" viewBox="0 0 17 17" fill="none" aria-hidden="true">
                 <circle cx="7" cy="7" r="5.5" stroke="#151814" strokeWidth="1.4" />
                 <path d="M11 11L15.5 15.5" stroke="#151814" strokeWidth="1.4" strokeLinecap="round" />
               </svg>
             </Link>
-            <Link href={user ? accountHomeFor(user.accountType) : "/login"} aria-label="My account">
-              {user ? (
-                <svg width="17" height="17" viewBox="0 0 16 16" fill="none">
-                  <circle cx="8" cy="5.5" r="2.75" stroke="#151814" strokeWidth="1.4" />
-                  <path
-                    d="M2.5 14c0-3 2.5-5 5.5-5s5.5 2 5.5 5"
-                    stroke="#151814"
-                    strokeWidth="1.4"
-                    strokeLinecap="round"
-                  />
-                </svg>
-              ) : (
-                <div className="w-[15px] h-[15px] border-[1.4px] border-[#151814] rounded-[2px]" />
-              )}
+            <Link
+              href={user ? accountHomeFor(user.accountType) : "/login"}
+              aria-label={user ? HOME_LINK_LABEL[user.accountType] : "Log in"}
+            >
+              <AccountIcon color="#151814" size={17} />
             </Link>
           </div>
         </div>
       </header>
+      {/* Not focusable by Tab; the skip link above moves focus here. */}
+      <div id={MAIN_CONTENT_ID} tabIndex={-1} className="scroll-mt-[66px] md:scroll-mt-0 outline-none" />
 
       {/* ── Full-screen mobile menu ── */}
       {menuOpen && (
-        <div className="md:hidden fixed inset-0 z-[60] bg-[#253022] flex flex-col">
+        <div
+          ref={mobileMenuRef}
+          id={ids.mobileMenu}
+          role="dialog"
+          aria-modal="true"
+          aria-label="Menu"
+          className="md:hidden fixed inset-0 z-[60] bg-[#253022] flex flex-col"
+        >
           {/* Top bar — mirrors mobile header height */}
           <div className="flex items-center justify-between h-[66px] px-5 border-b border-[rgba(250,246,233,0.12)] flex-shrink-0">
             <button
+              type="button"
               onClick={() => setMenuOpen(false)}
               aria-label="Close menu"
               className="flex items-center justify-center w-6 h-6 cursor-pointer"
             >
-              <svg width="18" height="18" viewBox="0 0 18 18" fill="none">
+              <svg width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden="true">
                 <path d="M1 1L17 17M17 1L1 17" stroke="#faf6e9" strokeWidth="1.8" strokeLinecap="round" />
               </svg>
             </button>
@@ -378,6 +385,7 @@ export default function Header() {
                   </Link>
                 ))}
                 <button
+                  type="button"
                   onClick={() => {
                     setMenuOpen(false);
                     logout();
@@ -394,7 +402,7 @@ export default function Header() {
                   onClick={() => setMenuOpen(false)}
                   className="w-full bg-[#9ca889] text-[#253022] font-display font-bold text-[15px] uppercase text-center py-4 rounded-[8px] hover:opacity-90 transition-opacity"
                 >
-                  Create Account
+                  Sign Up
                 </Link>
                 <Link
                   href="/login"

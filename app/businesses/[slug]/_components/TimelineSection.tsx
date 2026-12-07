@@ -24,7 +24,16 @@ function Arrow({ size }: { size: number }) {
  * a dot each; phones stack them. "Visit us" goes to the map, or the website for businesses
  * without a public address, and is left out when there's neither.
  */
-export default function TimelineSection({ entries, visitHref }: { entries: TimelineEntry[]; visitHref: string | null }) {
+export default function TimelineSection({
+  entries,
+  visitHref,
+  businessName,
+}: {
+  entries: TimelineEntry[];
+  visitHref: string | null;
+  /** For the photos' alt text: "<business> in <year>". */
+  businessName: string;
+}) {
   const hasPhoto = entries.some((e) => e.photoUrl);
   const showDots = entries.length > 1;
   const dotRow = hasPhoto ? 2 : 1;
@@ -53,7 +62,7 @@ export default function TimelineSection({ entries, visitHref }: { entries: Timel
                   {photoUrl && (
                     <div className="bg-[#faf6e9] rounded-[4px] shadow-[0px_8px_8px_rgba(0,0,0,0.25)] p-[12px] pb-[24px] w-[240px] max-w-full">
                       <div className="relative w-full aspect-square rounded-[2px] overflow-hidden">
-                        <Image src={photoUrl} unoptimized={skipsImageOptimiser(photoUrl)} alt={year} fill sizes="240px" className="object-cover" />
+                        <Image src={photoUrl} unoptimized={skipsImageOptimiser(photoUrl)} alt={`${businessName} in ${year}`} fill sizes="240px" className="object-cover" />
                       </div>
                     </div>
                   )}
@@ -97,7 +106,7 @@ export default function TimelineSection({ entries, visitHref }: { entries: Timel
               {photoUrl && (
                 <div className="bg-[#faf6e9] rounded-[4px] shadow-[0px_8px_8px_rgba(0,0,0,0.25)] p-[10px] pb-[20px] w-[180px] mx-auto">
                   <div className="relative w-full aspect-square rounded-[2px] overflow-hidden">
-                    <Image src={photoUrl} unoptimized={skipsImageOptimiser(photoUrl)} alt={year} fill sizes="180px" className="object-cover" />
+                    <Image src={photoUrl} unoptimized={skipsImageOptimiser(photoUrl)} alt={`${businessName} in ${year}`} fill sizes="180px" className="object-cover" />
                   </div>
                 </div>
               )}

@@ -7,7 +7,8 @@ import { getPublicDiscounts } from "@/lib/business-dashboard";
 import { getBusinessPhotos, type Photo } from "@/lib/directory";
 import { chooseHero } from "@/lib/listing/hero";
 import { getPublicListing, publicDetails, type PublicDetails, type PublicListing } from "@/lib/listing/public";
-import { getSiteUrl } from "@/lib/site";
+import { DEFAULT_OG_IMAGE, getSiteUrl } from "@/lib/site";
+import { openingHoursSpecification, schemaTelephone } from "@/lib/listing/structuredData";
 import OwnerPhotoPrompt from "@/components/listing/OwnerPhotoPrompt";
 import ListingSections from "./_components/ListingSections";
 import TrackPageView from "./_components/TrackPageView";
@@ -43,7 +44,7 @@ function jsonLd(listing: PublicListing, details: PublicDetails, imageUrl: string
     name: listing.name,
     description: listing.description ?? undefined,
     url: `${getSiteUrl()}/businesses/${listing.slug}`,
-    telephone: details.phone ?? undefined,
+    telephone: details.phone ? schemaTelephone(details.phone) : undefined,
     email: details.email ?? undefined,
     image: imageUrl,
     address: details.onlineOnly
@@ -56,6 +57,8 @@ function jsonLd(listing: PublicListing, details: PublicDetails, imageUrl: string
           postalCode: details.streetAddress ? (listing.zip ?? undefined) : undefined,
           addressCountry: "US",
         },
+    // Only when the page shows the hours: details.hours is null when the owner hides them.
+    openingHoursSpecification: openingHoursSpecification(details.hours),
     ...(listing.website_url ? { sameAs: [listing.website_url] } : {}),
   };
 }
@@ -64,7 +67,8 @@ function jsonLd(listing: PublicListing, details: PublicDetails, imageUrl: string
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
   const listing = await getPublicListing(slug).catch(() => null);
-  // Missing or failing: the page itself shows the 404 or the error.
+  // Missing or failing: the page itself shows the 404 or the error. (A 404's title comes
+  // from ./layout.tsx: Next doesn't use a page's metadata once it calls notFound().)
   if (!listing) return {};
 
   const { hero } = chooseHero(await approvedPhotos(listing));
@@ -81,7 +85,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       title: listing.name,
       description,
       type: "website",
-      images: hero ? [{ url: hero.photo_url }] : undefined,
+      // Without a photo, the site's default preview: leaving images out would drop it.
+      images: hero ? [{ url: hero.photo_url }] : [DEFAULT_OG_IMAGE],
     },
     twitter: { card: "summary_large_image", title: listing.name, description },
   };

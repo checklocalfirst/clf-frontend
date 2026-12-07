@@ -1,6 +1,10 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
+
+// The layout's template adds the site name: "Page not found — Check Local First".
+export const metadata: Metadata = { title: "Page not found" };
 
 export default function NotFound() {
   return (
@@ -8,7 +12,7 @@ export default function NotFound() {
       <Header />
 
       <main className="bg-[#faf6e9] min-h-[calc(100vh-96px)] flex flex-col items-center justify-center gap-4 py-20 px-4 text-center">
-        <p className="font-display font-bold text-[15px] text-[#b7a78c] uppercase tracking-[3px]">404</p>
+        <p className="font-display font-bold text-[15px] text-tan-ink uppercase tracking-[3px]">404</p>
         <h1 className="font-display font-bold text-[32px] text-[#423926]">
           Page Not Found
         </h1>

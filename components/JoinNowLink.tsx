@@ -1,10 +1,9 @@
 "use client";
 
-import Link from "next/link";
 import type { ReactNode } from "react";
-import { useAuth } from "@/lib/auth";
-import { getJoinNowHref } from "@/lib/join-now";
+import RoleAwareLink from "./RoleAwareLink";
 
+/** "Join" for a membership; hidden for people who can't have it (lib/join-now.ts). */
 export default function JoinNowLink({
   className,
   children,
@@ -15,10 +14,9 @@ export default function JoinNowLink({
   /** "business" sends signed-out visitors to the business signup form. */
   audience?: "local" | "business";
 }) {
-  const { user } = useAuth();
   return (
-    <Link href={getJoinNowHref(user, audience)} className={className}>
+    <RoleAwareLink cta={audience === "business" ? "join-business" : "join-local"} className={className}>
       {children}
-    </Link>
+    </RoleAwareLink>
   );
 }

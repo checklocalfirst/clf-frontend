@@ -31,6 +31,7 @@
   /* Warm Browns */
   --color-brown:        #423926;   /* dark-card backgrounds, member section */
   --color-tan:          #b7a78c;   /* photo placeholders, featured label */
+  --color-tan-ink:      #7a6a4d;   /* tan for text on light backgrounds: AA (4.7:1 or better); #b7a78c is 2.2:1, so fills and borders only */
   --color-warm-gray:    #d9d4cc;   /* image grid placeholders */
 
   /* Ink / Neutrals */
@@ -118,6 +119,14 @@
 
 @theme {
   --animate-marquee: marquee 28s linear infinite;
+}
+
+/* Marquees (home ticker, listing discount banner) stand still for visitors whose device
+   asks for less motion. */
+@media (prefers-reduced-motion: reduce) {
+  .animate-marquee {
+    animation: none;
+  }
 }
 
 /* ----------------------------------------------------------

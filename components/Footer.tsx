@@ -1,20 +1,19 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useId, useState } from "react";
 import { apiFetch, ApiError } from "@/lib/api";
-import { BUSINESS_SIGNUP_HREF } from "@/lib/join-now";
+import { useAuth } from "@/lib/auth";
+import { footerBusinessLinks } from "@/lib/join-now";
+import { INSTAGRAM_URL } from "@/lib/site";
+
+/** The phone footer's newsletter signup, for the "Newsletter" link below it. */
+const NEWSLETTER_ID = "newsletter";
 
 const EXPLORE = [
   { label: "Home", href: "/" },
   { label: "Search", href: "/search" },
   { label: "About", href: "/about" },
-];
-
-const FOR_BUSINESSES = [
-  { label: "Add Your Business", href: BUSINESS_SIGNUP_HREF },
-  { label: "Business Login", href: "/login" },
-  { label: "Dashboard", href: "/dashboard" },
 ];
 
 const OTHER = [
@@ -32,7 +31,7 @@ function NavColumn({
 }) {
   return (
     <div className="flex flex-col gap-4 w-[160px]">
-      <p className="font-display font-bold text-[20px] text-white uppercase opacity-50">
+      <p className="font-display font-bold text-[20px] text-forest-dark/75 uppercase">
         {heading}
       </p>
       <div className="flex flex-col gap-[10px]">
@@ -40,7 +39,7 @@ function NavColumn({
           <Link
             key={href}
             href={href}
-            className="font-display font-bold text-[20px] text-white uppercase whitespace-nowrap hover:opacity-70 transition-opacity"
+            className="font-display font-bold text-[20px] text-forest-dark uppercase whitespace-nowrap hover:opacity-70 transition-opacity"
           >
             {label}
           </Link>
@@ -80,6 +79,7 @@ function NewsletterForm() {
   const [email, setEmail] = useState("");
   const [status, setStatus] = useState<"idle" | "loading" | "success">("idle");
   const [error, setError] = useState("");
+  const inputId = useId();
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -113,9 +113,14 @@ function NewsletterForm() {
   return (
     <form onSubmit={handleSubmit} className="flex flex-col gap-2 pb-3">
       <div className="border-b border-[#6b7d67] flex items-center justify-between pb-3">
+        <label htmlFor={inputId} className="sr-only">
+          Email address for the newsletter
+        </label>
         <input
+          id={inputId}
           type="email"
           required
+          autoComplete="email"
           value={email}
           onChange={(e) => setEmail(e.target.value)}
           placeholder="Email address"
@@ -138,16 +143,23 @@ function NewsletterForm() {
 }
 
 export default function Footer() {
+  // "For Businesses" depends on who's signed in: a shopper's "Business Login" and
+  // "Dashboard" only bounced them to their own account (lib/join-now.ts).
+  const { user } = useAuth();
+  const forBusinesses = footerBusinessLinks(user);
+
   return (
     <footer>
-      {/* ── Desktop (md+) ── */}
+      {/* ── Desktop (md+) ──
+          Dark text on the sage: white was 2.5:1 (headings and copyright under 1.7:1).
+          Every colour in this footer now meets WCAG AA for its size. */}
       <div className="hidden md:flex flex-col gap-16 bg-[#9ca889] pt-20 pb-10 px-20">
         <div className="flex items-start justify-between">
           {/* Brand */}
           <div className="w-[360px]">
             <Link
               href="/"
-              className="font-display font-bold text-[20px] text-white uppercase whitespace-nowrap"
+              className="font-display font-bold text-[20px] text-forest-dark uppercase whitespace-nowrap"
             >
               Check Local First
             </Link>
@@ -156,21 +168,21 @@ export default function Footer() {
           {/* Nav columns */}
           <div className="flex gap-20 items-start">
             <NavColumn heading="Explore" links={EXPLORE} />
-            <NavColumn heading="For Businesses" links={FOR_BUSINESSES} />
+            {forBusinesses.length > 0 && <NavColumn heading="For Businesses" links={forBusinesses} />}
             <NavColumn heading="Other" links={OTHER} />
           </div>
         </div>
 
         {/* Bottom bar */}
         <div className="border-t border-[#41523d] flex items-center justify-between pt-6">
-          <p className="font-mono text-[20px] text-white opacity-40 whitespace-nowrap">
+          <p className="font-mono text-[20px] text-forest-dark whitespace-nowrap">
             © 2026 Check Local First. All rights reserved.
           </p>
           <a
             href="https://www.yashilaphoto.com/contact/"
             target="_blank"
             rel="noopener noreferrer"
-            className="font-mono text-[14px] text-white opacity-40 whitespace-nowrap hover:opacity-70 transition-opacity"
+            className="font-mono text-[14px] text-forest-dark whitespace-nowrap hover:opacity-70 transition-opacity"
           >
             Thank you to Yashi for all photos
           </a>
@@ -180,7 +192,7 @@ export default function Footer() {
       {/* ── Mobile (< md) ── */}
       <div className="md:hidden bg-[#253022] flex flex-col pt-[52px] pb-9 px-7">
         {/* Newsletter */}
-        <div className="flex flex-col gap-[14px] pb-9">
+        <div id={NEWSLETTER_ID} className="flex flex-col gap-[14px] pb-9 scroll-mt-[80px]">
           <p className="font-display font-bold text-[16px] text-[#faf6e9] tracking-[0.5px] uppercase">
             Check Local First
           </p>
@@ -192,22 +204,29 @@ export default function Footer() {
 
         {/* Nav sections */}
         <MobileNavSection heading="Explore" links={EXPLORE} />
-        <MobileNavSection heading="For Businesses" links={FOR_BUSINESSES} />
+        {forBusinesses.length > 0 && <MobileNavSection heading="For Businesses" links={forBusinesses} />}
         <MobileNavSection heading="Other" links={OTHER} />
 
         {/* Legal */}
         <div className="flex flex-col gap-[10px] pt-7">
+          {/* There's no TikTok account to link to yet; add it here when there is. */}
           <p className="font-display font-bold text-[9px] text-[#8c9c81] tracking-[1.6px] uppercase">
-            Instagram · TikTok · Newsletter
+            <a href={INSTAGRAM_URL} target="_blank" rel="noopener noreferrer" className="hover:text-[#faf6e9] transition-colors">
+              Instagram
+            </a>
+            <span aria-hidden="true"> · </span>
+            <a href={`#${NEWSLETTER_ID}`} className="hover:text-[#faf6e9] transition-colors">
+              Newsletter
+            </a>
           </p>
-          <p className="font-body text-[10px] text-[#6b7d67]">
+          <p className="font-body text-[10px] text-[#8c9c81]">
             © 2026 Check Local First. All rights reserved.
           </p>
           <a
             href="https://www.yashilaphoto.com/contact/"
             target="_blank"
             rel="noopener noreferrer"
-            className="font-body text-[10px] text-[#6b7d67] hover:opacity-70 transition-opacity"
+            className="font-body text-[10px] text-[#8c9c81] hover:opacity-70 transition-opacity"
           >
             Thank you to Yashi for all photos
           </a>

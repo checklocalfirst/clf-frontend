@@ -101,9 +101,34 @@ export function mapFieldErrorsToDays(
   return dayErrors;
 }
 
-// Date#getDay() returns 0 for Sunday through 6 for Saturday — same order as DAY_KEYS.
+/**
+ * Every listing is in the Reno–Tahoe area, and owners enter their hours in local time, so
+ * "open now" and "today" are worked out on Reno's clock, whatever the visitor's device says
+ * (a phone set to another time zone, or the server rendering in UTC).
+ */
+export const BUSINESS_TIME_ZONE = "America/Los_Angeles";
+
+// One formatter, reused: building an Intl.DateTimeFormat is comparatively slow.
+const businessClock = new Intl.DateTimeFormat("en-US", {
+  timeZone: BUSINESS_TIME_ZONE,
+  weekday: "long",
+  hour: "2-digit",
+  minute: "2-digit",
+  hourCycle: "h23",
+});
+
+/** The day of the week and minutes since midnight at `now`, on Reno's clock. */
+export function businessTime(now: Date = new Date()): { day: DayKey; minutes: number } {
+  const parts = Object.fromEntries(businessClock.formatToParts(now).map((p) => [p.type, p.value]));
+  const day = DAY_KEYS.find((d) => d === parts.weekday?.toLowerCase()) ?? DAY_KEYS[now.getUTCDay()];
+  // `% 24`: some engines write midnight as "24" even with hourCycle h23.
+  const minutes = (Number(parts.hour) % 24) * 60 + Number(parts.minute);
+  return { day, minutes };
+}
+
+/** Today's day key, on Reno's clock. */
 export function todayKey(now: Date = new Date()): DayKey {
-  return DAY_KEYS[now.getDay()];
+  return businessTime(now).day;
 }
 
 function toMinutes(time: string): number {
@@ -115,8 +140,8 @@ function toMinutes(time: string): number {
 // rather than implying a definite open/closed state from missing data.
 export function isOpenNow(hours: BusinessHours | null, now: Date = new Date()): boolean | null {
   if (!hours) return null;
-  const day = hours[todayKey(now)];
+  const { day: today, minutes } = businessTime(now);
+  const day = hours[today];
   if (!day || day.closed || !day.open || !day.close) return false;
-  const nowMinutes = now.getHours() * 60 + now.getMinutes();
-  return nowMinutes >= toMinutes(day.open) && nowMinutes < toMinutes(day.close);
+  return minutes >= toMinutes(day.open) && minutes < toMinutes(day.close);
 }

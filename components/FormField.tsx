@@ -11,9 +11,9 @@ import {
 import type { NormalizeResult } from "@/lib/normalize";
 
 const inputBase =
-  "h-[44px] w-full bg-white border rounded-[8px] px-4 font-body text-[14px] text-[#423926] placeholder:text-[#b7a78c] outline-none transition-colors disabled:opacity-60 disabled:cursor-not-allowed";
+  "h-[44px] w-full bg-white border rounded-[8px] px-4 font-body text-[14px] text-[#423926] placeholder:text-tan-ink outline-none transition-colors disabled:opacity-60 disabled:cursor-not-allowed";
 const textareaBase =
-  "w-full min-h-[100px] bg-white border rounded-[8px] px-4 py-3 font-body text-[14px] text-[#423926] placeholder:text-[#b7a78c] outline-none transition-colors resize-none disabled:opacity-60 disabled:cursor-not-allowed";
+  "w-full min-h-[100px] bg-white border rounded-[8px] px-4 py-3 font-body text-[14px] text-[#423926] placeholder:text-tan-ink outline-none transition-colors resize-none disabled:opacity-60 disabled:cursor-not-allowed";
 const okBorder = "border-[#dbe0d9] focus:border-[#2c4a34]";
 const errBorder = "border-red-400 focus:border-red-500";
 const labelCls = "font-body font-semibold text-[13px] text-[#423926]";

@@ -82,12 +82,12 @@ export default function LocalsMembershipPage() {
         <Image src={HERO_IMG} alt="" fill priority sizes="100vw" className="object-cover" />
         <div className="absolute inset-0 bg-gradient-to-b from-black/10 to-black/55" />
         <div className="absolute inset-0 flex flex-col items-center justify-center gap-6 px-6 text-center">
-          <p className="font-display font-bold text-[28px] md:text-[48px] text-[#faf6e9] leading-tight md:leading-none max-w-[900px]">
+          <h1 className="font-display font-bold text-[28px] md:text-[48px] text-[#faf6e9] leading-tight md:leading-none max-w-[900px]">
             {COPY.heroTaglineLine1}
             <br className="md:hidden" />
             <span className="hidden md:inline"> </span>
             {COPY.heroTaglineLine2}
-          </p>
+          </h1>
           <JoinNowLink className="bg-[#bc6239] rounded-full px-7 py-[14px] md:px-9 md:py-[18px] font-display font-bold text-[13px] md:text-[16px] text-[#faf6e9] uppercase hover:opacity-90 transition-opacity">
             {COPY.heroCta}
           </JoinNowLink>

@@ -1,32 +1,81 @@
 import { describe, expect, it } from "vitest";
 import type { AuthUser } from "./auth";
-import { getJoinNowHref, getSaveBusinessesHref } from "./join-now";
+import { ctaHref, footerBusinessLinks, getJoinNowHref, getSaveBusinessesHref } from "./join-now";
 
-const signedIn = (accountType: AuthUser["accountType"]): AuthUser => ({
+const signedIn = (accountType: AuthUser["accountType"], extra: Partial<AuthUser> = {}): AuthUser => ({
   user_id: "u1",
   email: "person@example.com",
   accountType,
   access_token: "at",
+  ...extra,
 });
+
+const shopper = signedIn("user");
+const owner = signedIn("business");
+const admin = signedIn("admin");
+const adminOwner = signedIn("admin", { ownsBusiness: true });
 
 describe("getSaveBusinessesHref", () => {
   it("sends signed-out visitors to shopper signup and shoppers to their saved businesses", () => {
     expect(getSaveBusinessesHref(null)).toBe("/signup");
-    expect(getSaveBusinessesHref(signedIn("user"))).toBe("/account/favorites");
+    expect(getSaveBusinessesHref(shopper)).toBe("/account/favorites");
   });
 
   it("sends signed-in owners and admins to browse, never to their dashboard", () => {
-    expect(getSaveBusinessesHref(signedIn("business"))).toBe("/search");
-    expect(getSaveBusinessesHref(signedIn("admin"))).toBe("/search");
+    expect(getSaveBusinessesHref(owner)).toBe("/search");
+    expect(getSaveBusinessesHref(admin)).toBe("/search");
   });
 });
 
 describe("getJoinNowHref", () => {
-  it("routes by account type and audience", () => {
+  it("sends signed-out visitors to the signup form for the membership", () => {
     expect(getJoinNowHref(null)).toBe("/signup");
     expect(getJoinNowHref(null, "business")).toBe("/signup?type=business");
-    expect(getJoinNowHref(signedIn("business"))).toBe("/dashboard/billing");
-    expect(getJoinNowHref(signedIn("user"))).toBe("/account/membership");
-    expect(getJoinNowHref(signedIn("admin"))).toBe("/admin");
+  });
+
+  it("offers shopper membership to shoppers only (an owner's 'Join as a Member' went to business billing)", () => {
+    expect(getJoinNowHref(shopper)).toBe("/account/membership");
+    expect(getJoinNowHref(owner)).toBeNull();
+    expect(getJoinNowHref(admin)).toBeNull();
+  });
+
+  it("offers business plans to anyone with a business dashboard", () => {
+    expect(getJoinNowHref(owner, "business")).toBe("/dashboard/billing");
+    expect(getJoinNowHref(adminOwner, "business")).toBe("/dashboard/billing");
+    expect(getJoinNowHref(shopper, "business")).toBeNull();
+    expect(getJoinNowHref(admin, "business")).toBeNull();
+  });
+});
+
+describe("ctaHref", () => {
+  it("shows 'List your business' and 'Sign up' to signed-out visitors only", () => {
+    expect(ctaHref("list-business", null)).toBe("/signup?type=business");
+    expect(ctaHref("sign-up", null)).toBe("/signup");
+    for (const user of [shopper, owner, admin]) {
+      expect(ctaHref("list-business", user)).toBeNull();
+      expect(ctaHref("sign-up", user)).toBeNull();
+    }
+  });
+
+  it("routes the join and save buttons like their helpers", () => {
+    expect(ctaHref("join-local", shopper)).toBe("/account/membership");
+    expect(ctaHref("join-business", owner)).toBe("/dashboard/billing");
+    expect(ctaHref("save-businesses", shopper)).toBe("/account/favorites");
+  });
+});
+
+describe("footerBusinessLinks", () => {
+  it("keeps all three links for signed-out visitors", () => {
+    expect(footerBusinessLinks(null).map((l) => l.label)).toEqual(["Add Your Business", "Business Login", "Dashboard"]);
+  });
+
+  it("gives owners and admins only their dashboard", () => {
+    expect(footerBusinessLinks(owner)).toEqual([{ label: "Dashboard", href: "/dashboard" }]);
+    expect(footerBusinessLinks(adminOwner)).toEqual([{ label: "Dashboard", href: "/dashboard" }]);
+    expect(footerBusinessLinks(admin)).toEqual([{ label: "Dashboard", href: "/admin" }]);
+  });
+
+  it("gives shoppers none: those links only bounced them to their account", () => {
+    expect(footerBusinessLinks(shopper)).toEqual([]);
   });
 });

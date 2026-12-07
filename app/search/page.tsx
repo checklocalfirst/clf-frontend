@@ -1,25 +1,16 @@
 import type { Metadata } from "next";
+import { redirect } from "next/navigation";
 import ListingPhotoPlaceholder from "@/components/listing/ListingPhotoPlaceholder";
 import StoredPhoto from "@/components/photos/StoredPhoto";
 import Link from "next/link";
-import {
-  Store,
-  Shirt,
-  Sofa,
-  Gift,
-  Palette,
-  Gem,
-  Flower2,
-  Leaf,
-  Sparkles,
-  Tag,
-  UtensilsCrossed,
-  type LucideIcon,
-} from "lucide-react";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import SearchBar from "@/components/SearchBar";
 import NearMeButton from "@/components/NearMeButton";
+import CategoryNav, { type CategoryTile } from "@/components/search/CategoryNav";
+import PageLinks from "@/components/search/PageLinks";
+import type { Pagination } from "@/lib/api";
+import { paginate, parsePage, resultCountLabel, searchHref } from "@/lib/search/paging";
 import { placeLine } from "@/lib/listing/address";
 import {
   getCategories,
@@ -40,49 +31,41 @@ export const metadata: Metadata = {
   alternates: { canonical: "/search" },
 };
 
-// Keyed by the real category slugs from GET /categories — not display labels, since
-// those are admin-editable. Anything not in this map (a newly added category) still
-// renders, just with the DEFAULT_CATEGORY_ICON fallback below.
-const CATEGORY_ICONS: Record<string, LucideIcon> = {
-  "clothing-and-apparel": Shirt,
-  "home-decor-and-furniture": Sofa,
-  "gifts-and-specialty": Gift,
-  "art-and-design": Palette,
-  "jewelry-and-accessories": Gem,
-  "plants-and-garden": Flower2,
-  "sustainable-living": Leaf,
-  "beauty-and-wellness": Sparkles,
-  "food-and-drink": UtensilsCrossed,
-};
-const DEFAULT_CATEGORY_ICON = Tag;
-
 const COPY = {
   allBusinessesLabel: "All Businesses",
-  browseByCategoryHeading: "BROWSE BY CATEGORY",
   nearYouHeading: "Businesses Near You",
   allBusinessesHeading: "All Businesses",
-  resultsSuffix: "results",
   uncategorizedLabel: "Uncategorized",
   noDescriptionFallback: "No description yet.",
   relatedResultsLabel: "Related results",
   didYouMeanPrefix: "Did you mean",
-  fallbackHeading: "No exact matches — you might like",
+  noMatchesHeading: (query: string) => `No matches for \u201c${query}\u201d`,
+  noMatchesHint: "Try different or fewer words, or browse a category above.",
+  emptyCategoryHint: "No businesses in this category yet. Try another category above.",
+  noneNearbyHint: "No businesses within 30 miles yet. Try searching without Near Me.",
+  suggestionsHeading: "You might like",
   correctedQueryPrefix: "Showing results for",
+  // Searching from a category page searches every category (the box doesn't keep the filter).
+  categorySearchPlaceholder: "Search all categories...",
+  resultsPagesLabel: "Search results pages",
 };
 
-interface CategoryTile {
-  label: string;
-  Icon: LucideIcon;
-  href: string;
-}
+/** How many businesses to suggest when a search finds nothing (the API sends up to 50). */
+const MAX_SUGGESTIONS = 6;
 
-function buildCategoryTiles(categories: Category[]): CategoryTile[] {
+/** The heading's anchor: page links jump here, past the search box and categories. */
+const RESULTS_ID = "results";
+
+// `current` marks the page being shown: the category being browsed, or "All Businesses"
+// when nothing narrows the list.
+function buildCategoryTiles(categories: Category[], current: string | null): CategoryTile[] {
   return [
-    { label: COPY.allBusinessesLabel, Icon: Store, href: "/search" },
+    { label: COPY.allBusinessesLabel, slug: null, href: "/search", current: current === "" },
     ...categories.map((c) => ({
       label: c.name,
-      Icon: CATEGORY_ICONS[c.slug] ?? DEFAULT_CATEGORY_ICON,
-      href: `/search?category=${encodeURIComponent(c.slug)}`,
+      slug: c.slug,
+      href: searchHref({ category: c.slug }),
+      current: current === c.slug,
     })),
   ];
 }
@@ -125,6 +108,8 @@ interface ResultCard {
 }
 
 interface SearchView {
+  /** The API's paging for this view (the "All Businesses" list is paged here instead). */
+  pagination: Pagination;
   cards: ResultCard[];
   // match_quality "partial" results, shown under a "Related results" divider
   relatedCards: ResultCard[];
@@ -165,15 +150,16 @@ function byDistance(a: ResultCard, b: ResultCard): number {
 async function getSearchView(
   query: string,
   category: string,
-  coords?: { lat: number; lng: number }
+  coords: { lat: number; lng: number } | undefined,
+  page: number
 ): Promise<SearchView> {
   // Distance filtering only exists on /search, so a location fix routes through the
   // same path as a text/category search, even with neither of those actually set.
   if (query || category || coords) {
-    const { data: results, fallback, corrected_query } = await searchBusinesses(
+    const { data: results, pagination, fallback, corrected_query } = await searchBusinesses(
       query,
       category,
-      undefined,
+      page,
       coords ? { ...coords, radiusMiles: NEAR_ME_RADIUS_MILES } : undefined
     );
 
@@ -185,7 +171,7 @@ async function getSearchView(
     const [cards, relatedCards, fallbackCards] = await Promise.all([
       toResultCards(results.slice(0, splitAt)),
       toResultCards(results.slice(splitAt)),
-      fallback ? toResultCards(fallback.businesses) : Promise.resolve([]),
+      fallback ? toResultCards(fallback.businesses.slice(0, MAX_SUGGESTIONS)) : Promise.resolve([]),
     ]);
 
     // Closest-first is the whole point of "near me" — sort client-side on the page
@@ -197,6 +183,7 @@ async function getSearchView(
     }
 
     return {
+      pagination,
       cards,
       relatedCards,
       fallback: fallback && { didYouMean: fallback.did_you_mean, cards: fallbackCards },
@@ -204,7 +191,8 @@ async function getSearchView(
     };
   }
 
-  const businesses = await getEnrichedBusinesses();
+  // GET /businesses returns every listing at once: show it a page at a time, like search.
+  const { data: businesses, pagination } = paginate(await getEnrichedBusinesses(), page);
   const cards = businesses.map((b) => ({
     name: b.name,
     category: b.categoryNames[0] ?? COPY.uncategorizedLabel,
@@ -216,18 +204,21 @@ async function getSearchView(
     addressLabel: b.address_label?.trim() || undefined,
     photosInReview: b.has_photos_in_review === true,
   }));
-  return { cards, relatedCards: [] };
+  return { pagination, cards, relatedCards: [] };
 }
 
-// Re-runs the current search with the suggested term, keeping any category/location filter.
-function didYouMeanHref(term: string, category: string, coords?: { lat: number; lng: number }): string {
-  const params = new URLSearchParams({ q: term });
-  if (category) params.set("category", category);
-  if (coords) {
-    params.set("lat", String(coords.lat));
-    params.set("lng", String(coords.lng));
-  }
-  return `/search?${params.toString()}`;
+/** The page's h1: what is being shown, or that a search found nothing. */
+function resultsHeading(query: string, total: number, categoryName: string | null, nearMe: boolean): string {
+  if (query) return total > 0 ? `Results for \u201c${query}\u201d` : COPY.noMatchesHeading(query);
+  if (categoryName) return categoryName;
+  return nearMe ? COPY.nearYouHeading : COPY.allBusinessesHeading;
+}
+
+/** What to try next when nothing was found. */
+function emptyHint(query: string, category: string, nearMe: boolean): string {
+  if (query) return COPY.noMatchesHint;
+  if (category) return COPY.emptyCategoryHint;
+  return nearMe ? COPY.noneNearbyHint : COPY.noMatchesHint;
 }
 
 export default async function SearchPage({
@@ -236,6 +227,7 @@ export default async function SearchPage({
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 }) {
   const params = await searchParams;
+  const one = (value: string | string[] | undefined) => (Array.isArray(value) ? value[0] : value);
   const raw = params.q;
   const query = typeof raw === "string" ? raw : Array.isArray(raw) ? raw[0] : "";
   const rawCategory = params.category;
@@ -249,14 +241,25 @@ export default async function SearchPage({
   const lat = latStr !== undefined ? Number(latStr) : NaN;
   const lng = lngStr !== undefined ? Number(lngStr) : NaN;
   const coords = Number.isFinite(lat) && Number.isFinite(lng) ? { lat, lng } : undefined;
+  const page = parsePage(one(params.page));
 
-  const [{ cards, relatedCards, fallback, correctedQuery }, categories] = await Promise.all([
-    getSearchView(query, category, coords),
+  const [{ pagination, cards, relatedCards, fallback, correctedQuery }, categories] = await Promise.all([
+    getSearchView(query, category, coords, page),
     getCategories(),
   ]);
 
-  const resultCount = cards.length + relatedCards.length;
-  const CATEGORIES = buildCategoryTiles(categories);
+  // Every page link carries the filters, and jumps to the results heading.
+  const pageHref = (n: number) => `${searchHref({ q: query, category, coords, page: n })}#${RESULTS_ID}`;
+  // Past the last page (an old link, fewer results since): go to the last page there is.
+  if (pagination.totalPages > 0 && page > pagination.totalPages) {
+    redirect(searchHref({ q: query, category, coords, page: pagination.totalPages }));
+  }
+
+  const total = pagination.total;
+  const categoryName = categories.find((c) => c.slug === category)?.name ?? null;
+  // Which tile is the page being shown: the category, or "All" when nothing narrows the list.
+  const currentTile = category || (!query && !coords ? "" : null);
+  const CATEGORIES = buildCategoryTiles(categories, currentTile);
 
   return (
     <>
@@ -267,87 +270,40 @@ export default async function SearchPage({
 
       {/* ── Search Bar ── */}
       <div className="pt-5 md:pt-8">
-        <SearchBar defaultValue={query} className="w-full md:max-w-[640px]" />
+        <SearchBar
+          defaultValue={query}
+          className="w-full md:max-w-[640px]"
+          {...(category && !query ? { placeholder: COPY.categorySearchPlaceholder, shortPlaceholder: COPY.categorySearchPlaceholder } : {})}
+        />
         <div className="mt-2">
           <NearMeButton active={!!coords} query={query} category={category} />
         </div>
       </div>
 
       {/* ── Browse By Category ── */}
-      <section>
-        {/* Desktop */}
-        <div className="hidden md:flex flex-col pt-[56px] pb-[32px]">
-          <h2 className="font-display font-bold text-[56px] text-[#423926] leading-none mb-3">
-            {COPY.browseByCategoryHeading}
-          </h2>
-          <div className="h-px bg-[#dbe0d9] w-full mb-3" />
-          <div className="flex gap-6 overflow-x-auto py-2 scrollbar-none">
-            {CATEGORIES.map(({ label, Icon, href }) => (
-              <Link
-                key={label}
-                href={href}
-                className="flex flex-col items-center gap-[10px] w-[150px] flex-shrink-0 group"
-              >
-                <Icon className="w-[60px] h-[60px] text-[#423926]" strokeWidth={1.5} />
-                <span className="font-mono text-[15px] text-[#423926] text-center leading-tight group-hover:underline">
-                  {label}
-                </span>
-              </Link>
-            ))}
-          </div>
-          <div className="h-px bg-[#dbe0d9] w-full mt-4" />
-        </div>
-
-        {/* Mobile */}
-        <div className="md:hidden flex flex-col pt-7 pb-4">
-          <h2 className="font-display font-bold text-[28px] text-[#423926] mb-3 leading-none">
-            {COPY.browseByCategoryHeading}
-          </h2>
-          <div className="h-px bg-[#dbe0d9] mb-4" />
-          <div className="flex gap-4 overflow-x-auto pb-2 scrollbar-none">
-            {CATEGORIES.map(({ label, Icon, href }) => (
-              <Link
-                key={label}
-                href={href}
-                className="flex flex-col items-center gap-2 flex-shrink-0 w-[88px] group"
-              >
-                <Icon className="w-9 h-9 text-[#423926]" strokeWidth={1.5} />
-                <span className="font-mono text-[11px] text-[#423926] text-center leading-tight">
-                  {label}
-                </span>
-              </Link>
-            ))}
-          </div>
-          <div className="h-px bg-[#dbe0d9] mt-4" />
-        </div>
-      </section>
+      <CategoryNav tiles={CATEGORIES} />
 
       {/* ── Results Heading ── */}
-      <div className="flex items-center pt-6 pb-2 md:pt-8 md:pb-3">
-        <div className="flex items-center gap-3">
-          {query ? (
-            <h1 className="font-display font-bold text-[20px] md:text-[24px] text-[#423926] uppercase whitespace-nowrap">
-              Results for &ldquo;{query}&rdquo;
-            </h1>
-          ) : coords ? (
-            <h1 className="font-display font-bold text-[20px] md:text-[24px] text-[#423926] uppercase">
-              {COPY.nearYouHeading}
-            </h1>
-          ) : (
-            <h1 className="font-display font-bold text-[20px] md:text-[24px] text-[#423926] uppercase">
-              {COPY.allBusinessesHeading}
-            </h1>
+      <div id={RESULTS_ID} className="flex flex-col gap-2 pt-6 pb-2 md:pt-8 md:pb-3 scroll-mt-[80px] md:scroll-mt-4">
+        <div className="flex items-center gap-3 min-w-0">
+          <h1 className="font-display font-bold text-[20px] md:text-[24px] text-[#423926] uppercase break-words min-w-0">
+            {resultsHeading(query, total, categoryName, !!coords)}
+          </h1>
+          {total > 0 && (
+            <div className="bg-[#c9d2cf] rounded-full px-[10px] py-[5px] flex-shrink-0">
+              <span className="font-mono font-bold text-[11px] md:text-[13px] text-[#423926] uppercase whitespace-nowrap">
+                {resultCountLabel(total)}
+              </span>
+            </div>
           )}
-          <div className="bg-[#c9d2cf] rounded-full px-[10px] py-[5px]">
-            <span className="font-mono font-bold text-[11px] md:text-[13px] text-[#423926] uppercase whitespace-nowrap">
-              {resultCount} {COPY.resultsSuffix}
-            </span>
-          </div>
         </div>
+        {total === 0 && (
+          <p className="font-body text-[14px] md:text-[16px] text-[#596155]">{emptyHint(query, category, !!coords)}</p>
+        )}
       </div>
 
       {correctedQuery && (
-        <p className="font-mono text-[12px] md:text-[13px] text-[#b7a78c] pb-3 md:pb-4">
+        <p className="font-mono text-[12px] md:text-[13px] text-tan-ink pb-3 md:pb-4">
           {COPY.correctedQueryPrefix} <strong className="font-bold text-[#423926]">{correctedQuery}</strong>
         </p>
       )}
@@ -359,7 +315,7 @@ export default async function SearchPage({
         {relatedCards.length > 0 && (
           <>
             <div className="flex items-center gap-3 pt-4 pb-4 md:pt-6">
-              <span className="font-mono font-bold text-[12px] md:text-[13px] text-[#b7a78c] uppercase whitespace-nowrap">
+              <span className="font-mono font-bold text-[12px] md:text-[13px] text-tan-ink uppercase whitespace-nowrap">
                 {COPY.relatedResultsLabel}
               </span>
               <div className="h-px bg-[#dbe0d9] flex-1" />
@@ -368,13 +324,16 @@ export default async function SearchPage({
           </>
         )}
 
+        <PageLinks pagination={pagination} hrefFor={pageHref} label={COPY.resultsPagesLabel} />
+
         {fallback && (
-          <div className="flex flex-col gap-4 md:gap-6">
+          <div className="flex flex-col gap-4 md:gap-6 pt-2">
             {fallback.didYouMean && (
               <p className="font-mono text-[14px] md:text-[16px] text-[#423926]">
                 {COPY.didYouMeanPrefix}{" "}
                 <Link
-                  href={didYouMeanHref(fallback.didYouMean, category, coords)}
+                  // Re-runs the search with the suggested term, keeping any category/location filter.
+                  href={searchHref({ q: fallback.didYouMean, category, coords })}
                   className="font-bold underline hover:text-[#2c4a34] transition-colors"
                 >
                   {fallback.didYouMean}
@@ -385,9 +344,10 @@ export default async function SearchPage({
             {fallback.cards.length > 0 && (
               <>
                 <h2 className="font-display font-bold text-[18px] md:text-[22px] text-[#423926] uppercase">
-                  {COPY.fallbackHeading}
+                  {COPY.suggestionsHeading}
                 </h2>
-                <ResultsBlock cards={fallback.cards} />
+                {/* With no results above, the first suggestion is the page's main image. */}
+                <ResultsBlock cards={fallback.cards} firstIsMain={cards.length === 0} />
               </>
             )}
           </div>
@@ -457,7 +417,7 @@ function ResultsBlock({ cards, firstIsMain = false }: { cards: ResultCard[]; fir
                 <p className="font-mono font-semibold text-[12px] md:text-[13px] text-[#423926] -mb-[4px] md:-mb-[6px]">{card.addressLabel}</p>
               )}
               {(card.location || card.distanceMiles != null) && (
-                <p className="font-mono text-[12px] md:text-[13px] text-[#b7a78c]">
+                <p className="font-mono text-[12px] md:text-[13px] text-tan-ink">
                   {whereLine(card)}
                 </p>
               )}
@@ -494,7 +454,7 @@ function ResultsBlock({ cards, firstIsMain = false }: { cards: ResultCard[]; fir
                     {item.name}
                   </p>
                   {(item.location || item.distanceMiles != null) && (
-                    <p className="font-mono text-[12px] md:text-[13px] text-[#b7a78c] whitespace-nowrap flex-shrink-0">
+                    <p className="font-mono text-[12px] md:text-[13px] text-tan-ink whitespace-nowrap flex-shrink-0">
                       {whereLine(item)}
                     </p>
                   )}
