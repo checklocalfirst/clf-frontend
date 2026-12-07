@@ -2,6 +2,7 @@ import Image from "next/image";
 import ListingPhotoPlaceholder, { type PhotoReviewFlag } from "@/components/listing/ListingPhotoPlaceholder";
 import StoredPhoto from "@/components/photos/StoredPhoto";
 import type { CardPhoto } from "@/lib/directory";
+import { skipsImageOptimiser } from "@/lib/photos/storageUrls";
 import { heroLayout } from "@/lib/listing/hero";
 
 const PILOT_BADGE = "/newpilotlogo.png";
@@ -70,7 +71,7 @@ function Backdrop({ photo }: { photo: CardPhoto }) {
     // eslint-disable-next-line @next/next/no-img-element -- an inline 12px preview: nothing to optimise
     <img src={photo.blur_data_url} alt="" aria-hidden="true" data-hero-backdrop="" className={className} />
   ) : (
-    <Image src={photo.url} alt="" aria-hidden="true" data-hero-backdrop="" width={64} height={64} className={className} />
+    <Image src={photo.url} unoptimized={skipsImageOptimiser(photo.url)} alt="" aria-hidden="true" data-hero-backdrop="" width={64} height={64} className={className} />
   );
 }
 

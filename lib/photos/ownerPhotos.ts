@@ -32,6 +32,7 @@ export interface OwnerPhotoResponse {
   timeline_slot?: number | null;
   photo_type?: PhotoType | null;
   preview_url?: string | null;
+  full_url?: string | null;
   photo_url?: string | null;
   caption?: string | null;
   created_at?: string | null;
@@ -45,6 +46,7 @@ export function toOwnerPhoto(raw: OwnerPhotoResponse): OwnerPhoto {
     timeline_slot: isTimelineSlot(raw.timeline_slot) ? raw.timeline_slot : null,
     photo_type: raw.photo_type ?? null,
     preview_url: raw.preview_url ?? raw.photo_url ?? null,
+    full_url: raw.full_url ?? raw.photo_url ?? null,
     caption: raw.caption ?? null,
     created_at: raw.created_at ?? null,
   };

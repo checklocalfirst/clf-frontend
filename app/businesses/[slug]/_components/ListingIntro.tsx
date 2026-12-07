@@ -57,6 +57,15 @@ function CallButton({ slug, phone, className }: { slug: string; phone: string; c
   );
 }
 
+/** Shown when the owner shows their email ("Show email on listing"). */
+function EmailButton({ slug, email, className }: { slug: string; email: string; className: string }) {
+  return (
+    <TrackedLink slug={slug} event="email_click" href={`mailto:${email}`} title={email} className={className}>
+      Email
+    </TrackedLink>
+  );
+}
+
 function WebsiteButton({ slug, href, className }: { slug: string; href: string; className: string }) {
   return (
     <TrackedLink slug={slug} event="website_click" href={href} target="_blank" rel="noopener noreferrer" className={className}>
@@ -70,7 +79,7 @@ const socialUrls = (l: PublicListing) => ({ instagram: l.instagram_url, facebook
 /**
  * The top of the listing: name, where to find it, and the ways to get in touch. Phones get
  * a stacked layout and desktops a row; both are rendered and CSS shows one, as before.
- * Call Now only appears when the owner shows their phone.
+ * Call Now and Email only appear when the owner shows their phone and email.
  */
 export default function ListingIntro(props: IntroProps) {
   const { listing, details } = props;
@@ -95,6 +104,13 @@ export default function ListingIntro(props: IntroProps) {
               slug={listing.slug}
               phone={details.phone}
               className="bg-[#423926] text-[#f3f5e7] font-display font-bold text-[20px] tracking-[1px] px-[28px] py-[13px] rounded-full whitespace-nowrap hover:bg-[#2c4a34] transition-colors"
+            />
+          )}
+          {details.email && (
+            <EmailButton
+              slug={listing.slug}
+              email={details.email}
+              className="border-2 border-[#423926] text-[#423926] font-display font-bold text-[20px] tracking-[1px] px-[26px] py-[11px] rounded-full whitespace-nowrap hover:bg-[#423926] hover:text-[#f3f5e7] transition-colors"
             />
           )}
           {listing.website_url && (
@@ -128,6 +144,13 @@ export default function ListingIntro(props: IntroProps) {
             slug={listing.slug}
             phone={details.phone}
             className="flex items-center justify-center w-full bg-[#423926] text-[#f3f5e7] font-display font-bold text-[20px] tracking-[1px] py-[13px] rounded-full mt-[24px] hover:bg-[#2c4a34] transition-colors"
+          />
+        )}
+        {details.email && (
+          <EmailButton
+            slug={listing.slug}
+            email={details.email}
+            className={`flex items-center justify-center w-full border-2 border-[#423926] text-[#423926] font-display font-bold text-[20px] tracking-[1px] py-[11px] rounded-full ${details.phone ? "mt-[12px]" : "mt-[24px]"} hover:bg-[#423926] hover:text-[#f3f5e7] transition-colors`}
           />
         )}
         {listing.website_url && (

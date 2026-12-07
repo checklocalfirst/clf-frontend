@@ -6,7 +6,11 @@ import ReviewsPage from "./ReviewsPage";
 
 const mocks = vi.hoisted(() => ({ getReviewQueue: vi.fn(), submitReviewBatch: vi.fn(), replace: vi.fn() }));
 
-vi.mock("@/lib/auth", () => ({ useToken: () => "admin-token" }));
+vi.mock("@/lib/auth", () => ({
+  useToken: () => "admin-token",
+  // useApiResource follows who is signed in.
+  useAuth: () => ({ user: { user_id: "admin-1", access_token: "admin-token" } }),
+}));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ replace: mocks.replace }) }));
 vi.mock("@/lib/admin/reviews", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/admin/reviews")>()),

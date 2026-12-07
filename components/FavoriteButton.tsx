@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useAuth } from "@/lib/auth";
 import { getFavorites, addFavorite, removeFavorite } from "@/lib/favorites";
 import { useToast } from "@/components/dashboard/ToastProvider";
+import { useIsListingPreview } from "@/components/listing/ListingPreview";
 import { ApiError } from "@/lib/api";
 
 interface FavoriteButtonProps {
@@ -16,7 +17,34 @@ interface FavoriteButtonProps {
 /** Bookmark toggle for a business's public page — signed-in users save/unsave via
  * /favorites, signed-out visitors get routed to sign up (same `?next=` convention
  * as DiscountRedeemButton) instead of the toggle firing. */
-export default function FavoriteButton({ businessId, slug, className = "" }: FavoriteButtonProps) {
+export default function FavoriteButton(props: FavoriteButtonProps) {
+  // In the owner's preview of their listing: the same button, doing nothing.
+  const preview = useIsListingPreview();
+  if (preview) {
+    return (
+      <button type="button" disabled aria-label="Save this business" title="Customers can save your business here" className={props.className}>
+        <BookmarkIcon filled={false} />
+      </button>
+    );
+  }
+  return <LiveFavoriteButton {...props} />;
+}
+
+function BookmarkIcon({ filled }: { filled: boolean }) {
+  return (
+    <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+      <path
+        d="M4.5 2C4.22 2 4 2.22 4 2.5V13.5C4 13.69 4.11 13.86 4.28 13.94C4.45 14.02 4.66 14 4.8 13.87L8 11.15L11.2 13.87C11.34 14 11.55 14.02 11.72 13.94C11.89 13.86 12 13.69 12 13.5V2.5C12 2.22 11.78 2 11.5 2H4.5Z"
+        fill={filled ? "white" : "none"}
+        stroke="white"
+        strokeWidth="1.2"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
+function LiveFavoriteButton({ businessId, slug, className = "" }: FavoriteButtonProps) {
   const { user, loading: authLoading } = useAuth();
   const router = useRouter();
   const toast = useToast();
@@ -81,15 +109,7 @@ export default function FavoriteButton({ businessId, slug, className = "" }: Fav
       aria-pressed={!!user && isFavorited}
       className={className}
     >
-      <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
-        <path
-          d="M4.5 2C4.22 2 4 2.22 4 2.5V13.5C4 13.69 4.11 13.86 4.28 13.94C4.45 14.02 4.66 14 4.8 13.87L8 11.15L11.2 13.87C11.34 14 11.55 14.02 11.72 13.94C11.89 13.86 12 13.69 12 13.5V2.5C12 2.22 11.78 2 11.5 2H4.5Z"
-          fill={user && isFavorited ? "white" : "none"}
-          stroke="white"
-          strokeWidth="1.2"
-          strokeLinejoin="round"
-        />
-      </svg>
+      <BookmarkIcon filled={!!user && isFavorited} />
     </button>
   );
 }

@@ -1,4 +1,5 @@
 import Image from "next/image";
+import { isPublicStorageUrl } from "@/lib/photos/storageUrls";
 
 /**
  * The 480 px preview the website makes at upload and stores next to each photo as
@@ -14,24 +15,15 @@ export function isStoredThumbnailUrl(src: string): boolean {
 }
 
 /**
- * Only public Supabase Storage URLs go through Next's image optimiser (next.config.ts
- * allows nothing else), and not stored thumbnails, which are already small. Private
- * photos waiting for review are shown through signed URLs that change on every request
- * and expire within the hour; optimising those would only add billed transformations,
- * so they, and local previews (blob: URLs), are shown as-is.
+ * Only public photos in this project's Supabase Storage go through Next's image optimiser
+ * (next.config.ts allows nothing else; see lib/photos/storageUrls.ts), and not stored
+ * thumbnails, which are already small. Private photos waiting for review are shown through
+ * signed URLs that change on every request and expire within the hour; optimising those
+ * would only add billed transformations, so they, and local previews (blob: URLs), are
+ * shown as-is.
  */
 export function isOptimizableImageUrl(src: string): boolean {
-  try {
-    const url = new URL(src);
-    return (
-      url.protocol === "https:" &&
-      url.hostname.endsWith(".supabase.co") &&
-      url.pathname.startsWith("/storage/v1/object/public/") &&
-      !isStoredThumbnailUrl(src)
-    );
-  } catch {
-    return false;
-  }
+  return isPublicStorageUrl(src) && !isStoredThumbnailUrl(src);
 }
 
 /** A cropped photo thumbnail, or a placeholder when there's nothing to show. */

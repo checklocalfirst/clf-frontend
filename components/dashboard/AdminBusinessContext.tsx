@@ -20,14 +20,17 @@ export function useAdminBusiness(): AdminBusinessContextValue {
 }
 
 /** Fetches GET /admin/businesses/:id/full once and exposes it via context —
- * the one-call review screen the doc asks for, shared by every tab under [id]. */
+ * the one-call review screen the doc asks for, shared by every tab under [id].
+ * Refetching keeps the tabs on screen (an admin's edits in progress stay), and never
+ * shows one business's data under another's id. */
 export function AdminBusinessProvider({ id, children }: { id: number; children: ReactNode }) {
   const { data: business, loading, error, refetch, setData } = useApiResource<BusinessFull>(
     (t) => getAdminBusinessFull(t, id),
     [id]
   );
 
-  if (loading) {
+  // Still loading this business (or a different one is on hand from the last id).
+  if (loading && (!business || business.id !== id)) {
     return (
       <div className="min-h-[40vh] flex items-center justify-center">
         <div className="w-8 h-8 border-2 border-[#dbe0d9] border-t-[#2c4a34] rounded-full animate-spin" />
@@ -35,7 +38,7 @@ export function AdminBusinessProvider({ id, children }: { id: number; children: 
     );
   }
 
-  if (error || !business) {
+  if (!business || business.id !== id) {
     return (
       <div className="bg-white border border-[#dbe0d9] rounded-[16px] p-8 text-center flex flex-col gap-3">
         <p className="font-body text-[14px] text-red-600">{error ?? "Business not found."}</p>

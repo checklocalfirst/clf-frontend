@@ -172,7 +172,7 @@ export default function ListingWizard({ step }: { step: StepKey }) {
           <Link href="/dashboard" className="font-body text-[13px] text-[#596155] hover:text-[#423926]">
             ← Dashboard
           </Link>
-          <span className="font-body text-[12px] text-[#596155]">Saves as you go</span>
+          <span className="font-body text-[12px] text-[#596155]">Your progress is saved as you continue</span>
         </div>
         <div className="bg-white border border-[#dbe0d9] rounded-[16px] p-5 sm:p-8">
           {/* key: each step starts with fresh form state from the latest listing. */}

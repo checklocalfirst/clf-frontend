@@ -7,20 +7,43 @@
  * Rejected: other origins ("//evil.example", "https://…", "javascript:…"), backslashes
  * (browsers treat "/\evil.example" like "//evil.example"), control characters, and
  * anything that doesn't start with "/".
+ *
+ * The answer is the path after the URL parser has tidied it up, and that is checked too:
+ * dot segments collapse, so "/.//evil.example", "/..//evil.example" and
+ * "/%2e%2e//evil.example" all come out as "//evil.example", which the router would treat
+ * as another site.
  */
 export function safeNextPath(next: string | null | undefined): string | null {
-  if (!next) return null;
-  if (!next.startsWith("/") || next.startsWith("//")) return null;
-  if (next.includes("\\")) return null;
+  if (!next || !isSiteRelativePath(next)) return null;
   // Browsers strip tabs and newlines from URLs, which can turn "/\t/evil" into "//evil".
   if (/[\u0000-\u001f\u007f]/.test(next)) return null;
-  // Belt and braces: resolve it against a dummy origin and check it stayed there.
   try {
-    const base = "https://clf.invalid";
-    const url = new URL(next, base);
-    if (url.origin !== base) return null;
-    return `${url.pathname}${url.search}${url.hash}`;
+    const url = new URL(next, PARSE_BASE);
+    if (url.origin !== PARSE_BASE) return null;
+    const path = `${url.pathname}${url.search}${url.hash}`;
+    // Check what we hand to the router, not just what came in (see above).
+    if (!isSiteRelativePath(path) || new URL(path, PARSE_BASE).origin !== PARSE_BASE) return null;
+    return path;
   } catch {
     return null;
   }
+}
+
+/** Where to send someone who has to sign in first, so they come back to `next` afterwards. */
+export function loginHref({ next, expired = false }: { next?: string | null; expired?: boolean } = {}): string {
+  const params = new URLSearchParams();
+  // "Your session expired" on the login page; see app/login/page.tsx.
+  if (expired) params.set("expired", "1");
+  const path = safeNextPath(next);
+  if (path) params.set("next", path);
+  const query = params.toString();
+  return query ? `/login?${query}` : "/login";
+}
+
+// A dummy origin to resolve paths against; never fetched.
+const PARSE_BASE = "https://clf.invalid";
+
+/** Starts with exactly one "/" and has no backslash (which browsers read as "/"). */
+function isSiteRelativePath(path: string): boolean {
+  return path.startsWith("/") && !path.startsWith("//") && !path.includes("\\");
 }

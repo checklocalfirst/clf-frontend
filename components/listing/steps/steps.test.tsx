@@ -72,7 +72,8 @@ describe("listing wizard steps send only their own fields", () => {
     fireEvent.click(screen.getByRole("button", { name: "Continue" }));
 
     await waitFor(() => expect(finish).toHaveBeenCalled());
-    expect(updateListing).toHaveBeenLastCalledWith("token", "example-goods", { description: "Vintage home goods and gifts." });
+    // (A fourth argument, the request options, is only set by autosave on leaving the page.)
+    expect(updateListing.mock.calls.at(-1)?.slice(0, 3)).toEqual(["token", "example-goods", { description: "Vintage home goods and gifts." }]);
   });
 
   it("Contact sends phone, email, the two switches and the private contact", async () => {

@@ -169,6 +169,11 @@ export interface OwnerPhoto {
   photo_type: PhotoType | null;
   /** Something the browser can show: a short-lived signed URL while private, else the public URL. */
   preview_url: string | null;
+  /**
+   * The photo itself (preview_url is often the 480 px thumbnail). Only when the API sends
+   * it; older APIs leave it out.
+   */
+  full_url?: string | null;
   caption: string | null;
   created_at: string | null;
 }

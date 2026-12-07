@@ -59,9 +59,17 @@ describe("public listing details", () => {
     expect(screen.getAllByRole("button", { name: /hours/i }).length).toBeGreaterThan(0);
   });
 
+  it("shows the email as a mailto link, on phones and desktops, when the owner shows it", () => {
+    renderIntro(base);
+    const links = screen.getAllByRole("link", { name: "Email" });
+    expect(links).toHaveLength(2); // desktop and phone layouts
+    for (const link of links) expect(link.getAttribute("href")).toBe("mailto:hello@example.com");
+  });
+
   it("hides the phone, email and hours when show_* is false", () => {
     const details = renderIntro({ ...base, show_phone: false, show_email: false, show_hours: false });
     expect(screen.queryByRole("link", { name: "Call Now" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Email" })).toBeNull();
     expect(screen.queryByRole("button", { name: /hours/i })).toBeNull();
     expect(details).toMatchObject({ phone: null, email: null, hours: null });
   });
