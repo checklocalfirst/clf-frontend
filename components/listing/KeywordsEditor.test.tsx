@@ -86,6 +86,35 @@ describe("KeywordsEditor", () => {
     expect(screen.queryByRole("alert")).toBeNull();
   });
 
+  it("adds every keyword in a comma-separated list, in order, without repeats", async () => {
+    render(<KeywordsEditor token="t" slug="walkthrough-coffee" categoryId={10} />);
+    const input = screen.getByLabelText("Keywords you know you want") as HTMLInputElement;
+    fireEvent.change(input, { target: { value: "latte, mocha,  Latte , decaf," } });
+    fireEvent.click(screen.getByRole("button", { name: "Add" }));
+    expect(input.value).toBe("");
+
+    await finishNextSave();
+    await finishNextSave();
+    await finishNextSave();
+    await waitFor(() => expect(api.store.map((k) => k.name)).toEqual(["latte", "mocha", "decaf"]));
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("skips keywords in a list that are already saved", async () => {
+    render(<KeywordsEditor token="t" slug="walkthrough-coffee" categoryId={10} />);
+    const input = screen.getByLabelText("Keywords you know you want") as HTMLInputElement;
+    type(input, "espresso");
+    await finishNextSave();
+    await waitFor(() => expect(screen.getByRole("button", { name: "Remove espresso" })).toBeTruthy());
+
+    type(input, "Espresso, cortado");
+    await finishNextSave();
+    await waitFor(() => expect(api.store.map((k) => k.name)).toEqual(["espresso", "cortado"]));
+    expect(api.saves).toHaveLength(0);
+    expect(input.value).toBe("");
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
   it("refuses a duplicate in any case and gives the text back", async () => {
     render(<KeywordsEditor token="t" slug="walkthrough-coffee" categoryId={10} />);
     const input = screen.getByLabelText("Keywords you know you want") as HTMLInputElement;

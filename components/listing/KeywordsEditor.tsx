@@ -6,12 +6,14 @@ import FormField from "@/components/FormField";
 import { ApiError } from "@/lib/api";
 import { createService, deleteService, getMyServices } from "@/lib/business-dashboard";
 import type { Service } from "@/lib/directory";
+import { KEYWORD_MAX_LENGTH, sameKeyword, splitKeywords } from "@/lib/listing/keywords";
 import { useApiResource } from "@/lib/useApiResource";
 import { useFormSubmit } from "@/lib/useFormSubmit";
 
 /**
  * The owner's search keywords as removable chips. Each keyword is a row of the API's
  * `services` table (search matches on them), so adding or removing one saves straight away.
+ * Several can be added at once, separated by commas ("latte, mocha, decaf").
  *
  * New keywords are filed under the listing's main category, because the API requires a
  * category per row. (Older rows may also have a description; it's kept, just not shown.)
@@ -54,25 +56,44 @@ export default function KeywordsEditor({
     setData(list);
   }
 
+  /** Adds every keyword in the box, in order, as one save (one message if any fail). */
   function add() {
-    const name = draft.trim().replace(/\s+/g, " ");
-    if (!name) return;
+    const names = splitKeywords(draft);
+    if (names.length === 0) return;
     setDraft("");
-    setSaving((names) => [...names, name]);
+    setSaving((current) => [...current, ...names]);
     enqueue(async () => {
+      const notSaved: string[] = [];
       const result = await form.run(async () => {
         if (categoryId === null) {
           throw ApiError.validation({ name: "Choose a category first, then add keywords." });
         }
-        if (latest.current.some((k) => k.name.toLowerCase() === name.toLowerCase())) {
-          throw ApiError.validation({ name: `"${name}" is already on your list.` });
+        const tooLong = names.find((name) => name.length > KEYWORD_MAX_LENGTH);
+        if (tooLong) {
+          throw ApiError.validation({ name: `Keep each keyword under ${KEYWORD_MAX_LENGTH} characters.` });
         }
-        await createService(token, slug, { name, category_id: categoryId });
+        // Already on the list: a lone keyword says so; in a list it's just skipped.
+        const fresh = names.filter((name) => !latest.current.some((k) => sameKeyword(k.name, name)));
+        if (fresh.length === 0) {
+          throw ApiError.validation({
+            name: names.length === 1 ? `"${names[0]}" is already on your list.` : "Those are all on your list already.",
+          });
+        }
+        let failure: unknown = null;
+        for (const name of fresh) {
+          try {
+            await createService(token, slug, { name, category_id: categoryId });
+          } catch (err) {
+            notSaved.push(name);
+            failure ??= err;
+          }
+        }
         await reload();
+        if (failure) throw failure;
       });
-      setSaving((names) => names.filter((n) => n !== name));
-      // Give the text back so it can be fixed, unless they've started typing something else.
-      if (!result.ok) setDraft((current) => current || name);
+      setSaving((current) => current.filter((n) => !names.includes(n)));
+      // Give back what didn't save so it can be fixed, unless they've started typing something else.
+      if (!result.ok) setDraft((current) => current || (notSaved.length ? notSaved : names).join(", "));
     });
   }
 
@@ -145,9 +166,9 @@ export default function KeywordsEditor({
           label="Keywords you know you want"
           {...form.field("name")}
           className="flex-1"
-          placeholder="Type one, press Enter"
+          placeholder="Type one or a few, separated by commas"
           autoComplete="off"
-          maxLength={100}
+          maxLength={KEYWORD_MAX_LENGTH * 5}
           value={draft}
           onChange={(e) => {
             setDraft(e.target.value);
