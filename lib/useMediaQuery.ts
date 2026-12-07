@@ -25,7 +25,14 @@ export function useMediaQuery(query: string, serverValue = false): boolean {
   );
 }
 
+const REDUCED_MOTION = "(prefers-reduced-motion: reduce)";
+
 /** The visitor asked their device for less motion: skip autoscroll and marquees. */
 export function usePrefersReducedMotion(): boolean {
-  return useMediaQuery("(prefers-reduced-motion: reduce)");
+  return useMediaQuery(REDUCED_MOTION);
+}
+
+/** The same question outside rendering (in an event handler or effect). True when it can't be asked. */
+export function prefersReducedMotion(): boolean {
+  return typeof window === "undefined" || typeof window.matchMedia !== "function" || window.matchMedia(REDUCED_MOTION).matches;
 }

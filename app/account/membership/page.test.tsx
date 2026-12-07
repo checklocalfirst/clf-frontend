@@ -107,6 +107,24 @@ describe("/account/membership", () => {
     expect(screen.queryByRole("button", { name: /upgrade to premium/i })).toBeNull();
   });
 
+  it("after paying, brings the notice into view and focuses it, so it is seen and read out", async () => {
+    const scrollIntoView = vi.fn();
+    Element.prototype.scrollIntoView = scrollIntoView;
+    try {
+      renderPage();
+      fireEvent.click(await screen.findByRole("button", { name: /upgrade to premium/i }));
+      fireEvent.click(await screen.findByRole("button", { name: "Pay" }));
+      const notice = await screen.findByRole("status");
+      expect(notice.textContent).toBe("Payment received. Activating your membership…");
+      expect(document.activeElement).toBe(notice.parentElement);
+      expect(notice.parentElement?.tabIndex).toBe(-1);
+      // jsdom can't ask about motion, so it counts as reduced: no animation.
+      expect(scrollIntoView).toHaveBeenCalledWith({ block: "center", behavior: "instant" });
+    } finally {
+      delete (Element.prototype as Partial<Element>).scrollIntoView;
+    }
+  });
+
   it("says so, with a way to check again, if activation takes longer than usual", async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     renderPage();

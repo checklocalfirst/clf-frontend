@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { useToken } from "@/lib/auth";
 import { formatBillingDate } from "@/lib/billing/membership";
@@ -8,6 +8,7 @@ import { cancelPremium, keepPremium, startPremiumUpgrade, type StripeIntent } fr
 import { billingCard, primaryButton } from "@/components/billing/styles";
 import { useConfirm } from "@/components/dashboard/ConfirmDialog";
 import { useToast } from "@/components/dashboard/ToastProvider";
+import { revealMessage } from "@/lib/a11y/revealMessage";
 import { ApiError } from "@/lib/api";
 import { useFormSubmit } from "@/lib/useFormSubmit";
 import FormField from "@/components/FormField";
@@ -98,8 +99,19 @@ export default function MembershipPage() {
     });
   }
 
+  // After paying, the long card form gives way to a short notice and the page stays scrolled
+  // down past it. Bring the notice into view and focus it, so screen readers read it out.
+  const statusRef = useRef<HTMLDivElement>(null);
+  const revealStatus = useRef(false);
+  useEffect(() => {
+    if (!revealStatus.current || activation === "idle") return;
+    revealStatus.current = false;
+    revealMessage(statusRef.current);
+  }, [activation]);
+
   function handlePaid() {
     setIntent(null);
+    revealStatus.current = true;
     startActivation();
   }
 
@@ -163,18 +175,20 @@ export default function MembershipPage() {
       ) : membership.is_premium ? (
         <PremiumPlan membership={membership} keeping={keeping} onCancel={handleCancel} onKeep={() => void handleKeep()} />
       ) : activation !== "idle" ? (
-        <Notice tone="success" role="status">
-          {activation === "activating" ? (
-            <p>{COPY.activating}</p>
-          ) : (
-            <>
-              <p>{COPY.slow}</p>
-              <button type="button" onClick={startActivation} className="mt-2 underline font-semibold cursor-pointer">
-                {COPY.checkAgain}
-              </button>
-            </>
-          )}
-        </Notice>
+        <div ref={statusRef} tabIndex={-1} className="outline-none">
+          <Notice tone="success" role="status">
+            {activation === "activating" ? (
+              <p>{COPY.activating}</p>
+            ) : (
+              <>
+                <p>{COPY.slow}</p>
+                <button type="button" onClick={startActivation} className="mt-2 underline font-semibold cursor-pointer">
+                  {COPY.checkAgain}
+                </button>
+              </>
+            )}
+          </Notice>
+        </div>
       ) : intent ? (
         <PremiumCheckout intent={intent} onBack={() => setIntent(null)} onPaid={handlePaid} />
       ) : (

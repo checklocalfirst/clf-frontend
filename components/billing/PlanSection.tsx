@@ -1,11 +1,12 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useBusiness } from "@/components/dashboard/BusinessContext";
 import { useConfirm } from "@/components/dashboard/ConfirmDialog";
 import { useToast } from "@/components/dashboard/ToastProvider";
 import Notice from "@/components/listing/ui/Notice";
 import SupportLink from "@/components/listing/SupportLink";
+import { revealMessage } from "@/lib/a11y/revealMessage";
 import { ApiError } from "@/lib/api";
 import { useToken } from "@/lib/auth";
 import {
@@ -124,6 +125,13 @@ export default function PlanSection({
   }
 
   const paid = step === "paid" || step === "unconfirmed";
+
+  // Paying removes the Upgrade button that had focus (the dialog can't hand it back), so
+  // focus the notice in its place: screen readers read it out.
+  const paidRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (paid) revealMessage(paidRef.current, "nearest");
+  }, [paid]);
   const cancelPending = Boolean(membership?.cancel_at);
   const canUpgrade = plan === "basic" && !isComped && status === "active" && membership !== null && !cancelPending;
 
@@ -180,10 +188,12 @@ export default function PlanSection({
       </p>
 
       {paid && (
-        <Notice tone="success" role="status">
-          Payment received. Premium turns on in a moment.
-          {step === "unconfirmed" && " If this page still says Basic, refresh it."}
-        </Notice>
+        <div ref={paidRef} tabIndex={-1} className="outline-none">
+          <Notice tone="success" role="status">
+            Payment received. Premium turns on in a moment.
+            {step === "unconfirmed" && " If this page still says Basic, refresh it."}
+          </Notice>
+        </div>
       )}
 
       {planChange()}

@@ -169,7 +169,9 @@ describe("Upgrade to Premium", () => {
     expect(mocks.upgradeToPremium).not.toHaveBeenCalled();
 
     fireEvent.click(button("Pay $26.13 and upgrade"));
-    await screen.findByText(/Payment received\. Premium turns on in a moment\./);
+    const notice = await screen.findByText(/Payment received\. Premium turns on in a moment\./);
+    // The Upgrade button that had focus is gone: focus is on the notice, not lost.
+    await waitFor(() => expect(document.activeElement).toBe(notice.parentElement));
     expect(mocks.upgradeToPremium).toHaveBeenCalledWith("owner-token", "qa-fixbill-2", PREVIEW.proration_date);
     expect(mocks.waitForPlan).toHaveBeenCalledWith("owner-token", "qa-fixbill-2", "premium");
     // Never the upgrade's own answer: only a real business goes back into the dashboard.

@@ -23,6 +23,7 @@ import { spotLabel } from "@/lib/photos/model";
 import { useApiResource } from "@/lib/useApiResource";
 import { useFormDraft } from "@/lib/useFormDraft";
 import { useFormSubmit } from "@/lib/useFormSubmit";
+import { prefersReducedMotion } from "@/lib/useMediaQuery";
 import PhotoReviewCard, { type DecisionDraft } from "../PhotoReviewCard";
 import { placementConflicts } from "../PhotoReviewQueue";
 import TimeAgo from "../TimeAgo";
@@ -71,10 +72,6 @@ const EMPTY_MESSAGES: Record<ReviewType, string> = {
 
 /** How long an item takes to leave the Waiting list (no animation with reduced motion). */
 const EXIT_MS = 220;
-
-function prefersReducedMotion(): boolean {
-  return typeof window === "undefined" || typeof window.matchMedia !== "function" || window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-}
 
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null && !Array.isArray(value);
 
