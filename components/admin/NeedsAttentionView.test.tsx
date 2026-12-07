@@ -9,7 +9,11 @@ import NeedsAttentionView from "./NeedsAttentionView";
 
 const mocks = vi.hoisted(() => ({ getNeedsAttention: vi.fn(), listSignupProblems: vi.fn(), tab: null as string | null }));
 
-vi.mock("@/lib/auth", () => ({ useToken: () => "admin-token" }));
+vi.mock("@/lib/auth", () => ({
+  useToken: () => "admin-token",
+  // useApiResource follows who is signed in.
+  useAuth: () => ({ user: { user_id: "admin-1", access_token: "admin-token" } }),
+}));
 vi.mock("next/navigation", () => ({ useSearchParams: () => new URLSearchParams(mocks.tab ? `tab=${mocks.tab}` : "") }));
 vi.mock("@/lib/admin/needsAttention", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/admin/needsAttention")>()),

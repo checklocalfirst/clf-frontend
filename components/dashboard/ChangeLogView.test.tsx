@@ -6,7 +6,11 @@ import ChangeLogView from "./ChangeLogView";
 
 const mocks = vi.hoisted(() => ({ getChangeLog: vi.fn(), getCategories: vi.fn() }));
 
-vi.mock("@/lib/auth", () => ({ useToken: () => "admin-token" }));
+vi.mock("@/lib/auth", () => ({
+  useToken: () => "admin-token",
+  // useApiResource follows who is signed in.
+  useAuth: () => ({ user: { user_id: "admin-1", access_token: "admin-token" } }),
+}));
 vi.mock("@/lib/admin/changeLog", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/admin/changeLog")>()),
   getChangeLog: mocks.getChangeLog,
