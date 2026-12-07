@@ -8,18 +8,22 @@ import KeywordsEditor from "./KeywordsEditor";
 const api = vi.hoisted(() => {
   const store: { id: number; name: string; category_id: number }[] = [];
   const saves: Array<() => void> = [];
+  let nextId = 1;
   return {
     store,
     saves,
+    reset: () => (nextId = 1),
     getMyServices: async () => store.map((k) => ({ ...k })),
     createService: (_token: string, _slug: string, body: { name: string; category_id: number }) =>
-      new Promise<void>((resolve) => saves.push(() => { store.push({ id: store.length + 1, ...body }); resolve(); })),
+      new Promise<void>((resolve) => saves.push(() => { store.push({ id: nextId++, ...body }); resolve(); })),
+    deleteService: (_token: string, _slug: string, id: number) =>
+      new Promise<void>((resolve) => saves.push(() => { store.splice(store.findIndex((k) => k.id === id), 1); resolve(); })),
   };
 });
 vi.mock("@/lib/business-dashboard", () => ({
   getMyServices: api.getMyServices,
   createService: api.createService,
-  deleteService: vi.fn(),
+  deleteService: api.deleteService,
 }));
 vi.mock("@/lib/useApiResource", async () => {
   const { useState } = await import("react");
@@ -35,6 +39,7 @@ afterEach(() => {
   cleanup();
   api.store.length = 0;
   api.saves.length = 0;
+  api.reset();
 });
 
 function type(input: HTMLElement, text: string) {
@@ -60,6 +65,25 @@ describe("KeywordsEditor", () => {
     await finishNextSave();
     await finishNextSave();
     await waitFor(() => expect(api.store.map((k) => k.name)).toEqual(["espresso", "coffee beans"]));
+  });
+
+  it("keeps a keyword added while a remove is still saving", async () => {
+    render(<KeywordsEditor token="t" slug="walkthrough-coffee" categoryId={10} />);
+    const input = screen.getByLabelText("Keywords you know you want") as HTMLInputElement;
+    type(input, "espresso");
+    await finishNextSave();
+    await waitFor(() => expect(screen.getByRole("button", { name: "Remove espresso" })).toBeTruthy());
+
+    fireEvent.click(screen.getByRole("button", { name: "Remove espresso" }));
+    type(input, "pour over"); // while the remove is still saving
+    expect(input.value).toBe("");
+    expect(screen.getByText("pour over")).toBeTruthy();
+
+    await finishNextSave(); // the remove
+    await finishNextSave(); // then the add
+    await waitFor(() => expect(api.store.map((k) => k.name)).toEqual(["pour over"]));
+    expect(input.value).toBe("");
+    expect(screen.queryByRole("alert")).toBeNull();
   });
 
   it("refuses a duplicate in any case and gives the text back", async () => {

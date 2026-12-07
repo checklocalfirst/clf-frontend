@@ -37,10 +37,16 @@ export default function KeywordsEditor({
   useEffect(() => {
     latest.current = data ?? [];
   }, [data]);
-  // Keywords typed while an earlier one is still saving wait here in order, so a fast
-  // typist (or a slow connection) never loses what they typed.
+  // Every add and remove waits here and saves in order, one at a time, so a fast typist
+  // (or a slow connection) never loses what they typed: a keyword added while a remove is
+  // still saving used to find the form busy and was dropped.
   const queue = useRef<Promise<unknown>>(Promise.resolve());
   const [saving, setSaving] = useState<string[]>([]);
+  const [removing, setRemoving] = useState<number[]>([]);
+
+  function enqueue(task: () => Promise<void>) {
+    queue.current = queue.current.then(task);
+  }
 
   async function reload() {
     const list = await getMyServices(token, slug);
@@ -53,7 +59,7 @@ export default function KeywordsEditor({
     if (!name) return;
     setDraft("");
     setSaving((names) => [...names, name]);
-    queue.current = queue.current.then(async () => {
+    enqueue(async () => {
       const result = await form.run(async () => {
         if (categoryId === null) {
           throw ApiError.validation({ name: "Choose a category first, then add keywords." });
@@ -71,14 +77,19 @@ export default function KeywordsEditor({
   }
 
   function remove(keyword: Service) {
-    void form.run(async () => {
-      try {
-        await deleteService(token, slug, keyword.id);
-      } catch (err) {
-        // Already gone (removed in another tab): just refresh the list.
-        if (!(err instanceof ApiError && err.status === 404)) throw err;
-      }
-      await reload();
+    if (removing.includes(keyword.id)) return;
+    setRemoving((ids) => [...ids, keyword.id]);
+    enqueue(async () => {
+      await form.run(async () => {
+        try {
+          await deleteService(token, slug, keyword.id);
+        } catch (err) {
+          // Already gone (removed in another tab): just refresh the list.
+          if (!(err instanceof ApiError && err.status === 404)) throw err;
+        }
+        await reload();
+      });
+      setRemoving((ids) => ids.filter((id) => id !== keyword.id));
     });
   }
 
@@ -109,7 +120,7 @@ export default function KeywordsEditor({
             <button
               type="button"
               onClick={() => remove(k)}
-              disabled={form.submitting}
+              disabled={removing.includes(k.id)}
               aria-label={`Remove ${k.name}`}
               className="w-8 h-8 rounded-full flex items-center justify-center hover:bg-[#dbe0d9] cursor-pointer disabled:opacity-50"
             >
@@ -147,7 +158,8 @@ export default function KeywordsEditor({
         <button
           type="button"
           onClick={add}
-          disabled={form.submitting || !draft.trim()}
+          // Adds queue behind whatever is saving, like Enter does.
+          disabled={!draft.trim()}
           className="h-[44px] px-5 rounded-[8px] border border-[#2c4a34] font-display font-bold text-[14px] text-[#2c4a34] hover:bg-[#f0f5ee] cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
         >
           Add
