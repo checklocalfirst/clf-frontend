@@ -46,8 +46,8 @@ export function checkOffer(values: DiscountInput, creating: boolean): Record<str
  * same DiscountFields.
  */
 export default function DiscountStep() {
-  const { listing, token, backHref, finish } = useWizard();
-  const { data: discounts, loading, error } = useApiResource<Discount[]>(
+  const { listing, token, nextHref, backHref, finish } = useWizard();
+  const { data: discounts, loading, error, refetch } = useApiResource<Discount[]>(
     (t) => getMyDiscounts(t, listing.slug),
     [listing.slug]
   );
@@ -55,6 +55,7 @@ export default function DiscountStep() {
   const [draft, setDraft] = useState<DiscountInput>({ ...STANDARD_OFFER, code: "", description: "" });
   const form = useFormSubmit({ fields: DISCOUNT_FIELD_LABELS, idPrefix: "offer_" });
 
+  // Only used once the offers have loaded (see below).
   const current = discounts?.find((d) => d.active) ?? discounts?.[0] ?? null;
   const shown = current ?? STANDARD_OFFER;
 
@@ -77,12 +78,31 @@ export default function DiscountStep() {
     await finish();
   });
 
-  if (loading) return <p className="font-body text-[14px] text-[#596155]">Loading your offer…</p>;
+  if (loading && !discounts) return <p className="font-body text-[14px] text-[#596155]">Loading your offer…</p>;
+
+  // Without the business's offers we can't tell keeping one from creating one: guessing
+  // "none yet" made a second welcome offer. So nothing can be saved until they load.
+  if (!discounts) {
+    return (
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          refetch();
+        }}
+        className="flex flex-col gap-5"
+      >
+        <div role="alert" className="rounded-[12px] border border-red-200 bg-red-50 px-5 py-4 flex flex-col gap-1">
+          <p className="font-body font-semibold text-[14px] text-red-700">We couldn&apos;t load your current offer.</p>
+          {error && <p className="font-body text-[13px] text-red-700">{error}</p>}
+        </div>
+        <StepActions label="Try again" busy={loading} busyLabel="Loading…" secondary={{ label: "Skip for now", href: nextHref }} backHref={backHref} />
+      </form>
+    );
+  }
 
   return (
     <form onSubmit={submit} className="flex flex-col gap-5" noValidate>
       <ErrorSummary {...form.summary} />
-      {error && <p className="font-body text-[14px] text-red-600">{error}</p>}
 
       <div className="rounded-[12px] border border-[#9ca889] bg-[#f0f5ee] px-5 py-4 flex flex-col gap-1">
         <p className="font-display font-bold text-[18px] text-[#2c4a34]">{shown.description}</p>
@@ -120,7 +140,7 @@ export default function DiscountStep() {
 
       <p className="font-body text-[13px] text-[#596155]">
         You can change it anytime from your dashboard.
-        {discounts && discounts.length > 1 && (
+        {discounts.length > 1 && (
           <>
             {" "}
             You have {discounts.length} offers;{" "}
