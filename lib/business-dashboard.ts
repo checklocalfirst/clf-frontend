@@ -279,11 +279,23 @@ export function cancelBusinessTier(token: string, slug: string): Promise<{ cance
   });
 }
 
-export function deleteMyBusiness(token: string, slug: string): Promise<void> {
-  return apiFetch<void>(`/businesses/${encodeURIComponent(slug)}`, {
-    method: "DELETE",
-    token,
-  });
+export interface DeletedBusiness {
+  /** False when the login was kept: the owner is an admin, or owns another business. */
+  account_deleted: boolean;
+}
+
+/** Reads a business delete's answer. An older API that doesn't say counts as "login deleted". */
+export function readDeletedBusiness(data: unknown): DeletedBusiness {
+  const said = typeof data === "object" && data !== null ? (data as Partial<DeletedBusiness>).account_deleted : undefined;
+  return { account_deleted: said !== false };
+}
+
+/**
+ * Deletes the business (its subscription is cancelled first) and the owner's login, unless
+ * they're an admin or own another business: `account_deleted` says which.
+ */
+export async function deleteMyBusiness(token: string, slug: string): Promise<DeletedBusiness> {
+  return readDeletedBusiness(await apiFetch<unknown>(`/businesses/${encodeURIComponent(slug)}`, { method: "DELETE", token }));
 }
 
 export interface Redemption {

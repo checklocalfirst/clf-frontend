@@ -269,12 +269,12 @@ export default function AdminBusinessProfilePage() {
   function handleDelete() {
     confirm.ask({
       title: "Delete this business permanently?",
-      body: `This deletes "${business.name}", all of its services, photos, discounts, and the owner's login — permanently.`,
+      body: `This permanently deletes "${business.name}" and its services, photos and discounts. The owner's login is deleted too, unless they're an admin or own another business.`,
       confirmLabel: "Delete Everything",
       onConfirm: async () => {
         if (!token) return;
-        await deleteAdminBusiness(token, business.id);
-        toast.success("Business deleted.");
+        const { account_deleted } = await deleteAdminBusiness(token, business.id);
+        toast.success(account_deleted ? "Business and owner login deleted." : "Business deleted. The owner's login was kept.");
         router.push("/admin/businesses");
       },
     });

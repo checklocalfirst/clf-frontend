@@ -1,6 +1,6 @@
 import { apiFetch, type Paginated } from "../api";
 import type { Business, BusinessHours, BusinessStatus, BusinessTier, Category, Service, Photo } from "../directory";
-import type { BusinessProfileInput } from "../business-dashboard";
+import { readDeletedBusiness, type BusinessProfileInput, type DeletedBusiness } from "../business-dashboard";
 import { isLocationType, type LocationType } from "../listing/types";
 import { readAdminTextEdits, type AdminTextEdit } from "./textHistory";
 
@@ -153,9 +153,7 @@ export function updateAdminBusinessCategories(
   });
 }
 
-export function deleteAdminBusiness(token: string, id: number): Promise<void> {
-  return apiFetch<void>(`/admin/businesses/${id}`, {
-    method: "DELETE",
-    token,
-  });
+/** Deletes the business, and the owner's login unless they're an admin or own another business. */
+export async function deleteAdminBusiness(token: string, id: number): Promise<DeletedBusiness> {
+  return readDeletedBusiness(await apiFetch<unknown>(`/admin/businesses/${id}`, { method: "DELETE", token }));
 }
