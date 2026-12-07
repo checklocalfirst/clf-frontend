@@ -393,6 +393,27 @@ describe("ReviewsPage: something changed after the page opened", () => {
     expect(screen.queryByRole("region", { name: /^Ready to send/ })).toBeNull();
   });
 
+  it("says it is reloading, not saving, and saves nothing until the queue is back", async () => {
+    mocks.submitReviewBatch.mockResolvedValue(
+      refused({ photos: [{ photo_id: 41, ok: false, code: "PHOTO_ALREADY_REVIEWED", error: "This photo was reviewed somewhere else (another tab or another admin) after you opened this page. Reload to see where it is now." }] })
+    );
+    await click(photoItem().getByLabelText("Approve"));
+    await click(ready().getByRole("button", { name: "Save 1 decision and email owners" }));
+
+    let answer: (value: ReturnType<typeof queue>) => void = () => {};
+    mocks.getReviewQueue.mockReturnValue(new Promise((resolve) => (answer = resolve)));
+    await click(ready().getByRole("button", { name: /^Reload/ }));
+
+    const buttons = screen.getAllByRole("button", { name: "Reloading…" });
+    expect(buttons).toHaveLength(2); // the Ready list's and the sticky bar's
+    expect(buttons.every((button) => (button as HTMLButtonElement).disabled)).toBe(true);
+    expect(screen.queryByRole("button", { name: "Saving…" })).toBeNull();
+
+    await act(async () => answer(queue()));
+    expect(screen.queryByRole("button", { name: "Reloading…" })).toBeNull();
+    expect(mocks.submitReviewBatch).toHaveBeenCalledTimes(1);
+  });
+
   it("offers no reload for a refusal that isn't about a change elsewhere", async () => {
     mocks.submitReviewBatch.mockResolvedValue(refused({ photos: [{ photo_id: 41, ok: false, code: null, error: "The file is missing." }] }));
     await click(photoItem().getByLabelText("Approve"));

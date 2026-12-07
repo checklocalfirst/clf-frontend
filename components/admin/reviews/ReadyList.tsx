@@ -8,6 +8,11 @@ import type { ItemKey, ReadyGroup } from "./drafts";
 
 export const saveLabel = (count: number) => `Save ${count} ${count === 1 ? "decision" : "decisions"} and email owners`;
 
+/** What the save buttons say: what's happening, else what saving would do. */
+export function saveButtonText({ saving, reloading, count }: { saving: boolean; reloading: boolean; count: number }): string {
+  return saving ? "Saving…" : reloading ? "Reloading…" : saveLabel(count);
+}
+
 /**
  * "Ready to send": every decided item, compact and grouped by business, each with a
  * Change link back to the Waiting list. Nothing here is saved until the Save button.
@@ -23,6 +28,7 @@ export default function ReadyList({
   onChange,
   onSave,
   saving,
+  reloading = false,
   summary,
 }: {
   groups: ReadyGroup[];
@@ -35,8 +41,11 @@ export default function ReadyList({
   onChange: (key: ItemKey) => void;
   onSave: () => void;
   saving: boolean;
+  /** The queue is being read again (Reload): nothing can change until it's back. */
+  reloading?: boolean;
   summary: ComponentProps<typeof ErrorSummary>;
 }) {
+  const busy = saving || reloading;
   return (
     <section aria-labelledby="ready-heading" className="flex flex-col gap-4 rounded-[16px] border-2 border-[#2c4a34] bg-white p-4 md:p-5">
       <div className="flex flex-col gap-1">
@@ -67,12 +76,12 @@ export default function ReadyList({
                     </p>
                   )}
                   {failures[item.key] && onReload && needReload.includes(item.key) && (
-                    <button type="button" className={`${linkButton} self-start`} disabled={saving} onClick={onReload}>
+                    <button type="button" className={`${linkButton} self-start`} disabled={busy} onClick={onReload}>
                       Reload<span className="sr-only"> the latest for {item.subject}</span>
                     </button>
                   )}
                 </div>
-                <button type="button" className={linkButton} disabled={saving} onClick={() => onChange(item.key)}>
+                <button type="button" className={linkButton} disabled={busy} onClick={() => onChange(item.key)}>
                   Change<span className="sr-only"> the decision on {item.subject}</span>
                 </button>
               </li>
@@ -82,8 +91,8 @@ export default function ReadyList({
       ))}
 
       <ErrorSummary {...summary} />
-      <button type="button" className={`${saveButton} self-start`} onClick={onSave} disabled={saving || count === 0}>
-        {saving ? "Saving…" : saveLabel(count)}
+      <button type="button" className={`${saveButton} self-start`} onClick={onSave} disabled={busy || count === 0}>
+        {saveButtonText({ saving, reloading, count })}
       </button>
     </section>
   );

@@ -49,7 +49,7 @@ import {
   type TextDraft,
 } from "./drafts";
 import ListingDecision from "./ListingDecision";
-import ReadyList, { saveLabel } from "./ReadyList";
+import ReadyList, { saveButtonText } from "./ReadyList";
 import TextEditReview, { newTextDraft } from "./TextEditReview";
 
 function plural(n: number, one: string, many: string) {
@@ -232,6 +232,9 @@ export default function ReviewsPage({ initialType = "all" }: { initialType?: Rev
    * Reads the queue again, keeping every draft. Items decided elsewhere drop out; items the
    * owner changed come back to Waiting with a notice (changedSinceDecided).
    */
+  // Only Reload reads the queue again while one is on screen (refetch keeps the data).
+  const reloading = loading && queue !== null;
+
   function reloadQueue() {
     setFailures((prev) => Object.fromEntries(Object.entries(prev).filter(([key]) => !needReload.includes(key as ItemKey))));
     setNeedReload([]);
@@ -452,7 +455,8 @@ export default function ReviewsPage({ initialType = "all" }: { initialType?: Rev
           count={readyCount}
           onChange={change}
           onSave={() => void save()}
-          saving={form.submitting || loading}
+          saving={form.submitting}
+          reloading={reloading}
           summary={form.summary}
         />
       )}
@@ -493,8 +497,8 @@ export default function ReviewsPage({ initialType = "all" }: { initialType?: Rev
           <p className="hidden font-body text-[13px] text-[#596155] sm:block">
             {plural(readyCount, "decision", "decisions")} ready to send. Nothing is saved or emailed until you save.
           </p>
-          <button type="button" onClick={() => void save()} disabled={form.submitting} className={`${saveButton} w-full sm:w-auto`}>
-            {form.submitting ? "Saving…" : saveLabel(readyCount)}
+          <button type="button" onClick={() => void save()} disabled={form.submitting || reloading} className={`${saveButton} w-full sm:w-auto`}>
+            {saveButtonText({ saving: form.submitting, reloading, count: readyCount })}
           </button>
         </div>
       )}
