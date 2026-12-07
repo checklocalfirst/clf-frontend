@@ -3,7 +3,7 @@
 // survives a reload, "Keep my membership" undoes it, and an upgrade shows the exact amount
 // before charging, then reads the plan back instead of trusting the upgrade's answer.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import type { Membership, UpgradePreview } from "@/lib/billing/membership";
 import type { Business } from "@/lib/directory";
 import { ApiError } from "@/lib/api";
@@ -181,12 +181,30 @@ describe("Upgrade to Premium", () => {
     expect(screen.queryByText(/Payment received/)).toBeNull();
   });
 
-  it("says plainly when nothing is due today (a promotion covers it)", async () => {
+  it("says plainly when nothing is due today (a promotion covers it), and never 'Payment received'", async () => {
     mocks.previewPremiumUpgrade.mockResolvedValue({ ...PREVIEW, amount_due_cents: 0 });
+    mocks.upgradeToPremium.mockResolvedValue(undefined);
+    mocks.waitForPlan.mockReturnValue(new Promise<Membership>(() => {})); // still reading the plan back
     render(<BillingPlan />);
     fireEvent.click(await screen.findByRole("button", { name: "Upgrade to Premium" }));
     await screen.findByText("Upgrade to Premium?");
     expect(text()).toContain("Nothing is due today. Your membership then renews as Premium on January 6, 2027.");
+
+    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Upgrade to Premium" }));
+    expect((await screen.findByRole("status")).textContent).toBe("Premium turns on in a moment.");
+    expect(text()).not.toContain("Payment received");
+  });
+
+  it("drops the message as soon as the plan reads Premium, even before the dashboard reloads", async () => {
+    mocks.previewPremiumUpgrade.mockResolvedValue(PREVIEW);
+    mocks.upgradeToPremium.mockResolvedValue(undefined);
+    mocks.waitForPlan.mockResolvedValue(renewing({ plan: "premium" }));
+    mocks.getMyBusiness.mockReturnValue(new Promise(() => {})); // the dashboard reload never finishes
+    render(<BillingPlan />);
+    fireEvent.click(await screen.findByRole("button", { name: "Upgrade to Premium" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Pay $26.13 and upgrade" }));
+    await waitFor(() => expect(text()).toContain("Premium · "));
+    expect(screen.queryByText(/turns on in a moment/)).toBeNull();
   });
 
   it("without a preview, says it's prorated and at most $30.00, and charges from now", async () => {
