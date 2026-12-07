@@ -16,7 +16,11 @@ const api = vi.hoisted(() => ({
   deletePhoto: vi.fn(),
 }));
 
-vi.mock("@/lib/auth", () => ({ useToken: () => "admin-token" }));
+vi.mock("@/lib/auth", () => ({
+  useToken: () => "admin-token",
+  // useApiResource follows who is signed in.
+  useAuth: () => ({ user: { user_id: "admin-1", access_token: "admin-token" } }),
+}));
 vi.mock("@/components/dashboard/AdminBusinessContext", () => ({ useAdminBusiness: () => ({ business: { id: 12, name: "Juniper Lane" } }) }));
 vi.mock("@/lib/compressImage", async (importOriginal) => ({ ...(await importOriginal<object>()), describePhoto: vi.fn().mockResolvedValue(null) }));
 vi.mock("@/lib/admin/photos", async (importOriginal) => ({ ...(await importOriginal<typeof import("@/lib/admin/photos")>()), ...api }));
