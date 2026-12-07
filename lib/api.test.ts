@@ -297,3 +297,60 @@ describe("apiFetch", () => {
     expect(readSession()).toEqual(SESSION);
   });
 });
+
+describe("apiFetch: rebuilding public listings after a change", () => {
+  const fetchMock = vi.fn<typeof fetch>();
+
+  beforeEach(() => {
+    localStorage.clear();
+    fetchMock.mockReset();
+    vi.stubGlobal("fetch", fetchMock);
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  /** The requests made to the website's own /api/revalidate, as [token, body]. */
+  function revalidations(): [string | null, unknown][] {
+    return fetchMock.mock.calls
+      .filter(([url]) => url === "/api/revalidate")
+      .map(([, init]) => [new Headers(init?.headers).get("Authorization"), JSON.parse(String(init?.body))]);
+  }
+
+  it("asks for the listing page to be rebuilt after a successful owner change", async () => {
+    fetchMock.mockResolvedValueOnce(json(200, { success: true, data: { ok: true } })).mockResolvedValue(json(200, {}));
+    await expect(apiFetch("/businesses/hook-shop/hours", { method: "PUT", token: "t1", body: "{}" })).resolves.toEqual({ ok: true });
+    expect(revalidations()).toEqual([["Bearer t1", { slug: "hook-shop" }]]);
+  });
+
+  it("doesn't for reads, failed writes, or anonymous requests", async () => {
+    fetchMock
+      .mockResolvedValueOnce(json(200, { success: true, data: {} }))
+      .mockResolvedValueOnce(json(400, { error: "Pick an opening time." }))
+      .mockResolvedValueOnce(json(200, { success: true, data: {} }));
+    await apiFetch("/businesses/read-shop", { token: "t1" });
+    await apiFetch("/businesses/failed-shop/hours", { method: "PUT", token: "t1", body: "{}" }).catch(() => {});
+    await apiFetch("/businesses/anon-shop/track", { method: "POST", body: "{}" });
+    expect(revalidations()).toEqual([]);
+  });
+
+  it("uses the renewed token when the change needed a session refresh", async () => {
+    writeSession({ ...SESSION, access_token: "old-token" });
+    fetchMock
+      .mockResolvedValueOnce(json(401, { error: "Token expired" }))
+      .mockResolvedValueOnce(
+        json(200, { success: true, data: { access_token: "new-token", refresh_token: "refresh-2", expires_at: Math.floor(Date.now() / 1000) + 3600 } })
+      )
+      .mockResolvedValueOnce(json(200, { success: true, data: {} }))
+      .mockResolvedValue(json(200, {}));
+    await apiFetch("/admin/businesses/41/status", { method: "PATCH", token: "old-token", body: "{}" });
+    expect(revalidations()).toEqual([["Bearer new-token", { businessId: 41 }]]);
+  });
+
+  it("never fails the change when the rebuild can't be asked for", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    fetchMock.mockResolvedValueOnce(json(200, { success: true, data: { saved: 1 } })).mockRejectedValue(new TypeError("Failed to fetch"));
+    await expect(apiFetch("/businesses/offline-shop", { method: "PATCH", token: "t1", body: "{}" })).resolves.toEqual({ saved: 1 });
+  });
+});

@@ -11,23 +11,12 @@ import {
 } from "@/lib/admin/searchMisses";
 import DataTable, { type Column } from "@/components/dashboard/DataTable";
 import Pager from "@/components/dashboard/Pager";
+import SearchMissLabel from "@/components/admin/SearchMissLabel";
 
 const DAY_OPTIONS = [7, 30, 90] as const;
 
 function formatDate(iso: string): string {
   return new Date(iso).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
-}
-
-// What the shopper actually searched for — the text when there was one, otherwise the
-// category (and/or location) they were browsing.
-function MissLabel({ query, category_slug, had_location }: { query: string | null; category_slug: string | null; had_location?: boolean }) {
-  if (query) return <span className="font-display font-bold text-[14px] text-[#253022]">&ldquo;{query}&rdquo;</span>;
-  const parts = [category_slug && `Category: ${category_slug}`, had_location && "near me"].filter(Boolean);
-  return (
-    <span className="font-body text-[13px] text-[#596155] italic">
-      {parts.length > 0 ? parts.join(" · ") : "Browse with no filters"}
-    </span>
-  );
 }
 
 export default function AdminSearchMissesPage() {
@@ -43,7 +32,7 @@ export default function AdminSearchMissesPage() {
       header: "Search",
       render: (m) => (
         <div className="flex flex-col gap-1">
-          <MissLabel query={m.query} category_slug={m.category_slug} />
+          <SearchMissLabel query={m.query} category_slug={m.category_slug} />
           {m.query && m.category_slug && (
             <span className="font-body text-[12px] text-[#b7a78c]">in {m.category_slug}</span>
           )}
@@ -72,7 +61,7 @@ export default function AdminSearchMissesPage() {
     {
       key: "query",
       header: "Search",
-      render: (m) => <MissLabel query={m.query} category_slug={m.category_slug} had_location={m.had_location} />,
+      render: (m) => <SearchMissLabel query={m.query} category_slug={m.category_slug} had_location={m.had_location} />,
     },
     {
       key: "filters",

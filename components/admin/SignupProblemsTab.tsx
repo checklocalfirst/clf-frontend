@@ -5,12 +5,11 @@ import DataTable, { type Column } from "@/components/dashboard/DataTable";
 import {
   DUPLICATE_WARNING,
   SIGNUP_PROBLEM_GROUPS,
-  listSignupProblems,
+  startedCheckout,
   stripeCustomerUrl,
   type SignupProblem,
   type SignupProblemGroup,
 } from "@/lib/admin/signupProblems";
-import { useApiResource } from "@/lib/useApiResource";
 import OutreachPanel from "./OutreachPanel";
 import TimeAgo from "./TimeAgo";
 import { RowCheckbox, SelectAllCheckbox, useSelection } from "./useSelection";
@@ -38,7 +37,19 @@ function StripeLink({ customerId }: { customerId: string | null }) {
   );
 }
 
-function baseColumns(): Column<SignupProblem>[] {
+// Plan, attempts and last attempt only mean something once checkout was started. Accounts
+// that never got that far say so, with when the account was made, instead of "Unknown".
+const checkoutColumns: Column<SignupProblem>[] = [
+  { key: "plan", header: "Plan", render: (row) => row.plan ?? "Unknown" },
+  { key: "attempts", header: "Attempts", render: (row) => row.attempts },
+  { key: "last", header: "Last attempt", render: (row) => <TimeAgo iso={row.last_attempt_at} fallback="Unknown" /> },
+];
+const noCheckoutColumns: Column<SignupProblem>[] = [
+  { key: "checkout", header: "Checkout", render: () => <span className="text-[#596155]">No checkout started</span> },
+  { key: "since", header: "Account made", render: (row) => <TimeAgo iso={row.awaiting_since} fallback="Unknown" /> },
+];
+
+function baseColumns(rows: readonly SignupProblem[]): Column<SignupProblem>[] {
   return [
     {
       key: "who",
@@ -50,9 +61,7 @@ function baseColumns(): Column<SignupProblem>[] {
         </div>
       ),
     },
-    { key: "plan", header: "Plan", render: (row) => row.plan ?? "Unknown" },
-    { key: "attempts", header: "Attempts", render: (row) => row.attempts },
-    { key: "last", header: "Last attempt", render: (row) => <TimeAgo iso={row.last_attempt_at} fallback="Unknown" /> },
+    ...(rows.some(startedCheckout) ? checkoutColumns : noCheckoutColumns),
     {
       key: "account",
       header: "Account",
@@ -72,6 +81,7 @@ function baseColumns(): Column<SignupProblem>[] {
 /**
  * Signup problems grouped by kind, most urgent first. Possible double charges are flagged
  * in red with no email action; only people who haven't paid can be sent "finish signing up".
+ * Laid out like the other Needs attention tabs: what it is, Select all, the rows, then the email.
  */
 export function SignupProblemsList({ rows, onSent }: { rows: SignupProblem[]; onSent: () => void }) {
   const known = new Set(SIGNUP_PROBLEM_GROUPS.map((g) => g.kind));
@@ -112,12 +122,24 @@ export function SignupProblemsList({ rows, onSent }: { rows: SignupProblem[]; on
   };
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-4">
+      <p className="font-body text-[14px] text-[#596155]">
+        People who started signing up in the last 180 days and didn&apos;t finish, found in Stripe. Only people who
+        haven&apos;t paid can be sent &ldquo;finish signing up&rdquo;.
+      </p>
+      {emailable.length > 0 && (
+        <SelectAllCheckbox
+          total={emailable.length}
+          allSelected={selection.allSelected}
+          someSelected={selection.someSelected}
+          onChange={selection.setAll}
+        />
+      )}
       {groups.map(({ group, rows: groupRows }) => {
         const headingId = `signup-${group.kind}`;
         const columns = [
           ...(group.canEmail ? [selectColumn] : []),
-          ...baseColumns(),
+          ...baseColumns(groupRows),
           ...(group.kind === "duplicate_active" ? [duplicateColumn] : []),
         ];
         return (
@@ -141,33 +163,36 @@ export function SignupProblemsList({ rows, onSent }: { rows: SignupProblem[]; on
       })}
 
       {emailable.length > 0 && (
-        <>
-          <SelectAllCheckbox
-            total={emailable.length}
-            allSelected={selection.allSelected}
-            someSelected={selection.someSelected}
-            onChange={selection.setAll}
-          />
-          <OutreachPanel
-            audience={{ kind: "finish_signup", emails: selection.selected }}
-            title="Send “finish signing up”"
-            recipient={{ one: "person", many: "people" }}
-            nameFor={(id) => rows.find((r) => r.email === id)?.name || String(id)}
-            onSent={() => {
-              selection.clear();
-              onSent();
-            }}
-          />
-        </>
+        <OutreachPanel
+          audience={{ kind: "finish_signup", emails: selection.selected }}
+          title="Send “finish signing up”"
+          recipient={{ one: "person", many: "people" }}
+          nameFor={(id) => rows.find((r) => r.email === id)?.name || String(id)}
+          onSent={() => {
+            selection.clear();
+            onSent();
+          }}
+        />
       )}
     </div>
   );
 }
 
-/** Loads on first open only: the API reads Stripe for this, which takes a moment. */
-export default function SignupProblemsTab() {
-  const { data, loading, error, refetch } = useApiResource<SignupProblem[]>(listSignupProblems);
-
+/**
+ * The tab's panel. Its data is loaded by NeedsAttentionView (so the tab label can show the
+ * count); the API reads Stripe for it, which can take a few seconds the first time.
+ */
+export default function SignupProblemsTab({
+  data,
+  loading,
+  error,
+  refetch,
+}: {
+  data: SignupProblem[] | null;
+  loading: boolean;
+  error: string | null;
+  refetch: () => void;
+}) {
   if (loading && !data) {
     return <p className="font-body text-[14px] text-[#596155]">Checking Stripe. This can take a few seconds…</p>;
   }

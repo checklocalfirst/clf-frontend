@@ -1,13 +1,10 @@
-"use client";
-
 /**
  * GET /admin/needs-attention (PLAN §10.2): incomplete listings, owners who never signed
  * in, listings ready for review, and how many photos are waiting. Also the admin nav's
- * count badges, which come from the same request.
+ * count badges, which come from the same request: components/admin/NeedsAttentionProvider
+ * fetches it once for the whole admin area.
  */
-import { useEffect } from "react";
 import { apiFetch } from "../api";
-import { useApiResource } from "../useApiResource";
 
 export interface IncompleteListing {
   business_id: number;
@@ -87,10 +84,16 @@ const COUNTS_CHANGED_EVENT = "clf:admin-counts-changed";
 
 /**
  * Call after anything that changes the counts (reviewing photos, sending outreach), so
- * the admin nav badges refresh without polling.
+ * the admin nav badges and the Needs attention lists refresh without polling.
  */
 export function notifyAdminCountsChanged(): void {
   if (typeof window !== "undefined") window.dispatchEvent(new Event(COUNTS_CHANGED_EVENT));
+}
+
+/** Runs `listener` on every notifyAdminCountsChanged(); returns the unsubscribe. */
+export function onAdminCountsChanged(listener: () => void): () => void {
+  window.addEventListener(COUNTS_CHANGED_EVENT, listener);
+  return () => window.removeEventListener(COUNTS_CHANGED_EVENT, listener);
 }
 
 export interface AdminNavCounts {
@@ -100,19 +103,8 @@ export interface AdminNavCounts {
   reviewsPending: number | null;
 }
 
-/**
- * Counts for the admin nav. One request when the admin area opens, and again only when
- * notifyAdminCountsChanged() says something changed. If the request fails the badges are
- * simply left off: they're a convenience, and each page shows its own errors.
- */
-export function useAdminNavCounts(): AdminNavCounts {
-  const { data, refetch } = useApiResource(getNeedsAttention);
-
-  useEffect(() => {
-    window.addEventListener(COUNTS_CHANGED_EVENT, refetch);
-    return () => window.removeEventListener(COUNTS_CHANGED_EVENT, refetch);
-  }, [refetch]);
-
+/** The nav badges' numbers from one GET /admin/needs-attention (null while it loads, or if it failed). */
+export function adminNavCounts(data: NeedsAttention | null): AdminNavCounts {
   if (!data) return { needsAttention: null, reviewsPending: null };
   return {
     needsAttention: data.incomplete.length + data.never_signed_in.length + data.ready_for_review.length,

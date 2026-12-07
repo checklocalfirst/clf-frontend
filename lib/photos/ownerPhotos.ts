@@ -36,6 +36,7 @@ export interface OwnerPhotoResponse {
   photo_url?: string | null;
   caption?: string | null;
   created_at?: string | null;
+  review_emailed?: boolean | null;
 }
 
 export function toOwnerPhoto(raw: OwnerPhotoResponse): OwnerPhoto {
@@ -49,6 +50,7 @@ export function toOwnerPhoto(raw: OwnerPhotoResponse): OwnerPhoto {
     full_url: raw.full_url ?? raw.photo_url ?? null,
     caption: raw.caption ?? null,
     created_at: raw.created_at ?? null,
+    review_emailed: raw.review_emailed ?? null,
   };
 }
 

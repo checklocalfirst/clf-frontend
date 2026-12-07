@@ -12,13 +12,16 @@ import {
   setFeatured,
   setCarousel,
   deleteAdminBusiness,
+  statusChangeConfirmation,
+  BUSINESS_STATUSES,
+  STATUS_LABELS,
   type AdminBusinessEditInput,
   type BusinessFull,
 } from "@/lib/admin/businesses";
 import type { BusinessHours, BusinessStatus, BusinessTier, DayKey } from "@/lib/directory";
-import { DEFAULT_HOURS, validateHours, mapFieldErrorsToDays } from "@/lib/hours";
+import { hoursProblemFields, mapFieldErrorsToDays, validateHours } from "@/lib/hours";
 import FormField from "@/components/FormField";
-import HoursEditor from "@/components/HoursEditor";
+import OptionalHoursEditor from "@/components/OptionalHoursEditor";
 import ReviewedFieldHistory from "@/components/admin/business/ReviewedFieldHistory";
 import ChipGroup from "@/components/listing/ui/ChipGroup";
 import SwitchRow from "@/components/listing/ui/SwitchRow";
@@ -42,8 +45,6 @@ import {
 } from "@/lib/normalize";
 import { useFormSubmit } from "@/lib/useFormSubmit";
 import ErrorSummary from "@/components/ErrorSummary";
-
-const STATUSES: BusinessStatus[] = ["pending", "approved", "suspended", "rejected"];
 
 // Optional everywhere on this form: blanks are left out before these run.
 const EDIT_RULES: FieldRules<keyof AdminBusinessEditInput> = {
@@ -72,7 +73,7 @@ const EDIT_FIELDS = {
   longitude: { label: "Longitude", id: "admin_lng" },
   neighborhood: "Neighborhood",
   website_url: { label: "Website", id: "admin_website" },
-  about_owner: { label: "About the owner", id: "admin_about" },
+  about_owner: { label: "Meet the owner", id: "admin_about" },
   facebook_url: { label: "Facebook", id: "admin_fb" },
   instagram_url: { label: "Instagram", id: "admin_ig" },
   yelp_url: { label: "Yelp", id: "admin_yelp" },
@@ -136,7 +137,9 @@ export default function AdminBusinessProfilePage() {
   const [form, setForm] = useState<AdminBusinessEditInput>(() => buildForm(business));
   const editor = useFormSubmit({ fields: EDIT_FIELDS, idPrefix: "admin_" });
 
-  const [hoursForm, setHoursForm] = useState<BusinessHours>(() => business.hours ?? DEFAULT_HOURS);
+  // Null while the business has no hours and the admin hasn't chosen "Add hours": nothing
+  // is made up, so a save can only send hours the admin entered.
+  const [hoursForm, setHoursForm] = useState<BusinessHours | null>(() => business.hours);
   const [hoursTouched, setHoursTouched] = useState(false);
   const [hoursErrors, setHoursErrors] = useState<Partial<Record<DayKey, string>>>({});
 
@@ -145,7 +148,7 @@ export default function AdminBusinessProfilePage() {
   if (business !== prevBusiness) {
     setPrevBusiness(business);
     setForm(buildForm(business));
-    setHoursForm(business.hours ?? DEFAULT_HOURS);
+    setHoursForm(business.hours);
     setHoursTouched(false);
     setHoursErrors({});
   }
@@ -154,21 +157,28 @@ export default function AdminBusinessProfilePage() {
     setForm((f) => ({ ...f, [key]: value }));
   }
 
-  async function handleStatusChange(status: BusinessStatus) {
+  async function saveStatus(status: BusinessStatus) {
     if (!token) return;
-    setStatusSaving(true);
-    try {
-      // Don't trust the PATCH response's shape for the flag — apply the value we
-      // already know we just sent, same reasoning as the other mutation responses
-      // in this codebase (categories, business profile, services).
-      await updateBusinessStatus(token, business.id, status);
-      setBusiness({ ...business, status });
-      toast.success(`Status set to ${status}.`);
-    } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "Couldn't update status.");
-    } finally {
-      setStatusSaving(false);
+    // Don't trust the PATCH response's shape for the flag — apply the value we
+    // already know we just sent, same reasoning as the other mutation responses
+    // in this codebase (categories, business profile, services).
+    await updateBusinessStatus(token, business.id, status);
+    setBusiness({ ...business, status });
+    toast.success(`Status set to ${STATUS_LABELS[status]}.`);
+  }
+
+  function handleStatusChange(status: BusinessStatus) {
+    // Taking a live listing off the site is one click away, so it's confirmed first.
+    // The dialog reports a failure itself and stays open for a retry.
+    const confirmation = statusChangeConfirmation(business.name, business.status, status);
+    if (confirmation) {
+      confirm.ask({ ...confirmation, onConfirm: () => saveStatus(status) });
+      return;
     }
+    setStatusSaving(true);
+    saveStatus(status)
+      .catch((err) => toast.error(err instanceof ApiError ? err.message : "Couldn't update status."))
+      .finally(() => setStatusSaving(false));
   }
 
   const handleSubmit = editor.handleSubmit(async () => {
@@ -176,15 +186,17 @@ export default function AdminBusinessProfilePage() {
 
     // Only validate/send hours when admin actually touched the editor — sending the
     // key at all (even unchanged) is optional, and a partial/invalid object gets
-    // rejected outright, so skip the whole check when it's untouched.
-    if (hoursTouched) {
-      const clientErrors = validateHours(hoursForm);
-      if (Object.keys(clientErrors).length > 0) {
-        setHoursErrors(clientErrors);
-        return;
-      }
+    // rejected outright, so skip the whole check when it's untouched. A blank week
+    // (just after "Add hours") fails here until every day is filled in or Closed.
+    const hours = hoursTouched ? hoursForm : null;
+    if (hours) {
+      const problems = validateHours(hours);
+      setHoursErrors(problems);
+      // Same as the owner's wizard: the rows show each problem, the summary names the day.
+      if (Object.keys(problems).length > 0) throw ApiError.validation(hoursProblemFields(problems));
+    } else {
+      setHoursErrors({});
     }
-    setHoursErrors({});
 
     // Omit empty-string optional fields entirely rather than sending "" — the backend
     // validates url/number fields whenever they're present at all, and "" fails both
@@ -206,7 +218,7 @@ export default function AdminBusinessProfilePage() {
     if (contactEmail !== (business.private_contact_email ?? "")) patch.private_contact_email = contactEmail || null;
     // Optional key — only send it when admin actually edited hours, never as
     // null/partial.
-    if (hoursTouched) patch.hours = hoursForm;
+    if (hours) patch.hours = hours;
     // Same cleanup the API does (phone digits, 2-letter state, https:// links…).
     const { values: cleaned, fields } = normalizeFields(patch, EDIT_RULES);
     if (Object.keys(fields).length > 0) throw ApiError.validation(fields);
@@ -217,7 +229,7 @@ export default function AdminBusinessProfilePage() {
       toast.success("Business updated.");
     } catch (err) {
       // Day-specific hours problems also show on their rows; the summary lists them all.
-      if (err instanceof ApiError && hoursTouched) setHoursErrors(mapFieldErrorsToDays(err.fields));
+      if (err instanceof ApiError && hours) setHoursErrors(mapFieldErrorsToDays(err.fields));
       throw err;
     }
   });
@@ -247,7 +259,7 @@ export default function AdminBusinessProfilePage() {
       title: "Feature this business?",
       body: "Only one business can be featured at a time — this will remove the current featured business, if any.",
       danger: false,
-      confirmLabel: "Feature This Business",
+      confirmLabel: "Feature this business",
       onConfirm: async () => {
         await setFeatured(token, business.id, true);
         setBusiness({ ...business, is_featured: true });
@@ -270,7 +282,7 @@ export default function AdminBusinessProfilePage() {
     confirm.ask({
       title: "Delete this business permanently?",
       body: `This permanently deletes "${business.name}" and its services, photos and discounts. The owner's login is deleted too, unless they're an admin or own another business.`,
-      confirmLabel: "Delete Everything",
+      confirmLabel: "Delete everything",
       onConfirm: async () => {
         if (!token) return;
         const { account_deleted } = await deleteAdminBusiness(token, business.id);
@@ -287,11 +299,12 @@ export default function AdminBusinessProfilePage() {
       <div className="bg-white border border-[#dbe0d9] rounded-[16px] p-6 flex flex-col gap-4">
         <p className="font-display font-bold text-[13px] text-[#b7a78c] uppercase tracking-widest">Status</p>
         <div className="flex flex-wrap gap-2">
-          {STATUSES.map((s) => (
+          {BUSINESS_STATUSES.map((s) => (
             <button
               key={s}
               type="button"
               onClick={() => handleStatusChange(s)}
+              aria-pressed={business.status === s}
               disabled={statusSaving || business.status === s}
               className={`px-4 py-2 rounded-full border font-display font-bold text-[12px] uppercase transition-colors cursor-pointer disabled:cursor-default ${
                 business.status === s
@@ -299,31 +312,31 @@ export default function AdminBusinessProfilePage() {
                   : "bg-white border-[#dbe0d9] text-[#423926] hover:border-[#b7a78c]"
               }`}
             >
-              {s}
+              {STATUS_LABELS[s]}
             </button>
           ))}
         </div>
-        <p className="font-body text-[12px] text-[#b7a78c]">
-          Approval is blocked if this business has zero categories set.
+        <p className="font-body text-[12px] text-[#596155]">
+          Approved listings are live on the site. A listing needs at least one category before it can be approved.
         </p>
       </div>
 
       <div className="bg-white border border-[#dbe0d9] rounded-[16px] p-6 flex flex-col gap-4">
         <p className="font-display font-bold text-[13px] text-[#b7a78c] uppercase tracking-widest">Flags</p>
         <div className="flex items-center justify-between">
-          <span className="font-body text-[14px] text-[#423926]">Pilot Business</span>
-          <Toggle checked={!!business.pilot_business} onChange={handlePilotToggle} />
+          <span className="font-body text-[14px] text-[#423926]">Pilot business</span>
+          <Toggle checked={!!business.pilot_business} onChange={handlePilotToggle} label="Pilot business" />
         </div>
         <div className="flex items-center justify-between">
           <span className="font-body text-[14px] text-[#423926]">Featured (homepage hero)</span>
-          <Toggle checked={business.is_featured} onChange={handleFeaturedToggle} disabled={!isPremium} />
+          <Toggle checked={business.is_featured} onChange={handleFeaturedToggle} disabled={!isPremium} label="Featured (homepage hero)" />
         </div>
         <div className="flex items-center justify-between">
-          <span className="font-body text-[14px] text-[#423926]">In Carousel</span>
-          <Toggle checked={business.in_carousel} onChange={handleCarouselToggle} disabled={!isPremium} />
+          <span className="font-body text-[14px] text-[#423926]">In carousel</span>
+          <Toggle checked={business.in_carousel} onChange={handleCarouselToggle} disabled={!isPremium} label="In carousel" />
         </div>
         {!isPremium && (
-          <p className="font-body text-[12px] text-[#b7a78c]">Featured and Carousel require Premium tier.</p>
+          <p className="font-body text-[12px] text-[#b7a78c]">Featured and carousel need the Premium tier.</p>
         )}
       </div>
 
@@ -331,7 +344,7 @@ export default function AdminBusinessProfilePage() {
         onSubmit={handleSubmit}
         className="flex flex-col gap-5 bg-white border border-[#dbe0d9] rounded-[16px] p-6 md:p-8"
       >
-        <p className="font-display font-bold text-[13px] text-[#b7a78c] uppercase tracking-widest">Full Editor</p>
+        <p className="font-display font-bold text-[13px] text-[#b7a78c] uppercase tracking-widest">Full editor</p>
         <ErrorSummary {...editor.summary} />
 
         <FormField
@@ -350,7 +363,7 @@ export default function AdminBusinessProfilePage() {
           &ldquo;by admin&rdquo; in that field&apos;s history. Owners&apos; own edits are reviewed on the{" "}
           <Link href="/admin/reviews?type=text" className="underline">Reviews page</Link>.
         </p>
-        <FormField label="Business Name" {...editor.field("name")} value={form.name ?? ""} onChange={(e) => set("name", e.target.value)} />
+        <FormField label="Business name" {...editor.field("name")} value={form.name ?? ""} onChange={(e) => set("name", e.target.value)} />
         <ReviewedFieldHistory field="name" edits={business.text_edits} live={business.name} />
         <FormField label="Description" {...editor.field("description")} as="textarea" value={form.description ?? ""} onChange={(e) => set("description", e.target.value)} />
         <ReviewedFieldHistory field="description" edits={business.text_edits} live={business.description ?? null} />
@@ -361,11 +374,11 @@ export default function AdminBusinessProfilePage() {
           selected={form.location_types ?? []}
           onToggle={(type) => set("location_types", toggleLocationType(form.location_types ?? [], type))}
         />
-        <FormField label="Street Address" {...editor.field("address")} value={form.address ?? ""} onChange={(e) => set("address", e.target.value)} />
+        <FormField label="Street address" {...editor.field("address")} value={form.address ?? ""} onChange={(e) => set("address", e.target.value)} />
         <div className="flex gap-3">
           <FormField label="City" {...editor.field("city")} value={form.city ?? ""} onChange={(e) => set("city", e.target.value)} className="flex-1" />
           <FormField label="State" {...editor.field("state")} value={form.state ?? ""} onChange={(e) => set("state", e.target.value)} normalize={normalizeState} onNormalize={(v) => set("state", v)} className="w-24" />
-          <FormField label="Zip" {...editor.field("zip")} value={form.zip ?? ""} onChange={(e) => set("zip", e.target.value)} normalize={normalizeZip} onNormalize={(v) => set("zip", v)} className="w-28" />
+          <FormField label="ZIP" {...editor.field("zip")} value={form.zip ?? ""} onChange={(e) => set("zip", e.target.value)} normalize={normalizeZip} onNormalize={(v) => set("zip", v)} className="w-28" />
         </div>
         <FormField
           label="Address label"
@@ -375,15 +388,13 @@ export default function AdminBusinessProfilePage() {
           maxLength={100}
           placeholder="Find us at the Riverside Market"
         />
-        <div className="flex items-start justify-between gap-4">
-          <div>
-            <p className="font-body text-[14px] text-[#423926]">Hide street address</p>
-            <p className="font-body text-[12px] text-[#b7a78c] mt-1">
-              Public pages show city and neighborhood only — no street address or map pin.
-            </p>
-          </div>
-          <Toggle checked={!!form.hide_address} onChange={(next) => set("hide_address", next)} label="Hide street address" />
-        </div>
+        {/* Same wording and direction as the owner's switch (LocationFields); stored as hide_address. */}
+        <SwitchRow
+          label="Show street address on listing"
+          detail="When it's off, shoppers see the city but not the street or a map pin."
+          checked={!form.hide_address}
+          onChange={(show) => set("hide_address", !show)}
+        />
         <div className="flex flex-col gap-4 sm:flex-row">
           <FormField label="Phone" {...editor.field("phone")} type="tel" value={form.phone ?? ""} onChange={(e) => set("phone", e.target.value)} normalize={normalizePhoneForDisplay} onNormalize={(v) => set("phone", v)} className="flex-1" />
           <FormField label="Email" {...editor.field("email")} type="email" value={form.email ?? ""} onChange={(e) => set("email", e.target.value)} normalize={normalizeEmail} onNormalize={(v) => set("email", v)} className="flex-1" />
@@ -406,7 +417,7 @@ export default function AdminBusinessProfilePage() {
         </p>
 
         <p className="font-display font-bold text-[11px] text-[#b7a78c] uppercase tracking-widest pt-2">
-          Geocoding Override
+          Geocoding override
         </p>
         <div className="flex gap-3">
           <FormField
@@ -437,10 +448,10 @@ export default function AdminBusinessProfilePage() {
         </div>
 
         <p className="font-display font-bold text-[11px] text-[#b7a78c] uppercase tracking-widest pt-2">
-          Links &amp; About
+          Links and owner story
         </p>
         <FormField label="Website" {...editor.field("website_url")} value={form.website_url ?? ""} onChange={(e) => set("website_url", e.target.value)} normalize={normalizeUrl} onNormalize={(v) => set("website_url", v)} />
-        <FormField label="About the Owner" {...editor.field("about_owner")} as="textarea" value={form.about_owner ?? ""} onChange={(e) => set("about_owner", e.target.value)} />
+        <FormField label="Meet the owner" {...editor.field("about_owner")} as="textarea" value={form.about_owner ?? ""} onChange={(e) => set("about_owner", e.target.value)} />
         <ReviewedFieldHistory field="about_owner" edits={business.text_edits} live={business.about_owner ?? null} />
         <div className="flex flex-col gap-4 sm:flex-row">
           <FormField label="Facebook" {...editor.field("facebook_url")} value={form.facebook_url ?? ""} onChange={(e) => set("facebook_url", e.target.value)} normalize={normalizeFacebook} onNormalize={(v) => set("facebook_url", v)} className="flex-1" />
@@ -451,13 +462,16 @@ export default function AdminBusinessProfilePage() {
         <p className="font-display font-bold text-[11px] text-[#b7a78c] uppercase tracking-widest pt-2">
           Hours
         </p>
-        <HoursEditor
+        <OptionalHoursEditor
           value={hoursForm}
           onChange={(next) => {
-            setHoursTouched(true);
+            // Backing out of "Add hours" leaves hours alone, exactly as if never touched.
+            setHoursTouched(next !== null);
             setHoursForm(next);
+            if (!next) setHoursErrors({});
           }}
           errors={hoursErrors}
+          removable={!business.hours}
         />
 
         <p className="font-display font-bold text-[11px] text-[#b7a78c] uppercase tracking-widest pt-2">
@@ -467,14 +481,14 @@ export default function AdminBusinessProfilePage() {
           <div key={n} className="flex flex-col gap-3">
           <div className="flex gap-3">
             <FormField
-              label={`Timeline Year ${n}`}
+              label={`Timeline year ${n}`}
               {...editor.field(`timeline_year_${n}`)}
               value={(form[`timeline_year_${n}` as keyof AdminBusinessEditInput] as string) ?? ""}
               onChange={(e) => set(`timeline_year_${n}` as keyof AdminBusinessEditInput, e.target.value as never)}
               className="w-32"
             />
             <FormField
-              label={`Timeline ${n} Description`}
+              label={`Timeline ${n} description`}
               {...editor.field(`timeline_description_${n}`)}
               value={(form[`timeline_description_${n}` as keyof AdminBusinessEditInput] as string) ?? ""}
               onChange={(e) =>
@@ -496,18 +510,18 @@ export default function AdminBusinessProfilePage() {
           disabled={editor.submitting}
           className="self-start bg-[#2c4a34] rounded-[8px] px-6 py-[12px] font-display font-bold text-[14px] text-white uppercase hover:bg-[#253022] transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
         >
-          {editor.submitting ? "Saving..." : "Save Changes"}
+          {editor.submitting ? "Saving..." : "Save changes"}
         </button>
       </form>
 
       <div className="bg-white border border-red-200 rounded-[16px] p-6 flex flex-col gap-4">
-        <p className="font-display font-bold text-[13px] text-red-600 uppercase tracking-widest">Danger Zone</p>
+        <p className="font-display font-bold text-[13px] text-red-600 uppercase tracking-widest">Danger zone</p>
         <button
           type="button"
           onClick={handleDelete}
           className="self-start border border-red-300 text-red-600 rounded-[8px] px-6 py-[10px] font-display font-bold text-[13px] uppercase hover:bg-red-50 transition-colors cursor-pointer"
         >
-          Delete Business
+          Delete business
         </button>
       </div>
 

@@ -9,6 +9,9 @@ const timeInputCls =
 const timeInputErrCls =
   "h-[38px] bg-white border border-red-400 rounded-[8px] px-3 font-body text-[13px] text-[#423926] outline-none focus:border-red-500 transition-colors";
 
+/** The two times share a phone's width evenly; from sm up they keep their natural width. */
+const timeInputWidthCls = "min-w-0 flex-1 sm:flex-none";
+
 interface HoursEditorProps {
   value: BusinessHours;
   onChange: (next: BusinessHours) => void;
@@ -36,7 +39,8 @@ export default function HoursEditor({ value, onChange, errors }: HoursEditorProp
         const error = errors?.[day];
         return (
           <div key={day} className="flex flex-col gap-1">
-            <div className="flex items-center gap-3 flex-wrap">
+            {/* On a phone the times can't share a line with the day: they move below it together. */}
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
               <span className="font-body font-semibold text-[13px] text-[#423926] w-[92px] flex-shrink-0">
                 {DAY_LABELS[day]}
               </span>
@@ -48,13 +52,13 @@ export default function HoursEditor({ value, onChange, errors }: HoursEditorProp
               {d.closed ? (
                 <span className="font-body text-[13px] text-[#b7a78c]">Closed</span>
               ) : (
-                <>
+                <div className="flex w-full items-center gap-2 sm:w-auto">
                   <input
                     type="time"
                     aria-label={`${DAY_LABELS[day]} opening time`}
                     value={d.open ?? ""}
                     onChange={(e) => patchDay(day, { open: e.target.value })}
-                    className={error ? timeInputErrCls : timeInputCls}
+                    className={`${error ? timeInputErrCls : timeInputCls} ${timeInputWidthCls}`}
                   />
                   <span className="font-body text-[12px] text-[#596155]">to</span>
                   <input
@@ -62,12 +66,12 @@ export default function HoursEditor({ value, onChange, errors }: HoursEditorProp
                     aria-label={`${DAY_LABELS[day]} closing time`}
                     value={d.close ?? ""}
                     onChange={(e) => patchDay(day, { close: e.target.value })}
-                    className={error ? timeInputErrCls : timeInputCls}
+                    className={`${error ? timeInputErrCls : timeInputCls} ${timeInputWidthCls}`}
                   />
-                </>
+                </div>
               )}
             </div>
-            {error && <p className="font-body text-[12px] text-red-600 ml-[104px]">{error}</p>}
+            {error && <p className="font-body text-[12px] text-red-600 sm:ml-[104px]">{error}</p>}
           </div>
         );
       })}

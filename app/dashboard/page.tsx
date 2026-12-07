@@ -6,12 +6,16 @@ import StatCard from "@/components/dashboard/StatCard";
 import BillingBanner from "@/components/listing/BillingBanner";
 import CompletenessChecklist from "@/components/listing/CompletenessChecklist";
 import PhotoStatusSummary from "@/components/listing/PhotoStatusSummary";
+import PublicListingLink from "@/components/listing/PublicListingLink";
 import SupportLink from "@/components/listing/SupportLink";
 import Notice from "@/components/listing/ui/Notice";
 import { primaryButtonCls, secondaryLinkCls } from "@/components/listing/ui/StepActions";
 import { placeLine, streetAddress } from "@/lib/listing/address";
 import { nextUnfinishedStep, stepHref } from "@/lib/listing/steps";
 import { readOwnerListing, type OwnerListing } from "@/lib/listing/types";
+
+const dashboardLinkCls =
+  "border border-[#dbe0d9] rounded-[8px] px-5 py-3 font-display font-bold text-[13px] text-[#423926] uppercase hover:border-[#b7a78c] transition-colors";
 
 /** The listing's status in the owner's words. "Pending" means not yet approved. */
 function statusLabel(listing: OwnerListing): string {
@@ -119,16 +123,16 @@ export default function DashboardOverviewPage() {
       </div>
 
       <div className="flex flex-wrap gap-3">
-        <Link
-          href={listing.status === "approved" ? `/businesses/${listing.slug}` : "/dashboard/me"}
-          className="border border-[#dbe0d9] rounded-[8px] px-5 py-3 font-display font-bold text-[13px] text-[#423926] uppercase hover:border-[#b7a78c] transition-colors"
-        >
-          {listing.status === "approved" ? "View Public Listing" : "Preview My Listing"}
-        </Link>
-        <Link
-          href="/dashboard/analytics"
-          className="border border-[#dbe0d9] rounded-[8px] px-5 py-3 font-display font-bold text-[13px] text-[#423926] uppercase hover:border-[#b7a78c] transition-colors"
-        >
+        {listing.status === "approved" ? (
+          <PublicListingLink slug={listing.slug} className={dashboardLinkCls}>
+            View Public Listing
+          </PublicListingLink>
+        ) : (
+          <Link href="/dashboard/me" className={dashboardLinkCls}>
+            Preview My Listing
+          </Link>
+        )}
+        <Link href="/dashboard/analytics" className={dashboardLinkCls}>
           View Analytics
         </Link>
       </div>

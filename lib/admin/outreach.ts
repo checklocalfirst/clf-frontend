@@ -15,8 +15,13 @@ export type OutreachAudience =
 export interface OutreachSkip {
   /** The business id, user id or email that was left out. */
   id: string | number;
-  /** Why, in plain English, e.g. "Sent this email 2 days ago". */
+  /** Why, in plain English, e.g. "Emailed 2 days ago". */
   reason: string;
+  /**
+   * Skipped under the 72-hour rule: when they were last sent this email. The page shows
+   * it with the same relative-time formatter as its lists (TimeAgo), so the two agree.
+   */
+  lastSentAt?: string;
 }
 
 export interface OutreachPreview {
@@ -68,6 +73,7 @@ function readSkips(value: unknown): OutreachSkip[] {
   return value.filter(isRecord).map((item) => ({
     id: typeof item.id === "number" || typeof item.id === "string" ? item.id : "",
     reason: typeof item.reason === "string" ? item.reason : "No reason given",
+    ...(typeof item.last_sent_at === "string" ? { lastSentAt: item.last_sent_at } : {}),
   }));
 }
 

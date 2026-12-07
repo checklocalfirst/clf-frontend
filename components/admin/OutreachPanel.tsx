@@ -18,6 +18,7 @@ import {
 import { notifyAdminCountsChanged } from "@/lib/admin/needsAttention";
 import { useFormSubmit } from "@/lib/useFormSubmit";
 import EmailPreview from "./EmailPreview";
+import TimeAgo from "./TimeAgo";
 
 const primaryButton =
   "rounded-[8px] bg-[#2c4a34] px-5 py-[10px] font-display text-[13px] font-bold uppercase text-white transition-colors hover:bg-[#253022] cursor-pointer disabled:cursor-not-allowed disabled:opacity-60";
@@ -42,7 +43,15 @@ function SkipList({ title, items, nameFor }: { title: string; items: OutreachSki
       <ul className="mt-1 list-disc pl-5">
         {items.map((item, i) => (
           <li key={`${item.id}-${i}`}>
-            {nameFor(item.id)}: {item.reason}
+            {nameFor(item.id)}:{" "}
+            {item.lastSentAt ? (
+              // The same wording and rounding as the lists' "Last reminder" column.
+              <>
+                Emailed <TimeAgo iso={item.lastSentAt} />
+              </>
+            ) : (
+              item.reason
+            )}
           </li>
         ))}
       </ul>

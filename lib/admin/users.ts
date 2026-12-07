@@ -12,6 +12,25 @@ export interface AdminUser {
   updated_at: string;
 }
 
+/** A business someone owns, as GET /admin/users/:id lists it. */
+export interface OwnedBusiness {
+  id: number;
+  name: string;
+  slug: string;
+}
+
+/** GET /admin/users/:id: the user plus the businesses they own (missing from older APIs). */
+export interface AdminUserDetail extends AdminUser {
+  businesses?: OwnedBusiness[];
+}
+
+/** How each account type reads on the admin pages. */
+export const ACCOUNT_TYPE_LABELS: Record<AccountType, string> = {
+  user: "Shopper",
+  business: "Business owner",
+  admin: "Admin",
+};
+
 export function listAdminUsers(
   token: string,
   params: { page?: number; limit?: number } = {}
@@ -23,8 +42,8 @@ export function listAdminUsers(
   return apiFetch<Paginated<AdminUser>>(`/admin/users${query ? `?${query}` : ""}`, { token });
 }
 
-export function getAdminUser(token: string, id: string): Promise<AdminUser> {
-  return apiFetch<AdminUser>(`/admin/users/${id}`, { token });
+export function getAdminUser(token: string, id: string): Promise<AdminUserDetail> {
+  return apiFetch<AdminUserDetail>(`/admin/users/${id}`, { token });
 }
 
 export function deleteAdminUser(token: string, id: string): Promise<void> {

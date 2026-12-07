@@ -4,13 +4,15 @@ import { readDeletedBusiness, type BusinessProfileInput, type DeletedBusiness } 
 import { isLocationType, type LocationType } from "../listing/types";
 import { readAdminTextEdits, type AdminTextEdit } from "./textHistory";
 
+/** One page of every business, newest first; `status` narrows it in the API, so the pages and totals match. */
 export function listAdminBusinesses(
   token: string,
-  params: { page?: number; limit?: number } = {}
+  params: { page?: number; limit?: number; status?: BusinessStatus } = {}
 ): Promise<Paginated<Business>> {
   const qs = new URLSearchParams();
   if (params.page) qs.set("page", String(params.page));
   if (params.limit) qs.set("limit", String(params.limit));
+  if (params.status) qs.set("status", params.status);
   const query = qs.toString();
   return apiFetch<Paginated<Business>>(`/admin/businesses${query ? `?${query}` : ""}`, { token });
 }
@@ -71,6 +73,39 @@ export async function getAdminBusinessFull(token: string, id: number): Promise<B
     { token }
   );
   return { ...business, ...readSettings(business), categories, services, photos, text_edits: readAdminTextEdits(text_edits) };
+}
+
+export const BUSINESS_STATUSES: readonly BusinessStatus[] = ["pending", "approved", "suspended", "rejected"];
+
+/** How a status reads on the admin pages. */
+export const STATUS_LABELS: Record<BusinessStatus, string> = {
+  pending: "Pending",
+  approved: "Approved",
+  suspended: "Suspended",
+  rejected: "Rejected",
+};
+
+export interface StatusChangeConfirmation {
+  title: string;
+  body: string;
+  confirmLabel: string;
+}
+
+/**
+ * What to ask before changing a listing's status, or null when the change needs no
+ * confirmation. Only leaving Approved does: it takes a live listing off the site at once.
+ */
+export function statusChangeConfirmation(
+  name: string,
+  from: BusinessStatus,
+  to: BusinessStatus
+): StatusChangeConfirmation | null {
+  if (from !== "approved" || to === "approved") return null;
+  return {
+    title: `Set ${name} to ${STATUS_LABELS[to]}?`,
+    body: `This takes the listing off the site. Shoppers won't find ${name} until it's approved again.`,
+    confirmLabel: `Set to ${STATUS_LABELS[to]}`,
+  };
 }
 
 export function updateBusinessStatus(
