@@ -179,7 +179,7 @@ export default function TermsOfServicePage() {
             <h1 className="font-display font-bold text-[32px] md:text-[44px] text-[#151814] leading-tight">
               {PAGE_TITLE}
             </h1>
-            <p className="font-body text-[13px] text-[#b7a78c]">{LAST_UPDATED}</p>
+            <p className="font-body text-[13px] text-tan-ink">{LAST_UPDATED}</p>
             <p className="font-body text-[15px] text-[#423926] leading-[1.7]">{INTRO_BODY}</p>
           </div>
 

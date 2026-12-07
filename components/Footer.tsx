@@ -31,7 +31,7 @@ function NavColumn({
 }) {
   return (
     <div className="flex flex-col gap-4 w-[160px]">
-      <p className="font-display font-bold text-[20px] text-white uppercase opacity-50">
+      <p className="font-display font-bold text-[20px] text-forest-dark/75 uppercase">
         {heading}
       </p>
       <div className="flex flex-col gap-[10px]">
@@ -39,7 +39,7 @@ function NavColumn({
           <Link
             key={href}
             href={href}
-            className="font-display font-bold text-[20px] text-white uppercase whitespace-nowrap hover:opacity-70 transition-opacity"
+            className="font-display font-bold text-[20px] text-forest-dark uppercase whitespace-nowrap hover:opacity-70 transition-opacity"
           >
             {label}
           </Link>
@@ -150,14 +150,16 @@ export default function Footer() {
 
   return (
     <footer>
-      {/* ── Desktop (md+) ── */}
+      {/* ── Desktop (md+) ──
+          Dark text on the sage: white was 2.5:1 (headings and copyright under 1.7:1).
+          Every colour in this footer now meets WCAG AA for its size. */}
       <div className="hidden md:flex flex-col gap-16 bg-[#9ca889] pt-20 pb-10 px-20">
         <div className="flex items-start justify-between">
           {/* Brand */}
           <div className="w-[360px]">
             <Link
               href="/"
-              className="font-display font-bold text-[20px] text-white uppercase whitespace-nowrap"
+              className="font-display font-bold text-[20px] text-forest-dark uppercase whitespace-nowrap"
             >
               Check Local First
             </Link>
@@ -173,14 +175,14 @@ export default function Footer() {
 
         {/* Bottom bar */}
         <div className="border-t border-[#41523d] flex items-center justify-between pt-6">
-          <p className="font-mono text-[20px] text-white opacity-40 whitespace-nowrap">
+          <p className="font-mono text-[20px] text-forest-dark whitespace-nowrap">
             © 2026 Check Local First. All rights reserved.
           </p>
           <a
             href="https://www.yashilaphoto.com/contact/"
             target="_blank"
             rel="noopener noreferrer"
-            className="font-mono text-[14px] text-white opacity-40 whitespace-nowrap hover:opacity-70 transition-opacity"
+            className="font-mono text-[14px] text-forest-dark whitespace-nowrap hover:opacity-70 transition-opacity"
           >
             Thank you to Yashi for all photos
           </a>
@@ -217,14 +219,14 @@ export default function Footer() {
               Newsletter
             </a>
           </p>
-          <p className="font-body text-[10px] text-[#6b7d67]">
+          <p className="font-body text-[10px] text-[#8c9c81]">
             © 2026 Check Local First. All rights reserved.
           </p>
           <a
             href="https://www.yashilaphoto.com/contact/"
             target="_blank"
             rel="noopener noreferrer"
-            className="font-body text-[10px] text-[#6b7d67] hover:opacity-70 transition-opacity"
+            className="font-body text-[10px] text-[#8c9c81] hover:opacity-70 transition-opacity"
           >
             Thank you to Yashi for all photos
           </a>

@@ -87,7 +87,7 @@ export default function NeighborsCarousel({ businesses }: { businesses: Business
                 )}
               </div>
               <div className="flex flex-col gap-[6px]">
-                <p className="font-display font-bold text-[8px] text-[#b7a78c] tracking-[1.8px] uppercase">
+                <p className="font-display font-bold text-[8px] text-tan-ink tracking-[1.8px] uppercase">
                   {b.category}
                 </p>
                 <p className="font-display font-bold text-[13px] text-[#253022] leading-[19px]">{b.name}</p>

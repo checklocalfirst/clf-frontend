@@ -303,7 +303,7 @@ export default async function SearchPage({
       </div>
 
       {correctedQuery && (
-        <p className="font-mono text-[12px] md:text-[13px] text-[#b7a78c] pb-3 md:pb-4">
+        <p className="font-mono text-[12px] md:text-[13px] text-tan-ink pb-3 md:pb-4">
           {COPY.correctedQueryPrefix} <strong className="font-bold text-[#423926]">{correctedQuery}</strong>
         </p>
       )}
@@ -315,7 +315,7 @@ export default async function SearchPage({
         {relatedCards.length > 0 && (
           <>
             <div className="flex items-center gap-3 pt-4 pb-4 md:pt-6">
-              <span className="font-mono font-bold text-[12px] md:text-[13px] text-[#b7a78c] uppercase whitespace-nowrap">
+              <span className="font-mono font-bold text-[12px] md:text-[13px] text-tan-ink uppercase whitespace-nowrap">
                 {COPY.relatedResultsLabel}
               </span>
               <div className="h-px bg-[#dbe0d9] flex-1" />
@@ -417,7 +417,7 @@ function ResultsBlock({ cards, firstIsMain = false }: { cards: ResultCard[]; fir
                 <p className="font-mono font-semibold text-[12px] md:text-[13px] text-[#423926] -mb-[4px] md:-mb-[6px]">{card.addressLabel}</p>
               )}
               {(card.location || card.distanceMiles != null) && (
-                <p className="font-mono text-[12px] md:text-[13px] text-[#b7a78c]">
+                <p className="font-mono text-[12px] md:text-[13px] text-tan-ink">
                   {whereLine(card)}
                 </p>
               )}
@@ -454,7 +454,7 @@ function ResultsBlock({ cards, firstIsMain = false }: { cards: ResultCard[]; fir
                     {item.name}
                   </p>
                   {(item.location || item.distanceMiles != null) && (
-                    <p className="font-mono text-[12px] md:text-[13px] text-[#b7a78c] whitespace-nowrap flex-shrink-0">
+                    <p className="font-mono text-[12px] md:text-[13px] text-tan-ink whitespace-nowrap flex-shrink-0">
                       {whereLine(item)}
                     </p>
                   )}

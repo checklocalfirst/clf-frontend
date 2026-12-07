@@ -323,7 +323,7 @@ export default async function HomePage() {
       {/* Mobile */}
       <section className="md:hidden bg-[#d9d1c7] flex flex-col">
         <div className="flex flex-col gap-[14px] items-center text-center pt-[56px] pb-6 px-[30px]">
-          <p className="font-display font-bold text-[9px] text-[#6b7d67] tracking-[3px] uppercase w-full">{COPY.featured.mobileEyebrow}</p>
+          <p className="font-display font-bold text-[9px] text-[#41523d] tracking-[3px] uppercase w-full">{COPY.featured.mobileEyebrow}</p>
           <h2 className="font-display font-bold text-[30px] text-[#253022] leading-[38px] w-full">{featured.name}</h2>
           <p className="font-display font-bold text-[9px] text-[#423926] tracking-[1.8px] uppercase w-full">
             {featuredCategory}
@@ -347,7 +347,7 @@ export default async function HomePage() {
       {/* Desktop */}
       <section className="hidden md:block relative bg-[#faf6e9] py-24 overflow-hidden">
         <div className="px-20">
-          <p className="font-display font-bold text-[13px] text-[#b7a78c] uppercase tracking-wider">{COPY.featured.desktopEyebrow}</p>
+          <p className="font-display font-bold text-[13px] text-tan-ink uppercase tracking-wider">{COPY.featured.desktopEyebrow}</p>
           <p className="font-display font-bold text-[40px] text-[#151814] mt-[6px]">{featured.name.toUpperCase()}</p>
           <p className="font-display font-bold text-[13px] text-[#596155] uppercase mt-1">{featuredCategory}</p>
 
@@ -444,7 +444,7 @@ export default async function HomePage() {
           <h2 className="font-display font-bold text-[64px] text-[#151814] uppercase">{COPY.followCommunity.desktopHeading}</h2>
         </div>
         <FollowCarousel />
-        <a href={INSTAGRAM_URL} target="_blank" rel="noopener noreferrer" className="font-body text-[20px] text-[#6b7d67] text-center py-6 hover:underline">{COPY.followCommunity.handle}</a>
+        <a href={INSTAGRAM_URL} target="_blank" rel="noopener noreferrer" className="font-body text-[20px] text-[#596155] text-center py-6 hover:underline">{COPY.followCommunity.handle}</a>
       </section>
 
       <Footer />

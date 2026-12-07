@@ -97,7 +97,7 @@ export default function AboutPage() {
 
       {/* Mobile */}
       <section className="md:hidden bg-[#faf6e9] flex flex-col gap-5 items-center text-center pt-[44px] pb-[36px] px-[28px]">
-        <p className="font-display font-bold text-[9px] text-[#b7a78c] tracking-[3px] uppercase w-full">
+        <p className="font-display font-bold text-[9px] text-tan-ink tracking-[3px] uppercase w-full">
           {COPY.storyMobileEyebrow}
         </p>
         <h1 className="font-display font-bold text-[34px] text-[#151814] uppercase tracking-[0.5px] leading-[42px] w-full">
@@ -125,7 +125,7 @@ export default function AboutPage() {
       <section className="hidden md:flex flex-col items-center gap-12 bg-[#faf6e9] px-[280px] py-[120px]">
         {/* Founder block */}
         <div className="flex flex-col gap-8 w-full">
-          <p className="font-display font-bold text-[13px] text-[#b7a78c] uppercase tracking-widest">{COPY.founderEyebrowDesktop}</p>
+          <p className="font-display font-bold text-[13px] text-tan-ink uppercase tracking-widest">{COPY.founderEyebrowDesktop}</p>
           <div className="relative h-[480px] w-full rounded-[12px] overflow-hidden">
             <Image src={IMG.founder} alt={FOUNDER_ALT} fill sizes="100vw" className="object-cover" />
           </div>
@@ -160,7 +160,7 @@ export default function AboutPage() {
       ════════════════════════════════ */}
       <section className="md:hidden bg-[#f4f3ee] flex flex-col">
         <div className="flex items-center justify-center pt-[52px] pb-[22px] px-[28px]">
-          <p className="font-display font-bold text-[9px] text-[#b7a78c] tracking-[3px] uppercase text-center w-full">
+          <p className="font-display font-bold text-[9px] text-tan-ink tracking-[3px] uppercase text-center w-full">
             {COPY.founderEyebrowMobile}
           </p>
         </div>

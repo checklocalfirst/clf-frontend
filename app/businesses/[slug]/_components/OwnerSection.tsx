@@ -56,12 +56,13 @@ export default function OwnerSection({
   const long = bio.length > LONG_BIO;
   const bioText = <TextWithBreaks text={bio} />;
 
+  // On the sage (#9ca889) panels the text is dark green: the old cream was 2.3:1.
   if (!photoUrl) {
     return (
       <>
         <div className="hidden md:block bg-[#9ca889] py-[67px] pl-[139px] pr-[105px]">
-          <h2 className="font-display font-bold text-[64px] text-[#f3f5e7] tracking-[0.64px] leading-none">{HEADING}</h2>
-          <p className="font-body text-[20px] text-[#f3f5e7] leading-[1.6] mt-[40px] max-w-[880px]">{bioText}</p>
+          <h2 className="font-display font-bold text-[64px] text-[#253022] tracking-[0.64px] leading-none">{HEADING}</h2>
+          <p className="font-body text-[20px] text-[#253022] leading-[1.6] mt-[40px] max-w-[880px]">{bioText}</p>
         </div>
         <div className="md:hidden px-[16px] pb-[32px]">
           <h2 className="font-display font-bold text-[26px] text-[#253022] tracking-[0.26px] leading-none">{HEADING}</h2>
@@ -76,9 +77,9 @@ export default function OwnerSection({
       <div className="hidden md:block bg-[#9ca889] py-[67px]">
         {long ? (
           <div className="flex flex-col items-center text-center pl-[139px] pr-[105px] gap-[48px]">
-            <h2 className="font-display font-bold text-[64px] text-[#f3f5e7] tracking-[0.64px] leading-none">{HEADING}</h2>
+            <h2 className="font-display font-bold text-[64px] text-[#253022] tracking-[0.64px] leading-none">{HEADING}</h2>
             <OwnerPolaroid photoUrl={photoUrl} caption={caption} alt={photoAlt} />
-            <p className="w-full text-left font-body text-[20px] text-[#f3f5e7] leading-[1.6]">{bioText}</p>
+            <p className="w-full text-left font-body text-[20px] text-[#253022] leading-[1.6]">{bioText}</p>
           </div>
         ) : (
           <div className="flex items-start pl-[139px] pr-[105px] gap-[253px]">
@@ -87,8 +88,8 @@ export default function OwnerSection({
               <OwnerPolaroid photoUrl={photoUrl} caption={caption} alt={photoAlt} />
             </div>
             <div className="flex-1 min-w-0">
-              <h2 className="font-display font-bold text-[64px] text-[#f3f5e7] tracking-[0.64px] leading-none">{HEADING}</h2>
-              <p className="font-body text-[20px] text-[#f3f5e7] leading-[1.6] mt-[56px]">{bioText}</p>
+              <h2 className="font-display font-bold text-[64px] text-[#253022] tracking-[0.64px] leading-none">{HEADING}</h2>
+              <p className="font-body text-[20px] text-[#253022] leading-[1.6] mt-[56px]">{bioText}</p>
             </div>
           </div>
         )}

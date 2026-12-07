@@ -82,7 +82,7 @@ export default function SearchBar({
         placeholder={wide ? placeholder : shortPlaceholder}
         defaultValue={defaultValue}
         className="w-full h-full bg-transparent outline-none select-text
-          pl-[39px] pr-[50px] font-body text-base text-[#151814] placeholder:text-[#b7a78c]
+          pl-[39px] pr-[50px] font-body text-base text-[#151814] placeholder:text-tan-ink
           md:pl-[55px] md:pr-[68px] md:text-[17px] md:placeholder:text-[#596155]"
       />
 

@@ -92,7 +92,7 @@ export default function LoginPage() {
               <h1 className="font-display font-bold text-[32px] text-[#423926] leading-none text-center">
                 {COPY.heading}
               </h1>
-              <p className="font-body text-[14px] text-[#b7a78c] text-center">
+              <p className="font-body text-[14px] text-tan-ink text-center">
                 {COPY.subheading}
               </p>
             </div>
@@ -131,7 +131,7 @@ export default function LoginPage() {
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   required
-                  className="h-[44px] w-full bg-white border border-[#dbe0d9] rounded-[8px] px-4 font-body text-[14px] text-[#423926] placeholder:text-[#b7a78c] outline-none focus:border-[#2c4a34] transition-colors"
+                  className="h-[44px] w-full bg-white border border-[#dbe0d9] rounded-[8px] px-4 font-body text-[14px] text-[#423926] placeholder:text-tan-ink outline-none focus:border-[#2c4a34] transition-colors"
                 />
               </div>
 
@@ -142,7 +142,7 @@ export default function LoginPage() {
                   </label>
                   <Link
                     href="/forgot-password"
-                    className="font-body text-[12px] text-[#b7a78c] hover:text-[#2c4a34] transition-colors"
+                    className="font-body text-[12px] text-tan-ink hover:text-[#2c4a34] transition-colors"
                   >
                     {COPY.forgotPassword}
                   </Link>
@@ -154,7 +154,7 @@ export default function LoginPage() {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   required
-                  className="h-[44px] w-full bg-white border border-[#dbe0d9] rounded-[8px] px-4 font-body text-[14px] text-[#423926] placeholder:text-[#b7a78c] outline-none focus:border-[#2c4a34] transition-colors"
+                  className="h-[44px] w-full bg-white border border-[#dbe0d9] rounded-[8px] px-4 font-body text-[14px] text-[#423926] placeholder:text-tan-ink outline-none focus:border-[#2c4a34] transition-colors"
                 />
               </div>
 
@@ -167,7 +167,7 @@ export default function LoginPage() {
               </button>
             </form>
 
-            <p className="font-body text-[13px] text-[#b7a78c] text-center">
+            <p className="font-body text-[13px] text-tan-ink text-center">
               {COPY.noAccountPrompt}{" "}
               <Link
                 href="/signup"
