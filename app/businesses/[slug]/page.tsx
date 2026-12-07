@@ -1,21 +1,15 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import BusinessGallery from "@/components/BusinessGallery";
 import Footer from "@/components/Footer";
 import Header from "@/components/Header";
 import SearchBar from "@/components/SearchBar";
 import { getPublicDiscounts } from "@/lib/business-dashboard";
-import { getBusinessPhotos, toCardPhoto, type Photo } from "@/lib/directory";
+import { getBusinessPhotos, type Photo } from "@/lib/directory";
 import { chooseHero } from "@/lib/listing/hero";
 import { getPublicListing, publicDetails, type PublicDetails, type PublicListing } from "@/lib/listing/public";
 import { getSiteUrl } from "@/lib/site";
-import AboutSection from "./_components/AboutSection";
-import DiscountBanner from "./_components/DiscountBanner";
-import HeroPhoto from "./_components/HeroPhoto";
 import OwnerPhotoPrompt from "@/components/listing/OwnerPhotoPrompt";
-import ListingIntro from "./_components/ListingIntro";
-import OwnerSection from "./_components/OwnerSection";
-import TimelineSection, { type TimelineEntry } from "./_components/TimelineSection";
+import ListingSections from "./_components/ListingSections";
 import TrackPageView from "./_components/TrackPageView";
 
 type Props = { params: Promise<{ slug: string }> };
@@ -39,27 +33,6 @@ async function approvedPhotos(listing: PublicListing): Promise<Photo[]> {
   if (listing.has_approved_photos === false) return [];
   const photos = listing.photos ?? (await getBusinessPhotos(listing.slug).catch(() => [] as Photo[]));
   return photos.filter((p) => p.approved).sort((a, b) => a.display_order - b.display_order);
-}
-
-function mapsUrlFor(details: PublicDetails): string | null {
-  return details.streetAddress
-    ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(details.streetAddress)}`
-    : null;
-}
-
-function timelineEntries(listing: PublicListing, photos: Photo[]): TimelineEntry[] {
-  if (listing.business_tier !== "premium") return [];
-  const slots = [
-    [1, listing.timeline_year_1, listing.timeline_description_1],
-    [2, listing.timeline_year_2, listing.timeline_description_2],
-    [3, listing.timeline_year_3, listing.timeline_description_3],
-  ] as const;
-  return slots.flatMap(([slot, year, description]) =>
-    // String(): newer APIs send the year as a number.
-    year && description
-      ? [{ year: String(year), description, photoUrl: photos.find((p) => p.photo_type === "timeline" && p.timeline_slot === slot)?.photo_url }]
-      : []
-  );
 }
 
 /** schema.org data for search engines, with only what the owner shows on the page. */
@@ -126,15 +99,9 @@ export default async function BusinessDetailPage({ params }: Props) {
   if (!listing) notFound();
 
   const photos = await approvedPhotos(listing);
-  const activeDiscount = discounts[0] ?? null;
-
+  // For search engines; the page itself is ListingSections.
   const details = publicDetails(listing);
-  const mapsUrl = mapsUrlFor(details);
-  // The main photo leads the page (or the first gallery photo); the gallery doesn't repeat it.
-  const { hero, gallery } = chooseHero(photos);
-  const ownerPhoto = photos.find((p) => p.photo_type === "owner");
-  const timeline = timelineEntries(listing, photos);
-  const ownerBio = listing.about_owner?.trim();
+  const { hero } = chooseHero(photos);
 
   return (
     <main className="bg-[#faf6e9]">
@@ -157,27 +124,14 @@ export default async function BusinessDetailPage({ params }: Props) {
         </div>
       </div>
 
-      {activeDiscount && <DiscountBanner slug={listing.slug} discount={activeDiscount} />}
-
-      <ListingIntro listing={listing} details={details} mapsUrl={mapsUrl} />
-
-      <HeroPhoto
-        name={listing.name}
-        photo={hero && toCardPhoto(hero)}
-        pilot={!!listing.pilot_business}
+      <ListingSections
         listing={listing}
+        photos={photos}
+        discount={discounts[0] ?? null}
+        afterHero={
+          <OwnerPhotoPrompt slug={listing.slug} hasApprovedPhotos={photos.length > 0} inReview={listing.has_photos_in_review === true} />
+        }
       />
-      <OwnerPhotoPrompt slug={listing.slug} hasApprovedPhotos={photos.length > 0} inReview={listing.has_photos_in_review === true} />
-
-      <BusinessGallery photos={gallery.map((p) => ({ id: p.id, ...toCardPhoto(p) }))} businessName={listing.name} />
-
-      <AboutSection description={listing.description} />
-
-      {ownerBio && ownerPhoto && (
-        <OwnerSection bio={ownerBio} photoUrl={ownerPhoto.photo_url} firstName={listing.users?.first_name ?? listing.name} />
-      )}
-
-      {timeline.length > 0 && <TimelineSection entries={timeline} visitHref={mapsUrl ?? listing.website_url} />}
 
       <Footer />
     </main>

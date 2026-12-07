@@ -142,6 +142,8 @@ export default function MembershipPage() {
     }
   }
 
+  // Only before the first answer (see usePremiumMembership): a later re-read, e.g. after a
+  // session renewal, must not unmount the card form mid-checkout.
   if (loading) return <p className="font-body text-[14px] text-[#596155]">Loading…</p>;
 
   return (

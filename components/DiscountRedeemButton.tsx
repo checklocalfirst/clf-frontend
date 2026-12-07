@@ -7,6 +7,7 @@ import { useToast } from "@/components/dashboard/ToastProvider";
 import { trackBusinessEvent } from "@/lib/directory";
 import { redeemDiscount } from "@/lib/business-dashboard";
 import { ApiError } from "@/lib/api";
+import { useIsListingPreview } from "@/components/listing/ListingPreview";
 
 interface DiscountRedeemButtonProps {
   slug: string;
@@ -15,7 +16,20 @@ interface DiscountRedeemButtonProps {
   textClassName?: string;
 }
 
-export default function DiscountRedeemButton({
+export default function DiscountRedeemButton(props: DiscountRedeemButtonProps) {
+  // In the owner's preview of their listing: the button members see, doing nothing.
+  const preview = useIsListingPreview();
+  if (preview) {
+    return (
+      <button type="button" disabled title="Members reveal the code here" className={props.className}>
+        <span className={props.textClassName}>REVEAL CODE</span>
+      </button>
+    );
+  }
+  return <LiveDiscountRedeemButton {...props} />;
+}
+
+function LiveDiscountRedeemButton({
   slug,
   discountId,
   className = "",

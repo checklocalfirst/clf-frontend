@@ -6,12 +6,20 @@ import { defineConfig } from "vitest/config";
 // `// @vitest-environment jsdom`.
 export default defineConfig({
   resolve: {
-    alias: { "@": fileURLToPath(new URL(".", import.meta.url)) },
+    alias: {
+      "@": fileURLToPath(new URL(".", import.meta.url)),
+      // Next resolves "server-only" itself; in tests a server-only module imports fine,
+      // as it would in a server component.
+      "server-only": fileURLToPath(new URL("./node_modules/next/dist/compiled/server-only/empty.js", import.meta.url)),
+    },
   },
   test: {
     include: ["**/*.test.{ts,tsx}"],
     exclude: ["node_modules/**", ".next/**"],
     environment: "node",
     restoreMocks: true,
+    // A placeholder Supabase project. lib/photos/storageUrls.ts reads it to decide which
+    // photo URLs go through the image optimiser, so test photos use this host.
+    env: { NEXT_PUBLIC_SUPABASE_URL: "https://example.supabase.co" },
   },
 });
