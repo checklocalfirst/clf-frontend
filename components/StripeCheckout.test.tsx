@@ -8,7 +8,7 @@ import type { ReactNode } from "react";
 import StripeCheckout, { FAILED_UNEXPECTEDLY, LOAD_ERROR, LOAD_TIMEOUT_MS } from "./StripeCheckout";
 
 const fake = vi.hoisted(() => ({
-  stripe: { confirmSetup: vi.fn(), confirmPayment: vi.fn() },
+  stripe: { confirmSetup: vi.fn(), confirmPayment: vi.fn(), retrievePaymentIntent: vi.fn(), retrieveSetupIntent: vi.fn() },
   getStripe: vi.fn(),
   elementFailsToLoad: false,
 }));
@@ -51,12 +51,56 @@ describe("StripeCheckout", () => {
     expect(onSuccess).not.toHaveBeenCalled();
   });
 
-  it("shows Stripe's own message for a declined card, and the button comes back", async () => {
-    fake.stripe.confirmSetup.mockResolvedValue({ error: { message: "Your card was declined." } });
+  it("shows Stripe's own message for a declined card, brings it into view, and the button comes back", async () => {
+    const scrolled = vi.fn();
+    window.HTMLElement.prototype.scrollIntoView = scrolled;
+    fake.stripe.confirmSetup.mockResolvedValue({ error: { type: "card_error", code: "card_declined", message: "Your card was declined." } });
     renderCheckout();
     fireEvent.click(button());
-    expect(await screen.findByText("Your card was declined.")).toBeTruthy();
+    const alert = await screen.findByRole("alert");
+    expect(alert.textContent).toBe("Your card was declined.");
+    // Above the form, so often off-screen: scrolled to and focused.
+    await waitFor(() => expect(document.activeElement).toBe(alert));
+    expect(scrolled).toHaveBeenCalled();
     expect(button().disabled).toBe(false);
+  });
+
+  it("treats a payment another tab already made as a success, not an error", async () => {
+    fake.stripe.confirmPayment.mockResolvedValue({
+      error: {
+        type: "invalid_request_error",
+        code: "payment_intent_unexpected_state",
+        message: "A processing error occurred.",
+        payment_intent: { id: "pi_1", status: "succeeded" },
+      },
+    });
+    const onSuccess = vi.fn();
+    render(<StripeCheckout clientSecret="pi_secret" returnPath="/signup" submitLabel="Save card" onSuccess={onSuccess} />);
+    fireEvent.click(button());
+    await waitFor(() => expect(onSuccess).toHaveBeenCalledWith("pi_1"));
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("asks Stripe when the error doesn't say, and saves a card another tab already saved", async () => {
+    fake.stripe.confirmSetup.mockResolvedValue({
+      error: { type: "invalid_request_error", code: "setup_intent_unexpected_state", message: "A processing error occurred." },
+    });
+    fake.stripe.retrieveSetupIntent.mockResolvedValue({ setupIntent: { id: "seti_1", status: "succeeded" } });
+    const onSuccess = renderCheckout();
+    fireEvent.click(button());
+    await waitFor(() => expect(onSuccess).toHaveBeenCalledWith("seti_1"));
+    expect(fake.stripe.retrieveSetupIntent).toHaveBeenCalledWith("seti_secret");
+  });
+
+  it("still reports an unexpected state when the intent didn't go through", async () => {
+    fake.stripe.confirmPayment.mockResolvedValue({
+      error: { type: "invalid_request_error", code: "payment_intent_unexpected_state", message: "A processing error occurred.", payment_intent: { id: "pi_1", status: "canceled" } },
+    });
+    const onSuccess = vi.fn();
+    render(<StripeCheckout clientSecret="pi_secret" returnPath="/signup" submitLabel="Save card" onSuccess={onSuccess} />);
+    fireEvent.click(button());
+    expect(await screen.findByText("A processing error occurred.")).toBeTruthy();
+    expect(onSuccess).not.toHaveBeenCalled();
   });
 
   it("on success hands over the confirmed intent's id and keeps the button disabled (no second charge)", async () => {

@@ -1,13 +1,13 @@
 "use client";
 
-import { useEffect, useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import {
   Elements,
   PaymentElement,
   useElements,
   useStripe,
 } from "@stripe/react-stripe-js";
-import type { Stripe, StripeElementsOptions } from "@stripe/stripe-js";
+import type { Stripe, StripeElementsOptions, StripeError } from "@stripe/stripe-js";
 import { getStripe } from "@/lib/stripe";
 
 const appearance: StripeElementsOptions["appearance"] = {
@@ -70,18 +70,50 @@ export const FAILED = "Payment could not be completed. Please try again.";
 export const FAILED_UNEXPECTEDLY =
   "We couldn't reach our payment provider, so nothing was saved or charged. Check your connection and try again.";
 
+/** What Stripe answers when the intent was already confirmed, e.g. in another tab. */
+const ALREADY_CONFIRMED = new Set(["payment_intent_unexpected_state", "setup_intent_unexpected_state"]);
+
+/**
+ * When confirming failed only because the intent was confirmed already (another tab paid
+ * first, or a double submit), the id of that intent: the payment went through, so this is
+ * a success. Null for a real failure.
+ */
+async function confirmedElsewhere(
+  stripe: Stripe,
+  mode: CheckoutMode,
+  clientSecret: string,
+  error: StripeError
+): Promise<{ id: string } | null> {
+  if (!error.code || !ALREADY_CONFIRMED.has(error.code)) return null;
+  const intent =
+    mode === "setup"
+      ? (error.setup_intent ?? (await stripe.retrieveSetupIntent(clientSecret)).setupIntent)
+      : (error.payment_intent ?? (await stripe.retrievePaymentIntent(clientSecret)).paymentIntent);
+  return intent && (intent.status === "succeeded" || intent.status === "processing") ? { id: intent.id } : null;
+}
+
 function CheckoutForm({
+  clientSecret,
   onSuccess,
   returnPath,
   submitLabel = "Pay now",
   mode = "payment",
   beforeSubmit,
   onLoadError,
-}: CheckoutFormProps & { onLoadError: () => void }) {
+}: CheckoutFormProps & { clientSecret: string; onLoadError: () => void }) {
   const stripe = useStripe();
   const elements = useElements();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const alertRef = useRef<HTMLDivElement>(null);
+
+  // The message is above the card form, often off-screen by the time someone presses the
+  // button (on a phone, far above it): bring it into view and move focus to it.
+  useEffect(() => {
+    if (!error) return;
+    alertRef.current?.scrollIntoView?.({ block: "center", behavior: "smooth" });
+    alertRef.current?.focus({ preventScroll: true });
+  }, [error]);
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
@@ -111,7 +143,11 @@ function CheckoutForm({
               .confirmPayment(confirmParams)
               .then((r) => ({ error: r.error, status: r.paymentIntent?.status, id: r.paymentIntent?.id }));
 
-      if (result.error) {
+      const elsewhere = result.error ? await confirmedElsewhere(stripe, mode, clientSecret, result.error) : null;
+      if (elsewhere) {
+        confirmed = true;
+        onSuccess(elsewhere.id);
+      } else if (result.error) {
         // Stripe's own messages are written for the person paying ("Your card was declined.").
         setError(result.error.message ?? FAILED);
       } else if (result.status === "succeeded" || result.status === "processing") {
@@ -131,7 +167,7 @@ function CheckoutForm({
   return (
     <form onSubmit={handleSubmit} className="flex flex-col gap-5 w-full">
       {error && (
-        <div role="alert" className="bg-red-50 border border-red-200 rounded-[8px] px-4 py-3">
+        <div ref={alertRef} role="alert" tabIndex={-1} className="bg-red-50 border border-red-200 rounded-[8px] px-4 py-3 scroll-mt-6 outline-none">
           <p className="font-body text-[13px] text-red-700">{error}</p>
         </div>
       )}
@@ -207,7 +243,7 @@ export default function StripeCheckout({
 
   return (
     <Elements key={attempt} stripe={stripePromise} options={options}>
-      <CheckoutForm {...formProps} onLoadError={() => setLoadFailed(true)} />
+      <CheckoutForm {...formProps} clientSecret={clientSecret} onLoadError={() => setLoadFailed(true)} />
     </Elements>
   );
 }
