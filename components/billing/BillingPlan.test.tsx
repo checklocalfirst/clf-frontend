@@ -181,6 +181,28 @@ describe("Upgrade to Premium", () => {
     expect(screen.queryByText(/Payment received/)).toBeNull();
   });
 
+  it("keeps the button focused while checking the price, and 'Not now' hands focus back to it", async () => {
+    let answer: (preview: UpgradePreview) => void = () => {};
+    mocks.previewPremiumUpgrade.mockReturnValue(new Promise<UpgradePreview>((resolve) => (answer = resolve)));
+    render(<BillingPlan />);
+    const upgrade = await screen.findByRole("button", { name: "Upgrade to Premium" });
+    upgrade.focus();
+    fireEvent.click(upgrade);
+
+    // Not `disabled`, which would drop focus; a second press does nothing.
+    expect(upgrade.textContent).toBe("Checking the price…");
+    expect(upgrade.hasAttribute("disabled")).toBe(false);
+    expect(upgrade.getAttribute("aria-disabled")).toBe("true");
+    fireEvent.click(upgrade);
+    expect(mocks.previewPremiumUpgrade).toHaveBeenCalledTimes(1);
+
+    answer(PREVIEW);
+    await screen.findByText("Upgrade to Premium?");
+    fireEvent.click(button("Not now"));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Upgrade to Premium" }));
+  });
+
   it("says plainly when nothing is due today (a promotion covers it), and never 'Payment received'", async () => {
     mocks.previewPremiumUpgrade.mockResolvedValue({ ...PREVIEW, amount_due_cents: 0 });
     mocks.upgradeToPremium.mockResolvedValue(undefined);

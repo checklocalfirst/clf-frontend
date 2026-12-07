@@ -101,7 +101,7 @@ export default function PlanSection({
   }
 
   async function startUpgrade() {
-    if (!token) return;
+    if (!token || step === "checking") return;
     setStep("checking");
     let preview: UpgradePreview | null = null;
     try {
@@ -161,7 +161,9 @@ export default function PlanSection({
     if (canUpgrade || step === "checking") {
       return (
         <>
-          <button type="button" onClick={startUpgrade} disabled={step === "checking"} className={primaryButton}>
+          {/* aria-disabled, not disabled, while checking: a disabled button loses focus, and then
+              the dialog can't hand it back when "Not now" is pressed. */}
+          <button type="button" onClick={startUpgrade} aria-disabled={step === "checking"} className={primaryButton}>
             {step === "checking" ? "Checking the price…" : "Upgrade to Premium"}
           </button>
           <p className={billingHint}>
