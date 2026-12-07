@@ -20,6 +20,8 @@ The website never talks to the database. Everything goes through the API, except
 - **The server's API key.** Every visitor's server-rendered page reaches the API from Vercel's few addresses, so they would share the API's per-address rate limit (300 requests per 15 minutes). When `SSR_API_KEY` is set (the same value on the API), `apiFetch` adds `x-clf-ssr-key: <key>` to requests made in server components, ISR and route handlers, and the API lets them skip that limit. `lib/api.ts` gets the header from `#server-api-headers` (package.json `"imports"`): for React Server Components that is `lib/server/apiHeaders.ts`, which imports `server-only` and reads the key; everywhere else (the browser, client components rendered on the server, tests) it is `lib/server/noApiHeaders.ts`, which returns nothing. So the key is never in browser JavaScript and never sent from a browser; `lib/server/apiHeaders.test.ts` pins this.
 
 **Dashboards** (`/account`, `/dashboard`, `/admin`) are client components behind `RequireAuth`. They fetch in the browser with the signed-in person's token, usually with `useApiResource` (loading/error/refetch) from `lib/useApiResource.ts`.
+- It follows who is signed in, not the token: a session refresh (hourly, or from another tab) changes the token and must not refetch, or every dashboard would flash a spinner and lose what the person was doing.
+- `loading` is also true during a refetch while `data` still holds the last answer. Show a full-page spinner only for `loading && !data`, as `BusinessProvider` and `AdminBusinessProvider` do, so uploads, unsaved text and dialogs survive a refetch.
 
 **`lib/api.ts` (`apiFetch`)** is the only way to call the API:
 - It adds `Content-Type` and `Authorization: Bearer <token>`.
