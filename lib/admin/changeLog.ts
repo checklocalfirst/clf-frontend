@@ -2,6 +2,7 @@ import { apiFetch, type Paginated } from "../api";
 
 export type ChangeActorRole = "owner" | "admin" | "system";
 
+/** Every action the API writes to the change log; their labels are in ./changeLabels. */
 export const CHANGE_ACTIONS = [
   "profile_updated",
   "hours_updated",
@@ -10,6 +11,10 @@ export const CHANGE_ACTIONS = [
   "service_updated",
   "service_deleted",
   "status_changed",
+  "listing_submitted",
+  "listing_needs_changes",
+  "text_edit_published",
+  "billing_updated",
   "business_created",
   "business_deleted",
 ] as const;
@@ -24,7 +29,7 @@ export interface ChangeLogEntry {
   actor_user_id: string | null;
   actor_role: ChangeActorRole;
   action: ChangeAction;
-  // The service id for service_* actions
+  // The service id for service_* actions; the text edit id for text_edit_published
   entity_id: number | null;
   changes: Record<string, { from: unknown; to: unknown }> | null;
   created_at: string;

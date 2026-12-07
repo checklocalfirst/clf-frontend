@@ -52,3 +52,45 @@ describe("SignupProblemsList", () => {
     expect(screen.queryByRole("button", { name: /Preview email/ })).toBeNull();
   });
 });
+
+describe("SignupProblemsList layout", () => {
+  const awaiting: SignupProblem = {
+    kind: "awaiting_payment",
+    email: "casey@example.com",
+    name: "Casey Moe",
+    customer_id: null,
+    plan: null,
+    attempts: 0,
+    last_attempt_at: null,
+    awaiting_since: "2026-12-01T12:00:00Z",
+  };
+
+  it("says No checkout started for someone who never reached checkout, not Unknown", () => {
+    render(
+      <ToastProvider>
+        <SignupProblemsList rows={[awaiting, rows[2]]} onSent={vi.fn()} />
+      </ToastProvider>
+    );
+    const never = within(screen.getByRole("region", { name: "Account made, never paid (1)" }));
+    expect(never.getByText("No checkout started")).toBeTruthy();
+    expect(never.getByRole("columnheader", { name: "Account made" })).toBeTruthy();
+    expect(never.queryByText("Unknown")).toBeNull();
+    expect(never.queryByRole("columnheader", { name: "Plan" })).toBeNull();
+
+    // People who did reach checkout keep their plan and attempts.
+    const started = within(screen.getByRole("region", { name: "Started checkout, didn't finish (1)" }));
+    expect(started.getByRole("columnheader", { name: "Last attempt" })).toBeTruthy();
+    expect(started.queryByText("No checkout started")).toBeNull();
+  });
+
+  it("puts Select all above the lists, where the other tabs have it", () => {
+    render(
+      <ToastProvider>
+        <SignupProblemsList rows={[awaiting, rows[2]]} onSent={vi.fn()} />
+      </ToastProvider>
+    );
+    const selectAll = screen.getByLabelText("Select all (2)");
+    const firstList = screen.getAllByRole("table")[0];
+    expect(selectAll.compareDocumentPosition(firstList) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+});

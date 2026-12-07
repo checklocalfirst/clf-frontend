@@ -113,4 +113,20 @@ describe("OutreachPanel", () => {
     expect(screen.getByText("Nobody to send to: everyone selected was skipped.")).toBeTruthy();
     expect(screen.queryByRole("button", { name: /^Send to/ })).toBeNull();
   });
+
+  it("words a recent-email skip with the same relative time as the lists", async () => {
+    // 2 days and 20 hours ago: the API's own reason rounds down ("2 days"); the lists'
+    // TimeAgo rounds to the nearest ("3 days"), and the skip must agree with the lists.
+    const lastSentAt = new Date(Date.now() - (2 * 24 + 20) * 3600 * 1000).toISOString();
+    mocks.previewOutreach.mockResolvedValue({
+      ...PREVIEW,
+      skipped: [{ id: 30, reason: "Emailed 2 days ago", lastSentAt }],
+    });
+    render(panel(three));
+    await click("Preview email to 3 owners");
+
+    const item = screen.getByText(/^Truckee Books:/);
+    expect(item.textContent).toBe("Truckee Books: Emailed 3 days ago");
+    expect(item.querySelector("time")?.getAttribute("dateTime")).toBe(lastSentAt);
+  });
 });

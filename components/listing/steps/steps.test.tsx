@@ -2,6 +2,7 @@
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { ToastProvider } from "@/components/dashboard/ToastProvider";
 import { readOwnerListing, type OwnerListing } from "@/lib/listing/types";
 import { WizardContext, type WizardValue } from "../wizard/WizardContext";
 import ContactStep from "./ContactStep";
@@ -56,7 +57,11 @@ function inWizard(step: ReactNode, finish = vi.fn(async () => {}), of: OwnerList
     refresh,
     finish,
   };
-  render(<WizardContext.Provider value={value}>{step}</WizardContext.Provider>);
+  render(
+    <ToastProvider>
+      <WizardContext.Provider value={value}>{step}</WizardContext.Provider>
+    </ToastProvider>
+  );
   return finish;
 }
 
@@ -162,6 +167,9 @@ describe("a live listing's words wait for review (PLAN §11)", () => {
     expect(screen.getByText("In review.")).toBeTruthy();
 
     fireEvent.click(screen.getByRole("button", { name: "Withdraw my edit" }));
+    // It asks first: the new wording is discarded.
+    expect(withdrawTextEdit).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Withdraw edit" }));
 
     await waitFor(() => expect(screen.getByLabelText("Your answer")).toHaveProperty("value", LIVE));
     expect(withdrawTextEdit).toHaveBeenCalledWith("token", "example-goods", 7);

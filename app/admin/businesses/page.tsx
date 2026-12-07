@@ -3,13 +3,11 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useApiResource } from "@/lib/useApiResource";
-import { listAdminBusinesses } from "@/lib/admin/businesses";
+import { BUSINESS_STATUSES, listAdminBusinesses, STATUS_LABELS } from "@/lib/admin/businesses";
 import type { Business, BusinessStatus } from "@/lib/directory";
 import { placeLine } from "@/lib/listing/address";
 import DataTable, { type Column } from "@/components/dashboard/DataTable";
 import Pager from "@/components/dashboard/Pager";
-
-const STATUSES: BusinessStatus[] = ["pending", "approved", "suspended", "rejected"];
 
 const STATUS_BADGE: Record<BusinessStatus, string> = {
   pending: "bg-[#faf6e9] text-[#8a6d1f] border-[#e0c56b]",
@@ -22,12 +20,17 @@ export default function AdminBusinessesPage() {
   const [page, setPage] = useState(1);
   const [statusFilter, setStatusFilter] = useState<BusinessStatus | "all">("all");
 
+  // The API filters by status, so every page and the page count match the filter.
+  const status = statusFilter === "all" ? undefined : statusFilter;
   const { data, loading, error } = useApiResource(
-    (t) => listAdminBusinesses(t, { page, limit: 20 }),
-    [page]
+    (t) => listAdminBusinesses(t, { page, limit: 20, status }),
+    [page, status]
   );
 
-  const rows = (data?.data ?? []).filter((b) => statusFilter === "all" || b.status === statusFilter);
+  function chooseFilter(next: BusinessStatus | "all") {
+    setStatusFilter(next);
+    setPage(1);
+  }
 
   const columns: Column<Business>[] = [
     {
@@ -49,7 +52,7 @@ export default function AdminBusinessesPage() {
         <span
           className={`inline-block px-2 py-1 rounded-full border text-[11px] font-display font-bold uppercase ${STATUS_BADGE[b.status]}`}
         >
-          {b.status}
+          {STATUS_LABELS[b.status] ?? b.status}
         </span>
       ),
     },
@@ -62,10 +65,11 @@ export default function AdminBusinessesPage() {
     <div className="flex flex-col gap-6">
       <div className="flex items-center justify-between flex-wrap gap-3">
         <h2 className="font-display font-bold text-[24px] text-[#423926]">Businesses</h2>
-        <div className="flex gap-2 flex-wrap">
+        <div className="flex gap-2 flex-wrap" role="group" aria-label="Filter by status">
           <button
             type="button"
-            onClick={() => setStatusFilter("all")}
+            onClick={() => chooseFilter("all")}
+            aria-pressed={statusFilter === "all"}
             className={`px-4 py-2 rounded-full border font-display font-bold text-[12px] uppercase transition-colors cursor-pointer ${
               statusFilter === "all"
                 ? "bg-[#2c4a34] border-[#2c4a34] text-white"
@@ -74,27 +78,23 @@ export default function AdminBusinessesPage() {
           >
             All
           </button>
-          {STATUSES.map((s) => (
+          {BUSINESS_STATUSES.map((s) => (
             <button
               key={s}
               type="button"
-              onClick={() => setStatusFilter(s)}
+              onClick={() => chooseFilter(s)}
+              aria-pressed={statusFilter === s}
               className={`px-4 py-2 rounded-full border font-display font-bold text-[12px] uppercase transition-colors cursor-pointer ${
                 statusFilter === s
                   ? "bg-[#2c4a34] border-[#2c4a34] text-white"
                   : "bg-white border-[#dbe0d9] text-[#423926] hover:border-[#b7a78c]"
               }`}
             >
-              {s}
+              {STATUS_LABELS[s]}
             </button>
           ))}
         </div>
       </div>
-
-      <p className="font-body text-[12px] text-[#b7a78c]">
-        The status filter narrows what&apos;s shown on the current page — the backend doesn&apos;t support
-        server-side status filtering yet.
-      </p>
 
       {loading && <p className="font-body text-[14px] text-[#596155]">Loading businesses…</p>}
       {error && <p className="font-body text-[14px] text-red-600">{error}</p>}
@@ -103,9 +103,9 @@ export default function AdminBusinessesPage() {
         <>
           <DataTable
             columns={columns}
-            rows={rows}
+            rows={data.data}
             rowKey={(b) => b.id}
-            emptyMessage="No businesses match this filter on this page."
+            emptyMessage={status ? `No ${STATUS_LABELS[status].toLowerCase()} businesses.` : "No businesses yet."}
           />
           <Pager page={data.pagination.page} totalPages={data.pagination.totalPages} onPageChange={setPage} />
         </>

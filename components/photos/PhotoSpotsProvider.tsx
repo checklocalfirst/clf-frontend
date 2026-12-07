@@ -4,10 +4,11 @@ import { createContext, useCallback, useContext, useMemo, useRef, useState, type
 import { useConfirm } from "@/components/dashboard/ConfirmDialog";
 import { useToast } from "@/components/dashboard/ToastProvider";
 import { ApiError, ERROR_MESSAGES } from "@/lib/api";
-import { useToken } from "@/lib/auth";
+import { canUseBusinessDashboard, useAuth, useToken } from "@/lib/auth";
 import {
   countByStatus,
   isSingleSpot,
+  sameSpot,
   singleSpotsFor,
   spotKey,
   spotLabel,
@@ -18,7 +19,7 @@ import {
   type SingleSpot,
 } from "@/lib/photos/model";
 import { deleteOwnerPhoto, listOwnerPhotos, moveOwnerPhoto, uploadOwnerPhoto } from "@/lib/photos/ownerPhotos";
-import { applyMove, arrangePhotos, type PhotoArrangement } from "@/lib/photos/spots";
+import { applyMove, arrangePhotos, photoNames, type PhotoArrangement } from "@/lib/photos/spots";
 import type { UploadFn } from "@/lib/photos/useUploadQueue";
 import { useApiResource } from "@/lib/useApiResource";
 
@@ -27,6 +28,16 @@ const DELETE_BODY: Record<OwnerPhoto["status"], string> = {
   approved: "It comes off your public listing straight away, and you can't undo this.",
   rejected: "You can't undo this.",
 };
+
+/**
+ * An admin who owns a business is its reviewer too: the API puts their photos straight onto
+ * the listing, with no review queue and no in-review limit. Same rule as the account menu's
+ * business dashboard (canUseBusinessDashboard), narrowed to admins.
+ */
+export function useOwnPhotosSkipReview(): boolean {
+  const { user } = useAuth();
+  return user?.accountType === "admin" && canUseBusinessDashboard(user);
+}
 
 export interface PhotoSpotsValue {
   /** The listing's single spots: main photo, owner portrait, and one per milestone on Premium. */
@@ -38,6 +49,10 @@ export interface PhotoSpotsValue {
   error: string | null;
   /** Photos in review, for the API's limit of 20. */
   pendingCount: number;
+  /** True when new photos go straight onto the listing (an admin's own business): useOwnPhotosSkipReview. */
+  skipsReview: boolean;
+  /** The photo's name for alt text and buttons, unique on the page (photoNames). */
+  nameOf: (photo: OwnerPhoto) => string;
   /** An upload function for useUploadQueue, aimed at `spot`. None means the gallery. */
   uploaderFor: (spot?: SingleSpot) => UploadFn;
   /** Adds a just-uploaded photo to the list. */
@@ -66,10 +81,13 @@ export function usePhotoSpots(): PhotoSpotsValue {
   return value;
 }
 
-function moveMessage(to: PhotoSpot, replaced: boolean): string {
-  if (!isSingleSpot(to)) return "Moved to the gallery.";
+/** What a move did, including the spot it emptied, so taking a photo from one spot for another is never silent. */
+export function moveMessage(photo: OwnerPhoto, to: PhotoSpot, replaced: boolean): string {
+  const from = spotOf(photo);
+  const emptied = from && isSingleSpot(from) && !sameSpot(from, to) ? ` The ${spotLabel(from).toLowerCase()} spot is empty now.` : "";
+  if (!isSingleSpot(to)) return `Moved to the gallery.${emptied}`;
   const now = `Now your ${spotLabel(to).toLowerCase()}.`;
-  return replaced ? `${now} The photo that was there is now in the gallery.` : now;
+  return `${now}${replaced ? " The photo that was there is now in the gallery." : ""}${emptied}`;
 }
 
 /**
@@ -87,6 +105,9 @@ export default function PhotoSpotsProvider({ slug, premium, children }: { slug: 
 
   const spots = useMemo(() => singleSpotsFor(premium), [premium]);
   const arrangement = useMemo(() => (photos ? arrangePhotos(photos, spots) : null), [photos, spots]);
+  const names = useMemo(() => (arrangement ? photoNames(arrangement) : new Map<number, string>()), [arrangement]);
+  const nameOf = useCallback((photo: OwnerPhoto) => names.get(photo.id) ?? (photo.caption?.trim() || "Your photo"), [names]);
+  const skipsReview = useOwnPhotosSkipReview();
 
   const uploaderFor = useCallback(
     (spot?: SingleSpot): UploadFn =>
@@ -113,7 +134,7 @@ export default function PhotoSpotsProvider({ slug, premium, children }: { slug: 
       try {
         const { movedToGalleryId } = await moveOwnerPhoto(token, slug, photo.id, to);
         setPhotos((prev) => (prev ? applyMove(prev, photo.id, to) : prev));
-        const message = moveMessage(to, movedToGalleryId !== null);
+        const message = moveMessage(photo, to, movedToGalleryId !== null);
         setAnnouncement(message);
         toast.success(message);
         // The Move button that was used has gone with the photo; keep keyboard users' place.
@@ -153,6 +174,8 @@ export default function PhotoSpotsProvider({ slug, premium, children }: { slug: 
     loading,
     error,
     pendingCount: photos ? countByStatus(photos).pending : 0,
+    skipsReview,
+    nameOf,
     uploaderFor,
     added,
     move,

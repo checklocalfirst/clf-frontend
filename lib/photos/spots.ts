@@ -6,7 +6,17 @@
  * review" (the newest upload aimed at it), in the gallery, or in the lists of other photos in
  * review and not approved.
  */
-import { isSingleSpot, sameSpot, spotOf, GALLERY_SPOT, type OwnerPhoto, type PhotoSpot, type SingleSpot } from "./model";
+import {
+  isSingleSpot,
+  photoStatusLabel,
+  sameSpot,
+  spotLabel,
+  spotOf,
+  GALLERY_SPOT,
+  type OwnerPhoto,
+  type PhotoSpot,
+  type SingleSpot,
+} from "./model";
 
 export interface SpotState {
   spot: SingleSpot;
@@ -52,6 +62,26 @@ export function arrangePhotos(photos: readonly OwnerPhoto[], spots: readonly Sin
     inReview: rest.filter((p) => p.status === "pending"),
     notApproved: rest.filter((p) => p.status === "rejected"),
   };
+}
+
+/**
+ * A name for each photo on the page, for its alt text and its buttons ("Move …", "Delete …"),
+ * that tells photos apart even when several were uploaded the same day: the caption when it
+ * has one; otherwise the spot it's in ("Main photo", "Milestone 1 photo"), the spot it was
+ * sent for ("Main photo (in review)"), or its place in its list ("Gallery photo 2",
+ * "Photo 1 in review", "Photo 3 not approved").
+ */
+export function photoNames(arrangement: PhotoArrangement): Map<number, string> {
+  const names = new Map<number, string>();
+  const name = (photo: OwnerPhoto, fallback: string) => names.set(photo.id, photo.caption?.trim() || fallback);
+  for (const { spot, photo, request } of arrangement.spots) {
+    if (photo) name(photo, spotLabel(spot));
+    if (request) name(request, `${spotLabel(spot)} (${photoStatusLabel(request.status).toLowerCase()})`);
+  }
+  arrangement.gallery.forEach((photo, i) => name(photo, `Gallery photo ${i + 1}`));
+  arrangement.inReview.forEach((photo, i) => name(photo, `Photo ${i + 1} in review`));
+  arrangement.notApproved.forEach((photo, i) => name(photo, `Photo ${i + 1} not approved`));
+  return names;
 }
 
 /** Where an approved photo can be moved: every spot it isn't in. Photos in review or not approved can't move. */
