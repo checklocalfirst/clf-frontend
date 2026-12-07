@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { useState } from "react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import ConfirmDialog, { useConfirm } from "./ConfirmDialog";
 import { ToastProvider } from "./ToastProvider";
 
@@ -92,5 +93,75 @@ describe("useConfirm", () => {
     fireEvent.keyDown(document.activeElement!, { key: "Escape" });
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(document.activeElement).toBe(opener);
+  });
+});
+
+/** A list whose Delete removes the item, and a status picker whose chosen button is disabled. */
+function Page() {
+  const confirm = useConfirm();
+  const [photos, setPhotos] = useState(["Front", "Counter"]);
+  const [status, setStatus] = useState("pending");
+  return (
+    <main>
+      <h1>Juniper Lane</h1>
+      <section>
+        <h2>Status</h2>
+        {["pending", "approved"].map((s) => (
+          <button
+            key={s}
+            type="button"
+            disabled={status === s}
+            onClick={() => confirm.ask({ title: `Set ${s}?`, body: "Really.", onConfirm: async () => setStatus(s) })}
+          >
+            {s}
+          </button>
+        ))}
+      </section>
+      <section>
+        <h2>Photos</h2>
+        <ul>
+          {photos.map((photo) => (
+            <li key={photo}>
+              <button
+                type="button"
+                onClick={() =>
+                  confirm.ask({ title: "Delete?", body: "Really.", onConfirm: async () => setPhotos((p) => p.filter((x) => x !== photo)) })
+                }
+              >
+                Delete {photo}
+              </button>
+            </li>
+          ))}
+        </ul>
+      </section>
+      {confirm.dialog}
+    </main>
+  );
+}
+
+describe("useConfirm: focus after confirming", () => {
+  async function confirmFrom(name: string) {
+    render(
+      <ToastProvider>
+        <Page />
+      </ToastProvider>
+    );
+    const trigger = screen.getByRole("button", { name });
+    trigger.focus();
+    fireEvent.click(trigger);
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
+    });
+    expect(screen.queryByRole("dialog")).toBeNull();
+  }
+
+  it("goes to the nearest heading when the action removed the button (a deleted photo)", async () => {
+    await confirmFrom("Delete Front");
+    expect(document.activeElement).toBe(screen.getByRole("heading", { name: "Photos" }));
+  });
+
+  it("goes to the nearest heading when the action switched the button off (the status just chosen)", async () => {
+    await confirmFrom("approved");
+    expect(document.activeElement).toBe(screen.getByRole("heading", { name: "Status" }));
   });
 });
