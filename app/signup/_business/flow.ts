@@ -8,6 +8,7 @@
  * the plan step on the owner is signed in. A reload, or signing in later, resumes at the
  * plan step until the business has paid.
  */
+import { ApiError } from "@/lib/api";
 import type { BusinessSignupInput, CheckoutIntent } from "@/lib/billing/business";
 import { isPlan, type BillingStatus, type Plan } from "@/lib/billing/plans";
 import type { AccountType } from "@/lib/session";
@@ -29,19 +30,35 @@ export interface JoinBusiness {
 }
 
 /**
- * Why the signup refused the email. "account": it already has a login (so log in or reset
- * the password). "listing": another business listing shows it publicly; there is no login
- * to reset, so only a different email helps (the API's message says so).
+ * An email or phone the signup refused, shown on that field on the account step (the
+ * business step doesn't have them). An email "by account" already has a login, so the step
+ * also offers "Log in instead" and "reset your password"; one "by listing" is another
+ * listing's public email, with no login to reset (the API's message says what to do).
  */
-export type EmailTaken = { by: "account" } | { by: "listing"; message: string };
+export type Taken =
+  | { field: "email"; by: "account" | "listing"; message: string }
+  | { field: "phone"; message: string };
+
+export const EMAIL_HAS_ACCOUNT = "This email already has an account.";
+
+/** The signup error as a Taken, or null when it's another kind of error. */
+export function takenFrom(err: unknown): Taken | null {
+  if (!(err instanceof ApiError)) return null;
+  if (err.code === "EMAIL_TAKEN") return { field: "email", by: "account", message: EMAIL_HAS_ACCOUNT };
+  if (err.code === "BUSINESS_EMAIL_TAKEN") return { field: "email", by: "listing", message: err.fields.email ?? err.message };
+  if (err.code === "PHONE_TAKEN") return { field: "phone", message: err.fields.phone ?? err.message };
+  return null;
+}
 
 export interface JoinState {
   step: JoinStep;
   business: JoinBusiness | null;
   /** The checkout the payment step confirms; replaced whenever the plan or code changes. */
   intent: CheckoutIntent | null;
-  /** The signup was refused because the email is taken; null otherwise. */
-  emailTaken: EmailTaken | null;
+  /** The signup was refused because the email or phone is taken; null otherwise. */
+  taken: Taken | null;
+  /** Details came back from this tab's draft, but never the password: ask for it again. */
+  retypePassword: boolean;
   /** Payment confirmed, but the API hadn't seen it yet when "You're in" opened. */
   syncPending: boolean;
 }
@@ -50,15 +67,17 @@ export const INITIAL_JOIN: JoinState = {
   step: "start",
   business: null,
   intent: null,
-  emailTaken: null,
+  taken: null,
+  retypePassword: false,
   syncPending: false,
 };
 
 export type JoinEvent =
   | { type: "continue" }
   | { type: "back" }
-  | { type: "emailTaken"; taken: EmailTaken }
-  | { type: "emailChanged" }
+  | { type: "taken"; taken: Taken }
+  /** An account field was edited (clears a "taken" on that field). */
+  | { type: "fieldChanged"; field: string }
   | { type: "signedUp"; business: JoinBusiness }
   | { type: "checkoutReady"; intent: CheckoutIntent }
   | { type: "paid"; synced: boolean }
@@ -90,12 +109,12 @@ export function joinReducer(state: JoinState, event: JoinEvent): JoinState {
       const prev = previousStep(state.step);
       return prev ? { ...state, step: prev } : state;
     }
-    case "emailTaken":
-      return { ...state, step: "account", emailTaken: event.taken };
-    case "emailChanged":
-      return state.emailTaken ? { ...state, emailTaken: null } : state;
+    case "taken":
+      return { ...state, step: "account", taken: event.taken };
+    case "fieldChanged":
+      return state.taken?.field === event.field ? { ...state, taken: null } : state;
     case "signedUp":
-      return { ...state, step: "plan", business: event.business, emailTaken: null };
+      return { ...state, step: "plan", business: event.business, taken: null, retypePassword: false };
     case "checkoutReady":
       return state.business ? { ...state, step: "payment", intent: event.intent } : state;
     case "paid":
@@ -103,7 +122,7 @@ export function joinReducer(state: JoinState, event: JoinEvent): JoinState {
     case "draftRestored":
       // This tab typed some details before a reload: carry on from the account step (the
       // password isn't kept, so it has to be typed again there).
-      return state.step === "start" && !state.business ? { ...state, step: "account" } : state;
+      return state.step === "start" && !state.business ? { ...state, step: "account", retypePassword: true } : state;
     case "resume":
       // Back from a Stripe redirect, the payment still has to be confirmed with the API.
       return { ...state, step: event.step, business: event.business, syncPending: event.step === "done" };

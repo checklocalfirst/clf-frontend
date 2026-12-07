@@ -128,7 +128,7 @@ export default function BusinessSignupFlow({ redirectStatus }: { redirectStatus:
 
   const change = (patch: Partial<JoinValues>) => {
     setValues((v) => ({ ...v, ...patch }));
-    if ("email" in patch) dispatch({ type: "emailChanged" });
+    for (const field of Object.keys(patch)) dispatch({ type: "fieldChanged", field });
   };
   const back = () => dispatch({ type: "back" });
 
@@ -145,7 +145,8 @@ export default function BusinessSignupFlow({ redirectStatus }: { redirectStatus:
         <AccountStep
           values={values}
           onChange={change}
-          emailTaken={state.emailTaken}
+          taken={state.taken}
+          retypePassword={state.retypePassword}
           onContinue={() => dispatch({ type: "continue" })}
           onBack={back}
         />
@@ -157,7 +158,7 @@ export default function BusinessSignupFlow({ redirectStatus }: { redirectStatus:
         <BusinessDetailsStep
           values={values}
           onChange={change}
-          onEmailTaken={(taken) => dispatch({ type: "emailTaken", taken })}
+          onTaken={(taken) => dispatch({ type: "taken", taken })}
           onSignedUp={(business) => {
             draft.clear();
             dispatch({ type: "signedUp", business });

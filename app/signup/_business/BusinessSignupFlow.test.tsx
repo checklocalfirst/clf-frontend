@@ -95,8 +95,9 @@ describe("business signup", () => {
     // Never put an email address in a URL.
     expect(login.getAttribute("href")).not.toContain("example.com");
     expect(reset.getAttribute("href")).not.toContain("example.com");
-    // What they typed is still there.
+    // What they typed is still there, and the email field is marked.
     expect((screen.getByLabelText("Email") as HTMLInputElement).value).toBe("jordan@example.com");
+    expect(screen.getByLabelText("Email").getAttribute("aria-invalid")).toBe("true");
 
     // Changing the email clears the message.
     type("Email", "jordan@example.org");
@@ -120,6 +121,47 @@ describe("business signup", () => {
 
     type("Email", "jordan@example.org");
     expect(screen.queryByText(message)).toBeNull();
+  });
+
+  it("on PHONE_TAKEN goes back to the account step and marks the phone field, not the business step", async () => {
+    const message = "A business with this phone number is already listed. Use a different number, or log in to the account that has it.";
+    signupBusiness.mockRejectedValue(new ApiError(409, message, { code: "PHONE_TAKEN", fields: { phone: message } }));
+    render(<BusinessSignupFlow redirectStatus={null} />);
+    await fillAccountAndBusiness();
+    press("Continue");
+
+    expect(await screen.findByRole("heading", { name: "Create your account" })).toBeTruthy();
+    const phone = screen.getByLabelText("Mobile phone");
+    expect(phone.getAttribute("aria-invalid")).toBe("true");
+    expect(screen.getAllByText(message)).toHaveLength(1); // once, on the field
+    expect(screen.getByLabelText("Email").getAttribute("aria-invalid")).toBeNull();
+
+    type("Mobile phone", "(775) 555-0199");
+    expect(screen.queryByText(message)).toBeNull();
+  });
+
+  it("after a reload on the business step, asks for the password again and says why", async () => {
+    window.sessionStorage.setItem(
+      "clf_draft:join-business",
+      JSON.stringify({ first_name: "Jordan", email: "jordan@example.com", business_name: "Example Goods Co." })
+    );
+    render(<BusinessSignupFlow redirectStatus={null} />);
+    expect(await screen.findByRole("heading", { name: "Create your account" })).toBeTruthy();
+    const note = "We kept your details, but never your password. Please enter it again below.";
+    expect(screen.getByText(note)).toBeTruthy();
+    type("Create a password", "correct horse");
+    expect(screen.queryByText(note)).toBeNull();
+  });
+
+  it("lists the business step's problems in the order of its fields", async () => {
+    render(<BusinessSignupFlow redirectStatus={null} />);
+    await fillAccountAndBusiness();
+    type("Business name", "");
+    type("City", "");
+    press("Continue");
+    const items = await screen.findAllByRole("listitem");
+    const text = items.map((item) => item.textContent ?? "");
+    expect(text.findIndex((t) => t.includes("business name"))).toBeLessThan(text.findIndex((t) => t.includes("City")));
   });
 
   it("sends the cleaned signup body, then moves to the plan step", async () => {

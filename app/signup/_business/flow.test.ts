@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
+import { ApiError } from "@/lib/api";
 import type { CheckoutIntent } from "@/lib/billing/business";
 import {
   checkAccount,
   decideResume,
+  EMAIL_HAS_ACCOUNT,
   EMPTY_JOIN_VALUES,
   INITIAL_JOIN,
   joinPosition,
@@ -10,6 +12,7 @@ import {
   planDraft,
   restorePlanChoice,
   signupPayload,
+  takenFrom,
   type JoinEvent,
   type JoinState,
   type JoinValues,
@@ -73,11 +76,22 @@ describe("joinReducer", () => {
 
   it("sends an email that's taken back to the account step, until the email changes", () => {
     const atBusiness = run([{ type: "continue" }, { type: "continue" }]);
-    const taken = joinReducer(atBusiness, { type: "emailTaken", taken: { by: "account" } });
-    expect(taken).toMatchObject({ step: "account", emailTaken: { by: "account" } });
-    expect(joinReducer(taken, { type: "emailChanged" }).emailTaken).toBeNull();
-    const listing = { by: "listing", message: "Another business listing already uses this email." } as const;
-    expect(joinReducer(atBusiness, { type: "emailTaken", taken: listing })).toMatchObject({ step: "account", emailTaken: listing });
+    const email = { field: "email", by: "account", message: EMAIL_HAS_ACCOUNT } as const;
+    const taken = joinReducer(atBusiness, { type: "taken", taken: email });
+    expect(taken).toMatchObject({ step: "account", taken: email });
+    expect(joinReducer(taken, { type: "fieldChanged", field: "phone" }).taken).toEqual(email); // not that field
+    expect(joinReducer(taken, { type: "fieldChanged", field: "email" }).taken).toBeNull();
+    const phone = { field: "phone", message: "A business with this phone number is already listed." } as const;
+    expect(joinReducer(atBusiness, { type: "taken", taken: phone })).toMatchObject({ step: "account", taken: phone });
+  });
+
+  it("reads which field a signup error is about", () => {
+    const fields = (code: string, field: string) => new ApiError(409, "From the API.", { code, fields: { [field]: "On the field." } });
+    expect(takenFrom(fields("EMAIL_TAKEN", "email"))).toEqual({ field: "email", by: "account", message: EMAIL_HAS_ACCOUNT });
+    expect(takenFrom(fields("BUSINESS_EMAIL_TAKEN", "email"))).toEqual({ field: "email", by: "listing", message: "On the field." });
+    expect(takenFrom(fields("PHONE_TAKEN", "phone"))).toEqual({ field: "phone", message: "On the field." });
+    expect(takenFrom(new ApiError(409, "Taken.", { code: "PHONE_TAKEN" }))).toEqual({ field: "phone", message: "Taken." });
+    expect(takenFrom(new ApiError(500, "Boom."))).toBeNull();
   });
 
   it("restores a saved plan and promo only for the business they were chosen for", () => {
@@ -90,7 +104,7 @@ describe("joinReducer", () => {
   });
 
   it("carries on from the account step when this tab has a draft", () => {
-    expect(joinReducer(INITIAL_JOIN, { type: "draftRestored" }).step).toBe("account");
+    expect(joinReducer(INITIAL_JOIN, { type: "draftRestored" })).toMatchObject({ step: "account", retypePassword: true });
     const atPlan = run([{ type: "signedUp", business }]);
     expect(joinReducer(atPlan, { type: "draftRestored" }).step).toBe("plan");
   });
