@@ -43,6 +43,15 @@ describe("emptyToNull", () => {
 });
 
 describe("normalizeFields", () => {
+  it("sends a blank clearable field as \"\" so the API clears it", () => {
+    const { values, fields } = normalizeFields(
+      { phone: "  ", first_name: "Sam" },
+      { phone: { rule: "phone", optional: true, clearWhenBlank: true } }
+    );
+    expect(values).toEqual({ phone: "", first_name: "Sam" });
+    expect(fields).toEqual({});
+  });
+
   it("cleans the listed fields and passes the rest through", () => {
     const { values, fields } = normalizeFields(
       { name: " The Nest ", phone: "(775) 555-0142", state: "nevada", zip: "89501-1234" },

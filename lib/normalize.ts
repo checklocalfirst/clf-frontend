@@ -200,6 +200,12 @@ export interface FieldRule {
   rule: NormalizerName;
   /** Blank is allowed and the field is left out of the result. Default false. */
   optional?: boolean;
+  /**
+   * With `optional`: a blank field is sent as "" instead of being left out, so the API
+   * clears the stored value. For edit forms, where leaving it out would keep the old one
+   * (the account page's phone used to). Default false.
+   */
+  clearWhenBlank?: boolean;
 }
 
 export type FieldRules<K extends string> = Partial<Record<K, NormalizerName | FieldRule>>;
@@ -209,7 +215,7 @@ export type FieldRules<K extends string> = Partial<Record<K, NormalizerName | Fi
  * Returns the cleaned values plus a message per field that failed, keyed like the API's
  * `fields`, so a caller can throw them as a validation error before any request is sent.
  * Optional blank fields are removed from the result, matching how the forms have always
- * omitted them rather than sending "".
+ * omitted them rather than sending "", unless the rule says `clearWhenBlank`.
  */
 export function normalizeFields<T extends object>(
   values: T,
@@ -219,11 +225,12 @@ export function normalizeFields<T extends object>(
   const out: Record<string, unknown> = { ...input };
   const fields: Record<string, string> = {};
   for (const [key, spec] of Object.entries(rules) as [string, NormalizerName | FieldRule][]) {
-    const { rule, optional = false } = typeof spec === "string" ? { rule: spec } : spec;
+    const { rule, optional = false, clearWhenBlank = false } = typeof spec === "string" ? { rule: spec } : spec;
     const raw = input[key];
     const text = typeof raw === "string" ? raw : raw == null ? "" : String(raw);
     if (text.trim() === "") {
-      if (optional) delete out[key];
+      if (optional && clearWhenBlank) out[key] = "";
+      else if (optional) delete out[key];
       continue; // required-but-blank is left for the API (or the form) to report
     }
     const result = NORMALIZERS[rule](text);
