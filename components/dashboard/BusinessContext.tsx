@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext, type ReactNode } from "react";
+import { createContext, useCallback, useContext, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import SupportLink from "@/components/listing/SupportLink";
 import { ApiError } from "@/lib/api";
@@ -25,6 +25,17 @@ export function useBusiness(): BusinessContextValue {
   return ctx;
 }
 
+/**
+ * True for something shaped like a business. Some mutation routes answer
+ * `{ success, message }` with no data; putting that in context once blanked the dashboard
+ * (no name, `/businesses/undefined/...` requests) after an upgrade.
+ */
+export function isBusinessRecord(value: unknown): value is Business {
+  if (typeof value !== "object" || value === null) return false;
+  const { id, slug, name } = value as Partial<Business>;
+  return typeof id === "number" && typeof slug === "string" && slug !== "" && typeof name === "string";
+}
+
 /** GET /businesses/me, or null when this account has no business yet (the API's 404). */
 async function getMyBusinessOrNone(token: string): Promise<Business | null> {
   try {
@@ -46,6 +57,15 @@ export function BusinessProvider({ children }: { children: ReactNode }) {
   const router = useRouter();
   const { logout } = useAuth();
   const { data: business, loading, error, refetch, setData } = useApiResource<Business | null>(getMyBusinessOrNone);
+
+  // Only a business ever goes into context; anything else reloads it from the API instead.
+  const setBusiness = useCallback(
+    (next: Business) => {
+      if (isBusinessRecord(next)) setData(next);
+      else refetch();
+    },
+    [setData, refetch]
+  );
 
   if (loading) {
     return (
@@ -103,7 +123,7 @@ export function BusinessProvider({ children }: { children: ReactNode }) {
   }
 
   return (
-    <BusinessContext.Provider value={{ business, refetch, setBusiness: setData }}>
+    <BusinessContext.Provider value={{ business, refetch, setBusiness }}>
       {children}
     </BusinessContext.Provider>
   );
