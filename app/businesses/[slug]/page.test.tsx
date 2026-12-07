@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render, screen } from "@testing-library/react";
 import type { Photo } from "@/lib/directory";
 import type { PublicListing } from "@/lib/listing/public";
-import BusinessDetailPage from "./page";
+import BusinessDetailPage, { generateMetadata } from "./page";
 
 const mocks = vi.hoisted(() => ({ getPublicListing: vi.fn(), getPublicDiscounts: vi.fn() }));
 
@@ -73,5 +73,56 @@ describe("listing page hero", () => {
   it("shows 'Photos coming soon' once when there are no photos at all", async () => {
     await renderPage(listing({ has_approved_photos: false, has_photos_in_review: false }));
     expect(screen.getAllByText("Photos coming soon")).toHaveLength(1);
+  });
+});
+
+describe("listing page for search engines and link previews", () => {
+  async function metadataFor(l: PublicListing) {
+    mocks.getPublicListing.mockResolvedValue(l);
+    return generateMetadata({ params: Promise.resolve({ slug: l.slug }) });
+  }
+
+  function jsonLd(): Record<string, unknown> {
+    const script = document.querySelector("script[type='application/ld+json']");
+    return JSON.parse(script?.textContent ?? "{}");
+  }
+
+  const HOURS = {
+    sunday: { closed: true },
+    monday: { closed: false, open: "09:00", close: "17:00" },
+    tuesday: { closed: false, open: "09:00", close: "17:00" },
+    wednesday: { closed: false, open: "09:00", close: "17:00" },
+    thursday: { closed: false, open: "09:00", close: "17:00" },
+    friday: { closed: false, open: "09:00", close: "17:00" },
+    saturday: { closed: true },
+  } as PublicListing["hours"];
+
+  it("previews with the main photo, or the site's default image when there is none", async () => {
+    const withPhoto = await metadataFor(listing({ has_approved_photos: true, photos: [approved(1, "listing")] }));
+    expect(withPhoto.openGraph?.images).toEqual([{ url: `${STORAGE}/1.jpg` }]);
+
+    const without = await metadataFor(listing({ has_approved_photos: false }));
+    expect(without.openGraph?.images).toEqual([expect.objectContaining({ url: "/opengraph-image", width: 1200, height: 630 })]);
+  });
+
+  it("gives search engines the phone with its country code, and the hours when they're shown", async () => {
+    await renderPage(listing({ phone: "7755550142", show_phone: true, hours: HOURS, show_hours: true }));
+    const data = jsonLd();
+    expect(data.telephone).toBe("+1-775-555-0142");
+    expect(data.openingHoursSpecification).toEqual([
+      {
+        "@type": "OpeningHoursSpecification",
+        dayOfWeek: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"],
+        opens: "09:00",
+        closes: "17:00",
+      },
+    ]);
+  });
+
+  it("leaves hidden hours and phone out of the search-engine data", async () => {
+    await renderPage(listing({ phone: "7755550142", show_phone: false, hours: HOURS, show_hours: false }));
+    const data = jsonLd();
+    expect(data.telephone).toBeUndefined();
+    expect(data.openingHoursSpecification).toBeUndefined();
   });
 });
