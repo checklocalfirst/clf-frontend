@@ -3,11 +3,8 @@
 import { useEffect } from "react";
 import { useRouter, usePathname } from "next/navigation";
 import { useAuth, accountHomeFor, canUseBusinessDashboard, type AccountType, type AuthUser } from "@/lib/auth";
+import { loginHref } from "@/lib/safeRedirect";
 
-/**
- * Client-side route gate. Sessions live in localStorage only (no cookies, no refresh
- * token), so Next's Proxy can't see them — this has to run after hydration.
- */
 /**
  * `allow` lists account types. Where business accounts are allowed, an admin who owns a
  * business is too, so they can manage their own listing (lib/accountAreas.ts).
@@ -17,6 +14,11 @@ function isAllowed(user: AuthUser, allow: AccountType[]): boolean {
   return allow.includes("business") && canUseBusinessDashboard(user);
 }
 
+/**
+ * Client-side route gate. Sessions live in localStorage only (no cookies), so Next's Proxy
+ * can't see them; this has to run after hydration. Signed-out visitors go to /login and
+ * come back here afterwards; when the session has just expired, the login page says so.
+ */
 export default function RequireAuth({
   allow,
   children,
@@ -24,14 +26,15 @@ export default function RequireAuth({
   allow: AccountType[];
   children: React.ReactNode;
 }) {
-  const { user, loading } = useAuth();
+  const { user, loading, sessionEnded } = useAuth();
   const router = useRouter();
   const pathname = usePathname();
 
   useEffect(() => {
     if (loading) return;
     if (!user) {
-      router.replace(`/login?next=${encodeURIComponent(pathname)}`);
+      // Same URL AuthProvider sends an expired session to, so whichever runs last agrees.
+      router.replace(loginHref({ next: pathname + window.location.search, expired: sessionEnded === "expired" }));
       return;
     }
     if (!isAllowed(user, allow)) {
@@ -39,7 +42,7 @@ export default function RequireAuth({
     }
     // allow is expected to be a stable literal array at each call site
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [loading, user, pathname, router]);
+  }, [loading, user, sessionEnded, pathname, router]);
 
   if (loading || !user || !isAllowed(user, allow)) {
     return (
