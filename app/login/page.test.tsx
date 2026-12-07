@@ -60,3 +60,17 @@ describe("LoginPage: where it goes after signing in", () => {
     expect(nav.replace).not.toHaveBeenCalledWith("/account");
   });
 });
+
+describe("LoginPage: the Sign up link", () => {
+  it("keeps ?next=, so signing up instead still returns there", async () => {
+    renderLoginAt("/login?next=%2Fbusinesses%2Fjuniper-lane");
+    await waitFor(() =>
+      expect(screen.getByRole("link", { name: "Sign up" }).getAttribute("href")).toBe("/signup?next=%2Fbusinesses%2Fjuniper-lane")
+    );
+  });
+
+  it("is plain /signup without one", async () => {
+    renderLoginAt("/login");
+    await waitFor(() => expect(screen.getByRole("link", { name: "Sign up" }).getAttribute("href")).toBe("/signup"));
+  });
+});
