@@ -34,20 +34,38 @@ function OwnerPolaroid({ photoUrl, caption }: { photoUrl: string; caption: strin
   );
 }
 
-/** "Meet the owner": shown only with both a bio and an approved owner photo. */
+/**
+ * "Meet the owner": the owner's bio, with their approved portrait as a polaroid. Without a
+ * portrait (none yet, or still in review) the bio stands on its own.
+ */
 export default function OwnerSection({
   bio,
   photoUrl,
   firstName,
 }: {
   bio: string;
-  photoUrl: string;
+  photoUrl: string | null;
   /** The polaroid's caption; the business name when the owner's name isn't public. */
   firstName: string;
 }) {
   const caption = `MEET ${firstName.toUpperCase()}`;
   const long = bio.length > LONG_BIO;
   const bioText = <TextWithBreaks text={bio} />;
+
+  if (!photoUrl) {
+    return (
+      <>
+        <div className="hidden md:block bg-[#9ca889] py-[67px] pl-[139px] pr-[105px]">
+          <h2 className="font-display font-bold text-[64px] text-[#f3f5e7] tracking-[0.64px] leading-none">{HEADING}</h2>
+          <p className="font-body text-[20px] text-[#f3f5e7] leading-[1.6] mt-[40px] max-w-[880px]">{bioText}</p>
+        </div>
+        <div className="md:hidden px-[16px] pb-[32px]">
+          <h2 className="font-display font-bold text-[26px] text-[#253022] tracking-[0.26px] leading-none">{HEADING}</h2>
+          <p className="font-body text-[12px] text-[#666b61] leading-[22px] mt-[16px]">{bioText}</p>
+        </div>
+      </>
+    );
+  }
 
   return (
     <>
