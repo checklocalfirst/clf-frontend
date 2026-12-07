@@ -32,4 +32,13 @@ describe("readSendResult", () => {
       failures: [],
     });
   });
+
+  it("keeps when a skipped person was last emailed, for the page to format", () => {
+    const result = readSendResult({
+      sent: 0,
+      skipped: [{ id: 9, reason: "Emailed 2 days ago", last_sent_at: "2026-12-04T10:00:00Z" }],
+      failed: [],
+    });
+    expect(result.skips).toEqual([{ id: 9, reason: "Emailed 2 days ago", lastSentAt: "2026-12-04T10:00:00Z" }]);
+  });
 });
