@@ -63,7 +63,9 @@ export default function SidebarNav({ links }: { links: NavLink[] }) {
 
   return (
     <div className="relative">
-      <nav ref={nav} onScroll={measure} className="flex md:flex-col gap-1 overflow-x-auto md:overflow-visible">
+      {/* relative: the badges' sr-only text is absolutely positioned, and must stay inside the
+          scrolling row; otherwise it sits past the screen's edge and the page scrolls sideways. */}
+      <nav ref={nav} onScroll={measure} className="relative flex md:flex-col gap-1 overflow-x-auto md:overflow-visible">
         {links.map(({ label, href, badge, badgeLabel = "to look at" }) => {
           const active = pathname === href;
           return (

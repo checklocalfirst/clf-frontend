@@ -34,6 +34,12 @@ describe("SidebarNav", () => {
     expect(screen.getByRole("link", { name: "Overview" }).getAttribute("aria-current")).toBeNull();
   });
 
+  it("keeps a badge's screen-reader text inside the scrolling row (a positioned nav)", () => {
+    const { container } = render(<SidebarNav links={[{ label: "Reviews", href: "/admin/reviews", badge: 3, badgeLabel: "waiting" }]} />);
+    expect(container.querySelector("nav")!.classList.contains("relative")).toBe(true);
+    expect(screen.getByRole("link").textContent).toBe("Reviews3 waiting");
+  });
+
   it("on a phone, scrolls the current link into view and fades the edges that hide more links", () => {
     const nav = { scrollLeft: 0 };
     const { scrollTo, restore } = phoneLayout(nav);
