@@ -8,7 +8,7 @@ How the website works, for someone picking it up cold. The API repo (`checklocal
     └──────── Stripe.js (card form) ─────────────┘ (webhooks)
 ```
 
-The website holds no secrets and never talks to the database. Everything goes through the API, except the card form (Stripe.js directly).
+The website never talks to the database. Everything goes through the API, except the card form (Stripe.js directly). Its only secret is `SSR_API_KEY` (below), which stays on its server.
 
 ## Request flow
 
@@ -17,6 +17,7 @@ The website holds no secrets and never talks to the database. Everything goes th
 - Listing pages (`/businesses/[slug]`) are cached too (ISR): each is rendered on its first visit, then served from Vercel's cache and rebuilt in the background at most once a minute. Search renders on each request.
 - Lists come with each card's photo and categories already attached (`primary_photo`, `categories`), so a page makes one or two API requests, not two per card. See [Performance](#performance).
 - Optional extras (photos, categories, discounts) use `.catch(() => [])`, so one slow call can't take a page down.
+- **The server's API key.** Every visitor's server-rendered page reaches the API from Vercel's few addresses, so they would share the API's per-address rate limit (300 requests per 15 minutes). When `SSR_API_KEY` is set (the same value on the API), `apiFetch` adds `x-clf-ssr-key: <key>` to requests made in server components, ISR and route handlers, and the API lets them skip that limit. `lib/api.ts` gets the header from `#server-api-headers` (package.json `"imports"`): for React Server Components that is `lib/server/apiHeaders.ts`, which imports `server-only` and reads the key; everywhere else (the browser, client components rendered on the server, tests) it is `lib/server/noApiHeaders.ts`, which returns nothing. So the key is never in browser JavaScript and never sent from a browser; `lib/server/apiHeaders.test.ts` pins this.
 
 **Dashboards** (`/account`, `/dashboard`, `/admin`) are client components behind `RequireAuth`. They fetch in the browser with the signed-in person's token, usually with `useApiResource` (loading/error/refetch) from `lib/useApiResource.ts`.
 
@@ -79,7 +80,7 @@ The API stays the authority; both sides test against the same case table (`lib/n
 - `lib/auth.tsx` (`AuthProvider`, `useAuth`, `useToken`) exposes the session to React and follows changes from other tabs.
 - When a signed-in request gets a **401**, `apiFetch` calls `POST /auth/refresh` once and retries. Requests that fail together share one refresh.
 - If the refresh fails, the session is cleared as "expired", and `AuthProvider` sends the person to `/login?expired=1&next=<where they were>`.
-- `next=` only ever accepts a path on this site (`lib/safeRedirect.ts`), so login can't be used to bounce people to another site.
+- `next=` only ever accepts a path on this site (`lib/safeRedirect.ts`), so login can't be used to bounce people to another site. It checks the path after the URL parser has tidied it, too: `/.//evil.example` becomes `//evil.example`. `loginHref()` builds every `/login?expired=1&next=…` link (`AuthProvider` and `RequireAuth`).
 
 Route protection is client-side (`components/RequireAuth.tsx`), because the session lives in the browser, not in a cookie. **That is a convenience, not security.** The API checks the token and ownership on every request, and Supabase row-level security backs it up.
 
@@ -87,6 +88,8 @@ Storing tokens in `localStorage` means any injected script could read them. So:
 - keep dependencies patched;
 - never use `dangerouslySetInnerHTML` with user content;
 - don't add third-party scripts casually.
+
+Every response carries a few security headers (`lib/securityHeaders.ts`, sent by `next.config.ts`): `nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, no framing by other sites (`X-Frame-Options: DENY` and CSP `frame-ancestors 'none'`), and a `Permissions-Policy` that turns off device features the site doesn't use. There's no full Content-Security-Policy yet: Stripe.js and Next's inline scripts need careful allow-listing first.
 
 ## Signup and billing
 
@@ -197,7 +200,8 @@ Owner sees: In review · Approved (in its spot) · Not approved ("We've emailed 
 **Showing photos in dashboards** (`components/photos/PhotoThumb.tsx`):
 - Owner and admin screens show `preview_url`: the 480 px thumbnail when the photo has one, else the photo. Thumbnails are already small, so they're shown with a plain `<img>`, no optimiser. "Open full size" in the review queue uses `full_url`.
 - Photos in review or declined live in a private bucket and are shown through signed URLs that expire after an hour. They're shown with a plain `<img>`: optimising them would only add billed transformations.
-- Only public Supabase Storage URLs (not thumbnails) go through Next's image optimiser. `next.config.ts` allows only that host and keeps the number of sizes small, because Vercel bills per transformation.
+- Only public photos in our own Supabase project (not thumbnails) go through Next's image optimiser. `next.config.ts` allows exactly the host in `NEXT_PUBLIC_SUPABASE_URL`, public Storage paths and no query string (`lib/photos/storageUrls.ts`), so nobody can bill transformations to us with their own photos, and it keeps the number of sizes small, because Vercel bills per transformation.
+- Photo URLs come from the database, and older rows may be on other hosts. Every component that shows a business photo passes `unoptimized={skipsImageOptimiser(url)}` (`StoredPhoto` does it for you), so such a photo is shown as it is instead of as a broken image. Do the same in any new component that shows a photo URL from the API.
 - Public pages show only approved photos. With none approved, the shared `ListingPhotoPlaceholder` says "Photo in review" when `has_photos_in_review` is true, otherwise "Photos coming soon". The listing page skips the photo request entirely when the API says `has_approved_photos: false`.
 
 Admins can still upload straight onto a listing from a business's Photos tab (`components/dashboard/FileUpload.tsx`, which shrinks big files with `compressImageIfNeeded`). The page then measures the file with `describePhoto` and sends the same size, thumbnail and blur.
@@ -247,7 +251,7 @@ Measured and fixed in PLAN §12 (a phone on a slow connection was waiting 6–20
 **Few API requests per page.**
 - `GET /businesses`, `/featured`, `/carousel` and search results carry each card's `primary_photo` (`{ url, width, height, blur_data_url }`) and `categories`. Use them; never fetch per card. `withCardExtras()` in `lib/directory.ts` only fills them in against an older API that leaves them out (delete it once the API is deployed everywhere).
 - `GET /businesses/:slug` carries the approved `photos`, so a listing page makes two requests (the listing, its discounts) in parallel.
-- Server-side requests share one rate limit (Vercel's IPs), so each extra request per card costs every visitor.
+- Server-side requests share one rate limit (Vercel's IPs) unless `SSR_API_KEY` is set (see Request flow), so each extra request per card costs every visitor.
 
 **Caching.**
 - Public reads in `lib/directory.ts` and `lib/listing/public.ts` pass `PUBLIC_READ` (`lib/publicCache.ts`): Next keeps the answer for 60 seconds. The API also sends `Cache-Control: s-maxage=60`.
