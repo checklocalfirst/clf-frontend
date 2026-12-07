@@ -50,6 +50,7 @@ export const ERROR_MESSAGES = {
   validationUnplaced: "Please fix the problems listed below.",
   rateLimited: "Too many requests — please slow down and try again shortly.",
   network: "We couldn't reach Check Local First. Check your connection and try again.",
+  sessionExpired: "Your session expired. Please log in again.",
 } as const;
 
 export class ApiError extends Error {
@@ -172,17 +173,30 @@ export function parseApiError(status: number, body: unknown): ApiError {
 
 /* ── Session refresh ──────────────────────────────────────────────────── */
 
-// One refresh at a time: if several requests hit a 401 together they share it.
-let refreshInFlight: Promise<string | null> | null = null;
+/**
+ * How a refresh went: the new access token, or null. When it's null, `refused` says why:
+ * true when the API turned the refresh token down (the session is over), false when the
+ * API couldn't be asked or gave no usable answer (offline, a server error).
+ */
+interface RefreshResult {
+  token: string | null;
+  refused: boolean;
+}
 
-async function requestRefresh(current: Session): Promise<string | null> {
+const NOT_RENEWED: RefreshResult = { token: null, refused: false };
+
+// One refresh at a time: if several requests hit a 401 together they share it.
+let refreshInFlight: Promise<RefreshResult> | null = null;
+
+async function requestRefresh(current: Session): Promise<RefreshResult> {
   try {
     const res = await fetch(`${BASE_URL}/auth/refresh`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ refresh_token: current.refresh_token }),
     });
-    if (!res.ok) return null;
+    // 401 (expired or revoked) or 400 (missing): this refresh token will never work.
+    if (!res.ok) return { token: null, refused: res.status === 400 || res.status === 401 };
     const body: unknown = await res.json().catch(() => null);
     const data = isRecord(body) && "data" in body ? body.data : body;
     // Identity doesn't change on refresh, so fill it from the current session if absent.
@@ -193,11 +207,11 @@ async function requestRefresh(current: Session): Promise<string | null> {
       ownsBusiness: current.ownsBusiness,
       ...(isRecord(data) ? data : {}),
     });
-    if (!next) return null;
+    if (!next) return NOT_RENEWED;
     writeSession(next);
-    return next.access_token;
+    return { token: next.access_token, refused: false };
   } catch {
-    return null;
+    return NOT_RENEWED;
   }
 }
 
@@ -228,13 +242,13 @@ function isDueForRefresh(token: string): boolean {
   return expiresAt !== undefined && expiresAt - now <= REFRESH_AHEAD_SECONDS;
 }
 
-/** Returns a fresh access token to retry with, or null if the session can't be renewed. */
-async function refreshAccessToken(staleToken: string): Promise<string | null> {
+/** A fresh access token to retry with, or null (and why) if the session can't be renewed. */
+async function refreshAccessToken(staleToken: string): Promise<RefreshResult> {
   const current = readSession();
-  if (!current) return null;
+  if (!current) return NOT_RENEWED;
   // Another request already refreshed it; just retry with the newer token.
-  if (current.access_token !== staleToken) return current.access_token;
-  if (!current.refresh_token) return null;
+  if (current.access_token !== staleToken) return { token: current.access_token, refused: false };
+  if (!current.refresh_token) return NOT_RENEWED;
   refreshInFlight ??= requestRefresh(current).finally(() => {
     refreshInFlight = null;
   });
@@ -334,14 +348,13 @@ export async function apiFetch<T = unknown>(path: string, options: ApiFetchOptio
   const { token: givenToken, onUploadProgress, ...init } = options;
   // Renewed first when due, sharing the one refresh in flight. (Otherwise the request goes
   // out straight away, without waiting a tick.)
-  const token =
-    givenToken && isDueForRefresh(givenToken) ? ((await refreshAccessToken(givenToken)) ?? givenToken) : givenToken;
+  const token = givenToken && isDueForRefresh(givenToken) ? await renewBeforeSending(givenToken) : givenToken;
   const res = await send(path, init, token, onUploadProgress);
 
   // Only a request that carried a token can have an expired session. An anonymous 401
   // (e.g. a wrong password on /auth/login) is just an error for the calling page.
   if (res.status === 401 && token && typeof window !== "undefined") {
-    const freshToken = await refreshAccessToken(token);
+    const { token: freshToken } = await refreshAccessToken(token);
     const retry = freshToken ? await send(path, init, freshToken, onUploadProgress) : null;
     // Refresh failed, or the new token was refused too: the session is over. Only clear
     // one that still exists (not one the person just logged out of).
@@ -349,6 +362,23 @@ export async function apiFetch<T = unknown>(path: string, options: ApiFetchOptio
     if (retry) return settle<T>(retry, path, init, freshToken ?? undefined);
   }
   return settle<T>(res, path, init, token);
+}
+
+/**
+ * Renews a session that is due, before the request goes. If the API refuses the refresh
+ * token, the session is over: end it now (AuthProvider sends the person to
+ * /login?expired=1) rather than send a request that can only get a 401 and then try the
+ * dead refresh token again. If the API couldn't be asked, send with the current token; the
+ * 401 path in apiFetch is the fallback.
+ */
+async function renewBeforeSending(token: string): Promise<string> {
+  const renewed = await refreshAccessToken(token);
+  if (!renewed.refused) return renewed.token ?? token;
+  // Another tab may have renewed the session meanwhile (they share localStorage).
+  const current = readSession();
+  if (current && current.access_token !== token) return current.access_token;
+  if (current) clearSession("expired");
+  throw new ApiError(401, ERROR_MESSAGES.sessionExpired, { code: "UNAUTHENTICATED" });
 }
 
 /** The answer's data; after a successful write, also rebuilds any public listing it changed. */

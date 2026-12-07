@@ -309,12 +309,52 @@ describe("apiFetch", () => {
       });
     });
 
-    it("falls back to the 401 path when the early renewal fails", async () => {
+    it.each([401, 400])("ends the session at once when the API refuses the early renewal (%i): one request, not three", async (status) => {
       writeSession({ ...SESSION, expires_at: now() - 60 });
-      fetchMock.mockImplementation(async () => json(401, { error: "Invalid refresh token" }));
+      const listener = vi.fn();
+      const unsubscribe = subscribeToSession(listener);
+      fetchMock.mockImplementation(async () => json(status, { error: "Invalid refresh token" }));
+
       const err = await apiFetch("/favorites", { token: "old-token" }).catch((e: unknown) => e);
+      unsubscribe();
+
+      expect(err).toBeInstanceOf(ApiError);
       expect((err as ApiError).status).toBe(401);
-      expect(readSession()).toBeNull(); // signed out as expired, as before
+      expect((err as ApiError).message).toBe(ERROR_MESSAGES.sessionExpired);
+      expect(fetchMock).toHaveBeenCalledTimes(1); // just the refresh; /favorites never went
+      expect(readSession()).toBeNull();
+      expect(listener).toHaveBeenCalledWith(null, "expired");
+    });
+
+    it("uses another tab's renewal if it landed while this tab's was refused", async () => {
+      writeSession({ ...SESSION, expires_at: now() - 60 });
+      fetchMock.mockImplementation(async (input, init) => {
+        if (!String(input).endsWith("/auth/refresh")) return json(200, { success: true, data: new Headers(init?.headers).get("Authorization") });
+        writeSession({ ...SESSION, access_token: "other-tab-token", expires_at: now() + 3600 });
+        return json(401, { error: "Invalid refresh token" });
+      });
+      await expect(apiFetch("/favorites", { token: "old-token" })).resolves.toBe("Bearer other-tab-token");
+      expect(readSession()?.access_token).toBe("other-tab-token");
+    });
+
+    it("sends with the current token when the early renewal can't reach the API", async () => {
+      writeSession({ ...SESSION, expires_at: now() + 10 });
+      fetchMock.mockRejectedValueOnce(new TypeError("Failed to fetch")).mockResolvedValueOnce(json(200, { success: true, data: { ok: true } }));
+      await expect(apiFetch("/favorites", { token: "old-token" })).resolves.toEqual({ ok: true });
+      expect(authHeader(1)).toBe("Bearer old-token");
+      expect(readSession()?.access_token).toBe("old-token");
+    });
+
+    it("then falls back to the 401 path if that token has run out", async () => {
+      writeSession({ ...SESSION, expires_at: now() - 60 });
+      fetchMock
+        .mockRejectedValueOnce(new TypeError("Failed to fetch")) // early renewal: offline for a moment
+        .mockResolvedValueOnce(json(401, { error: "Token expired" }))
+        .mockResolvedValueOnce(json(200, { success: true, data: { access_token: "new-token", refresh_token: "refresh-2" } }))
+        .mockResolvedValueOnce(json(200, { success: true, data: { ok: true } }));
+      await expect(apiFetch("/favorites", { token: "old-token" })).resolves.toEqual({ ok: true });
+      expect(refreshCalls()).toHaveLength(2);
+      expect(authHeader(3)).toBe("Bearer new-token");
     });
   });
 

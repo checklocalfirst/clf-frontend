@@ -83,6 +83,7 @@ The API stays the authority; both sides test against the same case table (`lib/n
 - Before sending, `apiFetch` renews a session that has expired or expires within 30 seconds, so an hourly renewal doesn't show up as a 401 in the console.
   - It goes by the device's own clock: when a session arrives, `lib/session.ts` stores `localExpiresAt` (arrival time plus `expires_in`). `expires_at` is the server's clock, and a device clock an hour fast made every new token look expired, so each renewal set off the next.
   - A session that arrived in the last minute is never renewed early, whatever the clocks say.
+  - If the API refuses that renewal (400/401: the refresh token is dead), the session ends at once and the request isn't sent. If the API can't be reached, the request goes with the current token, and the 401 path below is the fallback.
 - When a signed-in request still gets a **401** (an old session with no expiry, a revoked token), `apiFetch` calls `POST /auth/refresh` once and retries. Requests that renew or fail together share one refresh.
 - If the refresh fails, the session is cleared as "expired", and `AuthProvider` sends the person to `/login?expired=1&next=<where they were>`.
 - `next=` only ever accepts a path on this site (`lib/safeRedirect.ts`), so login can't be used to bounce people to another site. It checks the path after the URL parser has tidied it, too: `/.//evil.example` becomes `//evil.example`. `loginHref()` builds every `/login?expired=1&next=…` link (`AuthProvider` and `RequireAuth`).
