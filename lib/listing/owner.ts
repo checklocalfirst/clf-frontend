@@ -46,11 +46,18 @@ export interface ListingPatch {
   timeline_description_3?: string | null;
 }
 
-export function updateListing(token: string, slug: string, patch: ListingPatch): Promise<unknown> {
+/** `keepalive` lets the request finish when the page is closing (autosave on leaving). */
+export function updateListing(
+  token: string,
+  slug: string,
+  patch: ListingPatch,
+  { keepalive = false }: { keepalive?: boolean } = {}
+): Promise<unknown> {
   return apiFetch<unknown>(`/businesses/${encodeURIComponent(slug)}`, {
     method: "PUT",
     token,
     body: JSON.stringify(patch),
+    keepalive,
   });
 }
 

@@ -16,6 +16,12 @@ function slowSaves() {
 beforeEach(() => vi.useFakeTimers());
 afterEach(() => vi.useRealTimers());
 
+/** Hides or shows the tab, as the browser does when switching tabs or leaving the page. */
+function setVisibility(state: "hidden" | "visible") {
+  Object.defineProperty(document, "visibilityState", { value: state, configurable: true });
+  act(() => void document.dispatchEvent(new Event("visibilitychange")));
+}
+
 async function wait(ms: number) {
   await act(async () => {
     await vi.advanceTimersByTimeAsync(ms);
@@ -30,7 +36,7 @@ describe("useAutosave", () => {
     await wait(1000);
     expect(save).not.toHaveBeenCalled();
     await wait(600);
-    expect(save).toHaveBeenCalledWith("Hello");
+    expect(save).toHaveBeenCalledWith("Hello", { keepalive: false });
   });
 
   it("never runs two saves at once, so an older one can't land last", async () => {
@@ -72,7 +78,7 @@ describe("useAutosave", () => {
     await wait(200);
     unmount();
     await act(async () => {});
-    expect(save).toHaveBeenCalledWith("Typed just before leaving");
+    expect(save).toHaveBeenCalledWith("Typed just before leaving", { keepalive: false });
   });
 
   it("saves nothing on leaving when everything is saved", async () => {
@@ -104,6 +110,47 @@ describe("useAutosave", () => {
     expect(settled).toBe(true);
     await wait(3000);
     expect(save).toHaveBeenCalledTimes(1); // Continue saves "AB" itself
+  });
+
+  it("saves straight away, with keepalive, when the tab is hidden", async () => {
+    const { save } = slowSaves();
+    const { rerender } = renderHook(({ v }) => useAutosave(v, save, 1500), { initialProps: { v: "" } });
+    rerender({ v: "Typed, then switched tabs" });
+    await wait(200);
+    setVisibility("hidden");
+    await act(async () => {});
+    expect(save).toHaveBeenCalledWith("Typed, then switched tabs", { keepalive: true });
+    await wait(3000);
+    expect(save).toHaveBeenCalledTimes(1); // the countdown was cancelled
+    setVisibility("visible");
+  });
+
+  it("saves the last edit on a reload, even with an older save still in flight", async () => {
+    const { save, calls } = slowSaves();
+    const { rerender } = renderHook(({ v }) => useAutosave(v, save, 1500), { initialProps: { v: "" } });
+    rerender({ v: "A" });
+    await wait(1500);
+    expect(calls.map((c) => c.text)).toEqual(["A"]); // still saving
+    rerender({ v: "AB" });
+    await wait(200);
+
+    act(() => void window.dispatchEvent(new Event("pagehide")));
+    await act(async () => {});
+    expect(save).toHaveBeenLastCalledWith("AB", { keepalive: true });
+    expect(calls.map((c) => c.text)).toEqual(["A", "AB"]);
+  });
+
+  it("does nothing on leaving the page when everything is saved", async () => {
+    const { save, calls } = slowSaves();
+    const { rerender } = renderHook(({ v }) => useAutosave(v, save, 1500), { initialProps: { v: "" } });
+    rerender({ v: "Done" });
+    await wait(1500);
+    await act(async () => calls[0].finish());
+    act(() => void window.dispatchEvent(new Event("pagehide")));
+    setVisibility("hidden");
+    await act(async () => {});
+    expect(save).toHaveBeenCalledTimes(1);
+    setVisibility("visible");
   });
 
   it("says so when a save fails, and tries again on the next edit", async () => {

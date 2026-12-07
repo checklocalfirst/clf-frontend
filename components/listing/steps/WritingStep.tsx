@@ -5,7 +5,7 @@ import ErrorSummary from "@/components/ErrorSummary";
 import FormField from "@/components/FormField";
 import { emptyToNull } from "@/lib/normalize";
 import { updateListing, type ListingPatch } from "@/lib/listing/owner";
-import { AUTOSAVE_TEXT, useAutosave } from "@/lib/listing/useAutosave";
+import { AUTOSAVE_TEXT, useAutosave, type AutosaveOptions } from "@/lib/listing/useAutosave";
 import { useFormSubmit } from "@/lib/useFormSubmit";
 import TextReviewNotice from "../TextReviewNotice";
 import StepActions from "../ui/StepActions";
@@ -43,15 +43,16 @@ export default function WritingStep({
 
   // Only this step's field is sent; blank clears it. Typing the live text back over an
   // edit in review withdraws the edit instead.
-  const save = async (value: string) => {
+  const save = async (value: string, options?: AutosaveOptions) => {
     if (review.withdrawsOnSave(value)) return review.withdrawFor(value);
     const patch: ListingPatch =
       name === "description" ? { description: emptyToNull(value) } : { about_owner: emptyToNull(value) };
-    return updateListing(token, listing.slug, patch);
+    return updateListing(token, listing.slug, patch, options);
   };
-  const autosave = useAutosave(text, async (value) => {
-    await save(value);
-    await review.refreshIfReviewed();
+  const autosave = useAutosave(text, async (value, options) => {
+    await save(value, options);
+    // The page is going away: nothing left to refresh.
+    if (!options.keepalive) await review.refreshIfReviewed();
   });
 
   async function withdraw() {
