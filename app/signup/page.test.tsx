@@ -6,7 +6,7 @@ import SignupPage from "./page";
 
 vi.mock("@/components/Header", () => ({ default: () => null }));
 vi.mock("@/components/Footer", () => ({ default: () => null }));
-vi.mock("./_business/BusinessSignupFlow", () => ({ default: () => null }));
+vi.mock("./_business/BusinessSignupFlow", () => ({ default: ({ next }: { next: string | null }) => <p>business signup, next {String(next)}</p> }));
 vi.mock("./_member/MemberSignup", () => ({ default: ({ next }: { next: string | null }) => <p>member signup, next {String(next)}</p> }));
 
 async function renderAt(params: Record<string, string>) {
@@ -20,6 +20,11 @@ describe("/signup", () => {
     await renderAt({ next: "/businesses/juniper-lane" });
     expect(screen.getByRole("link", { name: "Log in" }).getAttribute("href")).toBe("/login?next=%2Fbusinesses%2Fjuniper-lane");
     expect(screen.getByText("member signup, next /businesses/juniper-lane")).toBeTruthy();
+  });
+
+  it("hands a safe ?next= to the business signup too", async () => {
+    await renderAt({ type: "business", next: "/businesses/peavine-plant-co" });
+    expect(screen.getByText("business signup, next /businesses/peavine-plant-co")).toBeTruthy();
   });
 
   it("drops an off-site ?next=", async () => {

@@ -70,6 +70,24 @@ describe("business signup", () => {
     expect(screen.getByText("1 of 6")).toBeTruthy();
   });
 
+  it("keeps ?next= on the shopper choice and on Log in", async () => {
+    render(<BusinessSignupFlow redirectStatus={null} next="/businesses/peavine-plant-co" />);
+    await atStart();
+    expect(screen.getByRole("link", { name: "Log in" }).getAttribute("href")).toBe("/login?next=%2Fbusinesses%2Fpeavine-plant-co");
+    fireEvent.click(screen.getByText("I'm a local shopper"));
+    press("Continue");
+    expect(router.push).toHaveBeenCalledWith("/signup?next=%2Fbusinesses%2Fpeavine-plant-co");
+  });
+
+  it("without ?next=, they are plain links", async () => {
+    render(<BusinessSignupFlow redirectStatus={null} />);
+    await atStart();
+    expect(screen.getByRole("link", { name: "Log in" }).getAttribute("href")).toBe("/login");
+    fireEvent.click(screen.getByText("I'm a local shopper"));
+    press("Continue");
+    expect(router.push).toHaveBeenCalledWith("/signup");
+  });
+
   it("stops at the account step with a message for each missing field", async () => {
     render(<BusinessSignupFlow redirectStatus={null} />);
     await atStart();

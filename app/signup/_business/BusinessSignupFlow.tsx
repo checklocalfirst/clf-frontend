@@ -8,7 +8,9 @@ import { ApiError } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { confirmBusinessPaid } from "@/lib/billing/business";
 import { getMyBusiness } from "@/lib/business-dashboard";
+import { memberSignupHref } from "@/lib/join-now";
 import { readOwnerListing } from "@/lib/listing/types";
+import { loginHref } from "@/lib/safeRedirect";
 import { clearDraft, readDraft, useFormDraft, writeDraft } from "@/lib/useFormDraft";
 import {
   decideResume,
@@ -56,8 +58,17 @@ function Waiting({ children }: { children: ReactNode }) {
 /**
  * /signup?type=business: Start, Account, Business, Plan, Payment, You're in (PLAN §10.1).
  * The step order lives in ./flow.ts; this component wires each step to the API.
+ *
+ * `next` (a safe path, from /signup's ?next=) is the page a shopper came from. The
+ * shopper choice and "Log in" keep it, so switching to those still returns them there.
  */
-export default function BusinessSignupFlow({ redirectStatus }: { redirectStatus: string | null }) {
+export default function BusinessSignupFlow({
+  redirectStatus,
+  next = null,
+}: {
+  redirectStatus: string | null;
+  next?: string | null;
+}) {
   const router = useRouter();
   const { user, loading: authLoading } = useAuth();
   const [state, dispatch] = useReducer(joinReducer, INITIAL_JOIN);
@@ -136,7 +147,7 @@ export default function BusinessSignupFlow({ redirectStatus }: { redirectStatus:
     start: {
       title: "Let's get your business listed",
       subtitle: "Set up your account and your listing in one go. Your progress is saved as you continue.",
-      body: <StartStep onBusiness={() => dispatch({ type: "continue" })} onShopper={() => router.push("/signup")} />,
+      body: <StartStep onBusiness={() => dispatch({ type: "continue" })} onShopper={() => router.push(memberSignupHref(next))} />,
     },
     account: {
       title: "Create your account",
@@ -223,7 +234,7 @@ export default function BusinessSignupFlow({ redirectStatus }: { redirectStatus:
       {!signedUp && (
         <p className="font-body text-[13px] text-[#596155]">
           Already have an account?{" "}
-          <Link href="/login" className="text-[#2c4a34] underline hover:text-[#253022]">
+          <Link href={loginHref({ next })} className="text-[#2c4a34] underline hover:text-[#253022]">
             Log in
           </Link>
         </p>
