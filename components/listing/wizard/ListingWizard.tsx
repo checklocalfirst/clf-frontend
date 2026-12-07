@@ -168,11 +168,12 @@ export default function ListingWizard({ step }: { step: StepKey }) {
   return (
     <WizardContext.Provider value={value}>
       <div className="max-w-[600px] mx-auto w-full flex flex-col gap-6">
-        <div className="flex items-center justify-between gap-4">
+        {/* Stacked on phones, so the note doesn't wrap beside the link. */}
+        <div className="flex flex-col items-start gap-1 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
           <Link href="/dashboard" className="font-body text-[13px] text-[#596155] hover:text-[#423926]">
             ← Dashboard
           </Link>
-          <span className="font-body text-[12px] text-[#596155]">Your progress is saved as you continue</span>
+          <p className="font-body text-[12px] text-[#596155]">Your progress is saved as you continue.</p>
         </div>
         <div className="bg-white border border-[#dbe0d9] rounded-[16px] p-5 sm:p-8">
           {/* key: each step starts with fresh form state from the latest listing. */}
