@@ -32,7 +32,8 @@ export interface ListingSettings {
   private_contact_email: string | null;
 }
 
-export interface BusinessFull extends Business, ListingSettings {
+// location_types comes from ListingSettings, read defensively (always at least one type).
+export interface BusinessFull extends Omit<Business, "location_types">, ListingSettings {
   categories: Category[];
   services: Service[];
   photos: Photo[];

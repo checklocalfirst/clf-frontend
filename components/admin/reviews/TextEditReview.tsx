@@ -16,7 +16,8 @@ const MAX_LENGTH: Partial<Record<SuggestedEdit["field"], number>> = {
   timeline_description_3: 2000,
 };
 
-export const newTextDraft = (edit: SuggestedEdit): TextDraft => ({ action: null, value: edit.owner_value, note: "" });
+/** A fresh draft answering the owner's words as the page shows them now. */
+export const newTextDraft = (edit: SuggestedEdit): TextDraft => ({ action: null, value: edit.owner_value, note: "", base_submitted_at: edit.submitted_at });
 
 /**
  * One suggested edit: what the owner changed against the live text, a box to polish it
@@ -31,10 +32,13 @@ export default function TextEditReview({
   valueId,
   noteId,
   error,
+  notice = null,
   disabled,
 }: {
   edit: SuggestedEdit;
   draft: TextDraft;
+  /** Shown above the decision, e.g. that the owner changed the text after the draft was started. */
+  notice?: string | null;
   /** A change that isn't a finished decision yet (typing). */
   onDraft: (draft: TextDraft) => void;
   /** A finished decision: the page checks it and moves it to Ready. */
@@ -65,6 +69,12 @@ export default function TextEditReview({
           Suggested <TimeAgo iso={edit.submitted_at} fallback="at an unknown time" />
         </span>
       </div>
+
+      {notice && (
+        <p role="status" className="rounded-[8px] border border-amber-300 bg-amber-50 px-3 py-2 font-body text-[13px] font-semibold text-amber-900">
+          {notice}
+        </p>
+      )}
 
       {edit.admin_changed_live_at && (
         <p className="rounded-[8px] border border-amber-200 bg-amber-50 px-3 py-2 font-body text-[13px] text-amber-900">

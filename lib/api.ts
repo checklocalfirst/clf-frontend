@@ -9,7 +9,13 @@
  *   (PLAN §3). If that fails the session is cleared; lib/auth.tsx sends the person to
  *   /login?expired=1.
  * - File uploads (FormData bodies) can report progress with `onUploadProgress`.
+ * - On the website's own server (server components, ISR, the sitemap) it adds the
+ *   server's API key header when SSR_API_KEY is set, so visitors' page renders don't
+ *   share one rate limit. That never happens in the browser: see lib/server/apiHeaders.ts.
  */
+// Resolves to lib/server/apiHeaders.ts in React Server Components and to an empty
+// version everywhere else (package.json "imports"), so the key can't reach the browser.
+import { serverApiHeaders } from "#server-api-headers";
 import {
   clearSession,
   readSession,
@@ -189,6 +195,23 @@ async function requestRefresh(current: Session): Promise<string | null> {
   }
 }
 
+/** Renew this long before the access token expires, so it doesn't run out on the way. */
+const REFRESH_AHEAD_SECONDS = 30;
+
+/**
+ * Whether to renew the session before sending: the token is the stored session's, and that
+ * session has expired or is about to (by `expires_at`). Waiting for the API's 401 left an
+ * error in the browser console and repeated the request on every renewal (about hourly).
+ * The 401 path in apiFetch stays as the fallback: for sessions without `expires_at`, a
+ * wrong clock, or a token revoked early.
+ */
+function isDueForRefresh(token: string): boolean {
+  if (typeof window === "undefined") return false;
+  const current = readSession();
+  if (!current?.expires_at || current.access_token !== token) return false;
+  return current.expires_at - Date.now() / 1000 <= REFRESH_AHEAD_SECONDS;
+}
+
 /** Returns a fresh access token to retry with, or null if the session can't be renewed. */
 async function refreshAccessToken(staleToken: string): Promise<string | null> {
   const current = readSession();
@@ -256,6 +279,7 @@ async function send(
   onUploadProgress?: ProgressCallback
 ): Promise<Response> {
   const headers = new Headers(init.headers);
+  for (const [name, value] of Object.entries(serverApiHeaders())) headers.set(name, value);
   // FormData bodies need the browser to set its own multipart boundary.
   const formData = typeof FormData !== "undefined" && init.body instanceof FormData ? init.body : null;
   if (!formData && !headers.has("Content-Type")) headers.set("Content-Type", "application/json");
@@ -291,7 +315,11 @@ async function readBody<T>(res: Response): Promise<T> {
 }
 
 export async function apiFetch<T = unknown>(path: string, options: ApiFetchOptions = {}): Promise<T> {
-  const { token, onUploadProgress, ...init } = options;
+  const { token: givenToken, onUploadProgress, ...init } = options;
+  // Renewed first when due, sharing the one refresh in flight. (Otherwise the request goes
+  // out straight away, without waiting a tick.)
+  const token =
+    givenToken && isDueForRefresh(givenToken) ? ((await refreshAccessToken(givenToken)) ?? givenToken) : givenToken;
   const res = await send(path, init, token, onUploadProgress);
 
   // Only a request that carried a token can have an expired session. An anonymous 401

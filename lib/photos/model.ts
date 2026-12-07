@@ -94,6 +94,26 @@ export function milestoneSpot(slot: TimelineSlot): SingleSpot {
   return { placement: "timeline", slot };
 }
 
+/**
+ * Every spot, in the order admin pages list them. Admins can use the milestones on any
+ * listing (owners only on Premium).
+ */
+export function allSpots(): PhotoSpot[] {
+  return [MAIN_SPOT, PORTRAIT_SPOT, GALLERY_SPOT, ...TIMELINE_SLOTS.map(milestoneSpot)];
+}
+
+const PHOTO_TYPE_BY_PLACEMENT: Record<PhotoPlacement, PhotoType> = { main: "listing", portrait: "owner", gallery: "gallery", timeline: "timeline" };
+
+/** The columns the API stores a spot as: `photo_type`, and `timeline_slot` for a milestone. */
+export function photoTypeOfSpot(spot: PhotoSpot): { photo_type: PhotoType; timeline_slot: TimelineSlot | null } {
+  return { photo_type: PHOTO_TYPE_BY_PLACEMENT[spot.placement], timeline_slot: spot.placement === "timeline" ? spot.slot : null };
+}
+
+/** The spot a stored `photo_type` (and `timeline_slot`) stands for; null for a milestone without a slot. */
+export function spotOfPhotoType(type: PhotoType, slot: number | null | undefined): PhotoSpot | null {
+  return spotOf({ placement: placementFromPhotoType(type), timeline_slot: isTimelineSlot(slot) ? slot : null });
+}
+
 /** The single spots a listing has, in page order: main photo, owner portrait, then the milestones (Premium). */
 export function singleSpotsFor(premium: boolean): SingleSpot[] {
   return [MAIN_SPOT, PORTRAIT_SPOT, ...(premium ? TIMELINE_SLOTS.map(milestoneSpot) : [])];
@@ -192,6 +212,11 @@ export interface OwnerPhoto {
   photo_type: PhotoType | null;
   /** Something the browser can show: a short-lived signed URL while private, else the public URL. */
   preview_url: string | null;
+  /**
+   * The photo itself (preview_url is often the 480 px thumbnail). Only when the API sends
+   * it; older APIs leave it out.
+   */
+  full_url?: string | null;
   caption: string | null;
   created_at: string | null;
 }

@@ -9,7 +9,7 @@ import PhotoStatusSummary from "@/components/listing/PhotoStatusSummary";
 import SupportLink from "@/components/listing/SupportLink";
 import Notice from "@/components/listing/ui/Notice";
 import { primaryButtonCls, secondaryLinkCls } from "@/components/listing/ui/StepActions";
-import { isOnlineOnly } from "@/lib/listing/location";
+import { placeLine, streetAddress } from "@/lib/listing/address";
 import { nextUnfinishedStep, stepHref } from "@/lib/listing/steps";
 import { readOwnerListing, type OwnerListing } from "@/lib/listing/types";
 
@@ -29,12 +29,6 @@ function statusLabel(listing: OwnerListing): string {
   }
 }
 
-/** "123 Main St, Reno, NV 89501", or "Online" for an online-only business. */
-function placeLine(listing: OwnerListing): string {
-  if (isOnlineOnly(listing.location_types)) return "Online";
-  const cityState = [listing.city, [listing.state, listing.zip].filter(Boolean).join(" ")].filter(Boolean).join(", ");
-  return [listing.address, cityState].filter(Boolean).join(", ");
-}
 
 function StatusNotice({ listing }: { listing: OwnerListing }) {
   if (listing.status === "suspended") {
@@ -67,12 +61,14 @@ export default function DashboardOverviewPage() {
   const next = nextUnfinishedStep(listing);
   const allDone = listing.completeness?.items.every((i) => i.done || i.state === "pending_review") ?? false;
   const percent = listing.completeness?.percent;
+  // The owner sees their full address (even when hidden from shoppers), or "Online".
+  const where = streetAddress(listing) ?? placeLine(listing);
 
   return (
     <div className="flex flex-col gap-6">
       <div>
         <h2 className="font-display font-bold text-[24px] text-[#423926]">{listing.name}</h2>
-        <p className="font-body text-[14px] text-[#596155]">{placeLine(listing)}</p>
+        {where && <p className="font-body text-[14px] text-[#596155]">{where}</p>}
       </div>
 
       <BillingBanner status={listing.billing_status} />

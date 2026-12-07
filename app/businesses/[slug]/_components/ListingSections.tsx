@@ -1,0 +1,75 @@
+import type { ReactNode } from "react";
+import BusinessGallery from "@/components/BusinessGallery";
+import { toCardPhoto, type Photo } from "@/lib/directory";
+import { mapsSearchUrl } from "@/lib/listing/address";
+import { chooseHero } from "@/lib/listing/hero";
+import { publicDetails, type PublicListing } from "@/lib/listing/public";
+import AboutSection from "./AboutSection";
+import DiscountBanner from "./DiscountBanner";
+import HeroPhoto from "./HeroPhoto";
+import ListingIntro from "./ListingIntro";
+import OwnerSection from "./OwnerSection";
+import TimelineSection, { type TimelineEntry } from "./TimelineSection";
+
+export interface ListingSectionsProps {
+  listing: PublicListing;
+  /** Approved photos in display order. */
+  photos: Photo[];
+  /** The member offer shown across the top, if one is running. */
+  discount: { id: number; description: string } | null;
+  /** Shown under the hero: the public page's owner-only photo prompt, or the preview's. */
+  afterHero?: ReactNode;
+}
+
+/** The Premium timeline's entries, each with its milestone's approved photo if there is one. */
+export function timelineEntries(listing: PublicListing, photos: Photo[]): TimelineEntry[] {
+  if (listing.business_tier !== "premium") return [];
+  const slots = [
+    [1, listing.timeline_year_1, listing.timeline_description_1],
+    [2, listing.timeline_year_2, listing.timeline_description_2],
+    [3, listing.timeline_year_3, listing.timeline_description_3],
+  ] as const;
+  return slots.flatMap(([slot, year, description]) =>
+    // String(): newer APIs send the year as a number.
+    year && description
+      ? [{ year: String(year), description, photoUrl: photos.find((p) => p.photo_type === "timeline" && p.timeline_slot === slot)?.photo_url }]
+      : []
+  );
+}
+
+/**
+ * A listing as customers see it, from the offer banner to the timeline: the body of
+ * /businesses/<slug>, and of the owner's private preview (/dashboard/me), so the two can't
+ * drift apart. It shows only what the owner shows (publicDetails: phone, email, hours, the
+ * street address) and only the photos it's given.
+ */
+export default function ListingSections({ listing, photos, discount, afterHero }: ListingSectionsProps) {
+  const details = publicDetails(listing);
+  const mapsUrl = details.streetAddress ? mapsSearchUrl(details.streetAddress) : null;
+  // The main photo leads the page (or the first gallery photo); the gallery doesn't repeat it.
+  const { hero, gallery } = chooseHero(photos);
+  const ownerPhoto = photos.find((p) => p.photo_type === "owner");
+  const timeline = timelineEntries(listing, photos);
+  const ownerBio = listing.about_owner?.trim();
+
+  return (
+    <>
+      {discount && <DiscountBanner slug={listing.slug} discount={discount} />}
+
+      <ListingIntro listing={listing} details={details} mapsUrl={mapsUrl} />
+
+      <HeroPhoto name={listing.name} photo={hero && toCardPhoto(hero)} pilot={!!listing.pilot_business} listing={listing} />
+      {afterHero}
+
+      <BusinessGallery photos={gallery.map((p) => ({ id: p.id, ...toCardPhoto(p) }))} businessName={listing.name} />
+
+      <AboutSection description={listing.description} />
+
+      {ownerBio && (
+        <OwnerSection bio={ownerBio} photoUrl={ownerPhoto?.photo_url ?? null} firstName={listing.users?.first_name ?? listing.name} />
+      )}
+
+      {timeline.length > 0 && <TimelineSection entries={timeline} visitHref={mapsUrl ?? listing.website_url} />}
+    </>
+  );
+}

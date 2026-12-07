@@ -1,0 +1,62 @@
+{
+  "success": true,
+  "data": {
+    "results": {
+      "listings": [
+        {
+          "business_id": 13,
+          "ok": false,
+          "error": "This listing changed after you opened it. Reload to see the latest.",
+          "code": "LISTING_CHANGED"
+        },
+        {
+          "business_id": 999999,
+          "ok": false,
+          "error": "This listing no longer exists.",
+          "code": "NOT_FOUND"
+        }
+      ],
+      "photos": [
+        {
+          "photo_id": 18,
+          "ok": false,
+          "error": "Another photo of this business was also approved for the main photo in this save. Only one photo can go there: choose another spot for one of them.",
+          "code": "PHOTO_SPOT_CHOSEN_TWICE"
+        },
+        {
+          "photo_id": 19,
+          "ok": false,
+          "error": "Another photo of this business was also approved for the main photo in this save. Only one photo can go there: choose another spot for one of them.",
+          "code": "PHOTO_SPOT_CHOSEN_TWICE"
+        },
+        {
+          "photo_id": 9,
+          "ok": false,
+          "error": "This photo is already approved. Use the business photo editor to move or remove it.",
+          "code": "PHOTO_ALREADY_REVIEWED"
+        },
+        {
+          "photo_id": 999999,
+          "ok": false,
+          "error": "Photo not found. It may have been deleted.",
+          "code": "NOT_FOUND"
+        }
+      ],
+      "text_edits": [
+        {
+          "id": 2,
+          "ok": false,
+          "error": "The owner changed this text after you opened the page. Reload to see their latest version.",
+          "code": "TEXT_EDIT_CHANGED"
+        },
+        {
+          "id": 999999,
+          "ok": false,
+          "error": "This edit no longer exists. The listing may have been deleted.",
+          "code": "NOT_FOUND"
+        }
+      ]
+    },
+    "emails": []
+  }
+}

@@ -6,8 +6,8 @@
 import { apiFetch, ApiError } from "@/lib/api";
 import type { Business, BusinessHours, Photo } from "@/lib/directory";
 import { PUBLIC_READ } from "@/lib/publicCache";
-import { isOnlineOnly } from "./location";
-import { isLocationType, type LocationType } from "./types";
+import { cityState, isOnlineOnlyBusiness, placeLine, streetAddress } from "./address";
+import type { LocationType } from "./types";
 
 export interface PublicListing extends Omit<Business, "phone" | "email" | "city" | "state" | "hours"> {
   phone: string | null;
@@ -48,23 +48,17 @@ export interface PublicDetails {
 }
 
 export function publicDetails(listing: PublicListing): PublicDetails {
-  const types = (listing.location_types ?? []).filter(isLocationType);
-  const onlineOnly = isOnlineOnly(types);
+  const onlineOnly = isOnlineOnlyBusiness(listing);
   const phoneDigits = listing.phone?.replace(/\D/g, "") ?? "";
-  const cityState = [listing.city, listing.state].filter(Boolean).join(", ");
-  const place = [listing.neighborhood, cityState].filter(Boolean).join(" · ");
-
-  const hasStreet = !onlineOnly && !listing.hide_address && !!listing.address && !!cityState;
-  const streetAddress = hasStreet
-    ? `${listing.address}, ${cityState}${listing.zip ? ` ${listing.zip}` : ""}`
-    : null;
+  // A street with no city or state isn't enough to find the place, so it isn't shown.
+  const street = !listing.hide_address && cityState(listing) ? streetAddress(listing) : null;
 
   return {
     phone: listing.show_phone !== false && phoneDigits.length === 10 ? phoneDigits : null,
     email: listing.show_email !== false && listing.email ? listing.email : null,
     hours: listing.show_hours !== false ? listing.hours : null,
     onlineOnly,
-    streetAddress,
-    placeLine: onlineOnly ? (cityState ? `Online · ${cityState}` : "Online") : place,
+    streetAddress: street,
+    placeLine: placeLine(listing, { withNeighborhood: true }) ?? "",
   };
 }

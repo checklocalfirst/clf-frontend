@@ -41,13 +41,17 @@ const secondaryCls =
   "border border-[#dbe0d9] text-[#423926] font-display font-bold text-[13px] uppercase px-5 py-3 rounded-[8px] hover:border-[#b7a78c] transition-colors";
 
 /** Fetches GET /businesses/me once and exposes it via context. A failed load offers a
- * retry; an account with no business (a 404) gets a way forward instead of a dead end. */
+ * retry; an account with no business (a 404) gets a way forward instead of a dead end.
+ *
+ * Once the business has loaded, the dashboard stays on screen while it's fetched again
+ * (refetch() after a save): swapping it for a spinner would unmount every page under it,
+ * losing uploads in progress, the keyword queue, unsaved text and open dialogs. */
 export function BusinessProvider({ children }: { children: ReactNode }) {
   const router = useRouter();
   const { logout } = useAuth();
   const { data: business, loading, error, refetch, setData } = useApiResource<Business | null>(getMyBusinessOrNone);
 
-  if (loading) {
+  if (loading && !business) {
     return (
       <div className="min-h-[60vh] flex items-center justify-center bg-[#faf8f5]" role="status">
         <div className="w-8 h-8 border-2 border-[#dbe0d9] border-t-[#2c4a34] rounded-full animate-spin" />
@@ -56,7 +60,8 @@ export function BusinessProvider({ children }: { children: ReactNode }) {
     );
   }
 
-  if (error) {
+  // A failed refetch keeps the business already on screen.
+  if (error && !business) {
     return (
       <div className="min-h-[60vh] flex items-center justify-center bg-[#faf8f5] px-4 py-16">
         <EmptyState

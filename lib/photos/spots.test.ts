@@ -1,8 +1,11 @@
 import { describe, expect, it } from "vitest";
 import {
+  allSpots,
   choosePhotoLabel,
   galleryEmptyMessage,
   milestoneSpot,
+  photoTypeOfSpot,
+  spotOfPhotoType,
   moveLabel,
   placeLabel,
   replacePhotoLabel,
@@ -106,6 +109,23 @@ describe("photoNames", () => {
     expect(names.get(6)).toBe("Photo 1 in review");
     expect(names.get(7)).toBe("Photo 1 not approved");
     expect([names.get(3), names.get(4)]).toEqual(["Gallery photo 1", "Gallery photo 2"]);
+  });
+});
+
+describe("spots as stored (photo_type + timeline_slot)", () => {
+  it("list every spot for admins, milestones included", () => {
+    expect(allSpots().map(spotLabel)).toEqual(["Main photo", "Owner portrait", "Gallery", "Milestone 1 photo", "Milestone 2 photo", "Milestone 3 photo"]);
+  });
+
+  it("round-trip through the columns the API stores", () => {
+    for (const spot of allSpots()) {
+      const { photo_type, timeline_slot } = photoTypeOfSpot(spot);
+      expect(spotOfPhotoType(photo_type, timeline_slot)).toEqual(spot);
+    }
+    expect(photoTypeOfSpot(MAIN_SPOT)).toEqual({ photo_type: "listing", timeline_slot: null });
+    expect(photoTypeOfSpot(milestoneSpot(3))).toEqual({ photo_type: "timeline", timeline_slot: 3 });
+    // A milestone photo without a milestone has no spot.
+    expect(spotOfPhotoType("timeline", null)).toBeNull();
   });
 });
 

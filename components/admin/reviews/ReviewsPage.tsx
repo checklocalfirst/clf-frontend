@@ -8,6 +8,7 @@ import { useToken } from "@/lib/auth";
 import { notifyAdminCountsChanged } from "@/lib/admin/needsAttention";
 import {
   cardsOfType,
+  changedElsewhere,
   getReviewQueue,
   REVIEW_TYPE_LABELS,
   REVIEW_TYPES,
@@ -27,6 +28,7 @@ import { placementConflicts } from "../PhotoReviewQueue";
 import TimeAgo from "../TimeAgo";
 import { confirmButton, saveButton } from "./buttons";
 import {
+  changedSinceDecided,
   fieldIds,
   incompleteReason,
   isItemKey,
@@ -34,7 +36,9 @@ import {
   NO_DRAFTS,
   planBatch,
   readyGroups,
+  savedListingDrafts,
   savedPhotoDrafts,
+  savedTextDrafts,
   waitingCards,
   waitingCounts,
   withoutDrafts,
@@ -45,7 +49,7 @@ import {
   type TextDraft,
 } from "./drafts";
 import ListingDecision from "./ListingDecision";
-import ReadyList, { saveLabel } from "./ReadyList";
+import ReadyList, { saveButtonText } from "./ReadyList";
 import TextEditReview, { newTextDraft } from "./TextEditReview";
 
 function plural(n: number, one: string, many: string) {
@@ -74,24 +78,34 @@ function prefersReducedMotion(): boolean {
 
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null && !Array.isArray(value);
 
-/** Drafts from sessionStorage, keeping only the three kinds the page knows. */
+/** Drafts from sessionStorage, keeping only well-formed drafts of the three kinds the page knows. */
 function readSavedDrafts(value: unknown): Drafts {
   if (!isRecord(value)) return NO_DRAFTS;
-  const part = (name: keyof Drafts) => (isRecord(value[name]) ? value[name] : {});
-  return { listings: part("listings") as Drafts["listings"], photos: savedPhotoDrafts(value.photos), text: part("text") as Drafts["text"] };
+  return { listings: savedListingDrafts(value.listings), photos: savedPhotoDrafts(value.photos), text: savedTextDrafts(value.text) };
 }
 
-/** "Saved. 3 approved, 1 not approved. Emailed 2 owners.", told honestly when something failed. */
+/** What a saved "no" was called, by kind of item. */
+const NOT_APPROVED_AS: Record<string, string> = { listing: "sent back", photo: "declined", text: "dismissed" };
+
+/**
+ * "Saved. 3 approved, 1 sent back, 1 declined. Emailed 2 owners.", told honestly when
+ * something failed. Approved covers listings and photos approved and edits published.
+ */
 export function outcomeMessages(planned: PlannedBatch, saved: ReadonlySet<ItemKey>, outcome: ReviewBatchOutcome, cards: readonly ReviewCard[]): string[] {
-  const approved = planned.keys.filter((key) => saved.has(key) && planned.approved.get(key)).length;
-  const notApproved = planned.keys.filter((key) => saved.has(key) && !planned.approved.get(key)).length;
-  const failed = planned.keys.length - approved - notApproved;
+  const savedKeys = planned.keys.filter((key) => saved.has(key));
+  const approved = savedKeys.filter((key) => planned.approved.get(key)).length;
+  const notApproved = (kind: string) => savedKeys.filter((key) => key.startsWith(`${kind}:`) && !planned.approved.get(key)).length;
+  const failed = planned.keys.length - savedKeys.length;
   const names = new Map(cards.map((card) => [card.business.id, card.business.name]));
   const name = (id: number) => names.get(id) ?? `business #${id}`;
   const sent = outcome.emails.filter((email) => email.sent).length;
   const unsent = outcome.emails.filter((email) => !email.sent);
 
-  const lines = [approved + notApproved > 0 ? `Saved. ${approved} approved, ${notApproved} not approved.` : "Nothing was saved."];
+  const parts = [
+    approved > 0 ? `${approved} approved` : null,
+    ...Object.entries(NOT_APPROVED_AS).map(([kind, words]) => (notApproved(kind) > 0 ? `${notApproved(kind)} ${words}` : null)),
+  ].filter((part): part is string => part !== null);
+  const lines = [parts.length > 0 ? `Saved. ${parts.join(", ")}.` : "Nothing was saved."];
   if (sent > 0) lines.push(`Emailed ${plural(sent, "owner", "owners")}.`);
   if (unsent.length > 0) {
     lines.push(`Couldn't email about ${unsent.map((email) => `${name(email.business_id)}${email.error ? ` (${email.error})` : ""}`).join(", ")}.`);
@@ -120,6 +134,8 @@ export default function ReviewsPage({ initialType = "all" }: { initialType?: Rev
   const [leaving, setLeaving] = useState<ItemKey[]>([]);
   const [itemErrors, setItemErrors] = useState<Partial<Record<ItemKey, string>>>({});
   const [failures, setFailures] = useState<Partial<Record<ItemKey, string>>>({});
+  // Refused because they changed elsewhere (the owner edited, another tab decided): reload, don't resend.
+  const [needReload, setNeedReload] = useState<ItemKey[]>([]);
   const [status, setStatus] = useState<string[] | null>(null);
   const statusHeading = useRef<HTMLParagraphElement>(null);
   const form = useFormSubmit();
@@ -134,7 +150,9 @@ export default function ReviewsPage({ initialType = "all" }: { initialType?: Rev
   });
 
   const cards = useMemo(() => queue?.cards ?? [], [queue]);
-  const readySet = useMemo(() => new Set(ready), [ready]);
+  // Decided on a version the queue no longer shows (after a reload): they wait again, with a notice.
+  const changedSince = useMemo(() => changedSinceDecided(cards, drafts), [cards, drafts]);
+  const readySet = useMemo(() => new Set(ready.filter((key) => !changedSince.has(key))), [ready, changedSince]);
   const waiting = useMemo(() => waitingCards(cards, readySet), [cards, readySet]);
   const counts = useMemo(() => waitingCounts(waiting), [waiting]);
   const shown = useMemo(() => cardsOfType(waiting, type), [waiting, type]);
@@ -175,13 +193,19 @@ export default function ReviewsPage({ initialType = "all" }: { initialType?: Rev
     setLeaving((prev) => prev.filter((k) => k !== key));
   }, []);
 
-  /** A finished decision: to Ready (after a short exit), or its error next to the field. */
+  /**
+   * A finished decision: to Ready (after a short exit), or its error next to the field. A
+   * photo set for a spot another photo of its business is already going to stays waiting,
+   * with the card's warning, until one of them changes.
+   */
   function commit(key: ItemKey, next: Drafts, fieldId: string) {
     setDrafts(next);
     const reason = incompleteReason(key, next);
-    if (reason) {
-      setItemErrors((prev) => ({ ...prev, [key]: reason }));
-      setTimeout(() => document.getElementById(fieldId)?.focus(), 0);
+    const [kind, id] = key.split(":");
+    const conflict = kind === "photo" ? placementConflicts(allPhotos, next.photos).get(Number(id)) : undefined;
+    if (reason || conflict) {
+      setItemErrors((prev) => ({ ...prev, [key]: reason ?? conflict! }));
+      setTimeout(() => document.getElementById(conflict && !reason ? `placement-${id}` : fieldId)?.focus(), 0);
       return;
     }
     setItemErrors((prev) => withoutKey(prev, key));
@@ -198,15 +222,38 @@ export default function ReviewsPage({ initialType = "all" }: { initialType?: Rev
   function change(key: ItemKey) {
     setReady((prev) => prev.filter((k) => k !== key));
     setFailures((prev) => withoutKey(prev, key));
+    setNeedReload((prev) => prev.filter((k) => k !== key));
     setType("all");
     // Focusing the item scrolls it into view.
     setTimeout(() => document.getElementById(`review-item-${key}`)?.focus(), 0);
+  }
+
+  /**
+   * Reads the queue again, keeping every draft. Items decided elsewhere drop out; items the
+   * owner changed come back to Waiting with a notice (changedSinceDecided).
+   */
+  // Only Reload reads the queue again while one is on screen (refetch keeps the data).
+  const reloading = loading && queue !== null;
+
+  function reloadQueue() {
+    setFailures((prev) => Object.fromEntries(Object.entries(prev).filter(([key]) => !needReload.includes(key as ItemKey))));
+    setNeedReload([]);
+    refetch();
   }
 
   async function save() {
     setStatus(null);
     const batchPlan = planned;
     if (batchPlan.keys.length === 0 || !queue) return;
+    // Never send two photos for one spot (e.g. both restored to Ready after a reload): say which, send nothing.
+    const sending = new Set(batchPlan.keys);
+    const sentPhotos = Object.fromEntries(Object.entries(drafts.photos).filter(([id]) => sending.has(itemKey.photo(Number(id)))));
+    const clashes = placementConflicts(allPhotos, sentPhotos);
+    if (clashes.size > 0) {
+      setFailures(Object.fromEntries([...clashes].map(([id, why]) => [itemKey.photo(id), why])));
+      setStatus(["Nothing was saved.", "Two photos of one business are set for the same spot. Use Change on one of them, then save."]);
+      return;
+    }
     const result = await form.run(async () => {
       if (!token) throw new ApiError(401, "Your session has ended. Log in again.");
       try {
@@ -229,16 +276,18 @@ export default function ReviewsPage({ initialType = "all" }: { initialType?: Rev
 
     const outcome = result.value;
     // Anything the response doesn't mention was part of a request that succeeded.
-    const failed = new Map<ItemKey, string>([
-      ...outcome.listings.filter((r) => !r.ok).map((r) => [itemKey.listing(r.key), r.error ?? ""] as const),
-      ...outcome.photos.filter((r) => !r.ok).map((r) => [itemKey.photo(r.photo_id), r.error ?? ""] as const),
-      ...outcome.text_edits.filter((r) => !r.ok).map((r) => [itemKey.text(r.key), r.error ?? ""] as const),
-    ]);
+    const refused = [
+      ...outcome.listings.filter((r) => !r.ok).map((r) => ({ key: itemKey.listing(r.key), error: r.error, code: r.code })),
+      ...outcome.photos.filter((r) => !r.ok).map((r) => ({ key: itemKey.photo(r.photo_id), error: r.error, code: r.code })),
+      ...outcome.text_edits.filter((r) => !r.ok).map((r) => ({ key: itemKey.text(r.key), error: r.error, code: r.code })),
+    ];
+    const failed = new Map<ItemKey, string>(refused.map((r) => [r.key, r.error || "Not saved. Try again."]));
     const saved = new Set(batchPlan.keys.filter((key) => !failed.has(key)));
     const ids = (kind: string) => new Set([...saved].filter((key) => key.startsWith(`${kind}:`)).map((key) => Number(key.split(":")[1])));
 
     setStatus(outcomeMessages(batchPlan, saved, outcome, cards));
-    setFailures(Object.fromEntries([...failed].map(([key, why]) => [key, why || "Not saved. Try again."])));
+    setFailures(Object.fromEntries(failed));
+    setNeedReload(refused.filter((r) => changedElsewhere(r.code)).map((r) => r.key));
     setReady((prev) => prev.filter((key) => !saved.has(key)));
     setDrafts((prev) => withoutDrafts(prev, saved));
     setData(withoutReviewed(queue, { listings: ids("listing"), photos: ids("photo"), text_edits: ids("text") }));
@@ -322,6 +371,7 @@ export default function ReviewsPage({ initialType = "all" }: { initialType?: Rev
               onCommit={(next: ListingDraft) => commit(listingKey, { ...drafts, listings: { ...drafts.listings, [business.id]: next } }, fieldIds.listingNote(business.id))}
               noteId={fieldIds.listingNote(business.id)}
               error={itemErrors[listingKey] ?? null}
+              notice={changedSince.get(listingKey) ?? null}
               disabled={form.submitting}
             />
           </div>
@@ -350,11 +400,17 @@ export default function ReviewsPage({ initialType = "all" }: { initialType?: Rev
                       draft={draft}
                       onDraft={(next: TextDraft) => updateDraft(key, (prev) => ({ ...prev, text: { ...prev.text, [edit.id]: next } }))}
                       onCommit={(next: TextDraft) =>
-                        commit(key, { ...drafts, text: { ...drafts.text, [edit.id]: next } }, next.action === "dismiss" ? fieldIds.textNote(edit.id) : fieldIds.textValue(edit.id))
+                        // Deciding is about the owner's words as shown now (the notice said if they changed).
+                        commit(
+                          key,
+                          { ...drafts, text: { ...drafts.text, [edit.id]: { ...next, base_submitted_at: edit.submitted_at } } },
+                          next.action === "dismiss" ? fieldIds.textNote(edit.id) : fieldIds.textValue(edit.id)
+                        )
                       }
                       valueId={fieldIds.textValue(edit.id)}
                       noteId={fieldIds.textNote(edit.id)}
                       error={itemErrors[key] ?? null}
+                      notice={changedSince.get(key) ?? null}
                       disabled={form.submitting}
                     />
                   </div>
@@ -391,7 +447,18 @@ export default function ReviewsPage({ initialType = "all" }: { initialType?: Rev
       )}
 
       {queue && (readyCount > 0 || form.summary.title) && (
-        <ReadyList groups={groups} failures={failures} count={readyCount} onChange={change} onSave={() => void save()} saving={form.submitting} summary={form.summary} />
+        <ReadyList
+          groups={groups}
+          failures={failures}
+          needReload={needReload}
+          onReload={reloadQueue}
+          count={readyCount}
+          onChange={change}
+          onSave={() => void save()}
+          saving={form.submitting}
+          reloading={reloading}
+          summary={form.summary}
+        />
       )}
 
       {loading && !queue && <p className="font-body text-[14px] text-[#596155]">Loading reviews…</p>}
@@ -407,7 +474,7 @@ export default function ReviewsPage({ initialType = "all" }: { initialType?: Rev
       {queue && (
         <section aria-labelledby="waiting-heading" className="flex flex-col gap-4">
           <h3 id="waiting-heading" className="font-display text-[18px] font-bold text-[#423926]">
-            Waiting ({counts.all})
+            Waiting ({counts[type]})
           </h3>
           <div role="group" aria-label="Show" className="flex flex-wrap gap-2">
             {REVIEW_TYPES.map((t) => (
@@ -430,8 +497,8 @@ export default function ReviewsPage({ initialType = "all" }: { initialType?: Rev
           <p className="hidden font-body text-[13px] text-[#596155] sm:block">
             {plural(readyCount, "decision", "decisions")} ready to send. Nothing is saved or emailed until you save.
           </p>
-          <button type="button" onClick={() => void save()} disabled={form.submitting} className={`${saveButton} w-full sm:w-auto`}>
-            {form.submitting ? "Saving…" : saveLabel(readyCount)}
+          <button type="button" onClick={() => void save()} disabled={form.submitting || reloading} className={`${saveButton} w-full sm:w-auto`}>
+            {saveButtonText({ saving: form.submitting, reloading, count: readyCount })}
           </button>
         </div>
       )}

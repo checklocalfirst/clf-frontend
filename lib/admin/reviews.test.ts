@@ -83,13 +83,13 @@ describe("readReviewBatchOutcome", () => {
   it("reads results per kind and the emails", () => {
     expect(
       readReviewBatchOutcome({
-        results: { listings: [{ business_id: 20, ok: true }], photos: [{ photo_id: 41, ok: false, error: "Gone" }], text_edits: [{ id: 100, ok: false }] },
+        results: { listings: [{ business_id: 20, ok: true }], photos: [{ photo_id: 41, ok: false, error: "Gone" }], text_edits: [{ id: 100, ok: false, code: "TEXT_EDIT_CHANGED" }] },
         emails: [{ business_id: 20, sent: true }],
       })
     ).toEqual({
-      listings: [{ key: 20, ok: true, error: null }],
-      photos: [{ photo_id: 41, ok: false, error: "Gone" }],
-      text_edits: [{ key: 100, ok: false, error: "This decision wasn't saved. Try again." }],
+      listings: [{ key: 20, ok: true, error: null, code: null }],
+      photos: [{ photo_id: 41, ok: false, error: "Gone", code: null }],
+      text_edits: [{ key: 100, ok: false, error: "This decision wasn't saved. Try again.", code: "TEXT_EDIT_CHANGED" }],
       emails: [{ business_id: 20, sent: true, error: null }],
     });
   });
