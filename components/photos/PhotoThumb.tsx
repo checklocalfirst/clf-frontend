@@ -2,9 +2,10 @@ import Image from "next/image";
 import { isPublicStorageUrl } from "@/lib/photos/storageUrls";
 
 /**
- * The 480 px preview the website makes at upload and stores next to each photo as
+ * The 480 px preview the website makes at an admin's upload, stored next to the photo as
  * `<name>_thumb.jpg` (API migration 051). The API's `preview_url` points at it when there
- * is one. It is already small, so it is shown as it is.
+ * is one. It is already small, so it is shown as it is. Owner uploads have none: the API
+ * shows the photo itself, so what a reviewer sees is what gets published.
  */
 export function isStoredThumbnailUrl(src: string): boolean {
   try {
@@ -26,12 +27,16 @@ export function isOptimizableImageUrl(src: string): boolean {
   return isPublicStorageUrl(src) && !isStoredThumbnailUrl(src);
 }
 
-/** A cropped photo thumbnail, or a placeholder when there's nothing to show. */
+/**
+ * A photo thumbnail, cropped to fill its box (or, with `fit="contain"`, whole, with the
+ * background showing around it), or a placeholder when there's nothing to show.
+ */
 export default function PhotoThumb({
   src,
   alt,
   sizes,
   className = "aspect-square rounded-[12px]",
+  fit = "cover",
 }: {
   src: string | null;
   alt: string;
@@ -39,7 +44,10 @@ export default function PhotoThumb({
   sizes: string;
   /** Shape and corners; defaults to a rounded square. */
   className?: string;
+  /** "contain" shows the whole photo, for reviewing it; "cover" (default) crops it to fill. */
+  fit?: "cover" | "contain";
 }) {
+  const fitClass = fit === "contain" ? "object-contain" : "object-cover";
   return (
     <div className={`relative overflow-hidden bg-[#efe9dc] ${className}`}>
       {!src ? (
@@ -47,10 +55,10 @@ export default function PhotoThumb({
           No preview
         </span>
       ) : isOptimizableImageUrl(src) ? (
-        <Image src={src} alt={alt} fill sizes={sizes} className="object-cover" />
+        <Image src={src} alt={alt} fill sizes={sizes} className={fitClass} />
       ) : (
         // eslint-disable-next-line @next/next/no-img-element -- thumbnail, signed or local URL; see isOptimizableImageUrl
-        <img src={src} alt={alt} loading="lazy" decoding="async" className="absolute inset-0 h-full w-full object-cover" />
+        <img src={src} alt={alt} loading="lazy" decoding="async" className={`absolute inset-0 h-full w-full ${fitClass}`} />
       )}
     </div>
   );

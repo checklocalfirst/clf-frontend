@@ -37,7 +37,7 @@ function queue(): ReviewQueue {
       },
       {
         business: comstock,
-        listing: { submitted_at: "2026-12-03T09:00:00Z", billing_status: "active", completeness: { percent: 80, ready_to_submit: true, items: [{ key: "hours", label: "Hours", done: false, required: false, href: "" }] } },
+        listing: { submitted_at: "2026-12-03T09:00:00Z", billing_status: "active", text_version: "a1b2c3", completeness: { percent: 80, ready_to_submit: true, items: [{ key: "hours", label: "Hours", done: false, required: false, href: "" }] } },
         photos: [],
         text_edits: [],
         waiting_since: "2026-12-03T09:00:00Z",
@@ -236,12 +236,13 @@ describe("ReviewsPage: saving", () => {
 
     expect(mocks.submitReviewBatch).toHaveBeenCalledTimes(1);
     expect(mocks.submitReviewBatch).toHaveBeenCalledWith("admin-token", {
-      listings: [{ business_id: 20, decision: "approve" }],
+      // The versions the admin decided on: the API refuses them if the owner changed anything since.
+      listings: [{ business_id: 20, decision: "approve", text_version: "a1b2c3" }],
       photos: [{ photo_id: 41, decision: "approve", placement: "gallery" }],
       text_edits: [{ id: 100, action: "publish", value: "We restore furniture by hand.", submitted_at: "2026-12-01T09:00:00Z" }],
     });
     const status = within(screen.getByRole("status"));
-    expect(status.getByText("Saved. 3 approved, 0 not approved.")).toBeTruthy();
+    expect(status.getByText("Saved. 3 approved.")).toBeTruthy();
     expect(status.getByText("Emailed 2 owners.")).toBeTruthy();
     expect(screen.queryByRole("region", { name: /^Ready to send/ })).toBeNull();
     expect(screen.getByText("Nothing is waiting for a decision.")).toBeTruthy();
@@ -259,7 +260,7 @@ describe("ReviewsPage: saving", () => {
     await click(ready().getByRole("button", { name: "Save 3 decisions and email owners" }));
 
     const status = within(screen.getByRole("status"));
-    expect(status.getByText("Saved. 2 approved, 0 not approved.")).toBeTruthy();
+    expect(status.getByText("Saved. 2 approved.")).toBeTruthy();
     expect(status.getByText("Emailed 1 owner.")).toBeTruthy();
     expect(status.getByText("Couldn't email about Juniper Lane (The email could not be sent. The decisions are saved.).")).toBeTruthy();
     expect(status.getByText(/1 decision wasn't saved/)).toBeTruthy();
@@ -290,8 +291,239 @@ describe("ReviewsPage: saving", () => {
     expect(leaving.defaultPrevented).toBe(true);
   });
 
+  it("says what each kind of no was: sent back, declined, dismissed", async () => {
+    mocks.submitReviewBatch.mockResolvedValue({
+      listings: [{ key: 20, ok: true, error: null, code: null }],
+      photos: [{ photo_id: 41, ok: true, error: null, code: null }],
+      text_edits: [{ key: 100, ok: true, error: null, code: null }],
+      emails: [],
+    });
+    await click(cardOf("Comstock Clay").getByRole("button", { name: "Needs changes" }));
+    fireEvent.change(cardOf("Comstock Clay").getByLabelText("What should the owner change? (required)"), { target: { value: "Add your hours." } });
+    await click(cardOf("Comstock Clay").getByRole("button", { name: "Send back with this note" }));
+    await click(photoItem().getByLabelText("Decline"));
+    fireEvent.change(photoItem().getByLabelText("Note to the owner (required)"), { target: { value: "Too dark." } });
+    await click(screen.getByRole("button", { name: "Decline with this note" }));
+    await click(editItem().getByRole("button", { name: "Dismiss" }));
+    fireEvent.change(editItem().getByLabelText("Reason for the owner (required)"), { target: { value: "Keep it about the shop." } });
+    await click(editItem().getByRole("button", { name: "Dismiss with this reason" }));
+
+    await click(ready().getByRole("button", { name: "Save 3 decisions and email owners" }));
+
+    expect(within(screen.getByRole("status")).getByText("Saved. 1 sent back, 1 declined, 1 dismissed.")).toBeTruthy();
+  });
+
+  it("counts what the chosen filter shows in the Waiting heading", async () => {
+    expect(screen.getByRole("heading", { name: "Waiting (3)" })).toBeTruthy();
+    await click(screen.getByRole("button", { name: "Photos (1)" }));
+    expect(screen.getByRole("heading", { name: "Waiting (1)" })).toBeTruthy();
+  });
+
   it("names no person and promises no time", () => {
     // Times on the page are when things were sent in ("3 days ago"), never promises.
     expect(document.body.textContent).not.toMatch(/Tessa|within|as soon as|by tomorrow/i);
+  });
+});
+
+describe("ReviewsPage: something changed after the page opened", () => {
+  const refused = (overrides: Partial<{ listings: unknown[]; photos: unknown[]; text_edits: unknown[] }>) => ({
+    listings: [],
+    photos: [],
+    text_edits: [],
+    emails: [],
+    ...overrides,
+  });
+
+  /** The page reloaded (sessionStorage kept) with the queue now as `next`. */
+  async function reloadWith(next: ReviewQueue) {
+    cleanup();
+    mocks.getReviewQueue.mockResolvedValue(next);
+    await renderPage();
+  }
+
+  it("shows a refused listing's reason on it, keeps the other decisions saved, and reloads on request", async () => {
+    mocks.submitReviewBatch.mockResolvedValue(
+      refused({
+        listings: [{ key: 20, ok: false, code: "LISTING_CHANGED", error: "This listing changed after you opened it. Reload to see the latest." }],
+        photos: [{ photo_id: 41, ok: true, error: null, code: null }],
+      })
+    );
+    await click(cardOf("Comstock Clay").getByRole("button", { name: "Approve" }));
+    await click(photoItem().getByLabelText("Approve"));
+    await click(ready().getByRole("button", { name: "Save 2 decisions and email owners" }));
+
+    const item = within(ready().getByRole("listitem", { name: "Comstock Clay: New listing" }));
+    expect(item.getByText("Not saved: This listing changed after you opened it. Reload to see the latest.")).toBeTruthy();
+    expect(ready().queryByRole("listitem", { name: "Juniper Lane: Photo: Front" })).toBeNull();
+
+    // Reload reads the queue again: the listing's words changed, so its approval waits again with a notice.
+    const changed = queue();
+    changed.cards = changed.cards.filter((card) => card.business.id === 20);
+    changed.cards[0].listing!.text_version = "d4e5f6";
+    mocks.getReviewQueue.mockResolvedValue(changed);
+    await click(item.getByRole("button", { name: /^Reload/ }));
+
+    expect(mocks.getReviewQueue).toHaveBeenCalledTimes(2);
+    expect(screen.queryByRole("region", { name: /^Ready to send/ })).toBeNull();
+    expect(cardOf("Comstock Clay").getByText("This listing changed after you decided. Check the full listing again, then decide.")).toBeTruthy();
+
+    // Approving again is a decision on the listing as it is now.
+    mocks.submitReviewBatch.mockClear();
+    mocks.submitReviewBatch.mockResolvedValue(refused({ listings: [{ key: 20, ok: true, error: null, code: null }] }));
+    await click(cardOf("Comstock Clay").getByRole("button", { name: "Approve" }));
+    await click(ready().getByRole("button", { name: "Save 1 decision and email owners" }));
+    expect(mocks.submitReviewBatch).toHaveBeenCalledWith("admin-token", {
+      listings: [{ business_id: 20, decision: "approve", text_version: "d4e5f6" }],
+      photos: [],
+      text_edits: [],
+    });
+  });
+
+  it("drops a photo another admin decided once the queue is read again", async () => {
+    mocks.submitReviewBatch.mockResolvedValue(
+      refused({ photos: [{ photo_id: 41, ok: false, code: "PHOTO_ALREADY_REVIEWED", error: "This photo was reviewed somewhere else (another tab or another admin) after you opened this page. Reload to see where it is now." }] })
+    );
+    await click(photoItem().getByLabelText("Approve"));
+    await click(ready().getByRole("button", { name: "Save 1 decision and email owners" }));
+    const item = within(ready().getByRole("listitem", { name: "Juniper Lane: Photo: Front" }));
+    expect(item.getByText(/Not saved: This photo was reviewed somewhere else/)).toBeTruthy();
+
+    const decided = queue();
+    decided.cards[0].photos = [];
+    mocks.getReviewQueue.mockResolvedValue(decided);
+    await click(item.getByRole("button", { name: /^Reload/ }));
+
+    expect(screen.queryByRole("listitem", { name: /Photo from Juniper Lane/ })).toBeNull();
+    expect(screen.queryByRole("region", { name: /^Ready to send/ })).toBeNull();
+  });
+
+  it("says it is reloading, not saving, and saves nothing until the queue is back", async () => {
+    mocks.submitReviewBatch.mockResolvedValue(
+      refused({ photos: [{ photo_id: 41, ok: false, code: "PHOTO_ALREADY_REVIEWED", error: "This photo was reviewed somewhere else (another tab or another admin) after you opened this page. Reload to see where it is now." }] })
+    );
+    await click(photoItem().getByLabelText("Approve"));
+    await click(ready().getByRole("button", { name: "Save 1 decision and email owners" }));
+
+    let answer: (value: ReturnType<typeof queue>) => void = () => {};
+    mocks.getReviewQueue.mockReturnValue(new Promise((resolve) => (answer = resolve)));
+    await click(ready().getByRole("button", { name: /^Reload/ }));
+
+    const buttons = screen.getAllByRole("button", { name: "Reloading…" });
+    expect(buttons).toHaveLength(2); // the Ready list's and the sticky bar's
+    expect(buttons.every((button) => (button as HTMLButtonElement).disabled)).toBe(true);
+    expect(screen.queryByRole("button", { name: "Saving…" })).toBeNull();
+
+    await act(async () => answer(queue()));
+    expect(screen.queryByRole("button", { name: "Reloading…" })).toBeNull();
+    expect(mocks.submitReviewBatch).toHaveBeenCalledTimes(1);
+  });
+
+  it("offers no reload for a refusal that isn't about a change elsewhere", async () => {
+    mocks.submitReviewBatch.mockResolvedValue(refused({ photos: [{ photo_id: 41, ok: false, code: null, error: "The file is missing." }] }));
+    await click(photoItem().getByLabelText("Approve"));
+    await click(ready().getByRole("button", { name: "Save 1 decision and email owners" }));
+    expect(ready().queryByRole("button", { name: /^Reload/ })).toBeNull();
+  });
+
+  it("keeps a rewrite of words the owner changed since, flagged, out of Ready, and sends their new version once decided again", async () => {
+    fireEvent.change(editItem().getByLabelText("Text to publish"), { target: { value: "We restore furniture by hand." } });
+    await click(editItem().getByRole("button", { name: "Publish polished text" }));
+    expect(ready().getByRole("listitem", { name: "Juniper Lane: About the business" })).toBeTruthy();
+
+    const newer = queue();
+    newer.cards[0].text_edits[0] = { ...newer.cards[0].text_edits[0], owner_value: "We restore old furniture and lamps.", submitted_at: "2026-12-05T08:00:00Z" };
+    await reloadWith(newer);
+
+    expect(screen.queryByRole("listitem", { name: "Juniper Lane: About the business" })).toBeNull();
+    expect(editItem().getByText(/The owner changed this text after you started/)).toBeTruthy();
+    expect(editItem().getByLabelText("Text to publish")).toHaveProperty("value", "We restore furniture by hand.");
+
+    mocks.submitReviewBatch.mockResolvedValue(refused({ text_edits: [{ key: 100, ok: true, error: null, code: null }] }));
+    await click(editItem().getByRole("button", { name: "Publish polished text" }));
+    await click(ready().getByRole("button", { name: "Save 1 decision and email owners" }));
+    expect(mocks.submitReviewBatch).toHaveBeenCalledWith("admin-token", {
+      listings: [],
+      photos: [],
+      text_edits: [{ id: 100, action: "publish", value: "We restore furniture by hand.", submitted_at: "2026-12-05T08:00:00Z" }],
+    });
+  });
+
+  it("sends a draft started on the owner's older words with that older version (the API then refuses it)", async () => {
+    // A rewrite started, not yet decided; the page then loads newer words: flagged, never silently re-based.
+    fireEvent.change(editItem().getByLabelText("Text to publish"), { target: { value: "We restore furniture by hand." } });
+    const newer = queue();
+    newer.cards[0].text_edits[0] = { ...newer.cards[0].text_edits[0], submitted_at: "2026-12-05T08:00:00Z" };
+    await reloadWith(newer);
+    expect(editItem().getByText(/The owner changed this text after you started/)).toBeTruthy();
+  });
+
+  it("restores a listing decision saved before versions were kept as changed since", async () => {
+    cleanup();
+    window.sessionStorage.setItem(
+      "clf_draft:admin-reviews",
+      JSON.stringify({ drafts: { listings: { 20: { decision: "approve", note: "" } }, photos: {}, text: {} }, ready: ["listing:20"] })
+    );
+    await renderPage();
+    expect(screen.queryByRole("region", { name: /^Ready to send/ })).toBeNull();
+    expect(cardOf("Comstock Clay").getByText(/This listing changed after you decided/)).toBeTruthy();
+  });
+});
+
+describe("ReviewsPage: two photos for one spot", () => {
+  async function renderTwoPhotos() {
+    cleanup();
+    const two = queue();
+    const [photo] = two.cards[0].photos;
+    two.cards[0].photos = [photo, { ...photo, id: 42, caption: "Counter" }];
+    mocks.getReviewQueue.mockResolvedValue(two);
+    await renderPage();
+  }
+  const counterItem = () => within(screen.getByRole("listitem", { name: "Photo from Juniper Lane: Counter" }));
+
+  /** Approve (to Ready, in the owner's spot), Change, then choose `spot`. */
+  async function approveAs(item: () => ReturnType<typeof within>, caption: string, spot: string) {
+    await click(item().getByLabelText("Approve"));
+    await click(within(ready().getByRole("listitem", { name: `Juniper Lane: Photo: ${caption}` })).getByRole("button", { name: /^Change/ }));
+    await act(async () => {
+      fireEvent.change(item().getByLabelText("Placement"), { target: { value: spot } });
+    });
+  }
+
+  it("keeps the second photo for the main spot waiting, with the warning, until one changes", async () => {
+    await renderTwoPhotos();
+    await approveAs(photoItem, "Front", "main");
+    expect(ready().getByRole("listitem", { name: "Juniper Lane: Photo: Front" }).textContent).toContain("Approved as main photo");
+
+    await approveAs(counterItem, "Counter", "main");
+
+    expect(counterItem().getByText(/Another photo of this business is also set as the main photo/)).toBeTruthy();
+    expect(ready().queryByRole("listitem", { name: "Juniper Lane: Photo: Counter" })).toBeNull();
+    expect(ready().getByRole("heading", { name: "Ready to send (1)" })).toBeTruthy();
+
+    // Choosing the gallery instead sends it to Ready.
+    await act(async () => {
+      fireEvent.change(counterItem().getByLabelText("Placement"), { target: { value: "gallery" } });
+    });
+    expect(ready().getByRole("listitem", { name: "Juniper Lane: Photo: Counter" }).textContent).toContain("Approved for the gallery");
+  });
+
+  it("never sends two photos for one spot, even restored to Ready together", async () => {
+    cleanup();
+    const main = { decision: "approve", spot: { placement: "main", slot: null }, note: "" };
+    window.sessionStorage.setItem(
+      "clf_draft:admin-reviews",
+      JSON.stringify({ drafts: { listings: {}, photos: { 41: main, 42: main }, text: {} }, ready: ["photo:41", "photo:42"] })
+    );
+    const two = queue();
+    const [photo] = two.cards[0].photos;
+    two.cards[0].photos = [photo, { ...photo, id: 42, caption: "Counter" }];
+    mocks.getReviewQueue.mockResolvedValue(two);
+    await renderPage();
+
+    await click(ready().getByRole("button", { name: "Save 2 decisions and email owners" }));
+
+    expect(mocks.submitReviewBatch).not.toHaveBeenCalled();
+    expect(within(screen.getByRole("status")).getByText(/Two photos of one business are set for the same spot/)).toBeTruthy();
+    expect(within(ready().getByRole("listitem", { name: "Juniper Lane: Photo: Counter" })).getByText(/Not saved: Another photo of this business/)).toBeTruthy();
   });
 });

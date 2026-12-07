@@ -1,38 +1,61 @@
 "use client";
 
-import { useState, type ChangeEvent, type FormEvent } from "react";
+import { useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import type { Photo, PhotoType } from "@/lib/directory";
 import FormField from "@/components/FormField";
 import { compressImageIfNeeded, MAX_UPLOAD_BYTES } from "@/lib/compressImage";
+import {
+  allSpots,
+  GALLERY_SPOT,
+  isSingleSpot,
+  photoTypeOfSpot,
+  sameSpot,
+  spotFromKey,
+  spotKey,
+  spotLabel,
+  spotOfPhotoType,
+  type PhotoSpot,
+} from "@/lib/photos/model";
 
 // Must match the backend's multer fileFilter allowlist (api/middleware/upload.js)
 const ALLOWED_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif"];
 
+/**
+ * The admin's photo upload form (a business's Photos tab): a file, the spot it goes in
+ * (named as on the Reviews page), and an order for gallery photos. It empties itself once
+ * the page says the photo was saved, so a second click can't upload it twice.
+ */
 export default function FileUpload({
   onUpload,
   uploading,
   existingPhotos,
 }: {
-  onUpload: (file: File, photoType: PhotoType, displayOrder?: number, timelineSlot?: 1 | 2 | 3) => void;
+  /** Resolves true once the photo is saved: the form then starts over. */
+  onUpload: (file: File, photoType: PhotoType, displayOrder?: number, timelineSlot?: 1 | 2 | 3) => Promise<boolean> | boolean | void;
   uploading: boolean;
-  // Used only to detect whether the selected timeline slot already has a photo,
-  // so the submit button can say "Replace" instead of "Upload". Only these two fields
-  // are read, so photos still in review (no public URL yet) can be passed too.
+  /**
+   * The business's approved photos, to say when the chosen spot already has one (it then
+   * moves to the gallery). Only `photo_type` and `timeline_slot` are read.
+   */
   existingPhotos?: Pick<Photo, "photo_type" | "timeline_slot">[];
 }) {
   const [file, setFile] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
-  const [photoType, setPhotoType] = useState<PhotoType>("gallery");
+  const [spot, setSpot] = useState<PhotoSpot>(GALLERY_SPOT);
   const [displayOrder, setDisplayOrder] = useState("");
-  const [timelineSlot, setTimelineSlot] = useState<1 | 2 | 3>(1);
   const [fileError, setFileError] = useState<string | null>(null);
   const [compressing, setCompressing] = useState(false);
   const [wasCompressed, setWasCompressed] = useState(false);
+  const fileInput = useRef<HTMLInputElement>(null);
 
-  const isTimeline = photoType === "timeline";
-  const slotHasPhoto = isTimeline
-    ? (existingPhotos ?? []).some((p) => p.photo_type === "timeline" && p.timeline_slot === timelineSlot)
-    : false;
+  const occupied =
+    isSingleSpot(spot) && (existingPhotos ?? []).some((photo) => sameSpot(spotOfPhotoType(photo.photo_type, photo.timeline_slot), spot));
+
+  function showFile(next: File | null) {
+    if (previewUrl) URL.revokeObjectURL(previewUrl);
+    setFile(next);
+    setPreviewUrl(next ? URL.createObjectURL(next) : null);
+  }
 
   async function handleFileChange(e: ChangeEvent<HTMLInputElement>) {
     const f = e.target.files?.[0] ?? null;
@@ -40,34 +63,28 @@ export default function FileUpload({
     setWasCompressed(false);
 
     if (!f) {
-      setFile(null);
-      setPreviewUrl(null);
+      showFile(null);
       return;
     }
 
     if (!ALLOWED_TYPES.includes(f.type)) {
-      setFile(null);
-      setPreviewUrl(null);
+      showFile(null);
       setFileError("Unsupported file type. Please choose a JPEG, PNG, WebP, or GIF image.");
       e.target.value = "";
       return;
     }
 
     if (f.size <= MAX_UPLOAD_BYTES) {
-      setFile(f);
-      setPreviewUrl(URL.createObjectURL(f));
+      showFile(f);
       return;
     }
 
     setCompressing(true);
     try {
-      const compressed = await compressImageIfNeeded(f);
-      setFile(compressed);
-      setPreviewUrl(URL.createObjectURL(compressed));
+      showFile(await compressImageIfNeeded(f));
       setWasCompressed(true);
     } catch (err) {
-      setFile(null);
-      setPreviewUrl(null);
+      showFile(null);
       setFileError(err instanceof Error ? err.message : "Couldn't compress this image.");
       e.target.value = "";
     } finally {
@@ -75,22 +92,27 @@ export default function FileUpload({
     }
   }
 
-  function handleSubmit(e: FormEvent) {
+  async function handleSubmit(e: FormEvent) {
     e.preventDefault();
     if (!file) return;
-    onUpload(
-      file,
-      photoType,
-      displayOrder ? Number(displayOrder) : undefined,
-      isTimeline ? timelineSlot : undefined
-    );
+    const { photo_type, timeline_slot } = photoTypeOfSpot(spot);
+    const saved = await onUpload(file, photo_type, displayOrder ? Number(displayOrder) : undefined, timeline_slot ?? undefined);
+    if (saved !== true) return;
+    showFile(null);
+    setWasCompressed(false);
+    setDisplayOrder("");
+    if (fileInput.current) fileInput.current.value = "";
   }
 
   return (
     <form onSubmit={handleSubmit} className="flex flex-col gap-4 bg-white border border-[#dbe0d9] rounded-[16px] p-6">
       <div className="flex flex-col gap-2">
-        <label className="font-body font-semibold text-[13px] text-[#423926]">Photo</label>
+        <label htmlFor="photo_file" className="font-body font-semibold text-[13px] text-[#423926]">
+          Photo
+        </label>
         <input
+          ref={fileInput}
+          id="photo_file"
           type="file"
           accept="image/jpeg,image/png,image/webp,image/gif"
           onChange={handleFileChange}
@@ -115,32 +137,20 @@ export default function FileUpload({
       )}
       <div className="flex gap-3">
         <FormField
-          label="Type"
-          id="photo_type"
+          label="Spot"
+          id="photo_spot"
           as="select"
-          value={photoType}
-          onChange={(e) => setPhotoType(e.target.value as PhotoType)}
+          value={spotKey(spot)}
+          onChange={(e) => setSpot(spotFromKey(e.target.value) ?? spot)}
           className="flex-1"
         >
-          <option value="listing">Listing</option>
-          <option value="owner">Owner</option>
-          <option value="gallery">Gallery</option>
-          <option value="timeline">Timeline</option>
+          {allSpots().map((option) => (
+            <option key={spotKey(option)} value={spotKey(option)}>
+              {spotLabel(option)}
+            </option>
+          ))}
         </FormField>
-        {isTimeline ? (
-          <FormField
-            label="Slot"
-            id="timeline_slot"
-            as="select"
-            value={timelineSlot}
-            onChange={(e) => setTimelineSlot(Number(e.target.value) as 1 | 2 | 3)}
-            className="flex-1"
-          >
-            <option value={1}>1</option>
-            <option value={2}>2</option>
-            <option value={3}>3</option>
-          </FormField>
-        ) : (
+        {spot.placement === "gallery" && (
           <FormField
             label="Display Order (optional)"
             id="display_order"
@@ -151,12 +161,17 @@ export default function FileUpload({
           />
         )}
       </div>
+      {occupied && (
+        <p className="font-body text-[12px] text-amber-800">
+          This business already has a {spotLabel(spot).toLowerCase()}. Uploading moves that one to the gallery.
+        </p>
+      )}
       <button
         type="submit"
         disabled={!file || uploading || compressing}
         className="self-start bg-[#2c4a34] rounded-[8px] px-6 py-[10px] font-display font-bold text-[13px] text-white uppercase hover:bg-[#253022] transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
       >
-        {compressing ? "Compressing..." : uploading ? "Uploading..." : slotHasPhoto ? "Replace Photo" : "Upload Photo"}
+        {compressing ? "Compressing..." : uploading ? "Uploading..." : "Upload Photo"}
       </button>
     </form>
   );

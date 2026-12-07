@@ -10,7 +10,8 @@
  * browsers can't display) out of our storage.
  *
  * Both also measure what the API stores with each photo (migration 051, see
- * `PhotoDetails`): its size, a 480 px thumbnail for owner and admin previews, and a tiny
+ * `PhotoDetails`): its size, a 480 px thumbnail (the upload's preview; stored only for
+ * admin uploads, see lib/photos/photoForm.ts), and a tiny
  * blurred preview shown while the photo loads. Working these out here means the API
  * needs no image library.
  */

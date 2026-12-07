@@ -25,14 +25,14 @@ describe("readReviewOutcome", () => {
       readReviewOutcome({
         results: [
           { photo_id: 1, ok: true },
-          { photo_id: 2, ok: false, error: "File missing" },
+          { photo_id: 2, ok: false, error: "File missing", code: "PHOTO_ALREADY_REVIEWED" },
         ],
         emails: [{ business_id: 10, sent: true }],
       })
     ).toEqual({
       results: [
-        { photo_id: 1, ok: true, error: null },
-        { photo_id: 2, ok: false, error: "File missing" },
+        { photo_id: 1, ok: true, error: null, code: null },
+        { photo_id: 2, ok: false, error: "File missing", code: "PHOTO_ALREADY_REVIEWED" },
       ],
       emails: [{ business_id: 10, sent: true, error: null }],
     });
@@ -40,8 +40,8 @@ describe("readReviewOutcome", () => {
 
   it("copes with a bare array using id/success", () => {
     expect(readReviewOutcome([{ id: 5, success: true }, { id: 6, error: "Gone" }]).results).toEqual([
-      { photo_id: 5, ok: true, error: null },
-      { photo_id: 6, ok: false, error: "Gone" },
+      { photo_id: 5, ok: true, error: null, code: null },
+      { photo_id: 6, ok: false, error: "Gone", code: null },
     ]);
   });
 });
