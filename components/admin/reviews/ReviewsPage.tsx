@@ -84,17 +84,28 @@ function readSavedDrafts(value: unknown): Drafts {
   return { listings: savedListingDrafts(value.listings), photos: savedPhotoDrafts(value.photos), text: savedTextDrafts(value.text) };
 }
 
-/** "Saved. 3 approved, 1 not approved. Emailed 2 owners.", told honestly when something failed. */
+/** What a saved "no" was called, by kind of item. */
+const NOT_APPROVED_AS: Record<string, string> = { listing: "sent back", photo: "declined", text: "dismissed" };
+
+/**
+ * "Saved. 3 approved, 1 sent back, 1 declined. Emailed 2 owners.", told honestly when
+ * something failed. Approved covers listings and photos approved and edits published.
+ */
 export function outcomeMessages(planned: PlannedBatch, saved: ReadonlySet<ItemKey>, outcome: ReviewBatchOutcome, cards: readonly ReviewCard[]): string[] {
-  const approved = planned.keys.filter((key) => saved.has(key) && planned.approved.get(key)).length;
-  const notApproved = planned.keys.filter((key) => saved.has(key) && !planned.approved.get(key)).length;
-  const failed = planned.keys.length - approved - notApproved;
+  const savedKeys = planned.keys.filter((key) => saved.has(key));
+  const approved = savedKeys.filter((key) => planned.approved.get(key)).length;
+  const notApproved = (kind: string) => savedKeys.filter((key) => key.startsWith(`${kind}:`) && !planned.approved.get(key)).length;
+  const failed = planned.keys.length - savedKeys.length;
   const names = new Map(cards.map((card) => [card.business.id, card.business.name]));
   const name = (id: number) => names.get(id) ?? `business #${id}`;
   const sent = outcome.emails.filter((email) => email.sent).length;
   const unsent = outcome.emails.filter((email) => !email.sent);
 
-  const lines = [approved + notApproved > 0 ? `Saved. ${approved} approved, ${notApproved} not approved.` : "Nothing was saved."];
+  const parts = [
+    approved > 0 ? `${approved} approved` : null,
+    ...Object.entries(NOT_APPROVED_AS).map(([kind, words]) => (notApproved(kind) > 0 ? `${notApproved(kind)} ${words}` : null)),
+  ].filter((part): part is string => part !== null);
+  const lines = [parts.length > 0 ? `Saved. ${parts.join(", ")}.` : "Nothing was saved."];
   if (sent > 0) lines.push(`Emailed ${plural(sent, "owner", "owners")}.`);
   if (unsent.length > 0) {
     lines.push(`Couldn't email about ${unsent.map((email) => `${name(email.business_id)}${email.error ? ` (${email.error})` : ""}`).join(", ")}.`);
@@ -182,13 +193,19 @@ export default function ReviewsPage({ initialType = "all" }: { initialType?: Rev
     setLeaving((prev) => prev.filter((k) => k !== key));
   }, []);
 
-  /** A finished decision: to Ready (after a short exit), or its error next to the field. */
+  /**
+   * A finished decision: to Ready (after a short exit), or its error next to the field. A
+   * photo set for a spot another photo of its business is already going to stays waiting,
+   * with the card's warning, until one of them changes.
+   */
   function commit(key: ItemKey, next: Drafts, fieldId: string) {
     setDrafts(next);
     const reason = incompleteReason(key, next);
-    if (reason) {
-      setItemErrors((prev) => ({ ...prev, [key]: reason }));
-      setTimeout(() => document.getElementById(fieldId)?.focus(), 0);
+    const [kind, id] = key.split(":");
+    const conflict = kind === "photo" ? placementConflicts(allPhotos, next.photos).get(Number(id)) : undefined;
+    if (reason || conflict) {
+      setItemErrors((prev) => ({ ...prev, [key]: reason ?? conflict! }));
+      setTimeout(() => document.getElementById(conflict && !reason ? `placement-${id}` : fieldId)?.focus(), 0);
       return;
     }
     setItemErrors((prev) => withoutKey(prev, key));
@@ -225,6 +242,15 @@ export default function ReviewsPage({ initialType = "all" }: { initialType?: Rev
     setStatus(null);
     const batchPlan = planned;
     if (batchPlan.keys.length === 0 || !queue) return;
+    // Never send two photos for one spot (e.g. both restored to Ready after a reload): say which, send nothing.
+    const sending = new Set(batchPlan.keys);
+    const sentPhotos = Object.fromEntries(Object.entries(drafts.photos).filter(([id]) => sending.has(itemKey.photo(Number(id)))));
+    const clashes = placementConflicts(allPhotos, sentPhotos);
+    if (clashes.size > 0) {
+      setFailures(Object.fromEntries([...clashes].map(([id, why]) => [itemKey.photo(id), why])));
+      setStatus(["Nothing was saved.", "Two photos of one business are set for the same spot. Use Change on one of them, then save."]);
+      return;
+    }
     const result = await form.run(async () => {
       if (!token) throw new ApiError(401, "Your session has ended. Log in again.");
       try {
@@ -444,7 +470,7 @@ export default function ReviewsPage({ initialType = "all" }: { initialType?: Rev
       {queue && (
         <section aria-labelledby="waiting-heading" className="flex flex-col gap-4">
           <h3 id="waiting-heading" className="font-display text-[18px] font-bold text-[#423926]">
-            Waiting ({counts.all})
+            Waiting ({counts[type]})
           </h3>
           <div role="group" aria-label="Show" className="flex flex-wrap gap-2">
             {REVIEW_TYPES.map((t) => (

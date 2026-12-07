@@ -238,7 +238,7 @@ describe("ReviewsPage: saving", () => {
       text_edits: [{ id: 100, action: "publish", value: "We restore furniture by hand.", submitted_at: "2026-12-01T09:00:00Z" }],
     });
     const status = within(screen.getByRole("status"));
-    expect(status.getByText("Saved. 3 approved, 0 not approved.")).toBeTruthy();
+    expect(status.getByText("Saved. 3 approved.")).toBeTruthy();
     expect(status.getByText("Emailed 2 owners.")).toBeTruthy();
     expect(screen.queryByRole("region", { name: /^Ready to send/ })).toBeNull();
     expect(screen.getByText("Nothing is waiting for a decision.")).toBeTruthy();
@@ -256,7 +256,7 @@ describe("ReviewsPage: saving", () => {
     await click(ready().getByRole("button", { name: "Save 3 decisions and email owners" }));
 
     const status = within(screen.getByRole("status"));
-    expect(status.getByText("Saved. 2 approved, 0 not approved.")).toBeTruthy();
+    expect(status.getByText("Saved. 2 approved.")).toBeTruthy();
     expect(status.getByText("Emailed 1 owner.")).toBeTruthy();
     expect(status.getByText("Couldn't email about Juniper Lane (The email could not be sent. The decisions are saved.).")).toBeTruthy();
     expect(status.getByText(/1 decision wasn't saved/)).toBeTruthy();
@@ -285,6 +285,34 @@ describe("ReviewsPage: saving", () => {
     const leaving = new Event("beforeunload", { cancelable: true });
     window.dispatchEvent(leaving);
     expect(leaving.defaultPrevented).toBe(true);
+  });
+
+  it("says what each kind of no was: sent back, declined, dismissed", async () => {
+    mocks.submitReviewBatch.mockResolvedValue({
+      listings: [{ key: 20, ok: true, error: null, code: null }],
+      photos: [{ photo_id: 41, ok: true, error: null, code: null }],
+      text_edits: [{ key: 100, ok: true, error: null, code: null }],
+      emails: [],
+    });
+    await click(cardOf("Comstock Clay").getByRole("button", { name: "Needs changes" }));
+    fireEvent.change(cardOf("Comstock Clay").getByLabelText("What should the owner change? (required)"), { target: { value: "Add your hours." } });
+    await click(cardOf("Comstock Clay").getByRole("button", { name: "Send back with this note" }));
+    await click(photoItem().getByLabelText("Decline"));
+    fireEvent.change(photoItem().getByLabelText("Note to the owner (required)"), { target: { value: "Too dark." } });
+    await click(screen.getByRole("button", { name: "Decline with this note" }));
+    await click(editItem().getByRole("button", { name: "Dismiss" }));
+    fireEvent.change(editItem().getByLabelText("Reason for the owner (required)"), { target: { value: "Keep it about the shop." } });
+    await click(editItem().getByRole("button", { name: "Dismiss with this reason" }));
+
+    await click(ready().getByRole("button", { name: "Save 3 decisions and email owners" }));
+
+    expect(within(screen.getByRole("status")).getByText("Saved. 1 sent back, 1 declined, 1 dismissed.")).toBeTruthy();
+  });
+
+  it("counts what the chosen filter shows in the Waiting heading", async () => {
+    expect(screen.getByRole("heading", { name: "Waiting (3)" })).toBeTruthy();
+    await click(screen.getByRole("button", { name: "Photos (1)" }));
+    expect(screen.getByRole("heading", { name: "Waiting (1)" })).toBeTruthy();
   });
 
   it("names no person and promises no time", () => {
@@ -413,5 +441,64 @@ describe("ReviewsPage: something changed after the page opened", () => {
     await renderPage();
     expect(screen.queryByRole("region", { name: /^Ready to send/ })).toBeNull();
     expect(cardOf("Comstock Clay").getByText(/This listing changed after you decided/)).toBeTruthy();
+  });
+});
+
+describe("ReviewsPage: two photos for one spot", () => {
+  async function renderTwoPhotos() {
+    cleanup();
+    const two = queue();
+    const [photo] = two.cards[0].photos;
+    two.cards[0].photos = [photo, { ...photo, id: 42, caption: "Counter" }];
+    mocks.getReviewQueue.mockResolvedValue(two);
+    await renderPage();
+  }
+  const counterItem = () => within(screen.getByRole("listitem", { name: "Photo from Juniper Lane: Counter" }));
+
+  /** Approve (to Ready, in the owner's spot), Change, then choose `spot`. */
+  async function approveAs(item: () => ReturnType<typeof within>, caption: string, spot: string) {
+    await click(item().getByLabelText("Approve"));
+    await click(within(ready().getByRole("listitem", { name: `Juniper Lane: Photo: ${caption}` })).getByRole("button", { name: /^Change/ }));
+    await act(async () => {
+      fireEvent.change(item().getByLabelText("Placement"), { target: { value: spot } });
+    });
+  }
+
+  it("keeps the second photo for the main spot waiting, with the warning, until one changes", async () => {
+    await renderTwoPhotos();
+    await approveAs(photoItem, "Front", "main");
+    expect(ready().getByRole("listitem", { name: "Juniper Lane: Photo: Front" }).textContent).toContain("Approved as main photo");
+
+    await approveAs(counterItem, "Counter", "main");
+
+    expect(counterItem().getByText(/Another photo of this business is also set as the main photo/)).toBeTruthy();
+    expect(ready().queryByRole("listitem", { name: "Juniper Lane: Photo: Counter" })).toBeNull();
+    expect(ready().getByRole("heading", { name: "Ready to send (1)" })).toBeTruthy();
+
+    // Choosing the gallery instead sends it to Ready.
+    await act(async () => {
+      fireEvent.change(counterItem().getByLabelText("Placement"), { target: { value: "gallery" } });
+    });
+    expect(ready().getByRole("listitem", { name: "Juniper Lane: Photo: Counter" }).textContent).toContain("Approved for the gallery");
+  });
+
+  it("never sends two photos for one spot, even restored to Ready together", async () => {
+    cleanup();
+    const main = { decision: "approve", spot: { placement: "main", slot: null }, note: "" };
+    window.sessionStorage.setItem(
+      "clf_draft:admin-reviews",
+      JSON.stringify({ drafts: { listings: {}, photos: { 41: main, 42: main }, text: {} }, ready: ["photo:41", "photo:42"] })
+    );
+    const two = queue();
+    const [photo] = two.cards[0].photos;
+    two.cards[0].photos = [photo, { ...photo, id: 42, caption: "Counter" }];
+    mocks.getReviewQueue.mockResolvedValue(two);
+    await renderPage();
+
+    await click(ready().getByRole("button", { name: "Save 2 decisions and email owners" }));
+
+    expect(mocks.submitReviewBatch).not.toHaveBeenCalled();
+    expect(within(screen.getByRole("status")).getByText(/Two photos of one business are set for the same spot/)).toBeTruthy();
+    expect(within(ready().getByRole("listitem", { name: "Juniper Lane: Photo: Counter" })).getByText(/Not saved: Another photo of this business/)).toBeTruthy();
   });
 });
