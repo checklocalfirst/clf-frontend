@@ -120,6 +120,14 @@
   --animate-marquee: marquee 28s linear infinite;
 }
 
+/* Marquees (home ticker, listing discount banner) stand still for visitors whose device
+   asks for less motion. */
+@media (prefers-reduced-motion: reduce) {
+  .animate-marquee {
+    animation: none;
+  }
+}
+
 /* ----------------------------------------------------------
    FONTS — wired to next/font CSS variables
    ---------------------------------------------------------- */
