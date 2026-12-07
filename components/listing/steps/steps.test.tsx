@@ -132,6 +132,21 @@ describe("listing wizard steps send only their own fields", () => {
     expect(sentPatch()).toEqual({ show_hours: false });
   });
 
+  it("Hours clears a day's problem once that day is changed, and keeps the others", async () => {
+    inWizard(<HoursStep />);
+    type("Monday closing time", "08:00");
+    type("Tuesday closing time", "08:00");
+    fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+    // Each day's row, and the summary.
+    await waitFor(() => expect(screen.getAllByText(/Open must be earlier than close/).length).toBe(4));
+
+    type("Monday closing time", "17:00");
+    expect(screen.queryByText("Monday: Open must be earlier than close.")).toBeNull();
+    expect(screen.getAllByText(/Open must be earlier than close/).length).toBe(2); // Tuesday's
+    expect(screen.getByText("Tuesday: Open must be earlier than close.")).toBeTruthy();
+    expect(updateMyBusinessHours).not.toHaveBeenCalled();
+  });
+
   it("Timeline sends the six timeline fields, years as numbers", () => {
     const { patch, fields } = timelinePatch({
       1: { year: "2019", description: "Opened at the Saturday market" },

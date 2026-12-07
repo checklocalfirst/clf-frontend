@@ -9,7 +9,7 @@ import Notice from "./ui/Notice";
 import SwitchRow from "./ui/SwitchRow";
 
 /** The useFormSubmit `field(name)` result for one of these fields. */
-type FieldProps = { id: string; error?: string };
+type FieldProps = { id: string; error?: string; onInput?: () => void };
 export type LocationFieldName = "location_types" | "address" | "city" | "state" | "zip" | "address_label";
 
 /** Labels for useFormSubmit's error summary, keyed by the API's field names. */
@@ -47,10 +47,9 @@ export default function LocationFields({
   return (
     <div className="flex flex-col gap-5">
       <ChipGroup
-        id={typesField.id}
+        {...typesField}
         label="How do customers find you?"
         hint="Choose every one that fits."
-        error={typesField.error}
         options={LOCATION_TYPES.map((value) => ({ value, label: LOCATION_TYPE_LABELS[value] }))}
         selected={values.location_types}
         onToggle={(type) => onChange({ location_types: toggleLocationType(values.location_types, type) })}

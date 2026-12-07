@@ -16,10 +16,15 @@ interface HoursEditorProps {
   value: BusinessHours;
   onChange: (next: BusinessHours) => void;
   errors?: Partial<Record<DayKey, string>>;
+  /**
+   * Gives each day's opening time the id `${idPrefix}${day}`, so a form's error summary can
+   * link to it and focus it (a day with a problem is open, so that box is there).
+   */
+  idPrefix?: string;
 }
 
 /** 7-row weekly hours editor, shared by the business owner and admin dashboards. */
-export default function HoursEditor({ value, onChange, errors }: HoursEditorProps) {
+export default function HoursEditor({ value, onChange, errors, idPrefix }: HoursEditorProps) {
   function patchDay(day: DayKey, patch: Partial<BusinessHoursDay>) {
     onChange({ ...value, [day]: { ...value[day], ...patch } });
   }
@@ -55,6 +60,7 @@ export default function HoursEditor({ value, onChange, errors }: HoursEditorProp
                 <div className="flex w-full items-center gap-2 sm:w-auto">
                   <input
                     type="time"
+                    id={idPrefix && `${idPrefix}${day}`}
                     aria-label={`${DAY_LABELS[day]} opening time`}
                     value={d.open ?? ""}
                     onChange={(e) => patchDay(day, { open: e.target.value })}

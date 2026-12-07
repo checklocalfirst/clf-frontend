@@ -52,4 +52,19 @@ describe("ErrorSummary", () => {
     );
     expect(lines.map((line) => line.message)).toEqual(["Something else."]);
   });
+
+  it("keeps the same message for two fields, each with its label", () => {
+    fieldOnPage("monday");
+    fieldOnPage("tuesday");
+    const problem = "Open must be earlier than close.";
+    const lines = summaryLines(
+      "Please check the highlighted fields.",
+      [
+        { key: "monday", message: problem, label: "Monday", targetId: "monday" },
+        { key: "tuesday", message: problem, label: "Tuesday", targetId: "tuesday" },
+      ],
+      (id) => document.getElementById(id) !== null
+    );
+    expect(lines.map((line) => line.label)).toEqual(["Monday", "Tuesday"]);
+  });
 });
