@@ -14,6 +14,7 @@ import { isPlan, type BillingStatus, type Plan } from "@/lib/billing/plans";
 import type { AccountType } from "@/lib/session";
 import { cleanLocation, type LocationValues } from "@/lib/listing/location";
 import { normalizeEmail, normalizePhone } from "@/lib/normalize";
+import { MIN_PASSWORD, passwordProblem } from "@/lib/password";
 
 export const JOIN_STEPS = ["start", "account", "business", "plan", "payment", "done"] as const;
 export type JoinStep = (typeof JOIN_STEPS)[number];
@@ -219,7 +220,7 @@ export const EMPTY_JOIN_VALUES: JoinValues = {
   address_label: "",
 };
 
-export const MIN_PASSWORD = 8;
+export { MIN_PASSWORD } from "@/lib/password";
 
 export const ACCOUNT_MESSAGES = {
   first_name: "Enter your first name.",
@@ -246,6 +247,10 @@ export function checkAccount(values: JoinValues): Record<string, string> {
     if (!phone.ok) fields.phone = phone.error;
   }
   if (values.password.length < MIN_PASSWORD) fields.password = ACCOUNT_MESSAGES.password;
+  else {
+    const problem = passwordProblem(values.password);
+    if (problem) fields.password = problem;
+  }
   return fields;
 }
 

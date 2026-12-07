@@ -9,6 +9,7 @@ import { apiFetch, ApiError } from "@/lib/api";
 import { useAuth, accountHomeFor } from "@/lib/auth";
 import { BUSINESS_SIGNUP_HREF } from "@/lib/join-now";
 import { normalizeEmail, normalizeFields, normalizePhoneForDisplay } from "@/lib/normalize";
+import { passwordProblem } from "@/lib/password";
 import { useFormSubmit } from "@/lib/useFormSubmit";
 
 const submitCls =
@@ -77,6 +78,9 @@ function PersonalSignupForm({ next }: { next: string | null }) {
     const text = (name: string) => String(fd.get(name) ?? "");
     const password = text("password");
 
+    // The API's rule, checked first so the message lands on the field (lib/password.ts).
+    const problem = passwordProblem(password);
+    if (problem) throw ApiError.validation({ password: problem });
     if (password !== text("confirmPassword")) {
       throw ApiError.validation({ confirmPassword: COPY.passwordMismatch });
     }
