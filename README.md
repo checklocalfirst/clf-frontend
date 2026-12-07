@@ -68,6 +68,7 @@ app/                  Pages (Next.js App Router). One folder per URL.
   account/            Member area      (RequireAuth: user)
   dashboard/          Business owner   (RequireAuth: business)
   admin/              Admin           (RequireAuth: admin)
+  api/revalidate/     Rebuilds a listing page right after its owner or an admin changes it
 components/           Shared UI. FormField, ErrorSummary, StripeCheckout, Header…
   listing/            Listing editors shared by the wizard, signup and dashboard
                       (LocationFields, CategoryPicker, KeywordsEditor, DiscountFields,
@@ -83,13 +84,15 @@ lib/                  Non-UI code
   useFormSubmit.ts    The form hook every form uses
   useFormDraft.ts     Optional "keep what I typed" for long forms
   listing/            The owner's listing: steps, completeness, location rules, public view,
-                      text review (which words wait for review)
+                      text review (which words wait for review), refreshing the public page
+                      after a change (revalidation.ts)
   text/               wordDiff: the word-level diff the Reviews page shows
   billing/            Business plans, signup and checkout calls
   admin/ directory.ts business-dashboard.ts users.ts …   Typed wrappers per API area
   photos/             Photo statuses and spots, owner photo routes, the upload queue hook
   compressImage.ts    Photo checks before upload: HEIC, size rules, scaling down, thumbnail and blur
-  publicCache.ts      How long public pages and API reads are cached (60 s)
+  publicCache.ts      How long public pages and API reads are cached (60 s), and their tags
+  server/             Server-only code: the API key header, who may refresh a listing
 docs/                 Architecture notes
 public/               Images and static files
 *.md at the root      Older API notes from the original build (may be out of date;
@@ -100,6 +103,7 @@ public/               Images and static files
 
 - **Vercel** builds from GitHub: pushes to `main` deploy production and other branches get preview URLs (check Vercel → Project → Settings → Git if that ever changes). Vercel's environment variables hold the real values; nothing secret is read from this repo.
 - Vercel uses Node 24 because of `engines.node`. By default Vercel picks a pnpm version from the lockfile; to build with exactly the version in `packageManager`, set `ENABLE_EXPERIMENTAL_COREPACK=1` in the Vercel project. The move to pnpm 12 has not been through a Vercel build yet, so check the first preview deploy's install log.
+- Listing pages are rebuilt as soon as their owner or an admin changes them (`POST /api/revalidate`, docs/ARCHITECTURE.md "Performance"). That needs no extra environment variable on Vercel.
 - **CI** (`.github/workflows/ci.yml`) runs lint, typecheck, tests and a build on every pull request and push to `main`, with placeholder values.
 - The API deploys separately (Render). If a change needs a new API route or field, the API has to ship first.
 

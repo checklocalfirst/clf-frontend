@@ -5,7 +5,7 @@
  */
 import { apiFetch, ApiError } from "@/lib/api";
 import type { Business, BusinessHours, Photo } from "@/lib/directory";
-import { PUBLIC_READ } from "@/lib/publicCache";
+import { publicBusinessRead } from "@/lib/publicCache";
 import { cityState, isOnlineOnlyBusiness, placeLine, streetAddress } from "./address";
 import type { LocationType } from "./types";
 
@@ -28,7 +28,7 @@ export interface PublicListing extends Omit<Business, "phone" | "email" | "city"
 /** The approved listing, or null when there's no listing at that address (404 NOT_FOUND). */
 export async function getPublicListing(slug: string): Promise<PublicListing | null> {
   try {
-    return await apiFetch<PublicListing>(`/businesses/${encodeURIComponent(slug)}`, PUBLIC_READ);
+    return await apiFetch<PublicListing>(`/businesses/${encodeURIComponent(slug)}`, publicBusinessRead(slug));
   } catch (err) {
     if (err instanceof ApiError && err.status === 404) return null;
     throw err;
