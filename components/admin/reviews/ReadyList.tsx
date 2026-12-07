@@ -11,10 +11,14 @@ export const saveLabel = (count: number) => `Save ${count} ${count === 1 ? "deci
 /**
  * "Ready to send": every decided item, compact and grouped by business, each with a
  * Change link back to the Waiting list. Nothing here is saved until the Save button.
+ * An item the API refused because it changed elsewhere offers Reload, which reads the
+ * queue again (drafts are kept).
  */
 export default function ReadyList({
   groups,
   failures,
+  needReload = [],
+  onReload,
   count,
   onChange,
   onSave,
@@ -24,6 +28,9 @@ export default function ReadyList({
   groups: ReadyGroup[];
   /** Why the API didn't save an item last time. */
   failures: Partial<Record<ItemKey, string>>;
+  /** Items refused because they changed elsewhere: the queue must be read again. */
+  needReload?: readonly ItemKey[];
+  onReload?: () => void;
   count: number;
   onChange: (key: ItemKey) => void;
   onSave: () => void;
@@ -58,6 +65,11 @@ export default function ReadyList({
                     <p role="alert" className="text-[12px] text-red-700">
                       Not saved: {failures[item.key]}
                     </p>
+                  )}
+                  {failures[item.key] && onReload && needReload.includes(item.key) && (
+                    <button type="button" className={`${linkButton} self-start`} disabled={saving} onClick={onReload}>
+                      Reload<span className="sr-only"> the latest for {item.subject}</span>
+                    </button>
                   )}
                 </div>
                 <button type="button" className={linkButton} disabled={saving} onClick={() => onChange(item.key)}>

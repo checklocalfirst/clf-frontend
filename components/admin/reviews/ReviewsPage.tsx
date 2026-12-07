@@ -8,6 +8,7 @@ import { useToken } from "@/lib/auth";
 import { notifyAdminCountsChanged } from "@/lib/admin/needsAttention";
 import {
   cardsOfType,
+  changedElsewhere,
   getReviewQueue,
   REVIEW_TYPE_LABELS,
   REVIEW_TYPES,
@@ -27,6 +28,7 @@ import { placementConflicts } from "../PhotoReviewQueue";
 import TimeAgo from "../TimeAgo";
 import { confirmButton, saveButton } from "./buttons";
 import {
+  changedSinceDecided,
   fieldIds,
   incompleteReason,
   isItemKey,
@@ -34,7 +36,9 @@ import {
   NO_DRAFTS,
   planBatch,
   readyGroups,
+  savedListingDrafts,
   savedPhotoDrafts,
+  savedTextDrafts,
   waitingCards,
   waitingCounts,
   withoutDrafts,
@@ -74,11 +78,10 @@ function prefersReducedMotion(): boolean {
 
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null && !Array.isArray(value);
 
-/** Drafts from sessionStorage, keeping only the three kinds the page knows. */
+/** Drafts from sessionStorage, keeping only well-formed drafts of the three kinds the page knows. */
 function readSavedDrafts(value: unknown): Drafts {
   if (!isRecord(value)) return NO_DRAFTS;
-  const part = (name: keyof Drafts) => (isRecord(value[name]) ? value[name] : {});
-  return { listings: part("listings") as Drafts["listings"], photos: savedPhotoDrafts(value.photos), text: part("text") as Drafts["text"] };
+  return { listings: savedListingDrafts(value.listings), photos: savedPhotoDrafts(value.photos), text: savedTextDrafts(value.text) };
 }
 
 /** "Saved. 3 approved, 1 not approved. Emailed 2 owners.", told honestly when something failed. */
@@ -120,6 +123,8 @@ export default function ReviewsPage({ initialType = "all" }: { initialType?: Rev
   const [leaving, setLeaving] = useState<ItemKey[]>([]);
   const [itemErrors, setItemErrors] = useState<Partial<Record<ItemKey, string>>>({});
   const [failures, setFailures] = useState<Partial<Record<ItemKey, string>>>({});
+  // Refused because they changed elsewhere (the owner edited, another tab decided): reload, don't resend.
+  const [needReload, setNeedReload] = useState<ItemKey[]>([]);
   const [status, setStatus] = useState<string[] | null>(null);
   const statusHeading = useRef<HTMLParagraphElement>(null);
   const form = useFormSubmit();
@@ -134,7 +139,9 @@ export default function ReviewsPage({ initialType = "all" }: { initialType?: Rev
   });
 
   const cards = useMemo(() => queue?.cards ?? [], [queue]);
-  const readySet = useMemo(() => new Set(ready), [ready]);
+  // Decided on a version the queue no longer shows (after a reload): they wait again, with a notice.
+  const changedSince = useMemo(() => changedSinceDecided(cards, drafts), [cards, drafts]);
+  const readySet = useMemo(() => new Set(ready.filter((key) => !changedSince.has(key))), [ready, changedSince]);
   const waiting = useMemo(() => waitingCards(cards, readySet), [cards, readySet]);
   const counts = useMemo(() => waitingCounts(waiting), [waiting]);
   const shown = useMemo(() => cardsOfType(waiting, type), [waiting, type]);
@@ -198,9 +205,20 @@ export default function ReviewsPage({ initialType = "all" }: { initialType?: Rev
   function change(key: ItemKey) {
     setReady((prev) => prev.filter((k) => k !== key));
     setFailures((prev) => withoutKey(prev, key));
+    setNeedReload((prev) => prev.filter((k) => k !== key));
     setType("all");
     // Focusing the item scrolls it into view.
     setTimeout(() => document.getElementById(`review-item-${key}`)?.focus(), 0);
+  }
+
+  /**
+   * Reads the queue again, keeping every draft. Items decided elsewhere drop out; items the
+   * owner changed come back to Waiting with a notice (changedSinceDecided).
+   */
+  function reloadQueue() {
+    setFailures((prev) => Object.fromEntries(Object.entries(prev).filter(([key]) => !needReload.includes(key as ItemKey))));
+    setNeedReload([]);
+    refetch();
   }
 
   async function save() {
@@ -229,16 +247,18 @@ export default function ReviewsPage({ initialType = "all" }: { initialType?: Rev
 
     const outcome = result.value;
     // Anything the response doesn't mention was part of a request that succeeded.
-    const failed = new Map<ItemKey, string>([
-      ...outcome.listings.filter((r) => !r.ok).map((r) => [itemKey.listing(r.key), r.error ?? ""] as const),
-      ...outcome.photos.filter((r) => !r.ok).map((r) => [itemKey.photo(r.photo_id), r.error ?? ""] as const),
-      ...outcome.text_edits.filter((r) => !r.ok).map((r) => [itemKey.text(r.key), r.error ?? ""] as const),
-    ]);
+    const refused = [
+      ...outcome.listings.filter((r) => !r.ok).map((r) => ({ key: itemKey.listing(r.key), error: r.error, code: r.code })),
+      ...outcome.photos.filter((r) => !r.ok).map((r) => ({ key: itemKey.photo(r.photo_id), error: r.error, code: r.code })),
+      ...outcome.text_edits.filter((r) => !r.ok).map((r) => ({ key: itemKey.text(r.key), error: r.error, code: r.code })),
+    ];
+    const failed = new Map<ItemKey, string>(refused.map((r) => [r.key, r.error || "Not saved. Try again."]));
     const saved = new Set(batchPlan.keys.filter((key) => !failed.has(key)));
     const ids = (kind: string) => new Set([...saved].filter((key) => key.startsWith(`${kind}:`)).map((key) => Number(key.split(":")[1])));
 
     setStatus(outcomeMessages(batchPlan, saved, outcome, cards));
-    setFailures(Object.fromEntries([...failed].map(([key, why]) => [key, why || "Not saved. Try again."])));
+    setFailures(Object.fromEntries(failed));
+    setNeedReload(refused.filter((r) => changedElsewhere(r.code)).map((r) => r.key));
     setReady((prev) => prev.filter((key) => !saved.has(key)));
     setDrafts((prev) => withoutDrafts(prev, saved));
     setData(withoutReviewed(queue, { listings: ids("listing"), photos: ids("photo"), text_edits: ids("text") }));
@@ -322,6 +342,7 @@ export default function ReviewsPage({ initialType = "all" }: { initialType?: Rev
               onCommit={(next: ListingDraft) => commit(listingKey, { ...drafts, listings: { ...drafts.listings, [business.id]: next } }, fieldIds.listingNote(business.id))}
               noteId={fieldIds.listingNote(business.id)}
               error={itemErrors[listingKey] ?? null}
+              notice={changedSince.get(listingKey) ?? null}
               disabled={form.submitting}
             />
           </div>
@@ -350,11 +371,17 @@ export default function ReviewsPage({ initialType = "all" }: { initialType?: Rev
                       draft={draft}
                       onDraft={(next: TextDraft) => updateDraft(key, (prev) => ({ ...prev, text: { ...prev.text, [edit.id]: next } }))}
                       onCommit={(next: TextDraft) =>
-                        commit(key, { ...drafts, text: { ...drafts.text, [edit.id]: next } }, next.action === "dismiss" ? fieldIds.textNote(edit.id) : fieldIds.textValue(edit.id))
+                        // Deciding is about the owner's words as shown now (the notice said if they changed).
+                        commit(
+                          key,
+                          { ...drafts, text: { ...drafts.text, [edit.id]: { ...next, base_submitted_at: edit.submitted_at } } },
+                          next.action === "dismiss" ? fieldIds.textNote(edit.id) : fieldIds.textValue(edit.id)
+                        )
                       }
                       valueId={fieldIds.textValue(edit.id)}
                       noteId={fieldIds.textNote(edit.id)}
                       error={itemErrors[key] ?? null}
+                      notice={changedSince.get(key) ?? null}
                       disabled={form.submitting}
                     />
                   </div>
@@ -391,7 +418,17 @@ export default function ReviewsPage({ initialType = "all" }: { initialType?: Rev
       )}
 
       {queue && (readyCount > 0 || form.summary.title) && (
-        <ReadyList groups={groups} failures={failures} count={readyCount} onChange={change} onSave={() => void save()} saving={form.submitting} summary={form.summary} />
+        <ReadyList
+          groups={groups}
+          failures={failures}
+          needReload={needReload}
+          onReload={reloadQueue}
+          count={readyCount}
+          onChange={change}
+          onSave={() => void save()}
+          saving={form.submitting || loading}
+          summary={form.summary}
+        />
       )}
 
       {loading && !queue && <p className="font-body text-[14px] text-[#596155]">Loading reviews…</p>}

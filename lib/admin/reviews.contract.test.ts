@@ -51,9 +51,9 @@ describe("POST /admin/reviews, as the API sends it", () => {
     const outcome = await submitReviewBatch("admin-token", { listings: [], photos: [], text_edits: [] });
 
     expect(outcome).toEqual({
-      listings: batchFixture.data.results.listings.map((r) => ({ key: r.business_id, ok: r.ok, error: null })),
+      listings: batchFixture.data.results.listings.map((r) => ({ key: r.business_id, ok: r.ok, error: null, code: null })),
       photos: [],
-      text_edits: batchFixture.data.results.text_edits.map((r) => ({ key: r.id, ok: r.ok, error: null })),
+      text_edits: batchFixture.data.results.text_edits.map((r) => ({ key: r.id, ok: r.ok, error: null, code: null })),
       emails: batchFixture.data.emails.map((e) => ({ business_id: e.business_id, sent: e.sent, error: null })),
     });
     expect(outcome.text_edits.length).toBeGreaterThan(0);

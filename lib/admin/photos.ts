@@ -131,6 +131,8 @@ export interface ReviewResult {
   ok: boolean;
   /** Why this decision wasn't saved, for the admin. */
   error: string | null;
+  /** The API's reason code when it wasn't saved, e.g. PHOTO_ALREADY_REVIEWED (decided in another tab). */
+  code: string | null;
 }
 
 export interface ReviewEmail {
@@ -172,7 +174,8 @@ export function readReviewOutcome(body: unknown): ReviewOutcome {
     if (photoId === null) return [];
     const error = errorText(r.error);
     const ok = typeof r.ok === "boolean" ? r.ok : typeof r.success === "boolean" ? r.success : error === null;
-    return [{ photo_id: photoId, ok, error: ok ? null : (error ?? "This decision wasn't saved. Try again.") }];
+    const code = typeof r.code === "string" && !ok ? r.code : null;
+    return [{ photo_id: photoId, ok, error: ok ? null : (error ?? "This decision wasn't saved. Try again."), code }];
   });
 
   const emails: ReviewEmail[] = rawEmails.filter(isRecord).flatMap((e) =>

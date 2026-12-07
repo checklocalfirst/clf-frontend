@@ -10,6 +10,12 @@
  * A photo's draft is PhotoReviewCard's `{ decision, spot, note }`: Approve starts with the
  * spot the owner asked for (a milestone included), and `draftToDecision` turns it into the
  * API's `{ placement, timeline_slot }`.
+ *
+ * Listing and text drafts remember the version they were decided on (`base_version`,
+ * `base_submitted_at`), and that is what the batch sends, so the API refuses a decision on
+ * words the owner has changed since. Drafts outlive a reload, so after one a draft whose
+ * version no longer matches the queue is "changed since" (`changedSinceDecided`): it leaves
+ * Ready and waits with a notice, its note or rewrite kept, until the admin decides again.
  */
 import { ADMIN_FIELD_LABELS, type ListingDecision, type ReviewBatch, type ReviewCard, type TextDecision } from "@/lib/admin/reviews";
 import { spotFromKey, spotLabel, type PhotoSpot } from "@/lib/photos/model";
@@ -19,6 +25,8 @@ export interface ListingDraft {
   decision: "approve" | "needs_changes";
   /** Required to send it back; emailed to the owner. */
   note: string;
+  /** The listing's text_version this was decided on. */
+  base_version: string;
 }
 
 export interface TextDraft {
@@ -27,6 +35,8 @@ export interface TextDraft {
   value: string;
   /** Required to dismiss; emailed to the owner. */
   note: string;
+  /** The edit's submitted_at when this draft was started (the owner's words it answers). */
+  base_submitted_at: string;
 }
 
 export interface Drafts {
@@ -50,18 +60,81 @@ function savedPhotoDraft(value: unknown): DecisionDraft | null {
   return spot && spot.placement === placement ? { decision: value.decision, spot, note: value.note } : null;
 }
 
+/** Each well-formed entry of a saved `{ [id]: draft }` record. */
+function savedRecord<T>(value: unknown, read: (saved: unknown) => T | null): Record<number, T> {
+  const drafts: Record<number, T> = {};
+  if (!isRecord(value)) return drafts;
+  for (const [id, saved] of Object.entries(value)) {
+    const draft = read(saved);
+    if (draft) drafts[Number(id)] = draft;
+  }
+  return drafts;
+}
+
 /**
  * Photo drafts kept in sessionStorage. One in another shape (from before photo spots, or
  * damaged) is dropped, so its photo simply waits for a decision again.
  */
 export function savedPhotoDrafts(value: unknown): Drafts["photos"] {
-  const drafts: Drafts["photos"] = {};
-  if (!isRecord(value)) return drafts;
-  for (const [id, saved] of Object.entries(value)) {
-    const draft = savedPhotoDraft(saved);
-    if (draft) drafts[Number(id)] = draft;
+  return savedRecord(value, savedPhotoDraft);
+}
+
+const text = (value: unknown): string => (typeof value === "string" ? value : "");
+
+/**
+ * Listing drafts kept in sessionStorage. One saved before versions were kept has an empty
+ * `base_version`, so it counts as changed since and waits for a fresh decision.
+ */
+export function savedListingDrafts(value: unknown): Drafts["listings"] {
+  return savedRecord(value, (saved) =>
+    isRecord(saved) && (saved.decision === "approve" || saved.decision === "needs_changes")
+      ? { decision: saved.decision, note: text(saved.note), base_version: text(saved.base_version) }
+      : null
+  );
+}
+
+/** Text drafts kept in sessionStorage; like listings, one without its base counts as changed since. */
+export function savedTextDrafts(value: unknown): Drafts["text"] {
+  return savedRecord(value, (saved) =>
+    isRecord(saved)
+      ? {
+          action: saved.action === "publish" || saved.action === "dismiss" ? saved.action : null,
+          value: text(saved.value),
+          note: text(saved.note),
+          base_submitted_at: text(saved.base_submitted_at),
+        }
+      : null
+  );
+}
+
+/** Two API timestamps for the same moment, however they're written. */
+function sameMoment(a: string, b: string): boolean {
+  const [x, y] = [Date.parse(a), Date.parse(b)];
+  return Number.isNaN(x) || Number.isNaN(y) ? a === b : x === y;
+}
+
+export const CHANGED_SINCE_NOTICES = {
+  listing: "This listing changed after you decided. Check the full listing again, then decide.",
+  text: "The owner changed this text after you started. Your draft is kept: check it against their latest words, then decide again.",
+} as const;
+
+/**
+ * Items whose draft was made on an older version than the queue now shows, with the notice
+ * to show on each. They are never sent and never shown as Ready until decided again.
+ */
+export function changedSinceDecided(cards: readonly ReviewCard[], drafts: Drafts): Map<ItemKey, string> {
+  const changed = new Map<ItemKey, string>();
+  for (const card of cards) {
+    const listingDraft = drafts.listings[card.business.id];
+    if (card.listing && listingDraft && listingDraft.base_version !== card.listing.text_version) {
+      changed.set(itemKey.listing(card.business.id), CHANGED_SINCE_NOTICES.listing);
+    }
+    for (const edit of card.text_edits) {
+      const draft = drafts.text[edit.id];
+      if (draft && !sameMoment(draft.base_submitted_at, edit.submitted_at)) changed.set(itemKey.text(edit.id), CHANGED_SINCE_NOTICES.text);
+    }
   }
-  return drafts;
+  return changed;
 }
 
 /** One item on the page: `listing:<business id>`, `photo:<photo id>` or `text:<edit id>`. */
@@ -210,13 +283,14 @@ export interface PlannedBatch {
   approved: Map<ItemKey, boolean>;
 }
 
-/** The one POST /admin/reviews for every Ready item that's still complete. */
+/** The one POST /admin/reviews for every Ready item that's still complete and not changed since. */
 export function planBatch(cards: readonly ReviewCard[], drafts: Drafts, ready: ReadonlySet<ItemKey>): PlannedBatch {
   const batch: ReviewBatch = { listings: [], photos: [], text_edits: [] };
   const fields: PlannedBatch["fields"] = [];
   const keys: ItemKey[] = [];
   const approved = new Map<ItemKey, boolean>();
-  const include = (key: ItemKey) => ready.has(key) && incompleteReason(key, drafts) === null;
+  const changed = changedSinceDecided(cards, drafts);
+  const include = (key: ItemKey) => ready.has(key) && !changed.has(key) && incompleteReason(key, drafts) === null;
 
   for (const card of cards) {
     const { business } = card;
@@ -224,9 +298,10 @@ export function planBatch(cards: readonly ReviewCard[], drafts: Drafts, ready: R
     const listingDraft = drafts.listings[business.id];
     if (card.listing && listingDraft && include(listingKey)) {
       fields.push({ name: `listings.${batch.listings.length}.note`, key: listingKey });
+      // The version decided on, not the one on the page now: see changedSinceDecided.
       const decision: ListingDecision =
         listingDraft.decision === "approve"
-          ? { business_id: business.id, decision: "approve" }
+          ? { business_id: business.id, decision: "approve", ...(listingDraft.base_version ? { text_version: listingDraft.base_version } : {}) }
           : { business_id: business.id, decision: "needs_changes", note: listingDraft.note.trim() };
       batch.listings.push(decision);
       keys.push(listingKey);
@@ -249,11 +324,11 @@ export function planBatch(cards: readonly ReviewCard[], drafts: Drafts, ready: R
       if (!draft?.action || !include(key)) continue;
       const index = batch.text_edits.length;
       fields.push({ name: `text_edits.${index}.value`, key }, { name: `text_edits.${index}.note`, key });
-      // submitted_at is what the admin saw: the API refuses if the owner changed the text since.
+      // The owner's version the draft answers: the API refuses if they changed the text since.
       const decision: TextDecision =
         draft.action === "publish"
-          ? { id: edit.id, action: "publish", value: draft.value.trim(), submitted_at: edit.submitted_at }
-          : { id: edit.id, action: "dismiss", note: draft.note.trim(), submitted_at: edit.submitted_at };
+          ? { id: edit.id, action: "publish", value: draft.value.trim(), submitted_at: draft.base_submitted_at }
+          : { id: edit.id, action: "dismiss", note: draft.note.trim(), submitted_at: draft.base_submitted_at };
       batch.text_edits.push(decision);
       keys.push(key);
       approved.set(key, draft.action === "publish");
