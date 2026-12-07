@@ -96,7 +96,11 @@ Every response carries a few security headers (`lib/securityHeaders.ts`, sent by
 
 ## Signup and billing
 
-- **Members:** `/signup` → `POST /auth/signup/user` → `/login?registered=1`. Premium membership is a Stripe subscription started from `/account/membership`.
+- **Members:** `/signup` → `POST /auth/signup/user` → `/login?registered=1`. The form (`app/signup/_member/`) checks every field at once with the API's own messages (`checkMemberSignup`), and `EMAIL_TAKEN` shows "Log in instead" and "reset your password" under the Email field. `?next=` (e.g. from a listing's Save button) survives every link away: "Log in" (`loginHref`), the Business account toggle (`businessSignupHref`), login's "Sign up" (`memberSignupHref`), and the redirect after signing up.
+- **A member's Premium** (`/account/membership`, `lib/premium.ts`): Stripe is the source of truth, read through `POST /stripe/premium-user/sync` when the page opens and whenever its tab gets focus.
+  - The card form says what is charged today ("$10/month, billed today.") and has Back. Starting checkout again (another tab, or after Back) gets the same open checkout from the API, so only one payment can go through.
+  - After paying: "Payment received. Activating your membership…", polling sync every 1.5 s until Premium is on (`usePremiumMembership`), never the offer again meanwhile. "Already Premium" (`ALREADY_ACTIVE`) shows the membership.
+  - Cancel and keep work like the owner billing page: "Cancel your membership?" sets it to end with the paid period, a pending end shows after a reload with "Keep my membership", and dates are `formatBillingDate` (Pacific time, like the emails).
 - **Businesses** sign up account-first at `/signup?type=business` (code in `app/signup/_business/`): Start, Account, Business, Plan, Payment, You're in ("Join 1 of 6" … "6 of 6").
   1. **Start** asks "I own a local business" or "I'm a local shopper" (shoppers go to `/signup`).
   2. **Account**: name, email, mobile phone and password. Checked in the browser; nothing is sent yet.
