@@ -8,7 +8,11 @@ const router = { push: vi.fn(), replace: vi.fn() };
 vi.mock("next/navigation", () => ({ useRouter: () => router }));
 
 const resetPassword = vi.fn();
-vi.mock("./password", () => ({ resetPassword: (...args: unknown[]) => resetPassword(...args) }));
+const rememberEmailForNewLink = vi.fn();
+vi.mock("./password", () => ({
+  resetPassword: (...args: unknown[]) => resetPassword(...args),
+  rememberEmailForNewLink: (...args: unknown[]) => rememberEmailForNewLink(...args),
+}));
 
 afterEach(() => {
   cleanup();
@@ -64,6 +68,32 @@ describe("ResetPasswordForm", () => {
     await waitFor(() =>
       expect(resetPassword).toHaveBeenCalledWith("correct horse", { email: "jordan@example.com", code: "123456" })
     );
+  });
+
+  it("refuses a password Supabase would refuse before the link is used up", async () => {
+    render(<ResetPasswordForm tokenHash="pkce_abc" />);
+    const tooLong = "é".repeat(37); // 37 characters, 74 bytes
+    type("New password", tooLong);
+    type("Confirm new password", tooLong);
+    fireEvent.click(screen.getByRole("button", { name: "Set new password" }));
+    await screen.findAllByText("Use a shorter password (72 characters at most).");
+    expect(resetPassword).not.toHaveBeenCalled();
+  });
+
+  it("after too many wrong codes, says so on the code box and offers a new code for that email", async () => {
+    const message = "Too many wrong codes for this email. Request a new code, then try again.";
+    resetPassword.mockRejectedValue(new ApiError(429, message, { code: "RATE_LIMITED", fields: { code: message } }));
+    render(<ResetPasswordForm tokenHash={null} />);
+    type("Email", "jordan@example.com");
+    type("Code from the email", "11111111");
+    type("New password", "correct horse");
+    type("Confirm new password", "correct horse");
+    fireEvent.click(screen.getByRole("button", { name: "Set new password" }));
+
+    const link = await screen.findByRole("link", { name: "Send me a new link and code" });
+    expect(screen.getByLabelText("Code from the email").getAttribute("aria-invalid")).toBe("true");
+    fireEvent.click(link);
+    expect(rememberEmailForNewLink).toHaveBeenCalledWith("jordan@example.com");
   });
 
   it("offers a new link when the link or code has expired", async () => {

@@ -1,12 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import ErrorSummary from "@/components/ErrorSummary";
 import Footer from "@/components/Footer";
 import FormField from "@/components/FormField";
 import Header from "@/components/Header";
-import { requestPasswordReset } from "@/app/reset-password/password";
+import { requestPasswordReset, takeEmailForNewLink } from "@/app/reset-password/password";
 import { ApiError } from "@/lib/api";
 import { normalizeEmail } from "@/lib/normalize";
 import { useFormSubmit } from "@/lib/useFormSubmit";
@@ -19,6 +19,13 @@ export default function ForgotPasswordPage() {
   const [email, setEmail] = useState("");
   const [sentTo, setSentTo] = useState<string | null>(null);
   const form = useFormSubmit({ fields: { email: { label: "Email", id: "forgot_email" } } });
+
+  // Sent here from an expired code or an old email's link: start with that email.
+  useEffect(() => {
+    const handedOver = takeEmailForNewLink();
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- sessionStorage is client-only; reading it during render would cause a hydration mismatch
+    if (handedOver) setEmail((typed) => typed || handedOver);
+  }, []);
 
   const submit = form.handleSubmit(async () => {
     const normalized = normalizeEmail(email);

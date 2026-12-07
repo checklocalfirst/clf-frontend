@@ -75,6 +75,14 @@ describe("parseApiError", () => {
     expect(err.code).toBe("RATE_LIMITED");
   });
 
+  it("keeps the API's advice for a rate limit on one field (too many wrong reset codes)", () => {
+    const message = "Too many wrong codes for this email. Request a new code, then try again.";
+    const err = parseApiError(429, { success: false, error: message, code: "RATE_LIMITED", fields: { code: message } });
+    expect(err.message).toBe(message);
+    expect(err.fields).toEqual({ code: message });
+    expect(err.code).toBe("RATE_LIMITED");
+  });
+
   it("never returns an empty message", () => {
     expect(parseApiError(500, null).message).toBe(ERROR_MESSAGES.generic);
     expect(parseApiError(500, "<html>").message).toBe(ERROR_MESSAGES.generic);

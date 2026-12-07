@@ -8,11 +8,12 @@ import FormField from "@/components/FormField";
 import { ApiError, ERROR_MESSAGES } from "@/lib/api";
 import { accountHomeFor } from "@/lib/auth";
 import { normalizeEmail } from "@/lib/normalize";
+import { MIN_PASSWORD, passwordProblem } from "@/lib/password";
 import { sessionFromAuthResponse, writeSession } from "@/lib/session";
 import { useFormSubmit } from "@/lib/useFormSubmit";
-import { resetPassword, type ResetProof } from "./password";
+import { rememberEmailForNewLink, resetPassword, type ResetProof } from "./password";
 
-export const MIN_PASSWORD = 8;
+export { MIN_PASSWORD };
 
 const FIELDS = {
   email: { label: "Email", id: "reset_email" },
@@ -35,13 +36,14 @@ const submitCls =
 export default function ResetPasswordForm({ tokenHash }: { tokenHash: string | null }) {
   const router = useRouter();
   const [values, setValues] = useState({ email: "", code: "", password: "", confirm: "" });
-  const [expired, setExpired] = useState(false);
+  /** The link or code can't be used any more (expired, used, or too many wrong codes). */
+  const [needsNewCode, setNeedsNewCode] = useState(false);
   const form = useFormSubmit({ fields: FIELDS });
 
   const set = (key: keyof typeof values) => (value: string) => setValues((v) => ({ ...v, [key]: value }));
 
   const submit = form.handleSubmit(async () => {
-    setExpired(false);
+    setNeedsNewCode(false);
     const fields: Record<string, string> = {};
     let proof: ResetProof;
     if (tokenHash) {
@@ -52,7 +54,9 @@ export default function ResetPasswordForm({ tokenHash }: { tokenHash: string | n
       if (!values.code.trim()) fields.code = "Enter the code from the email.";
       proof = { email: email.ok ? email.value : "", code: values.code.replace(/\s/g, "") };
     }
-    if (values.password.length < MIN_PASSWORD) fields.password = `Use ${MIN_PASSWORD} or more characters.`;
+    // Checked here because the API uses up the link or code before it saves the password.
+    const problem = passwordProblem(values.password);
+    if (problem) fields.password = problem;
     else if (values.password !== values.confirm) fields.confirm = "The passwords don't match.";
     if (Object.keys(fields).length > 0) throw ApiError.validation(fields);
 
@@ -61,10 +65,12 @@ export default function ResetPasswordForm({ tokenHash }: { tokenHash: string | n
       session = sessionFromAuthResponse(await resetPassword(values.password, proof));
     } catch (err) {
       if (err instanceof ApiError && err.code === "TOKEN_INVALID") {
-        setExpired(true);
+        setNeedsNewCode(true);
         // With a code, point at the code box; a link has nothing to fix on this page.
         if (!tokenHash && !err.hasFieldErrors) throw ApiError.validation({ code: err.message }, err.message);
       }
+      // Too many wrong codes for this email: only a new code helps (the API says so on the code box).
+      if (err instanceof ApiError && err.status === 429 && err.hasFieldErrors) setNeedsNewCode(true);
       throw err;
     }
     if (!session) throw new ApiError(500, ERROR_MESSAGES.generic);
@@ -76,9 +82,14 @@ export default function ResetPasswordForm({ tokenHash }: { tokenHash: string | n
   return (
     <form onSubmit={submit} className="flex flex-col gap-5 w-full" noValidate>
       <ErrorSummary {...form.summary} />
-      {expired && (
+      {needsNewCode && (
         <p className="font-body text-[13px] text-[#423926]">
-          <Link href="/forgot-password" className="text-[#2c4a34] underline font-semibold">
+          <Link
+            href="/forgot-password"
+            // The forgot-password page starts with the email typed here (never in the URL).
+            onClick={() => rememberEmailForNewLink(values.email)}
+            className="text-[#2c4a34] underline font-semibold"
+          >
             Send me a new link and code
           </Link>
         </p>
