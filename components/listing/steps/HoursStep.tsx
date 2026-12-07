@@ -6,7 +6,7 @@ import HoursEditor from "@/components/HoursEditor";
 import { ApiError } from "@/lib/api";
 import { updateMyBusinessHours } from "@/lib/business-dashboard";
 import type { BusinessHours, DayKey } from "@/lib/directory";
-import { DEFAULT_HOURS, DAY_LABELS, mapFieldErrorsToDays, validateHours } from "@/lib/hours";
+import { DEFAULT_HOURS, hoursProblemFields, mapFieldErrorsToDays, validateHours } from "@/lib/hours";
 import { isOnlineOnly } from "@/lib/listing/location";
 import { updateListing } from "@/lib/listing/owner";
 import { useFormSubmit } from "@/lib/useFormSubmit";
@@ -34,9 +34,7 @@ export default function HoursStep() {
       setDayErrors(problems);
       if (Object.keys(problems).length > 0) {
         // Keyed by day for the rows; the summary lists them with the day's name.
-        throw ApiError.validation(
-          Object.fromEntries(Object.entries(problems).map(([day, msg]) => [day, `${DAY_LABELS[day as DayKey]}: ${msg}`]))
-        );
+        throw ApiError.validation(hoursProblemFields(problems));
       }
       try {
         await updateMyBusinessHours(token, listing.slug, hours);

@@ -16,9 +16,9 @@ import {
   type BusinessFull,
 } from "@/lib/admin/businesses";
 import type { BusinessHours, BusinessStatus, BusinessTier, DayKey } from "@/lib/directory";
-import { DEFAULT_HOURS, validateHours, mapFieldErrorsToDays } from "@/lib/hours";
+import { hoursProblemFields, mapFieldErrorsToDays, validateHours } from "@/lib/hours";
 import FormField from "@/components/FormField";
-import HoursEditor from "@/components/HoursEditor";
+import OptionalHoursEditor from "@/components/OptionalHoursEditor";
 import ReviewedFieldHistory from "@/components/admin/business/ReviewedFieldHistory";
 import ChipGroup from "@/components/listing/ui/ChipGroup";
 import SwitchRow from "@/components/listing/ui/SwitchRow";
@@ -136,7 +136,9 @@ export default function AdminBusinessProfilePage() {
   const [form, setForm] = useState<AdminBusinessEditInput>(() => buildForm(business));
   const editor = useFormSubmit({ fields: EDIT_FIELDS, idPrefix: "admin_" });
 
-  const [hoursForm, setHoursForm] = useState<BusinessHours>(() => business.hours ?? DEFAULT_HOURS);
+  // Null while the business has no hours and the admin hasn't chosen "Add hours": nothing
+  // is made up, so a save can only send hours the admin entered.
+  const [hoursForm, setHoursForm] = useState<BusinessHours | null>(() => business.hours);
   const [hoursTouched, setHoursTouched] = useState(false);
   const [hoursErrors, setHoursErrors] = useState<Partial<Record<DayKey, string>>>({});
 
@@ -145,7 +147,7 @@ export default function AdminBusinessProfilePage() {
   if (business !== prevBusiness) {
     setPrevBusiness(business);
     setForm(buildForm(business));
-    setHoursForm(business.hours ?? DEFAULT_HOURS);
+    setHoursForm(business.hours);
     setHoursTouched(false);
     setHoursErrors({});
   }
@@ -176,15 +178,17 @@ export default function AdminBusinessProfilePage() {
 
     // Only validate/send hours when admin actually touched the editor — sending the
     // key at all (even unchanged) is optional, and a partial/invalid object gets
-    // rejected outright, so skip the whole check when it's untouched.
-    if (hoursTouched) {
-      const clientErrors = validateHours(hoursForm);
-      if (Object.keys(clientErrors).length > 0) {
-        setHoursErrors(clientErrors);
-        return;
-      }
+    // rejected outright, so skip the whole check when it's untouched. A blank week
+    // (just after "Add hours") fails here until every day is filled in or Closed.
+    const hours = hoursTouched ? hoursForm : null;
+    if (hours) {
+      const problems = validateHours(hours);
+      setHoursErrors(problems);
+      // Same as the owner's wizard: the rows show each problem, the summary names the day.
+      if (Object.keys(problems).length > 0) throw ApiError.validation(hoursProblemFields(problems));
+    } else {
+      setHoursErrors({});
     }
-    setHoursErrors({});
 
     // Omit empty-string optional fields entirely rather than sending "" — the backend
     // validates url/number fields whenever they're present at all, and "" fails both
@@ -206,7 +210,7 @@ export default function AdminBusinessProfilePage() {
     if (contactEmail !== (business.private_contact_email ?? "")) patch.private_contact_email = contactEmail || null;
     // Optional key — only send it when admin actually edited hours, never as
     // null/partial.
-    if (hoursTouched) patch.hours = hoursForm;
+    if (hours) patch.hours = hours;
     // Same cleanup the API does (phone digits, 2-letter state, https:// links…).
     const { values: cleaned, fields } = normalizeFields(patch, EDIT_RULES);
     if (Object.keys(fields).length > 0) throw ApiError.validation(fields);
@@ -217,7 +221,7 @@ export default function AdminBusinessProfilePage() {
       toast.success("Business updated.");
     } catch (err) {
       // Day-specific hours problems also show on their rows; the summary lists them all.
-      if (err instanceof ApiError && hoursTouched) setHoursErrors(mapFieldErrorsToDays(err.fields));
+      if (err instanceof ApiError && hours) setHoursErrors(mapFieldErrorsToDays(err.fields));
       throw err;
     }
   });
@@ -451,13 +455,16 @@ export default function AdminBusinessProfilePage() {
         <p className="font-display font-bold text-[11px] text-[#b7a78c] uppercase tracking-widest pt-2">
           Hours
         </p>
-        <HoursEditor
+        <OptionalHoursEditor
           value={hoursForm}
           onChange={(next) => {
-            setHoursTouched(true);
+            // Backing out of "Add hours" leaves hours alone, exactly as if never touched.
+            setHoursTouched(next !== null);
             setHoursForm(next);
+            if (!next) setHoursErrors({});
           }}
           errors={hoursErrors}
+          removable={!business.hours}
         />
 
         <p className="font-display font-bold text-[11px] text-[#b7a78c] uppercase tracking-widest pt-2">
