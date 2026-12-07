@@ -1,6 +1,8 @@
 "use client";
 
 import {
+  useEffect,
+  useRef,
   useState,
   type FocusEvent,
   type InputHTMLAttributes,
@@ -29,7 +31,8 @@ type BaseProps = {
   className?: string;
   /**
    * Cleans the value when the field loses focus, e.g. normalizePhoneForDisplay from
-   * lib/normalize.ts. A problem is shown under the field straight away.
+   * lib/normalize.ts. A problem is shown under the field when it loses focus (once a press
+   * on another control is released, so the error can't move that control mid-click).
    */
   normalize?: (raw: string) => NormalizeResult;
   /** Receives the cleaned value. Needed for controlled fields; uncontrolled ones are updated in place. */
@@ -54,6 +57,50 @@ export type FormFieldProps = InputProps | TextareaProps | SelectProps;
 
 const OWN_KEYS: OwnKeys[] = ["label", "id", "error", "hint", "className", "normalize", "onNormalize", "as"];
 
+/*
+ * Pressing another control (Continue) takes focus off a field partway through the press. If
+ * the field's blur error appeared then, it would push that control down before the press
+ * ended, and the press would miss it. So an error found during a press waits until the
+ * press is over. A press lasts from pointerdown to its click: on a phone the field loses
+ * focus after the finger lifts, just before the click.
+ */
+let presses = 0; // counts presses, so an old press's fallback can't end a newer one
+let pressing = false;
+let waiting: (() => void)[] = [];
+let listening = false;
+
+function endPress() {
+  pressing = false;
+  const show = waiting;
+  waiting = [];
+  setTimeout(() => show.forEach((fn) => fn()), 0); // after the click's own handlers
+}
+
+function listenForPresses() {
+  if (listening || typeof window === "undefined") return;
+  listening = true;
+  window.addEventListener("pointerdown", () => {
+    presses += 1;
+    pressing = true;
+  }, true);
+  window.addEventListener("click", endPress, true);
+  // A press that ends without a click (a scroll, a drag, a release outside the window).
+  const noClick = () => {
+    const press = presses;
+    setTimeout(() => {
+      if (pressing && press === presses) endPress();
+    }, 1000);
+  };
+  window.addEventListener("pointerup", noClick, true);
+  window.addEventListener("pointercancel", noClick, true);
+}
+
+/** Runs `show` now, or once the press in progress is over. */
+function whenPressEnds(show: () => void) {
+  if (pressing) waiting.push(show);
+  else show();
+}
+
 /** The props that belong on the input/textarea/select itself. */
 function controlProps<P extends object>(props: P): Omit<P, OwnKeys> {
   const rest: Record<string, unknown> = { ...(props as Record<string, unknown>) };
@@ -73,6 +120,15 @@ export default function FormField(props: FormFieldProps) {
   // A problem found by `normalize` on blur; cleared as soon as the person edits again.
   const [blurError, setBlurError] = useState<string | null>(null);
   const shownError = error || blurError || undefined;
+  // Edits so far, so a blur error held during a press isn't shown over a newer edit.
+  const edits = useRef(0);
+  useEffect(() => {
+    if (normalize) listenForPresses();
+  }, [normalize]);
+  function edited() {
+    edits.current += 1;
+    setBlurError(null);
+  }
 
   const errorId = `${id}-error`;
   const hintId = `${id}-hint`;
@@ -94,7 +150,10 @@ export default function FormField(props: FormFieldProps) {
     }
     const result = normalize(raw);
     if (!result.ok) {
-      setBlurError(result.error);
+      const at = edits.current;
+      whenPressEnds(() => {
+        if (edits.current === at) setBlurError(result.error);
+      });
       return;
     }
     setBlurError(null);
@@ -113,7 +172,7 @@ export default function FormField(props: FormFieldProps) {
         {...a11y}
         className={`${textareaBase} ${shownError ? errBorder : okBorder}`}
         onChange={(e) => {
-          setBlurError(null);
+          edited();
           rest.onChange?.(e);
         }}
         onBlur={(e) => {
@@ -138,7 +197,7 @@ export default function FormField(props: FormFieldProps) {
         {...a11y}
         className={`${inputBase} ${shownError ? errBorder : okBorder}`}
         onChange={(e) => {
-          setBlurError(null);
+          edited();
           rest.onChange?.(e);
         }}
         onBlur={(e) => {
