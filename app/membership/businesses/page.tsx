@@ -295,7 +295,7 @@ export default function BusinessMembershipPage() {
         {/* Cards */}
         <div className="flex flex-col gap-4 md:flex-row md:gap-7 md:justify-center">
           <PricingCard bg="bg-[#9ca889]" {...PRICING_CARDS.community} />
-          <PricingCard bg="bg-[#bc6239]" {...PRICING_CARDS.premium} />
+          <PricingCard bg="bg-terracotta-ink" {...PRICING_CARDS.premium} />
         </div>
       </section>
 

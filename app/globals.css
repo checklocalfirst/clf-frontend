@@ -34,6 +34,11 @@
   --color-tan-ink:      #7a6a4d;   /* tan for text on light backgrounds: AA (4.7:1 or better); #b7a78c is 2.2:1, so fills and borders only */
   --color-warm-gray:    #d9d4cc;   /* image grid placeholders */
 
+  /* Terracotta. The design's #bc6239 is under AA for normal-size text (4.25:1 with white,
+     3.93:1 with cream), so terracotta with text on or in it uses these. */
+  --color-terracotta-ink:   #a8552f;   /* 5.24:1 with white, 4.85:1 with cream */
+  --color-terracotta-hover: #8f4626;   /* hover on terracotta-ink: darker, so contrast goes up (6.84:1 with white) */
+
   /* Ink / Neutrals */
   --color-ink:          #151814;   /* primary headings and body text */
   --color-border:       #dbe0d9;   /* card borders, dividers, header rule */

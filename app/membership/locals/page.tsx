@@ -88,7 +88,7 @@ export default function LocalsMembershipPage() {
             <span className="hidden md:inline"> </span>
             {COPY.heroTaglineLine2}
           </h1>
-          <JoinNowLink className="bg-[#bc6239] rounded-full px-7 py-[14px] md:px-9 md:py-[18px] font-display font-bold text-[13px] md:text-[16px] text-[#faf6e9] uppercase hover:opacity-90 transition-opacity">
+          <JoinNowLink className="bg-terracotta-ink rounded-full px-7 py-[14px] md:px-9 md:py-[18px] font-display font-bold text-[13px] md:text-[16px] text-[#faf6e9] uppercase hover:bg-terracotta-hover transition-colors">
             {COPY.heroCta}
           </JoinNowLink>
         </div>
@@ -208,7 +208,7 @@ export default function LocalsMembershipPage() {
           </div>
         </div>
 
-        <JoinNowLink className="bg-[#bc6239] rounded-full px-8 py-4 font-body font-bold text-[15px] md:text-[16px] text-[#faf6e9] hover:opacity-90 transition-opacity">
+        <JoinNowLink className="bg-terracotta-ink rounded-full px-8 py-4 font-body font-bold text-[15px] md:text-[16px] text-[#faf6e9] hover:bg-terracotta-hover transition-colors">
           {COPY.pricingCta}
         </JoinNowLink>
       </section>

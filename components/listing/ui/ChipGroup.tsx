@@ -65,7 +65,7 @@ export default function ChipGroup<V extends string | number>({
               {on && <span aria-hidden="true">✓ </span>}
               {option.label}
               {option.badge && (
-                <span className="ml-2 rounded-full bg-[#bc6239] px-2 py-[1px] text-[10px] font-semibold text-white">
+                <span className="ml-2 rounded-full bg-terracotta-ink px-2 py-[1px] text-[10px] font-semibold text-white">
                   {option.badge}
                 </span>
               )}

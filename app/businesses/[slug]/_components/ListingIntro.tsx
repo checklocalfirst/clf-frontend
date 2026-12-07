@@ -117,7 +117,7 @@ export default function ListingIntro(props: IntroProps) {
             <WebsiteButton
               slug={listing.slug}
               href={listing.website_url}
-              className="relative bg-[#bc6239] h-[52px] w-[199px] rounded-[8px] flex items-center justify-center px-[24px] hover:opacity-90 transition-opacity overflow-hidden"
+              className="relative bg-terracotta-ink h-[52px] w-[199px] rounded-[8px] flex items-center justify-center px-[24px] hover:bg-terracotta-hover transition-colors overflow-hidden"
             />
           )}
           <div className="flex items-center gap-[12px]">
@@ -157,7 +157,7 @@ export default function ListingIntro(props: IntroProps) {
           <WebsiteButton
             slug={listing.slug}
             href={listing.website_url}
-            className="relative flex items-center justify-center w-full bg-[#bc6239] h-[52px] rounded-[8px] mt-[16px] px-[24px] hover:opacity-90 transition-opacity"
+            className="relative flex items-center justify-center w-full bg-terracotta-ink h-[52px] rounded-[8px] mt-[16px] px-[24px] hover:bg-terracotta-hover transition-colors"
           />
         )}
         {hasSocial && (
