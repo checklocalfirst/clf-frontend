@@ -59,8 +59,10 @@ export function signupBusiness(input: BusinessSignupInput): Promise<BusinessSign
 
 export interface CheckoutDiscount {
   code: string;
-  /** Stripe's own wording, e.g. "100% off for 3 months". */
+  /** The API's wording of the coupon, e.g. "Your first 3 months are free" or "20% off every month". */
   description: string;
+  /** The promo never ends. Missing from an older API, so read it as "it ends". */
+  forever?: boolean;
 }
 
 export interface CheckoutIntent {
