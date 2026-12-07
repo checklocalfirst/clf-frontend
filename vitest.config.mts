@@ -6,7 +6,12 @@ import { defineConfig } from "vitest/config";
 // `// @vitest-environment jsdom`.
 export default defineConfig({
   resolve: {
-    alias: { "@": fileURLToPath(new URL(".", import.meta.url)) },
+    alias: {
+      "@": fileURLToPath(new URL(".", import.meta.url)),
+      // Next resolves "server-only" itself; in tests a server-only module imports fine,
+      // as it would in a server component.
+      "server-only": fileURLToPath(new URL("./node_modules/next/dist/compiled/server-only/empty.js", import.meta.url)),
+    },
   },
   test: {
     include: ["**/*.test.{ts,tsx}"],

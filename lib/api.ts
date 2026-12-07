@@ -9,7 +9,13 @@
  *   (PLAN §3). If that fails the session is cleared; lib/auth.tsx sends the person to
  *   /login?expired=1.
  * - File uploads (FormData bodies) can report progress with `onUploadProgress`.
+ * - On the website's own server (server components, ISR, the sitemap) it adds the
+ *   server's API key header when SSR_API_KEY is set, so visitors' page renders don't
+ *   share one rate limit. That never happens in the browser: see lib/server/apiHeaders.ts.
  */
+// Resolves to lib/server/apiHeaders.ts in React Server Components and to an empty
+// version everywhere else (package.json "imports"), so the key can't reach the browser.
+import { serverApiHeaders } from "#server-api-headers";
 import {
   clearSession,
   readSession,
@@ -256,6 +262,7 @@ async function send(
   onUploadProgress?: ProgressCallback
 ): Promise<Response> {
   const headers = new Headers(init.headers);
+  for (const [name, value] of Object.entries(serverApiHeaders())) headers.set(name, value);
   // FormData bodies need the browser to set its own multipart boundary.
   const formData = typeof FormData !== "undefined" && init.body instanceof FormData ? init.body : null;
   if (!formData && !headers.has("Content-Type")) headers.set("Content-Type", "application/json");
