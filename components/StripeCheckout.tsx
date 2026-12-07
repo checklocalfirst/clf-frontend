@@ -129,7 +129,7 @@ function CheckoutForm({
   // Same for a problem the card form shows itself: scroll to it and focus the card fields.
   useEffect(() => {
     if (!cardProblem) return;
-    cardFormRef.current?.scrollIntoView?.({ block: "center", behavior: "smooth" });
+    cardFormRef.current?.scrollIntoView?.({ block: "start", behavior: "smooth" }); // its top: the card fields and their message
     elements?.getElement("payment")?.focus();
   }, [cardProblem, elements]);
 
