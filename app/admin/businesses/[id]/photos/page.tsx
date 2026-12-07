@@ -138,7 +138,7 @@ export default function AdminBusinessPhotosPage() {
     if (!token) return false;
     setUploading(true);
     try {
-      // Size and blur preview, as owner uploads send (null if this browser can't).
+      // Size, thumbnail and blur preview (null if this browser can't make them).
       const details = await describePhoto(file);
       const photo = await uploadPhoto(token, business.id, file, photoType, displayOrder, timelineSlot, details);
       setPhotos((prev) => [...(prev ?? []), photo]);
@@ -249,8 +249,8 @@ export default function AdminBusinessPhotosPage() {
           const status = adminPhotoStatus(photo);
           return (
             <div key={photo.id} className="flex flex-col gap-2 bg-white border border-[#dbe0d9] rounded-[12px] p-3">
-              {/* The small thumbnail when there is one (public once approved, signed while
-                  private), else the photo. Three across in a 720px column from sm. */}
+              {/* An admin upload's small thumbnail when there is one, else the photo itself
+                  (always, while private: API photoLinks). Three across in a 720px column from sm. */}
               <PhotoThumb
                 src={photo.preview_url ?? photo.photo_url}
                 alt=""

@@ -41,7 +41,7 @@ export function uploadPhoto(
   const form = new FormData();
   form.append("photo", file);
   form.append("photo_type", photo_type);
-  appendPhotoDetails(form, details);
+  appendPhotoDetails(form, details, { withThumbnail: true });
   if (display_order !== undefined) form.append("display_order", String(display_order));
   // Required by the backend when photo_type is "timeline", must be omitted otherwise
   if (photo_type === "timeline" && timeline_slot !== undefined) {

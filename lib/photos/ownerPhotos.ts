@@ -64,7 +64,7 @@ export async function listOwnerPhotos(token: string, slug: string): Promise<Owne
 
 export interface UploadOptions {
   caption?: string;
-  /** Size, thumbnail and blur preview from preparePhotoForUpload, sent with the file. */
+  /** Size and blur preview from preparePhotoForUpload, sent with the file (the thumbnail is not: see appendPhotoDetails). */
   details?: PhotoDetails | null;
   /** The spot the owner wants it in. Left out, it goes to the gallery. The reviewer can still change it. */
   spot?: PhotoSpot;
@@ -84,7 +84,7 @@ export async function uploadOwnerPhoto(
   form.append("photo", file, file.name);
   const trimmedCaption = caption?.trim();
   if (trimmedCaption) form.append("caption", trimmedCaption);
-  appendPhotoDetails(form, details);
+  appendPhotoDetails(form, details, { withThumbnail: false });
   if (spot) appendSpot(form, spot);
 
   const { photo } = await apiFetch<{ photo: OwnerPhotoResponse }>(photosPath(slug), {

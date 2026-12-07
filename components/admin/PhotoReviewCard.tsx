@@ -89,8 +89,15 @@ export default function PhotoReviewCard({
       }`}
     >
       {photo.preview_url ? (
+        // The whole photo, uncropped: whatever is approved here may be shown in any crop.
         <a href={photo.full_url ?? photo.preview_url} target="_blank" rel="noopener noreferrer" title="Open full size in a new tab">
-          <PhotoThumb src={photo.preview_url} alt={label} sizes="(min-width: 768px) 33vw, 100vw" className="aspect-[4/3] rounded-[8px]" />
+          <PhotoThumb
+            src={photo.preview_url}
+            alt={label}
+            sizes="(min-width: 768px) 33vw, 100vw"
+            className="aspect-[4/3] rounded-[8px]"
+            fit="contain"
+          />
         </a>
       ) : (
         <PhotoThumb src={null} alt={label} sizes="1px" className="aspect-[4/3] rounded-[8px]" />
