@@ -40,8 +40,13 @@ class FakeXHR {
   }
 }
 
+// A successful upload also asks the website to rebuild the listing page, with fetch.
+const fetchMock = vi.fn<typeof fetch>();
+
 beforeEach(() => {
   vi.stubGlobal("XMLHttpRequest", FakeXHR);
+  fetchMock.mockReset().mockResolvedValue(new Response("{}", { status: 200 }));
+  vi.stubGlobal("fetch", fetchMock);
 });
 
 afterEach(() => {
@@ -77,6 +82,7 @@ describe("apiFetch with onUploadProgress", () => {
 
     xhr.respond(201, { success: true, data: { photo: { id: 7 } } });
     await expect(promise).resolves.toEqual({ photo: { id: 7 } });
+    expect(fetchMock).toHaveBeenCalledExactlyOnceWith("/api/revalidate", expect.objectContaining({ body: '{"slug":"acme"}' }));
   });
 
   it("turns an error response into the usual ApiError", async () => {
