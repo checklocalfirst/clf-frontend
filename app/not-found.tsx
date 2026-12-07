@@ -1,6 +1,10 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
+
+// The layout's template adds the site name: "Page not found — Check Local First".
+export const metadata: Metadata = { title: "Page not found" };
 
 export default function NotFound() {
   return (

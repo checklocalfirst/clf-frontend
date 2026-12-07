@@ -67,7 +67,8 @@ function jsonLd(listing: PublicListing, details: PublicDetails, imageUrl: string
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
   const listing = await getPublicListing(slug).catch(() => null);
-  // Missing or failing: the page itself shows the 404 or the error.
+  // Missing or failing: the page itself shows the 404 or the error. (A 404's title comes
+  // from ./layout.tsx: Next doesn't use a page's metadata once it calls notFound().)
   if (!listing) return {};
 
   const { hero } = chooseHero(await approvedPhotos(listing));
