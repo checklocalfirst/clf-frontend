@@ -3,7 +3,9 @@
 import { useEffect, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { useToken } from "@/lib/auth";
-import { cancelPremium, keepPremium, formatMembershipDate, startPremiumUpgrade, type StripeIntent } from "@/lib/premium";
+import { formatBillingDate } from "@/lib/billing/membership";
+import { cancelPremium, keepPremium, startPremiumUpgrade, type StripeIntent } from "@/lib/premium";
+import { billingCard, primaryButton } from "@/components/billing/styles";
 import { useConfirm } from "@/components/dashboard/ConfirmDialog";
 import { useToast } from "@/components/dashboard/ToastProvider";
 import { ApiError } from "@/lib/api";
@@ -30,8 +32,6 @@ const COPY = {
   welcome: "Welcome to Premium!",
   alreadyPremium: "You already have Premium.",
   paymentFailed: "Your payment didn't go through. Please try again.",
-  kept: "Your membership will continue.",
-  cancelled: (date: string) => `Membership cancelled. Premium stays on until ${date}.`,
   retry: "Try again",
 };
 
@@ -104,22 +104,20 @@ export default function MembershipPage() {
   }
 
   function handleCancel() {
-    const renewsAt = membership?.current_period_end;
+    // The owner billing page's words (components/billing/MembershipSection), for a member.
+    const periodEnd = membership?.current_period_end;
+    const until = periodEnd ? `until ${formatBillingDate(periodEnd)}` : "until the end of your current billing period";
     confirm.ask({
-      title: "Cancel Premium Membership?",
-      body: renewsAt
-        ? `Premium stays on until ${formatMembershipDate(renewsAt)}, then your account goes back to free. You can keep your membership any time before then.`
-        : "Premium stays on until the end of your billing period, then your account goes back to free. You can keep your membership any time before then.",
-      confirmLabel: "Cancel Membership",
-      cancelLabel: "Keep Premium",
-      danger: true,
+      title: "Cancel your membership?",
+      body: `You keep Premium ${until}, then your account goes back to free. You can keep your membership any time before then.`,
+      confirmLabel: "Cancel membership",
+      cancelLabel: "Go back",
       onConfirm: async () => {
         if (!token) return;
         try {
           const next = await cancelPremium(token);
           setMembership(next);
-          const endsOn = next.cancel_at ?? next.current_period_end;
-          toast.success(endsOn ? COPY.cancelled(formatMembershipDate(endsOn)) : "Membership cancelled.");
+          toast.success(next.cancel_at ? `Your membership ends on ${formatBillingDate(next.cancel_at)}.` : "Your membership is set to end.");
         } catch (err) {
           void refresh();
           throw err;
@@ -132,10 +130,15 @@ export default function MembershipPage() {
     if (!token) return;
     setKeeping(true);
     try {
-      setMembership(await keepPremium(token));
-      toast.success(COPY.kept);
+      const next = await keepPremium(token);
+      setMembership(next);
+      toast.success(
+        next.current_period_end
+          ? `You're keeping your membership. It renews on ${formatBillingDate(next.current_period_end)}.`
+          : "You're keeping your membership."
+      );
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "Something went wrong. Please try again.");
+      toast.error(err instanceof ApiError ? err.message : "Couldn't keep your membership. Please try again.");
       void refresh();
     } finally {
       setKeeping(false);
@@ -175,7 +178,7 @@ export default function MembershipPage() {
       ) : intent ? (
         <PremiumCheckout intent={intent} onBack={() => setIntent(null)} onPaid={handlePaid} />
       ) : (
-        <div className="bg-white border border-[#dbe0d9] rounded-[16px] p-6 md:p-8 flex flex-col gap-5">
+        <div className={billingCard}>
           {paymentFailed && (
             <Notice tone="danger" role="alert">
               {COPY.paymentFailed}
@@ -216,7 +219,7 @@ export default function MembershipPage() {
             type="button"
             onClick={handleStartUpgrade}
             disabled={form.submitting}
-            className="self-start bg-[#2c4a34] rounded-[8px] px-6 py-[12px] font-display font-bold text-[14px] text-white uppercase hover:bg-[#253022] transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
+            className={primaryButton}
           >
             {form.submitting ? "Starting..." : "Upgrade to Premium"}
           </button>

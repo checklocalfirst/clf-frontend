@@ -162,13 +162,13 @@ describe("/account/membership", () => {
     mocks.syncPremium.mockResolvedValue(ENDING);
     mocks.keepPremium.mockResolvedValue(PREMIUM);
     renderPage();
-    expect(await screen.findByText("January 7, 2027")).toBeTruthy();
+    expect(await screen.findByText(/Your Premium membership ends on January 7, 2027\./)).toBeTruthy();
     expect(screen.queryByRole("button", { name: /cancel membership/i })).toBeNull();
 
     fireEvent.click(button("Keep my membership"));
     expect(await screen.findByText("Renews on January 7, 2027.")).toBeTruthy();
     expect(mocks.keepPremium).toHaveBeenCalledWith("member-token");
-    expect(screen.getByText("Your membership will continue.")).toBeTruthy();
+    expect(screen.getByText("You're keeping your membership. It renews on January 7, 2027.")).toBeTruthy();
     expect(button(/cancel membership/i)).toBeTruthy();
   });
 
@@ -177,11 +177,12 @@ describe("/account/membership", () => {
     mocks.cancelPremium.mockResolvedValue(ENDING);
     renderPage();
     fireEvent.click(await screen.findByRole("button", { name: /cancel membership/i }));
-    expect(screen.getByText(/Premium stays on until January 7, 2027/)).toBeTruthy();
+    expect(screen.getByText("Cancel your membership?")).toBeTruthy();
+    expect(screen.getByText(/You keep Premium until January 7, 2027, then your account goes back to free/)).toBeTruthy();
     const [, confirmButton] = screen.getAllByRole("button", { name: /cancel membership/i });
     fireEvent.click(confirmButton!);
     expect(await screen.findByRole("button", { name: "Keep my membership" })).toBeTruthy();
-    expect(screen.getByText("Membership cancelled. Premium stays on until January 7, 2027.")).toBeTruthy();
+    expect(screen.getByText("Your membership ends on January 7, 2027.")).toBeTruthy();
     expect(mocks.cancelPremium).toHaveBeenCalledTimes(1);
   });
 

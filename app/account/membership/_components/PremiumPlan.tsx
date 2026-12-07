@@ -1,13 +1,14 @@
-import { formatMembershipDate, type PremiumMembership } from "@/lib/premium";
-
-const primaryBtn =
-  "self-start bg-[#2c4a34] rounded-[8px] px-6 py-[12px] font-display font-bold text-[14px] text-white uppercase hover:bg-[#253022] transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed";
-const dangerLink =
-  "self-start font-display font-bold text-[13px] text-red-600 uppercase hover:text-red-700 transition-colors cursor-pointer";
+import { billingCard, billingHint, billingLabel, primaryButton, quietDangerButton } from "@/components/billing/styles";
+import Notice from "@/components/listing/ui/Notice";
+import { formatBillingDate } from "@/lib/billing/membership";
+import type { PremiumMembership } from "@/lib/premium";
 
 /**
- * The member's current plan: renewing (with "Cancel membership"), set to end (with
- * "Keep my membership" and the date it ends), or complimentary (nothing to manage).
+ * The member's Premium, in the owner billing page's shape (components/billing/MembershipSection):
+ *  - Renewing: "Renews on …" and "Cancel membership".
+ *  - Set to end: when, and "Keep my membership".
+ *  - Complimentary: nothing to pay or cancel.
+ * The state is Stripe's (read on page load), so a pending cancellation survives a reload.
  */
 export default function PremiumPlan({
   membership,
@@ -22,38 +23,31 @@ export default function PremiumPlan({
 }) {
   const { cancel_at: cancelAt, current_period_end: renewsAt } = membership;
   return (
-    <div className="bg-white border border-[#dbe0d9] rounded-[16px] p-6 md:p-8 flex flex-col gap-4">
-      <p className="font-display font-bold text-[13px] text-[#9ca889] uppercase tracking-widest">Current Plan</p>
+    <section className={billingCard} aria-labelledby="membership-plan">
+      <h3 id="membership-plan" className={billingLabel}>
+        Current plan
+      </h3>
+      <p className="font-body text-[16px] text-[#423926]">You&apos;re a Premium member.</p>
       {membership.complimentary ? (
-        <>
-          <p className="font-body text-[16px] text-[#423926]">You&apos;re a Premium member.</p>
-          <p className="font-body text-[14px] text-[#596155]">
-            Your membership is complimentary, so there&apos;s nothing to pay or cancel.
-          </p>
-        </>
+        <p className={billingHint}>Your membership is complimentary, so there&apos;s nothing to pay or cancel.</p>
       ) : cancelAt ? (
         <>
-          <p className="font-body text-[16px] text-[#423926]">
-            Your Premium membership ends on <strong>{formatMembershipDate(cancelAt)}</strong>.
-          </p>
-          <p className="font-body text-[14px] text-[#596155]">
-            You keep every Premium perk until then. Changed your mind? Keep your membership and it renews as usual.
-          </p>
-          <button type="button" onClick={onKeep} disabled={keeping} className={primaryBtn}>
+          <Notice tone="warning" role="status">
+            Your Premium membership ends on {formatBillingDate(cancelAt)}. You keep every Premium perk until then.
+          </Notice>
+          {/* Own keys: reusing one <button> would fade red into green through transition-colors. */}
+          <button key="keep" type="button" onClick={onKeep} disabled={keeping} className={primaryButton}>
             {keeping ? "Keeping…" : "Keep my membership"}
           </button>
         </>
       ) : (
         <>
-          <p className="font-body text-[16px] text-[#423926]">You&apos;re a Premium member.</p>
-          {renewsAt && (
-            <p className="font-body text-[14px] text-[#596155]">Renews on {formatMembershipDate(renewsAt)}.</p>
-          )}
-          <button type="button" onClick={onCancel} className={dangerLink}>
-            Cancel Membership
+          {renewsAt && <p className="font-body text-[14px] text-[#423926]">Renews on {formatBillingDate(renewsAt)}.</p>}
+          <button key="cancel" type="button" onClick={onCancel} className={quietDangerButton}>
+            Cancel membership
           </button>
         </>
       )}
-    </div>
+    </section>
   );
 }

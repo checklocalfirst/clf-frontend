@@ -4,6 +4,7 @@ import { apiFetch } from "./api";
  * A member's Premium membership (the API's premiumMembership.service.ts). Stripe is the
  * source of truth: `syncPremium` re-reads it, so the membership page shows what Stripe
  * says (a pending cancellation included) and never waits for the webhook after paying.
+ * Dates are shown with formatBillingDate (lib/billing/membership.ts): Pacific time, like the emails.
  */
 
 export interface StripeIntent {
@@ -66,19 +67,6 @@ export function formatPrice(cents: number): string {
     style: "currency",
     currency: "USD",
     minimumFractionDigits: cents % 100 === 0 ? 0 : 2,
-  });
-}
-
-/**
- * "January 7, 2027". In Pacific time, like the API's emails, so the page and the
- * cancellation email always name the same day.
- */
-export function formatMembershipDate(iso: string): string {
-  return new Date(iso).toLocaleDateString("en-US", {
-    year: "numeric",
-    month: "long",
-    day: "numeric",
-    timeZone: "America/Los_Angeles",
   });
 }
 

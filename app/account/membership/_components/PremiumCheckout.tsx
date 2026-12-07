@@ -1,3 +1,4 @@
+import { billingCard } from "@/components/billing/styles";
 import StripeCheckout from "@/components/StripeCheckout";
 import { checkoutSummary, type StripeIntent } from "@/lib/premium";
 
@@ -24,7 +25,7 @@ export default function PremiumCheckout({
   onPaid: () => void;
 }) {
   return (
-    <div className="bg-white border border-[#dbe0d9] rounded-[16px] p-6 md:p-8 flex flex-col gap-5">
+    <div className={billingCard}>
       <button
         type="button"
         onClick={onBack}
