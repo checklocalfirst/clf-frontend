@@ -8,7 +8,7 @@ import { getCategories, type Category } from "@/lib/directory";
 import { updateListingCategories } from "@/lib/listing/owner";
 import { useApiResource } from "@/lib/useApiResource";
 import { useFormSubmit } from "@/lib/useFormSubmit";
-import CategoryPicker, { type CategoryChoice } from "../CategoryPicker";
+import CategoryPicker, { categoryLimit, type CategoryChoice } from "../CategoryPicker";
 import StepActions from "../ui/StepActions";
 import { useWizard } from "../wizard/WizardContext";
 
@@ -17,7 +17,10 @@ const FIELDS = {
   primary_category_id: { label: "Shown on your listing card", id: "categories_primary_category_id" },
 };
 
-/** At least one category (a listing can't be approved without one), up to three. */
+/**
+ * At least one category (a listing can't be approved without one), up to three; an older
+ * listing with more may keep them, swap or drop some, but not add more (categoryLimit).
+ */
 export default function CategoriesStep() {
   const { listing, token, backHref, finish } = useWizard();
   const all = useApiResource<Category[]>(() => getCategories());
@@ -56,6 +59,7 @@ export default function CategoriesStep() {
           value={choice}
           onChange={setChoice}
           error={form.errors.fields.category_ids}
+          limit={categoryLimit(mine.data?.length ?? 0)}
         />
       ) : (
         !loadError && <p className="font-body text-[14px] text-[#596155]">Loading categories…</p>
