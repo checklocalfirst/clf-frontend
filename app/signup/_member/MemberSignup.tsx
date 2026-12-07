@@ -1,29 +1,76 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import FormField from "@/components/FormField";
 import ErrorSummary from "@/components/ErrorSummary";
+import Notice from "@/components/listing/ui/Notice";
 import { apiFetch, ApiError } from "@/lib/api";
 import { useAuth, accountHomeFor } from "@/lib/auth";
-import { BUSINESS_SIGNUP_HREF } from "@/lib/join-now";
+import { businessSignupHref } from "@/lib/join-now";
 import { normalizeEmail, normalizeFields, normalizePhoneForDisplay } from "@/lib/normalize";
+import { loginHref } from "@/lib/safeRedirect";
 import { useFormSubmit } from "@/lib/useFormSubmit";
+import { MIN_PASSWORD } from "../_business/flow";
 
 const submitCls =
   "w-full bg-[#2c4a34] rounded-[8px] py-[14px] font-display font-bold text-[16px] text-white uppercase hover:bg-[#253022] transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed";
 
+// Field messages are the API's own words (api/modules/auth/auth.schemas.ts), so a check
+// here and the same check on the server read the same.
+export const SIGNUP_MESSAGES = {
+  firstname: "Enter your first name.",
+  lastname: "Enter your last name.",
+  email: "Enter your email address.",
+  password: `Use at least ${MIN_PASSWORD} characters for your password.`,
+  confirmPassword: "Enter your password again.",
+  passwordMismatch: "Passwords do not match.",
+} as const;
+
 const COPY = {
   personalToggle: "PERSONAL ACCOUNT",
   businessToggle: "BUSINESS ACCOUNT",
-  passwordMismatch: "Passwords do not match.",
   personal: {
     submitIdle: "CREATE ACCOUNT",
     submitLoading: "Creating account...",
     phoneHint: "Optional. A 10-digit US number.",
+    passwordHint: `${MIN_PASSWORD} or more characters.`,
   },
+  emailTaken: "There's already an account with this email.",
+  logInInstead: "Log in instead",
+  resetPassword: "reset your password",
 };
+
+export interface MemberSignupValues {
+  firstname: string;
+  lastname: string;
+  email: string;
+  phone: string;
+  password: string;
+  confirmPassword: string;
+}
+
+/**
+ * Every problem with the form at once, keyed by the API's field names, plus the body to
+ * send when there are none. (It used to stop at "Passwords do not match." and only then
+ * report the rest.)
+ */
+export function checkMemberSignup(input: MemberSignupValues): {
+  body: Omit<MemberSignupValues, "confirmPassword">;
+  fields: Record<string, string>;
+} {
+  const { confirmPassword, ...rest } = input;
+  // Phone is optional: left out when blank (the API rejects ""), else the 10 digits it stores.
+  const { values: body, fields } = normalizeFields(rest, { email: "email", phone: { rule: "phone", optional: true } });
+  if (!rest.firstname.trim()) fields.firstname = SIGNUP_MESSAGES.firstname;
+  if (!rest.lastname.trim()) fields.lastname = SIGNUP_MESSAGES.lastname;
+  if (!rest.email.trim()) fields.email = SIGNUP_MESSAGES.email;
+  if (rest.password.length < MIN_PASSWORD) fields.password = SIGNUP_MESSAGES.password;
+  if (rest.password && !confirmPassword) fields.confirmPassword = SIGNUP_MESSAGES.confirmPassword;
+  else if (confirmPassword !== rest.password) fields.confirmPassword = SIGNUP_MESSAGES.passwordMismatch;
+  return { body, fields };
+}
 
 const toggleCls = (active: boolean) =>
   `px-5 py-[10px] rounded-full font-display font-bold text-[13px] transition-colors ${
@@ -32,7 +79,9 @@ const toggleCls = (active: boolean) =>
 
 /**
  * /signup: the member (shopper) signup. "Business account" goes to the step-by-step
- * business signup at /signup?type=business.
+ * business signup at /signup?type=business. `next` (already checked to be a path on this
+ * site) is where to return after logging in, e.g. the listing whose Save button sent them;
+ * every link away from here keeps it.
  */
 export default function MemberSignup({ next }: { next: string | null }) {
   const router = useRouter();
@@ -49,7 +98,7 @@ export default function MemberSignup({ next }: { next: string | null }) {
         <span aria-current="page" className={toggleCls(true)}>
           {COPY.personalToggle}
         </span>
-        <Link href={BUSINESS_SIGNUP_HREF} className={toggleCls(false)}>
+        <Link href={businessSignupHref(next)} className={toggleCls(false)}>
           {COPY.businessToggle}
         </Link>
       </nav>
@@ -71,36 +120,47 @@ function PersonalSignupForm({ next }: { next: string | null }) {
       confirmPassword: "Confirm password",
     },
   });
+  // The last attempt found an account with this email: offer to log in (keeping `next`).
+  const [emailTaken, setEmailTaken] = useState(false);
+  const takenRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!emailTaken) return;
+    takenRef.current?.focus();
+    takenRef.current?.scrollIntoView?.({ block: "center", behavior: "smooth" });
+  }, [emailTaken]);
 
   const handleSubmit = form.handleSubmit(async (e) => {
     const fd = new FormData(e.currentTarget);
     const text = (name: string) => String(fd.get(name) ?? "");
-    const password = text("password");
+    setEmailTaken(false);
 
-    if (password !== text("confirmPassword")) {
-      throw ApiError.validation({ confirmPassword: COPY.passwordMismatch });
-    }
-
-    // Phone is optional: leave it out when blank (the API rejects ""), otherwise send
-    // the 10 digits it stores.
-    const { values, fields } = normalizeFields(
-      {
-        firstname: text("firstName"),
-        lastname: text("lastName"),
-        email: text("email"),
-        phone: text("phone"),
-        password,
-      },
-      { email: "email", phone: { rule: "phone", optional: true } }
-    );
+    const { body, fields } = checkMemberSignup({
+      firstname: text("firstName"),
+      lastname: text("lastName"),
+      email: text("email"),
+      phone: text("phone"),
+      password: text("password"),
+      confirmPassword: text("confirmPassword"),
+    });
     if (Object.keys(fields).length > 0) throw ApiError.validation(fields);
 
-    await apiFetch("/auth/signup/user", { method: "POST", body: JSON.stringify(values) });
+    try {
+      await apiFetch("/auth/signup/user", { method: "POST", body: JSON.stringify(body) });
+    } catch (err) {
+      if (err instanceof ApiError && err.code === "EMAIL_TAKEN") {
+        setEmailTaken(true);
+        return;
+      }
+      throw err;
+    }
     router.push(next ? `/login?registered=1&next=${encodeURIComponent(next)}` : "/login?registered=1");
   });
 
+  const emailField = form.field("email");
+
   return (
-    <form onSubmit={handleSubmit} className="flex flex-col gap-5 w-full">
+    <form onSubmit={handleSubmit} className="flex flex-col gap-5 w-full" noValidate>
       <ErrorSummary {...form.summary} />
 
       <div className="flex flex-col gap-4 sm:flex-row sm:gap-4">
@@ -109,11 +169,32 @@ function PersonalSignupForm({ next }: { next: string | null }) {
       </div>
       <FormField
         label="Email"
-        {...form.field("email")}
+        {...emailField}
+        onInput={() => {
+          emailField.onInput();
+          setEmailTaken(false);
+        }}
         type="email"
         autoComplete="email"
         normalize={normalizeEmail}
       />
+      {emailTaken && (
+        <div ref={takenRef} tabIndex={-1} className="outline-none">
+          <Notice tone="warning" role="alert">
+            <p className="font-semibold">{COPY.emailTaken}</p>
+            <p>
+              <Link href={loginHref({ next })} className="underline font-semibold">
+                {COPY.logInInstead}
+              </Link>{" "}
+              or{" "}
+              <Link href="/forgot-password" className="underline font-semibold">
+                {COPY.resetPassword}
+              </Link>
+              .
+            </p>
+          </Notice>
+        </div>
+      )}
       <FormField
         label="Phone"
         {...form.field("phone")}
@@ -129,6 +210,7 @@ function PersonalSignupForm({ next }: { next: string | null }) {
           {...form.field("password")}
           type="password"
           autoComplete="new-password"
+          hint={COPY.personal.passwordHint}
           className="flex-1"
         />
         <FormField

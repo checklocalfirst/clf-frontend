@@ -19,7 +19,8 @@ const fail = (error: string): NormalizeResult<never> => ({ ok: false, error });
 
 export const MESSAGES = {
   phone: "Enter a 10-digit US phone number, like (775) 555-0142.",
-  email: "Enter an email address like name@example.com.",
+  // Word for word the API's message (api/lib/fields.ts), so client and server say the same.
+  email: "Enter a valid email address, like name@example.com.",
   state: "Enter a US state, like NV or Nevada.",
   zip: "Enter a 5-digit ZIP code, like 89501.",
   url: "Enter a web address, like example.com.",
