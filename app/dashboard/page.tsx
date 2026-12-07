@@ -115,7 +115,9 @@ export default function DashboardOverviewPage() {
         </Link>
       </section>
 
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+      {/* Two across at every width: four across left each value about 115px at 1280, so
+          "Not submitted" broke mid-word. */}
+      <div className="grid grid-cols-2 gap-4">
         <StatCard label="Status" value={statusLabel(listing)} />
         <StatCard label="Plan" value={listing.business_tier === "premium" ? "Premium" : "Basic"} />
         <StatCard label="Featured" value={listing.is_featured ? "Yes" : "No"} />
