@@ -265,22 +265,7 @@ export function getBusinessAnalytics(
   );
 }
 
-// Unlike the checkout routes, upgrade charges the card already on file immediately —
-// no client_secret/Stripe Elements step, per doc §3 ("charges the prorated difference
-// immediately"). Caller must handle 409 (already premium) and 402 (card declined).
-export function upgradeBusinessTier(token: string, slug: string): Promise<Business> {
-  return apiFetch<Business>(`/stripe/business/${encodeURIComponent(slug)}/upgrade`, {
-    method: "POST",
-    token,
-  });
-}
-
-export function cancelBusinessTier(token: string, slug: string): Promise<{ cancel_at: string }> {
-  return apiFetch<{ cancel_at: string }>(`/stripe/business/${encodeURIComponent(slug)}/cancel`, {
-    method: "POST",
-    token,
-  });
-}
+// Upgrading and cancelling a plan (and undoing a cancel) are in lib/billing/membership.ts.
 
 export function deleteMyBusiness(token: string, slug: string): Promise<void> {
   return apiFetch<void>(`/businesses/${encodeURIComponent(slug)}`, {
