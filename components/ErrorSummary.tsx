@@ -4,6 +4,26 @@ import type { MouseEvent, Ref } from "react";
 import type { ErrorSummaryItem } from "@/lib/useFormSubmit";
 
 /**
+ * The lines worth showing under the heading. A line that only repeats the heading goes
+ * (e.g. "That code isn't valid." twice, or a used link's message once more as an extra
+ * line), and so does a repeated line. A field the page doesn't show keeps its message but
+ * loses the link and label, which would point nowhere.
+ */
+export function summaryLines(title: string | null, items: ErrorSummaryItem[], hasField: (id: string) => boolean) {
+  const seen = new Set<string>(title ? [title.trim()] : []);
+  const lines: ErrorSummaryItem[] = [];
+  for (const item of items) {
+    const message = item.message.trim();
+    if (seen.has(message)) continue;
+    seen.add(message);
+    lines.push(item.targetId && !hasField(item.targetId) ? { key: item.key, message: item.message } : item);
+  }
+  return lines;
+}
+
+const fieldOnPage = (id: string) => typeof document === "undefined" || document.getElementById(id) !== null;
+
+/**
  * The error box at the top of a form. Lists every problem, links each one to its field,
  * and is announced by screen readers when it appears. Use it with useFormSubmit:
  * `<ErrorSummary {...form.summary} />`.
@@ -18,6 +38,7 @@ export default function ErrorSummary({
   ref?: Ref<HTMLDivElement>;
 }) {
   if (!title && items.length === 0) return null;
+  const lines = summaryLines(title, items, fieldOnPage);
 
   function focusField(e: MouseEvent<HTMLAnchorElement>, targetId: string) {
     const el = document.getElementById(targetId);
@@ -37,9 +58,9 @@ export default function ErrorSummary({
       <p className="font-body font-semibold text-[13px] text-red-700">
         {title ?? "Please fix the problems below."}
       </p>
-      {items.length > 0 && (
+      {lines.length > 0 && (
         <ul className="mt-2 flex flex-col gap-1 list-disc pl-5">
-          {items.map((item) => {
+          {lines.map((item) => {
             const text = item.label ? `${item.label}: ${item.message}` : item.message;
             return (
               <li key={item.key} className="font-body text-[13px] text-red-700">

@@ -137,7 +137,10 @@ export function parseApiError(status: number, body: unknown): ApiError {
   const b = isRecord(body) ? body : {};
   const code = typeof b.code === "string" ? b.code : undefined;
 
-  if (status === 429) {
+  // A plain 429 gets one friendly "slow down". One that names a field is a specific limit
+  // with its own advice (e.g. too many wrong reset codes: "Request a new code"), so it keeps
+  // the API's message and field like any other error.
+  if (status === 429 && !isRecord(b.fields)) {
     return new ApiError(429, ERROR_MESSAGES.rateLimited, { code: code ?? "RATE_LIMITED" });
   }
 

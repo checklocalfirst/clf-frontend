@@ -169,8 +169,13 @@ export function useFormSubmit<F extends string = string>(options: UseFormSubmitO
   }, [focusRequest]);
 
   const summary = useMemo(() => {
+    // In the form's order (the order of `fields`), whatever order the errors came in.
+    const order = Object.keys(specs ?? {});
+    const fieldErrors = (Object.entries(errors.fields) as [F, string][]).sort(
+      ([a], [b]) => order.indexOf(a) - order.indexOf(b)
+    );
     const items: ErrorSummaryItem[] = [
-      ...(Object.entries(errors.fields) as [F, string][]).map(([name, message]) => ({
+      ...fieldErrors.map(([name, message]) => ({
         key: name,
         message,
         label: labelFor(name),
@@ -179,7 +184,7 @@ export function useFormSubmit<F extends string = string>(options: UseFormSubmitO
       ...errors.other.map((message, i) => ({ key: `other-${i}`, message })),
     ];
     return { title: errors.general, items, ref: summaryRef };
-  }, [errors, idFor, labelFor]);
+  }, [errors, idFor, labelFor, specs]);
 
   /** Props for <FormField>: its id and its error message. */
   /**

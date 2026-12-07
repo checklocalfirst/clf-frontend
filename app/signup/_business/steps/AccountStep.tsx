@@ -8,7 +8,7 @@ import StepActions from "@/components/listing/ui/StepActions";
 import { ApiError } from "@/lib/api";
 import { normalizeEmail, normalizePhoneForDisplay } from "@/lib/normalize";
 import { useFormSubmit } from "@/lib/useFormSubmit";
-import { checkAccount, MIN_PASSWORD, type JoinValues } from "../flow";
+import { checkAccount, MIN_PASSWORD, type JoinValues, type Taken } from "../flow";
 
 const FIELDS = {
   first_name: { label: "First name", id: "join_first_name" },
@@ -35,18 +35,23 @@ function confirmation(raw: string, normalize: typeof normalizeEmail, say: (v: st
 export default function AccountStep({
   values,
   onChange,
-  emailTaken,
+  taken,
+  retypePassword,
   onContinue,
   onBack,
 }: {
   values: JoinValues;
   onChange: (patch: Partial<JoinValues>) => void;
-  /** The last signup attempt found an account with this email. */
-  emailTaken: boolean;
+  /** The email or phone the last signup attempt refused, if it did. */
+  taken: Taken | null;
+  /** The details came back from a draft without the password. */
+  retypePassword: boolean;
   onContinue: () => void;
   onBack: () => void;
 }) {
   const form = useFormSubmit({ fields: FIELDS });
+  // A taken email or phone is marked on its field until it's changed.
+  const takenError = (field: Taken["field"]) => form.field(field).error ?? (taken?.field === field ? taken.message : undefined);
 
   const submit = form.handleSubmit(async () => {
     const fields = checkAccount(values);
@@ -58,7 +63,13 @@ export default function AccountStep({
     <form onSubmit={submit} className="flex flex-col gap-5" noValidate>
       <ErrorSummary {...form.summary} />
 
-      {emailTaken && (
+      {retypePassword && !values.password && (
+        <Notice tone="info" role="status">
+          We kept your details, but never your password. Please enter it again below.
+        </Notice>
+      )}
+
+      {taken?.field === "email" && taken.by === "account" && (
         <Notice tone="warning" role="alert">
           <p className="font-semibold">There&apos;s already an account with this email.</p>
           <p>
@@ -95,6 +106,7 @@ export default function AccountStep({
       <FormField
         label="Email"
         {...form.field("email")}
+        error={takenError("email")}
         type="email"
         autoComplete="email"
         hint={confirmation(values.email, normalizeEmail, (v) => `You'll sign in with ${v}`)}
@@ -106,6 +118,7 @@ export default function AccountStep({
       <FormField
         label="Mobile phone"
         {...form.field("phone")}
+        error={takenError("phone")}
         type="tel"
         autoComplete="tel"
         placeholder="(775) 555-0142"

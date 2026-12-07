@@ -95,12 +95,73 @@ describe("business signup", () => {
     // Never put an email address in a URL.
     expect(login.getAttribute("href")).not.toContain("example.com");
     expect(reset.getAttribute("href")).not.toContain("example.com");
-    // What they typed is still there.
+    // What they typed is still there, and the email field is marked.
     expect((screen.getByLabelText("Email") as HTMLInputElement).value).toBe("jordan@example.com");
+    expect(screen.getByLabelText("Email").getAttribute("aria-invalid")).toBe("true");
 
     // Changing the email clears the message.
     type("Email", "jordan@example.org");
     expect(screen.queryByText("There's already an account with this email.")).toBeNull();
+  });
+
+  it("on BUSINESS_EMAIL_TAKEN goes back to the account step with the message on the email field", async () => {
+    const message = "Another business listing already uses this email. Use a different email, or contact us if that listing is yours.";
+    signupBusiness.mockRejectedValue(new ApiError(409, message, { code: "BUSINESS_EMAIL_TAKEN", fields: { email: message } }));
+    render(<BusinessSignupFlow redirectStatus={null} />);
+    await fillAccountAndBusiness();
+    press("Continue");
+
+    expect(await screen.findByRole("heading", { name: "Create your account" })).toBeTruthy();
+    const email = screen.getByLabelText("Email");
+    expect(email.getAttribute("aria-invalid")).toBe("true");
+    expect(document.getElementById(email.getAttribute("aria-describedby")!.split(" ")[0])?.textContent).toContain(message);
+    // Not "log in or reset": there's no login with this email.
+    expect(screen.queryByText("There's already an account with this email.")).toBeNull();
+    expect(screen.queryByRole("link", { name: "reset your password" })).toBeNull();
+
+    type("Email", "jordan@example.org");
+    expect(screen.queryByText(message)).toBeNull();
+  });
+
+  it("on PHONE_TAKEN goes back to the account step and marks the phone field, not the business step", async () => {
+    const message = "A business with this phone number is already listed. Use a different number, or log in to the account that has it.";
+    signupBusiness.mockRejectedValue(new ApiError(409, message, { code: "PHONE_TAKEN", fields: { phone: message } }));
+    render(<BusinessSignupFlow redirectStatus={null} />);
+    await fillAccountAndBusiness();
+    press("Continue");
+
+    expect(await screen.findByRole("heading", { name: "Create your account" })).toBeTruthy();
+    const phone = screen.getByLabelText("Mobile phone");
+    expect(phone.getAttribute("aria-invalid")).toBe("true");
+    expect(screen.getAllByText(message)).toHaveLength(1); // once, on the field
+    expect(screen.getByLabelText("Email").getAttribute("aria-invalid")).toBeNull();
+
+    type("Mobile phone", "(775) 555-0199");
+    expect(screen.queryByText(message)).toBeNull();
+  });
+
+  it("after a reload on the business step, asks for the password again and says why", async () => {
+    window.sessionStorage.setItem(
+      "clf_draft:join-business",
+      JSON.stringify({ first_name: "Jordan", email: "jordan@example.com", business_name: "Example Goods Co." })
+    );
+    render(<BusinessSignupFlow redirectStatus={null} />);
+    expect(await screen.findByRole("heading", { name: "Create your account" })).toBeTruthy();
+    const note = "We kept your details, but never your password. Please enter it again below.";
+    expect(screen.getByText(note)).toBeTruthy();
+    type("Create a password", "correct horse");
+    expect(screen.queryByText(note)).toBeNull();
+  });
+
+  it("lists the business step's problems in the order of its fields", async () => {
+    render(<BusinessSignupFlow redirectStatus={null} />);
+    await fillAccountAndBusiness();
+    type("Business name", "");
+    type("City", "");
+    press("Continue");
+    const items = await screen.findAllByRole("listitem");
+    const text = items.map((item) => item.textContent ?? "");
+    expect(text.findIndex((t) => t.includes("business name"))).toBeLessThan(text.findIndex((t) => t.includes("City")));
   });
 
   it("sends the cleaned signup body, then moves to the plan step", async () => {
@@ -150,6 +211,60 @@ describe("business signup", () => {
     expect(await screen.findByRole("heading", { name: "Choose your plan" })).toBeTruthy();
     expect(screen.getByText("4 of 6")).toBeTruthy();
     expect(router.replace).not.toHaveBeenCalled();
+  });
+
+  describe("the plan and promo, across a reload", () => {
+    const awaitingPayment = { slug: "example-goods", name: "Example Goods Co.", billing_status: "awaiting_payment" };
+    const intent = { client_secret: "pi_secret", intent_type: "payment", amount_due_cents: 4999, discount: null, subscription_id: "sub_1" };
+    const premium = () => screen.getByRole("button", { name: /^Premium/ });
+    const promo = () => screen.getByLabelText("Promo code (optional)") as HTMLInputElement;
+
+    beforeEach(() => {
+      currentUser = OWNER;
+      getMyBusiness.mockResolvedValue(awaitingPayment);
+      startBusinessCheckout.mockResolvedValue(intent);
+    });
+
+    it("come back after reloading the payment step, and checkout carries on with them", async () => {
+      const first = render(<BusinessSignupFlow redirectStatus={null} />);
+      await screen.findByRole("heading", { name: "Choose your plan" });
+      fireEvent.click(premium());
+      type("Promo code (optional)", "pilotbusiness");
+      press("Continue");
+      await screen.findByRole("heading", { name: "Add a payment method" });
+
+      first.unmount(); // the reload
+      render(<BusinessSignupFlow redirectStatus={null} />);
+      await screen.findByRole("heading", { name: "Choose your plan" });
+      expect(premium().getAttribute("aria-pressed")).toBe("true");
+      expect(promo().value).toBe("pilotbusiness");
+      expect(window.sessionStorage.getItem("clf_draft:join-business-plan")).not.toContain("correct horse");
+
+      press("Continue");
+      await screen.findByRole("heading", { name: "Add a payment method" });
+      expect(startBusinessCheckout).toHaveBeenLastCalledWith("t", { business_slug: "example-goods", plan: "premium", coupon_code: "PILOTBUSINESS" });
+    });
+
+    it("never bring another business's promo back, nor a promo without the plan it was entered with", async () => {
+      window.sessionStorage.setItem(
+        "clf_draft:join-business-plan",
+        JSON.stringify({ business_slug: "another-business", plan: "premium", coupon: "PILOTBUSINESS" })
+      );
+      render(<BusinessSignupFlow redirectStatus={null} />);
+      await screen.findByRole("heading", { name: "Choose your plan" });
+      expect(premium().getAttribute("aria-pressed")).toBe("false");
+      expect(promo().value).toBe("");
+    });
+
+    it("are forgotten once the business is paid", async () => {
+      window.sessionStorage.setItem(
+        "clf_draft:join-business-plan",
+        JSON.stringify({ business_slug: "example-goods", plan: "premium", coupon: "PILOTBUSINESS" })
+      );
+      render(<BusinessSignupFlow redirectStatus="succeeded" />);
+      await screen.findByRole("heading", { name: /You're in/ });
+      await waitFor(() => expect(window.sessionStorage.getItem("clf_draft:join-business-plan")).toBeNull());
+    });
   });
 
   it("sends an owner who has already paid to the dashboard", async () => {

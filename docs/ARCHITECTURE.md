@@ -60,7 +60,7 @@ Every form uses the same three pieces:
 | Piece | Job |
 |---|---|
 | `useFormSubmit` (`lib/useFormSubmit.ts`) | Tracks `submitting` and blocks double submits. Catches whatever the submit throws, puts field messages next to fields and everything in the summary, then focuses the first problem. |
-| `ErrorSummary` (`components/ErrorSummary.tsx`) | The red box at the top of the form, with links to each field. It is announced to screen readers. |
+| `ErrorSummary` (`components/ErrorSummary.tsx`) | The red box at the top of the form, with links to each field. It is announced to screen readers. A line that repeats the heading is left out, and a field that isn't on the page gets no link. |
 | `FormField` (`components/FormField.tsx`) | Label, input and message, with `aria-invalid` and `aria-describedby`. It can clean a value on blur (`normalize`). |
 
 The rule that fixed the "nothing happens when I press submit" bug: **an error is never dropped.** If a message names a field the form doesn't show, or names no field at all, it still appears in the summary.
@@ -100,13 +100,14 @@ Every response carries a few security headers (`lib/securityHeaders.ts`, sent by
 - **Businesses** sign up account-first at `/signup?type=business` (code in `app/signup/_business/`): Start, Account, Business, Plan, Payment, You're in ("Join 1 of 6" … "6 of 6").
   1. **Start** asks "I own a local business" or "I'm a local shopper" (shoppers go to `/signup`).
   2. **Account**: name, email, mobile phone and password. Checked in the browser; nothing is sent yet.
-  3. **Business**: name, how customers find them (`components/listing/LocationFields`; online-only hides the address), then `POST /auth/signup/business`. That creates the login, the user and a draft business with `billing_status: "awaiting_payment"` and returns a session, which is stored, so the owner is now signed in. `EMAIL_TAKEN` sends them back to Account with "Log in instead" and "reset your password" links (never with the email in the URL).
-  4. **Plan**: Basic or Premium and an optional promo code → `POST /billing/business/checkout`, which checks the code (`INVALID_COUPON` shows under the field) and returns `client_secret`, `intent_type`, `amount_due_cents` and `discount`.
+  3. **Business**: name, how customers find them (`components/listing/LocationFields`; online-only hides the address), then `POST /auth/signup/business`. That creates the login, the user and a draft business with `billing_status: "awaiting_payment"` and returns a session, which is stored, so the owner is now signed in. `EMAIL_TAKEN` sends them back to Account with "Log in instead" and "reset your password" links (never with the email in the URL), with the email field marked; `BUSINESS_EMAIL_TAKEN` (another listing shows that email publicly, and has no login) and `PHONE_TAKEN` send them back with the API's message on that field (the business step has neither field). A reload before the account exists restores the details from this tab's draft, never the password, and the account step asks for it again.
+  4. **Plan**: Basic or Premium and an optional promo code → `POST /billing/business/checkout`, which checks the code (`INVALID_COUPON` shows under the field) and returns `client_secret`, `intent_type`, `amount_due_cents` and `discount`. The plan and code are kept in this tab's drafts (`PLAN_DRAFT_KEY`) with the business they were chosen for, so a reload of the plan or payment step brings them back; they are cleared once the business is paid.
   5. **Payment**: shows the discount and "Due today", then `StripeCheckout` confirms a PaymentIntent, or a SetupIntent when nothing is due today (e.g. `PILOTBUSINESS`). Then `POST /billing/business/sync`, retried briefly, so the dashboard doesn't wait for the webhook.
   6. **You're in**: "Build your listing" or "Go to my dashboard".
 - The order of steps and where a visit resumes are plain functions in `app/signup/_business/flow.ts` (tested in `flow.test.ts`). A reload before the account exists keeps what was typed (not the password). After it exists, a reload or a later sign-in resumes at Plan until the business has paid; a paid owner goes to `/dashboard`.
 - If Stripe.js can't load (usually an ad blocker), `StripeCheckout` says so and offers a retry, instead of leaving a dead button.
-- The dashboard home shows a banner while billing needs attention: "Finish payment" for `awaiting_payment` (back to the Plan step) and "Update card" for `past_due`.
+- The dashboard home shows a banner while billing needs attention: "Finish payment" for `awaiting_payment` (back to the Plan step) and "Update card" for `past_due`, which opens the card form on `/dashboard/billing?update=card` (the "payment didn't go through" email links there too).
+- **Update card** (`components/billing/PaymentMethodSection.tsx`, `UpdateCard.tsx`), first on `/dashboard/billing`: `POST /billing/business/payment-method/setup` gives a SetupIntent, `StripeCheckout` confirms it in setup mode, then `POST /billing/business/payment-method` makes it the plan's card and pays an unpaid invoice with it. Past due shows it in red; a declined payment offers "Try another card"; a failed save retries with the same card. Complimentary and ended plans don't show it; `awaiting_payment` links to finishing signup instead.
 
 ## Password reset
 
@@ -114,6 +115,10 @@ Every response carries a few security headers (`lib/securityHeaders.ts`, sent by
 - The email has a link (`/reset-password?token_hash=…`) and a code. `/reset-password` with a token asks only for the new password; without one it asks for the email, the code and the new password.
 - **Nothing is verified until the person presses the button** (`POST /auth/password/reset`). Email security scanners open links to check them, so a link verified on page load could be used up before its owner sees it. A test guards this.
 - The API answers with a session, so the person is signed in and goes straight to their home. `TOKEN_INVALID` offers a new link.
+- After 5 wrong codes for one email the API answers `429` with its message on the code field; `parseApiError` keeps a 429's own message when it names a field (a plain 429 gets the generic "slow down"). The form then offers a new link too.
+- "Send me a new link and code" hands the typed email to `/forgot-password` through this tab's sessionStorage drafts (`rememberEmailForNewLink()` in `app/reset-password/password.ts`), never the URL.
+- The new password is checked in the browser first with `lib/password.ts` (8+ characters, at most 72 bytes; the API's rule), because the API uses up the link or code before it saves the password.
+- Links from emails the old site sent arrive as `/reset-password#access_token=…&type=recovery` (or `#error_code=…` once expired). `OldEmailLinkGate` says "This link is from an older email", offers a new one (with the email from the old token filled in), and removes the token from the address bar.
 
 ## Building a listing
 

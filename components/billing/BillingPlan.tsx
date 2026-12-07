@@ -27,7 +27,8 @@ export default function BillingPlan() {
 
   const { data: membership, loading, error, refetch, setData } = useApiResource<Membership | null>(
     (sessionToken) => (billed ? loadMembership(sessionToken, business.slug) : Promise.resolve(null)),
-    [business.slug, billed]
+    // Re-read when the stored status changes, e.g. "Update card" paid a past-due invoice.
+    [business.slug, billed, storedStatus]
   );
 
   // Stripe said something the dashboard didn't know (the sync has stored it by now):

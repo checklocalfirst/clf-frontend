@@ -8,11 +8,13 @@
  * the plan step on the owner is signed in. A reload, or signing in later, resumes at the
  * plan step until the business has paid.
  */
+import { ApiError } from "@/lib/api";
 import type { BusinessSignupInput, CheckoutIntent } from "@/lib/billing/business";
-import type { BillingStatus } from "@/lib/billing/plans";
+import { isPlan, type BillingStatus, type Plan } from "@/lib/billing/plans";
 import type { AccountType } from "@/lib/session";
 import { cleanLocation, type LocationValues } from "@/lib/listing/location";
 import { normalizeEmail, normalizePhone } from "@/lib/normalize";
+import { MIN_PASSWORD, passwordProblem } from "@/lib/password";
 
 export const JOIN_STEPS = ["start", "account", "business", "plan", "payment", "done"] as const;
 export type JoinStep = (typeof JOIN_STEPS)[number];
@@ -28,13 +30,36 @@ export interface JoinBusiness {
   name: string;
 }
 
+/**
+ * An email or phone the signup refused, shown on that field on the account step (the
+ * business step doesn't have them). An email "by account" already has a login, so the step
+ * also offers "Log in instead" and "reset your password"; one "by listing" is another
+ * listing's public email, with no login to reset (the API's message says what to do).
+ */
+export type Taken =
+  | { field: "email"; by: "account" | "listing"; message: string }
+  | { field: "phone"; message: string };
+
+export const EMAIL_HAS_ACCOUNT = "This email already has an account.";
+
+/** The signup error as a Taken, or null when it's another kind of error. */
+export function takenFrom(err: unknown): Taken | null {
+  if (!(err instanceof ApiError)) return null;
+  if (err.code === "EMAIL_TAKEN") return { field: "email", by: "account", message: EMAIL_HAS_ACCOUNT };
+  if (err.code === "BUSINESS_EMAIL_TAKEN") return { field: "email", by: "listing", message: err.fields.email ?? err.message };
+  if (err.code === "PHONE_TAKEN") return { field: "phone", message: err.fields.phone ?? err.message };
+  return null;
+}
+
 export interface JoinState {
   step: JoinStep;
   business: JoinBusiness | null;
   /** The checkout the payment step confirms; replaced whenever the plan or code changes. */
   intent: CheckoutIntent | null;
-  /** The signup was refused because the email already has an account. */
-  emailTaken: boolean;
+  /** The signup was refused because the email or phone is taken; null otherwise. */
+  taken: Taken | null;
+  /** Details came back from this tab's draft, but never the password: ask for it again. */
+  retypePassword: boolean;
   /** Payment confirmed, but the API hadn't seen it yet when "You're in" opened. */
   syncPending: boolean;
 }
@@ -43,15 +68,17 @@ export const INITIAL_JOIN: JoinState = {
   step: "start",
   business: null,
   intent: null,
-  emailTaken: false,
+  taken: null,
+  retypePassword: false,
   syncPending: false,
 };
 
 export type JoinEvent =
   | { type: "continue" }
   | { type: "back" }
-  | { type: "emailTaken" }
-  | { type: "emailChanged" }
+  | { type: "taken"; taken: Taken }
+  /** An account field was edited (clears a "taken" on that field). */
+  | { type: "fieldChanged"; field: string }
   | { type: "signedUp"; business: JoinBusiness }
   | { type: "checkoutReady"; intent: CheckoutIntent }
   | { type: "paid"; synced: boolean }
@@ -83,12 +110,12 @@ export function joinReducer(state: JoinState, event: JoinEvent): JoinState {
       const prev = previousStep(state.step);
       return prev ? { ...state, step: prev } : state;
     }
-    case "emailTaken":
-      return { ...state, step: "account", emailTaken: true };
-    case "emailChanged":
-      return state.emailTaken ? { ...state, emailTaken: false } : state;
+    case "taken":
+      return { ...state, step: "account", taken: event.taken };
+    case "fieldChanged":
+      return state.taken?.field === event.field ? { ...state, taken: null } : state;
     case "signedUp":
-      return { ...state, step: "plan", business: event.business, emailTaken: false };
+      return { ...state, step: "plan", business: event.business, taken: null, retypePassword: false };
     case "checkoutReady":
       return state.business ? { ...state, step: "payment", intent: event.intent } : state;
     case "paid":
@@ -96,7 +123,7 @@ export function joinReducer(state: JoinState, event: JoinEvent): JoinState {
     case "draftRestored":
       // This tab typed some details before a reload: carry on from the account step (the
       // password isn't kept, so it has to be typed again there).
-      return state.step === "start" && !state.business ? { ...state, step: "account" } : state;
+      return state.step === "start" && !state.business ? { ...state, step: "account", retypePassword: true } : state;
     case "resume":
       // Back from a Stripe redirect, the payment still has to be confirmed with the API.
       return { ...state, step: event.step, business: event.business, syncPending: event.step === "done" };
@@ -134,6 +161,33 @@ export function decideResume({ accountType, business, redirectStatus }: ResumeIn
   return { kind: "step", step: "plan", business: owned };
 }
 
+/* ── The plan step's choice ───────────────────────────────────────────── */
+
+export interface PlanChoice {
+  plan: Plan;
+  coupon: string;
+}
+
+export const DEFAULT_PLAN_CHOICE: PlanChoice = { plan: "basic", coupon: "" };
+
+/**
+ * The plan and promo code are kept in this tab's drafts (lib/useFormDraft.ts) from the
+ * plan step until the business is paid, so a reload doesn't forget them. They're saved
+ * with the business they were chosen for, and together, so a promo never comes back on
+ * its own for a plan, or a business, it wasn't entered with.
+ */
+export const PLAN_DRAFT_KEY = "join-business-plan";
+
+export function planDraft(businessSlug: string, choice: PlanChoice): Record<string, unknown> {
+  return { business_slug: businessSlug, plan: choice.plan, coupon: choice.coupon };
+}
+
+/** The saved choice for this business, or null (none, another business's, or unreadable). */
+export function restorePlanChoice(saved: Record<string, unknown> | null, businessSlug: string): PlanChoice | null {
+  if (!saved || saved.business_slug !== businessSlug || !isPlan(saved.plan)) return null;
+  return { plan: saved.plan, coupon: typeof saved.coupon === "string" ? saved.coupon : "" };
+}
+
 /* ── The details asked before the account exists ──────────────────────── */
 
 // Kept in this tab's draft (minus the password) until the account exists. The plan and
@@ -166,7 +220,7 @@ export const EMPTY_JOIN_VALUES: JoinValues = {
   address_label: "",
 };
 
-export const MIN_PASSWORD = 8;
+export { MIN_PASSWORD } from "@/lib/password";
 
 export const ACCOUNT_MESSAGES = {
   first_name: "Enter your first name.",
@@ -193,6 +247,10 @@ export function checkAccount(values: JoinValues): Record<string, string> {
     if (!phone.ok) fields.phone = phone.error;
   }
   if (values.password.length < MIN_PASSWORD) fields.password = ACCOUNT_MESSAGES.password;
+  else {
+    const problem = passwordProblem(values.password);
+    if (problem) fields.password = problem;
+  }
   return fields;
 }
 

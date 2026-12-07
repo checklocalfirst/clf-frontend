@@ -15,6 +15,9 @@ import { useCallback, useEffect, useRef } from "react";
  *   draft.clear();
  *
  * Never keep secrets in a draft: list password (and similar) fields in `omit`.
+ *
+ * readDraft / writeDraft / clearDraft are the same storage for a draft that isn't one
+ * form's values (e.g. signup's plan choice, which only applies to one business).
  */
 export function useFormDraft<T extends Record<string, unknown>>(
   key: string,
@@ -22,7 +25,6 @@ export function useFormDraft<T extends Record<string, unknown>>(
   restore: (saved: Partial<T>) => void,
   options: { omit?: (keyof T)[] } = {}
 ) {
-  const storageKey = `clf_draft:${key}`;
   const restored = useRef(false);
   // After clear(), don't save again until the values actually change.
   const skipSaveOf = useRef<T | null>(null);
@@ -32,7 +34,7 @@ export function useFormDraft<T extends Record<string, unknown>>(
   useEffect(() => {
     if (restored.current) return;
     restored.current = true;
-    const saved = readDraft(storageKey);
+    const saved = readDraft(key);
     if (!saved) return;
     // Only take keys the form still has, with the same type, in case the form changed
     // between deploys.
@@ -53,28 +55,40 @@ export function useFormDraft<T extends Record<string, unknown>>(
     if (!restored.current || values === skipSaveOf.current) return;
     const toSave: Record<string, unknown> = { ...values };
     for (const name of omit ?? []) delete toSave[name as string];
-    try {
-      window.sessionStorage.setItem(storageKey, JSON.stringify(toSave));
-    } catch {
-      // Storage full or blocked (private mode): drafts are a convenience, so carry on.
-    }
-  }, [values, storageKey, omit]);
+    writeDraft(key, toSave);
+  }, [values, key, omit]);
 
   const clear = useCallback(() => {
     skipSaveOf.current = values;
-    try {
-      window.sessionStorage.removeItem(storageKey);
-    } catch {
-      // see above
-    }
-  }, [storageKey, values]);
+    clearDraft(key);
+  }, [key, values]);
 
   return { clear };
 }
 
-function readDraft(storageKey: string): Record<string, unknown> | null {
+const storageKeyFor = (key: string) => `clf_draft:${key}`;
+
+/** Saves a draft for this tab. Never pass secrets. */
+export function writeDraft(key: string, values: Record<string, unknown>): void {
   try {
-    const raw = window.sessionStorage.getItem(storageKey);
+    window.sessionStorage.setItem(storageKeyFor(key), JSON.stringify(values));
+  } catch {
+    // Storage full or blocked (private mode): drafts are a convenience, so carry on.
+  }
+}
+
+export function clearDraft(key: string): void {
+  try {
+    window.sessionStorage.removeItem(storageKeyFor(key));
+  } catch {
+    // see writeDraft
+  }
+}
+
+/** This tab's draft under `key`, or null when there's none (or it can't be read). */
+export function readDraft(key: string): Record<string, unknown> | null {
+  try {
+    const raw = window.sessionStorage.getItem(storageKeyFor(key));
     const parsed: unknown = raw ? JSON.parse(raw) : null;
     return parsed && typeof parsed === "object" && !Array.isArray(parsed)
       ? (parsed as Record<string, unknown>)

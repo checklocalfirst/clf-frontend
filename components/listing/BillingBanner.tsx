@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { BillingStatus } from "@/lib/billing/plans";
+import { UPDATE_CARD_HREF } from "@/lib/billing/business";
 import { BUSINESS_SIGNUP_HREF } from "@/lib/join-now";
 
 const BANNERS: Partial<Record<BillingStatus, { text: string; cta: string; href: string; tone: string }>> = {
@@ -13,7 +14,8 @@ const BANNERS: Partial<Record<BillingStatus, { text: string; cta: string; href: 
   past_due: {
     text: "Your last payment didn't go through. Update your card to keep your listing active.",
     cta: "Update card",
-    href: "/dashboard/billing",
+    // Opens the card form on the billing page.
+    href: UPDATE_CARD_HREF,
     tone: "bg-red-50 border-red-200 text-red-800",
   },
   canceled: {

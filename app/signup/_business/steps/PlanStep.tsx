@@ -6,18 +6,15 @@ import ChoiceCard from "@/components/listing/ui/ChoiceCard";
 import StepActions from "@/components/listing/ui/StepActions";
 import { ApiError } from "@/lib/api";
 import { startBusinessCheckout, type CheckoutIntent } from "@/lib/billing/business";
-import { formatCents, PLAN_KEYS, PLANS, type Plan } from "@/lib/billing/plans";
+import { formatCents, PLAN_KEYS, PLANS } from "@/lib/billing/plans";
 import { useFormSubmit } from "@/lib/useFormSubmit";
+import type { PlanChoice } from "../flow";
 
 const FIELDS = {
   plan: { label: "Plan", id: "join_plan" },
   coupon_code: { label: "Promo code", id: "join_coupon_code" },
 };
 
-export interface PlanChoice {
-  plan: Plan;
-  coupon: string;
-}
 
 /**
  * Basic or Premium, and an optional promo code. Continue asks the API for a checkout
