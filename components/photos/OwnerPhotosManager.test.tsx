@@ -202,6 +202,23 @@ describe("photo spots", () => {
     expect(screen.getAllByRole("button", { name: /^Delete / })).toHaveLength(6);
   });
 
+  it("only says the owner was emailed about photos declined in review", async () => {
+    mocks.listOwnerPhotos.mockResolvedValue([
+      { ...ownerPhoto(1, "rejected", "gallery", "Declined"), review_emailed: true },
+      { ...ownerPhoto(2, "rejected", "gallery", "Hidden long ago"), review_emailed: false },
+      { ...ownerPhoto(3, "rejected", "portrait", "Old portrait"), review_emailed: false },
+    ]);
+    await renderPage();
+    const list = within(screen.getByRole("region", { name: "Not approved (2)" }));
+    expect(list.getByText("They aren't shown on your listing. We've emailed you about the ones declined in review. You can delete these, and upload a new photo whenever you're ready.")).toBeTruthy();
+    const card = (caption: string) => within(list.getByText(caption).closest("li")!);
+    expect(card("Declined").getByText("We've emailed you the details.")).toBeTruthy();
+    expect(card("Hidden long ago").getByText("Not shown on your listing.")).toBeTruthy();
+    expect(card("Hidden long ago").queryByText(/emailed/)).toBeNull();
+    expect(spot("Owner portrait").getByText("Not shown on your listing.")).toBeTruthy();
+    expect(spot("Owner portrait").queryByText(/emailed/)).toBeNull();
+  });
+
   it("uploads into the spot it was picked for, then shows it there as in review", async () => {
     mocks.uploadOwnerPhoto.mockImplementation(async (_t: string, _s: string, _f: File, opts: { spot?: { placement: PhotoPlacement } }) =>
       ownerPhoto(30, "pending", opts.spot?.placement ?? null)

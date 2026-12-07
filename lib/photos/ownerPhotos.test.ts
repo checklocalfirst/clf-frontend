@@ -32,6 +32,12 @@ describe("toOwnerPhoto", () => {
     const raw = { id: 4, status: "rejected", review_note: "Too dark" } as OwnerPhotoResponse;
     expect(JSON.stringify(toOwnerPhoto(raw))).not.toContain("Too dark");
   });
+
+  it("keeps whether the owner was emailed about a photo not approved", () => {
+    expect(toOwnerPhoto({ id: 4, status: "rejected", review_emailed: false }).review_emailed).toBe(false);
+    expect(toOwnerPhoto({ id: 5, status: "rejected", review_emailed: true }).review_emailed).toBe(true);
+    expect(toOwnerPhoto({ id: 6, status: "rejected" }).review_emailed).toBeNull();
+  });
 });
 
 describe("status words", () => {

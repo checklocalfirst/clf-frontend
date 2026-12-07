@@ -1,7 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { NOT_APPROVED_HELP, placementLabel, type OwnerPhoto } from "@/lib/photos/model";
+import { notApprovedHelp, placementLabel, type OwnerPhoto } from "@/lib/photos/model";
 import { photoDragProps } from "@/lib/photos/usePhotoDrop";
 import PhotoMoveMenu, { photoActionCls } from "./PhotoMoveMenu";
 import PhotoStatusBadge from "./PhotoStatusBadge";
@@ -40,7 +40,7 @@ export function OwnerPhotoCard({ photo }: { photo: OwnerPhoto }) {
       <PhotoStatusBadge status={photo.status} />
       {line && <p className="font-body text-[12px] font-semibold text-[#2c4a34]">{line}</p>}
       {photo.caption && <p className="font-body text-[13px] text-[#423926]">{photo.caption}</p>}
-      {photo.status === "rejected" && <p className="font-body text-[13px] text-red-700">{NOT_APPROVED_HELP}</p>}
+      {photo.status === "rejected" && <p className="font-body text-[13px] text-red-700">{notApprovedHelp(photo)}</p>}
       {date && <p className="font-body text-[12px] text-[#596155]">Uploaded {date}</p>}
       <div className="mt-auto flex flex-col gap-2">
         {approved && <PhotoMoveMenu photo={photo} photoName={name} />}

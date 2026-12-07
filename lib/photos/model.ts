@@ -49,6 +49,30 @@ export const OWN_PHOTOS_LIVE_HELP =
 /** Shown next to photos that were not approved. The reviewer's note is emailed, never shown on the page. */
 export const NOT_APPROVED_HELP = "We've emailed you the details.";
 
+/** Shown instead of NOT_APPROVED_HELP for a photo taken down without an email (wasEmailedAbout). */
+export const NOT_SHOWN_HELP = "Not shown on your listing.";
+
+/**
+ * Whether the owner was emailed about a photo that wasn't approved: yes when it was declined
+ * in review; no when an admin hid it before the review system or unpublished it.
+ */
+export function wasEmailedAbout(photo: { review_emailed?: boolean | null }): boolean {
+  return photo.review_emailed !== false;
+}
+
+/** The line under one photo that wasn't approved. Only claims an email when one was sent. */
+export function notApprovedHelp(photo: { review_emailed?: boolean | null }): string {
+  return wasEmailedAbout(photo) ? NOT_APPROVED_HELP : NOT_SHOWN_HELP;
+}
+
+/** The line for a group of photos that weren't approved (a list or a count). Only claims emails that were sent. */
+export function notApprovedGroupHelp(photos: readonly { review_emailed?: boolean | null }[]): string {
+  const emailed = photos.filter(wasEmailedAbout).length;
+  if (emailed === photos.length) return NOT_APPROVED_HELP;
+  if (emailed === 0) return "They aren't shown on your listing.";
+  return "They aren't shown on your listing. We've emailed you about the ones declined in review.";
+}
+
 /**
  * The status of any photo row the API returns. Reads `status` (migration 042) and falls
  * back to the older `approved` boolean for rows from before it.
@@ -219,6 +243,12 @@ export interface OwnerPhoto {
   full_url?: string | null;
   caption: string | null;
   created_at: string | null;
+  /**
+   * Not approved only: whether the owner was emailed why. False for photos taken down
+   * without review (hidden before the review system, or unpublished by an admin). Older
+   * APIs leave it out, which reads as emailed, as before.
+   */
+  review_emailed?: boolean | null;
 }
 
 /** "Main photo", "Owner portrait", "Milestone 2 photo", "Gallery", or null when it has no place yet. */

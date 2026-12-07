@@ -4,6 +4,8 @@ import {
   choosePhotoLabel,
   galleryEmptyMessage,
   milestoneSpot,
+  notApprovedGroupHelp,
+  notApprovedHelp,
   photoTypeOfSpot,
   spotOfPhotoType,
   moveLabel,
@@ -73,6 +75,19 @@ describe("spots", () => {
     expect(replacePhotoLabel(milestoneSpot(2))).toBe("Replace the milestone 2 photo");
     expect(replacePhotoLabel(PORTRAIT_SPOT)).toBe("Replace the owner portrait");
     expect([MAIN_SPOT, milestoneSpot(1), GALLERY_SPOT].map(placeLabel)).toEqual(["Main photo", "Milestone 1", "Gallery"]);
+  });
+});
+
+describe("not approved wording", () => {
+  it("claims an email only for photos declined in review", () => {
+    expect(notApprovedHelp({ review_emailed: true })).toBe("We've emailed you the details.");
+    expect(notApprovedHelp({})).toBe("We've emailed you the details.");
+    expect(notApprovedHelp({ review_emailed: false })).toBe("Not shown on your listing.");
+    expect(notApprovedGroupHelp([{ review_emailed: true }, {}])).toBe("We've emailed you the details.");
+    expect(notApprovedGroupHelp([{ review_emailed: false }])).toBe("They aren't shown on your listing.");
+    expect(notApprovedGroupHelp([{ review_emailed: false }, { review_emailed: true }])).toBe(
+      "They aren't shown on your listing. We've emailed you about the ones declined in review."
+    );
   });
 });
 

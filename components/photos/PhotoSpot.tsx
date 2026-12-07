@@ -4,8 +4,8 @@ import { useEffect, useId, useRef, useState } from "react";
 import {
   choosePhotoLabel,
   isSingleSpot,
-  NOT_APPROVED_HELP,
   moveLabel,
+  notApprovedHelp,
   placeLabel,
   replacePhotoLabel,
   sameSpot,
@@ -106,7 +106,7 @@ function SpotRequest({ request, filled }: { request: OwnerPhoto; filled: boolean
             ? filled
               ? "Your new photo replaces this one once it's approved."
               : "Your photo goes here once it's approved."
-            : NOT_APPROVED_HELP}
+            : notApprovedHelp(request)}
         </p>
         <button type="button" onClick={() => remove(request)} aria-label={`Delete ${name}`} className={`${photoActionCls} self-start hover:text-red-700`}>
           Delete

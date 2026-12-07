@@ -1,6 +1,6 @@
 "use client";
 
-import { galleryEmptyMessage, GALLERY_SPOT, NOT_APPROVED_HELP, PHOTO_REVIEW_HELP, spotHelp, spotKey } from "@/lib/photos/model";
+import { galleryEmptyMessage, GALLERY_SPOT, notApprovedGroupHelp, PHOTO_REVIEW_HELP, spotHelp, spotKey } from "@/lib/photos/model";
 import { usePhotoDrop } from "@/lib/photos/usePhotoDrop";
 import { OwnerPhotoSection } from "./OwnerPhotoCards";
 import OwnerPhotoUploader from "./OwnerPhotoUploader";
@@ -89,7 +89,7 @@ export default function PhotoSpotsBoard({ headingLevel }: { headingLevel: 2 | 3 
           <OwnerPhotoSection
             id="not-approved"
             title="Not approved"
-            description={`${NOT_APPROVED_HELP} You can delete these, and upload a new photo whenever you're ready.`}
+            description={`${notApprovedGroupHelp(arrangement.notApproved)} You can delete these, and upload a new photo whenever you're ready.`}
             photos={arrangement.notApproved}
             headingLevel={headingLevel}
           />

@@ -1,6 +1,6 @@
 "use client";
 
-import { countByStatus, NOT_APPROVED_HELP, PHOTO_REVIEW_HELP, photoStatusLines, type OwnerPhoto } from "@/lib/photos/model";
+import { countByStatus, notApprovedGroupHelp, PHOTO_REVIEW_HELP, photoStatusLines, photoStatusOf, type OwnerPhoto } from "@/lib/photos/model";
 import { listOwnerPhotos } from "@/lib/photos/ownerPhotos";
 import { useApiResource } from "@/lib/useApiResource";
 
@@ -30,7 +30,11 @@ export default function PhotoStatusSummary({ slug }: { slug: string }) {
         ))}
       </dl>
       {counts.pending > 0 && <p className="font-body text-[13px] text-[#596155]">{PHOTO_REVIEW_HELP}</p>}
-      {counts.rejected > 0 && <p className="font-body text-[13px] text-[#596155]">{NOT_APPROVED_HELP}</p>}
+      {counts.rejected > 0 && (
+        <p className="font-body text-[13px] text-[#596155]">
+          {notApprovedGroupHelp((data ?? []).filter((photo) => photoStatusOf(photo) === "rejected"))}
+        </p>
+      )}
     </div>
   );
 }
