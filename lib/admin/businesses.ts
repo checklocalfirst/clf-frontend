@@ -72,6 +72,39 @@ export async function getAdminBusinessFull(token: string, id: number): Promise<B
   return { ...business, ...readSettings(business), categories, services, photos, text_edits: readAdminTextEdits(text_edits) };
 }
 
+export const BUSINESS_STATUSES: readonly BusinessStatus[] = ["pending", "approved", "suspended", "rejected"];
+
+/** How a status reads on the admin pages. */
+export const STATUS_LABELS: Record<BusinessStatus, string> = {
+  pending: "Pending",
+  approved: "Approved",
+  suspended: "Suspended",
+  rejected: "Rejected",
+};
+
+export interface StatusChangeConfirmation {
+  title: string;
+  body: string;
+  confirmLabel: string;
+}
+
+/**
+ * What to ask before changing a listing's status, or null when the change needs no
+ * confirmation. Only leaving Approved does: it takes a live listing off the site at once.
+ */
+export function statusChangeConfirmation(
+  name: string,
+  from: BusinessStatus,
+  to: BusinessStatus
+): StatusChangeConfirmation | null {
+  if (from !== "approved" || to === "approved") return null;
+  return {
+    title: `Set ${name} to ${STATUS_LABELS[to]}?`,
+    body: `This takes the listing off the site. Shoppers won't find ${name} until it's approved again.`,
+    confirmLabel: `Set to ${STATUS_LABELS[to]}`,
+  };
+}
+
 export function updateBusinessStatus(
   token: string,
   id: number,

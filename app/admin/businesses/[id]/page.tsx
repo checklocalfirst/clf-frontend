@@ -12,6 +12,9 @@ import {
   setFeatured,
   setCarousel,
   deleteAdminBusiness,
+  statusChangeConfirmation,
+  BUSINESS_STATUSES,
+  STATUS_LABELS,
   type AdminBusinessEditInput,
   type BusinessFull,
 } from "@/lib/admin/businesses";
@@ -42,8 +45,6 @@ import {
 } from "@/lib/normalize";
 import { useFormSubmit } from "@/lib/useFormSubmit";
 import ErrorSummary from "@/components/ErrorSummary";
-
-const STATUSES: BusinessStatus[] = ["pending", "approved", "suspended", "rejected"];
 
 // Optional everywhere on this form: blanks are left out before these run.
 const EDIT_RULES: FieldRules<keyof AdminBusinessEditInput> = {
@@ -156,21 +157,28 @@ export default function AdminBusinessProfilePage() {
     setForm((f) => ({ ...f, [key]: value }));
   }
 
-  async function handleStatusChange(status: BusinessStatus) {
+  async function saveStatus(status: BusinessStatus) {
     if (!token) return;
-    setStatusSaving(true);
-    try {
-      // Don't trust the PATCH response's shape for the flag — apply the value we
-      // already know we just sent, same reasoning as the other mutation responses
-      // in this codebase (categories, business profile, services).
-      await updateBusinessStatus(token, business.id, status);
-      setBusiness({ ...business, status });
-      toast.success(`Status set to ${status}.`);
-    } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "Couldn't update status.");
-    } finally {
-      setStatusSaving(false);
+    // Don't trust the PATCH response's shape for the flag — apply the value we
+    // already know we just sent, same reasoning as the other mutation responses
+    // in this codebase (categories, business profile, services).
+    await updateBusinessStatus(token, business.id, status);
+    setBusiness({ ...business, status });
+    toast.success(`Status set to ${STATUS_LABELS[status]}.`);
+  }
+
+  function handleStatusChange(status: BusinessStatus) {
+    // Taking a live listing off the site is one click away, so it's confirmed first.
+    // The dialog reports a failure itself and stays open for a retry.
+    const confirmation = statusChangeConfirmation(business.name, business.status, status);
+    if (confirmation) {
+      confirm.ask({ ...confirmation, onConfirm: () => saveStatus(status) });
+      return;
     }
+    setStatusSaving(true);
+    saveStatus(status)
+      .catch((err) => toast.error(err instanceof ApiError ? err.message : "Couldn't update status."))
+      .finally(() => setStatusSaving(false));
   }
 
   const handleSubmit = editor.handleSubmit(async () => {
@@ -291,11 +299,12 @@ export default function AdminBusinessProfilePage() {
       <div className="bg-white border border-[#dbe0d9] rounded-[16px] p-6 flex flex-col gap-4">
         <p className="font-display font-bold text-[13px] text-[#b7a78c] uppercase tracking-widest">Status</p>
         <div className="flex flex-wrap gap-2">
-          {STATUSES.map((s) => (
+          {BUSINESS_STATUSES.map((s) => (
             <button
               key={s}
               type="button"
               onClick={() => handleStatusChange(s)}
+              aria-pressed={business.status === s}
               disabled={statusSaving || business.status === s}
               className={`px-4 py-2 rounded-full border font-display font-bold text-[12px] uppercase transition-colors cursor-pointer disabled:cursor-default ${
                 business.status === s
@@ -303,12 +312,12 @@ export default function AdminBusinessProfilePage() {
                   : "bg-white border-[#dbe0d9] text-[#423926] hover:border-[#b7a78c]"
               }`}
             >
-              {s}
+              {STATUS_LABELS[s]}
             </button>
           ))}
         </div>
-        <p className="font-body text-[12px] text-[#b7a78c]">
-          Approval is blocked if this business has zero categories set.
+        <p className="font-body text-[12px] text-[#596155]">
+          Approved listings are live on the site. A listing needs at least one category before it can be approved.
         </p>
       </div>
 
