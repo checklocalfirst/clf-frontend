@@ -10,8 +10,12 @@ vi.mock("next/navigation", () => ({ useRouter: () => router }));
 
 let currentUser: Session | null = null;
 const OWNER: Session = { user_id: "u1", email: "jordan@example.com", accountType: "business", access_token: "t" };
+const ADMIN: Session = { user_id: "a1", email: "admin@example.com", accountType: "admin", access_token: "a" };
+const logout = vi.fn(async () => {
+  currentUser = null;
+});
 vi.mock("@/lib/auth", () => ({
-  useAuth: () => ({ user: currentUser, loading: false, login: vi.fn(), logout: vi.fn() }),
+  useAuth: () => ({ user: currentUser, loading: false, login: vi.fn(), logout }),
   accountHomeFor: () => "/dashboard",
 }));
 
@@ -297,6 +301,20 @@ describe("business signup", () => {
       await screen.findByRole("heading", { name: /You're in/ });
       await waitFor(() => expect(window.sessionStorage.getItem("clf_draft:join-business-plan")).toBeNull());
     });
+  });
+
+  it("asks a signed-in admin to sign out, then starts the signup", async () => {
+    currentUser = ADMIN;
+    render(<BusinessSignupFlow redirectStatus={null} />);
+    await screen.findByRole("heading", { name: "Sign out to add a business" });
+    expect(screen.getByText("admin@example.com")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Cancel" }).getAttribute("href")).toBe("/admin");
+    expect(router.replace).not.toHaveBeenCalled();
+
+    press("Sign out and continue");
+    await atStart();
+    expect(logout).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole("link", { name: "Log in" })).toBeTruthy();
   });
 
   it("sends an owner who has already paid to the dashboard", async () => {

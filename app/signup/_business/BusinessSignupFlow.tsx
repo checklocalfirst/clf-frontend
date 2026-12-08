@@ -33,6 +33,7 @@ import BusinessDetailsStep from "./steps/BusinessDetailsStep";
 import DoneStep from "./steps/DoneStep";
 import PaymentStep, { paymentSummary } from "./steps/PaymentStep";
 import PlanStep from "./steps/PlanStep";
+import SignOutFirstStep from "./steps/SignOutFirstStep";
 import StartStep from "./steps/StartStep";
 
 /** The signed-in owner's business, if it's waiting for payment; null when there's none. */
@@ -70,12 +71,14 @@ export default function BusinessSignupFlow({
   next?: string | null;
 }) {
   const router = useRouter();
-  const { user, loading: authLoading } = useAuth();
+  const { user, loading: authLoading, logout } = useAuth();
   const [state, dispatch] = useReducer(joinReducer, INITIAL_JOIN);
   const [values, setValues] = useState<JoinValues>(EMPTY_JOIN_VALUES);
   const [choice, setChoice] = useState<PlanChoice>(DEFAULT_PLAN_CHOICE);
   const [checking, setChecking] = useState(true);
   const [confirming, setConfirming] = useState(false);
+  // An admin or shopper is signed in: their home, while we ask them to sign out first.
+  const [signOutHome, setSignOutHome] = useState<string | null>(null);
   const decided = useRef(false);
 
   // Until the account exists, what's typed survives a reload in this tab (never the password).
@@ -119,6 +122,7 @@ export default function BusinessSignupFlow({
       .then((business) => {
         const decision = decideResume({ accountType: user?.accountType ?? null, business, redirectStatus });
         if (decision.kind === "leave") return router.replace(decision.href);
+        if (decision.kind === "signOutFirst") setSignOutHome(decision.home);
         if (decision.kind === "step") {
           const saved = decision.business && restorePlanChoice(readDraft(PLAN_DRAFT_KEY), decision.business.slug);
           if (saved && decision.step === "plan") setChoice(saved);
@@ -136,6 +140,21 @@ export default function BusinessSignupFlow({
   }, [authLoading]);
 
   if (checking) return <Waiting>Loading…</Waiting>;
+
+  if (signOutHome) {
+    return (
+      <StepFrame phase="Join" position={null} title="Sign out to add a business" stepKey="signOutFirst">
+        <SignOutFirstStep
+          email={user?.email ?? null}
+          home={signOutHome}
+          onSignOut={async () => {
+            await logout();
+            setSignOutHome(null);
+          }}
+        />
+      </StepFrame>
+    );
+  }
 
   const change = (patch: Partial<JoinValues>) => {
     setValues((v) => ({ ...v, ...patch }));

@@ -141,12 +141,15 @@ describe("decideResume", () => {
     });
   });
 
-  it("sends paid owners, members and admins to their own home", () => {
+  it("sends paid owners, and owners without a business, to their dashboard", () => {
     const active = { ...business, billing_status: "active" as const };
     expect(decideResume({ accountType: "business", business: active, redirectStatus: null })).toEqual({ kind: "leave", href: "/dashboard" });
     expect(decideResume({ accountType: "business", business: null, redirectStatus: null })).toEqual({ kind: "leave", href: "/dashboard" });
-    expect(decideResume({ accountType: "user", business: null, redirectStatus: null })).toEqual({ kind: "leave", href: "/account" });
-    expect(decideResume({ accountType: "admin", business: null, redirectStatus: null })).toEqual({ kind: "leave", href: "/admin" });
+  });
+
+  it("asks admins and shoppers to sign out first, since each business gets its own login", () => {
+    expect(decideResume({ accountType: "admin", business: null, redirectStatus: null })).toEqual({ kind: "signOutFirst", home: "/admin" });
+    expect(decideResume({ accountType: "user", business: null, redirectStatus: null })).toEqual({ kind: "signOutFirst", home: "/account" });
   });
 });
 

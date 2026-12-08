@@ -134,6 +134,8 @@ export function joinReducer(state: JoinState, event: JoinEvent): JoinState {
 
 export type ResumeDecision =
   | { kind: "stay" }
+  /** Signed in with an account that can't take a new business: offer to sign out first. */
+  | { kind: "signOutFirst"; home: string }
   | { kind: "step"; step: JoinStep; business: JoinBusiness | null }
   | { kind: "leave"; href: string };
 
@@ -150,11 +152,14 @@ export interface ResumeInput {
  * Where a freshly opened /signup?type=business starts.
  *  - Signed out: the start (a draft in this tab may move it on; see "draftRestored").
  *  - A business owner who hasn't paid: the plan step, or "done" after a Stripe redirect.
- *  - Anyone else signed in: their own home.
+ *  - Admins and shoppers: asked to sign out first, because each business gets its own login.
+ *    An admin signing an owner up on their own phone is the usual case. (The old site sent
+ *    them home, but its sign-ins expired within the hour, so they rarely got that far.)
+ *  - Owners with a paid business, or none: their dashboard.
  */
 export function decideResume({ accountType, business, redirectStatus }: ResumeInput): ResumeDecision {
   if (!accountType) return { kind: "stay" };
-  if (accountType !== "business") return { kind: "leave", href: accountType === "admin" ? "/admin" : "/account" };
+  if (accountType !== "business") return { kind: "signOutFirst", home: accountType === "admin" ? "/admin" : "/account" };
   if (!business || business.billing_status !== "awaiting_payment") return { kind: "leave", href: "/dashboard" };
   const owned = { slug: business.slug, name: business.name };
   if (redirectStatus === "succeeded") return { kind: "step", step: "done", business: owned };

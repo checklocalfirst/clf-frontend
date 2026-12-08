@@ -32,12 +32,13 @@ export function businessSignupHref(next?: string | null): string {
  * "Join Now" / "Join as a Member" / a plan's "Get started". `audience` says which membership:
  * - "local" (shoppers): shoppers go to their membership page. Owners and admins can't be
  *   shopper members, so it's hidden for them (it used to send owners to business billing).
- * - "business": anyone with a business dashboard goes to billing (which shows its own
- *   "already Premium" state). A shopper account can't own a listing, so it's hidden.
+ * - "business": owners go to their billing (which shows its own "already Premium" state).
+ *   Admins and shoppers go to the business signup, which asks them to sign out first,
+ *   because each business gets its own login. Admins sign owners up from their phones.
  */
 export function getJoinNowHref(user: AuthUser | null, audience: "local" | "business" = "local"): string | null {
   if (!user) return audience === "business" ? BUSINESS_SIGNUP_HREF : "/signup";
-  if (audience === "business") return canUseBusinessDashboard(user) ? "/dashboard/billing" : null;
+  if (audience === "business") return user.accountType === "business" ? "/dashboard/billing" : BUSINESS_SIGNUP_HREF;
   return user.accountType === "user" ? "/account/membership" : null;
 }
 
@@ -59,9 +60,11 @@ export function ctaHref(cta: Cta, user: AuthUser | null): string | null {
       return getJoinNowHref(user, "local");
     case "join-business":
       return getJoinNowHref(user, "business");
-    // Creating a listing or an account is for signed-out visitors only.
+    // Owners already have their business (one per login). Admins and shoppers get the
+    // business signup, which asks them to sign out first.
     case "list-business":
-      return user ? null : BUSINESS_SIGNUP_HREF;
+      return user?.accountType === "business" ? null : BUSINESS_SIGNUP_HREF;
+    // A shopper account is for signed-out visitors only.
     case "sign-up":
       return user ? null : "/signup";
     case "save-businesses":

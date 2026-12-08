@@ -39,22 +39,26 @@ describe("getJoinNowHref", () => {
     expect(getJoinNowHref(admin)).toBeNull();
   });
 
-  it("offers business plans to anyone with a business dashboard", () => {
+  it("sends owners to their billing, and everyone else to the business signup", () => {
     expect(getJoinNowHref(owner, "business")).toBe("/dashboard/billing");
-    expect(getJoinNowHref(adminOwner, "business")).toBe("/dashboard/billing");
-    expect(getJoinNowHref(shopper, "business")).toBeNull();
-    expect(getJoinNowHref(admin, "business")).toBeNull();
+    // Admins sign owners up from their phones; the signup asks them to sign out first.
+    expect(getJoinNowHref(admin, "business")).toBe("/signup?type=business");
+    expect(getJoinNowHref(adminOwner, "business")).toBe("/signup?type=business");
+    expect(getJoinNowHref(shopper, "business")).toBe("/signup?type=business");
   });
 });
 
 describe("ctaHref", () => {
-  it("shows 'List your business' and 'Sign up' to signed-out visitors only", () => {
-    expect(ctaHref("list-business", null)).toBe("/signup?type=business");
+  it("shows 'Sign up' to signed-out visitors only", () => {
     expect(ctaHref("sign-up", null)).toBe("/signup");
-    for (const user of [shopper, owner, admin]) {
-      expect(ctaHref("list-business", user)).toBeNull();
-      expect(ctaHref("sign-up", user)).toBeNull();
+    for (const user of [shopper, owner, admin]) expect(ctaHref("sign-up", user)).toBeNull();
+  });
+
+  it("shows 'List your business' to everyone but owners, who already have theirs", () => {
+    for (const user of [null, shopper, admin, adminOwner]) {
+      expect(ctaHref("list-business", user)).toBe("/signup?type=business");
     }
+    expect(ctaHref("list-business", owner)).toBeNull();
   });
 
   it("routes the join and save buttons like their helpers", () => {
