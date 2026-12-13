@@ -20,6 +20,11 @@ export default defineConfig({
     restoreMocks: true,
     // A placeholder Supabase project. lib/photos/storageUrls.ts reads it to decide which
     // photo URLs go through the image optimiser, so test photos use this host.
-    env: { NEXT_PUBLIC_SUPABASE_URL: "https://example.supabase.co" },
+    // NEXT_PUBLIC_API_BASE_URL is pinned empty so tests see relative API paths whatever
+    // the shell or CI sets (CI sets it to http://localhost:4000 for the build).
+    env: {
+      NEXT_PUBLIC_SUPABASE_URL: "https://example.supabase.co",
+      NEXT_PUBLIC_API_BASE_URL: "",
+    },
   },
 });
