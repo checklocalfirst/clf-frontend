@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import BusinessGallery from "@/components/BusinessGallery";
 import { toCardPhoto, type Photo } from "@/lib/directory";
+import { objectPositionOf } from "@/lib/photos/focus";
 import { mapsSearchUrl } from "@/lib/listing/address";
 import { chooseHero } from "@/lib/listing/hero";
 import { publicDetails, type PublicListing } from "@/lib/listing/public";
@@ -32,9 +33,15 @@ export function timelineEntries(listing: PublicListing, photos: Photo[]): Timeli
   return slots.flatMap(([slot, year, description]) =>
     // String(): newer APIs send the year as a number.
     year && description
-      ? [{ year: String(year), description, photoUrl: photos.find((p) => p.photo_type === "timeline" && p.timeline_slot === slot)?.photo_url }]
+      ? [milestone(String(year), description, photos.find((p) => p.photo_type === "timeline" && p.timeline_slot === slot))]
       : []
   );
+}
+
+function milestone(year: string, description: string, photo: Photo | undefined): TimelineEntry {
+  const entry: TimelineEntry = { year, description, photoUrl: photo?.photo_url };
+  const position = objectPositionOf(photo);
+  return position ? { ...entry, photoPosition: position } : entry;
 }
 
 /**
@@ -66,7 +73,7 @@ export default function ListingSections({ listing, photos, discount, afterHero }
       <AboutSection description={listing.description} />
 
       {ownerBio && (
-        <OwnerSection bio={ownerBio} photoUrl={ownerPhoto?.photo_url ?? null} firstName={listing.users?.first_name ?? listing.name} businessName={listing.name} />
+        <OwnerSection bio={ownerBio} photoUrl={ownerPhoto?.photo_url ?? null} photoPosition={objectPositionOf(ownerPhoto)} firstName={listing.users?.first_name ?? listing.name} businessName={listing.name} />
       )}
 
       {timeline.length > 0 && <TimelineSection entries={timeline} visitHref={mapsUrl ?? listing.website_url} businessName={listing.name} />}

@@ -14,6 +14,7 @@ const api = vi.hoisted(() => ({
   approvePhoto: vi.fn(),
   updatePhoto: vi.fn(),
   deletePhoto: vi.fn(),
+  reorderAdminPhotos: vi.fn(),
 }));
 
 vi.mock("@/lib/auth", () => ({
@@ -47,6 +48,10 @@ const PHOTOS = [
   photo({ id: 3, photo_url: null, approved: false, status: "rejected", review_note: "Too dark." }),
   // Hidden by an admin before the review system (migration 042): no email was sent.
   photo({ id: 4, approved: false, status: "rejected", review_note: "Hidden before the review system" }),
+  // The gallery, stored out of id order.
+  photo({ id: 5, display_order: 1 }),
+  photo({ id: 6, display_order: 0 }),
+  photo({ id: 7, display_order: 2 }),
 ];
 
 async function renderPage() {
@@ -70,42 +75,100 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
-/** The card of the photo with this id (its Spot select has the id photo-spot-<id>). */
-const card = (id: number) => screen.getByLabelText("Spot", { selector: `#photo-spot-${id}` }).closest("div.bg-white") as HTMLElement;
+/** The board's tile for the photo named `name` (its picture's alt text). */
+const tile = (name: string) => screen.getByRole("img", { name }).closest("div.bg-white") as HTMLElement;
+const galleryOrder = () =>
+  [...screen.getByRole("list", { name: "Gallery, in listing order" }).querySelectorAll("[data-photo-id]")].map((el) => Number(el.getAttribute("data-photo-id")));
+
+/** A drag of photo `id`, as the browser hands it to dragover and drop. */
+function dragData(id: number) {
+  return { dataTransfer: { types: ["application/x-clf-photo"], getData: () => String(id), dropEffect: "" } };
+}
 
 describe("AdminBusinessPhotosPage", () => {
-  it("names spots as the Reviews page does", () => {
-    const spots = screen.getByLabelText("Spot", { selector: "#photo-spot-1" }) as HTMLSelectElement;
-    expect([...spots.options].map((option) => option.textContent)).toEqual([
-      "Main photo",
-      "Owner portrait",
-      "Gallery",
-      "Milestone 1 photo",
-      "Milestone 2 photo",
-      "Milestone 3 photo",
-    ]);
-    expect(spots.value).toBe("main");
-    expect((screen.getByLabelText("Spot", { selector: "#photo-spot-2" }) as HTMLSelectElement).value).toBe("timeline-2");
+  it("lays the photos out like the listing: main photo, gallery in order, owner photo, timeline", () => {
+    const board = ["Main photo", "Gallery (3)", "Owner photo", "Timeline", "Not on the listing (2)"];
+    const headings = screen.getAllByRole("heading", { level: 4 }).map((h) => h.textContent ?? "");
+    expect(headings.filter((heading) => board.includes(heading))).toEqual(board);
+    expect(screen.getByRole("img", { name: "Main photo" })).toBeTruthy();
+    expect(screen.getByRole("img", { name: "Milestone 2 photo" })).toBeTruthy();
+    expect(galleryOrder()).toEqual([6, 5, 7]);
+    // No order number to type in any more.
+    expect(screen.queryByLabelText(/Display Order/)).toBeNull();
   });
 
-  it("says a taken spot's photo moves to the gallery, and moves without deleting anything", async () => {
-    api.updatePhoto.mockResolvedValue(photo({ id: 2, photo_type: "listing" }));
-    fireEvent.change(screen.getByLabelText("Spot", { selector: "#photo-spot-2" }), { target: { value: "main" } });
-    expect(screen.getByText("This business already has a main photo. Saving moves that one to the gallery.")).toBeTruthy();
-
+  it("moves a photo between gallery photos by dragging, and saves the whole order", async () => {
+    api.reorderAdminPhotos.mockResolvedValue(PHOTOS);
+    const first = screen.getByRole("list", { name: "Gallery, in listing order" }).querySelector('[data-photo-id="6"]')!;
+    // jsdom has no layout: every box is 0 wide, so a drop lands before the tile.
     await act(async () => {
-      fireEvent.click(within(card(2)).getByRole("button", { name: "Save" }));
+      fireEvent.dragOver(first, dragData(7));
+      fireEvent.drop(first, dragData(7));
     });
+    expect(api.reorderAdminPhotos).toHaveBeenCalledWith("admin-token", 12, [7, 6, 5]);
+    expect(api.updatePhoto).not.toHaveBeenCalled();
+  });
 
-    expect(api.updatePhoto).toHaveBeenCalledWith("admin-token", 2, { photo_type: "listing" });
+  it("moves a gallery photo with its Earlier and Later buttons too", async () => {
+    api.reorderAdminPhotos.mockResolvedValue(PHOTOS);
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Move Gallery photo 2 later" }));
+    });
+    expect(api.reorderAdminPhotos).toHaveBeenCalledWith("admin-token", 12, [6, 7, 5]);
+    expect((screen.getByRole("button", { name: "Move Gallery photo 1 earlier" }) as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it("puts a photo dropped on a spot in that spot, moving the one there to the gallery without deleting it", async () => {
+    api.updatePhoto.mockResolvedValue(photo({ id: 6, photo_type: "owner" }));
+    const ownerSpot = document.querySelector('[data-spot="portrait"]')!;
+    await act(async () => {
+      fireEvent.dragOver(ownerSpot, dragData(6));
+      fireEvent.drop(ownerSpot, dragData(6));
+    });
+    expect(api.updatePhoto).toHaveBeenCalledWith("admin-token", 6, { photo_type: "owner" });
     expect(api.deletePhoto).not.toHaveBeenCalled();
-    // Read again, to show the old main photo in the gallery.
+    // Read again, to show where everything is now.
     expect(api.listAdminPhotos).toHaveBeenCalledTimes(2);
+  });
+
+  it("drags a photo from a spot into the gallery where it's dropped", async () => {
+    api.updatePhoto.mockResolvedValue(photo({ id: 2 }));
+    api.reorderAdminPhotos.mockResolvedValue(PHOTOS);
+    const second = screen.getByRole("list", { name: "Gallery, in listing order" }).querySelector('[data-photo-id="5"]')!;
+    await act(async () => {
+      fireEvent.dragOver(second, dragData(2));
+      fireEvent.drop(second, dragData(2));
+    });
+    expect(api.updatePhoto).toHaveBeenCalledWith("admin-token", 2, { photo_type: "gallery" });
+    expect(api.reorderAdminPhotos).toHaveBeenCalledWith("admin-token", 12, [6, 2, 5, 7]);
+  });
+
+  it("Adjust saves where the frame centers the photo, and Back to the middle clears it", async () => {
+    api.updatePhoto.mockResolvedValue(photo({ id: 6, focal_x: 46, focal_y: 50 }));
+    fireEvent.click(within(tile("Gallery photo 1")).getByRole("button", { name: "Adjust Gallery photo 1" }));
+    const dialog = screen.getByRole("dialog", { name: "Adjust Gallery photo 1" });
+    const frame = within(dialog).getByRole("img", { name: /Gallery photo 1, shown square/ });
+    // The arrow moves the photo left, showing more of its right side.
+    fireEvent.keyDown(frame, { key: "ArrowLeft" });
+    fireEvent.keyDown(frame, { key: "ArrowLeft", shiftKey: true });
+    await act(async () => {
+      fireEvent.click(within(dialog).getByRole("button", { name: "Save" }));
+    });
+    expect(api.updatePhoto).toHaveBeenCalledWith("admin-token", 6, { focal_x: 62, focal_y: 50 });
+    expect(screen.queryByRole("dialog")).toBeNull();
+
+    fireEvent.click(within(tile("Gallery photo 1")).getByRole("button", { name: "Adjust Gallery photo 1" }));
+    const again = screen.getByRole("dialog");
+    fireEvent.click(within(again).getByRole("button", { name: "Back to the middle" }));
+    await act(async () => {
+      fireEvent.click(within(again).getByRole("button", { name: "Save" }));
+    });
+    expect(api.updatePhoto).toHaveBeenLastCalledWith("admin-token", 6, { focal_x: null, focal_y: null });
   });
 
   it("asks before hiding a live photo, and only hides it once confirmed", async () => {
     api.approvePhoto.mockResolvedValue(photo({ id: 1, approved: false, status: "rejected" }));
-    const toggle = within(card(1)).getByRole("switch");
+    const toggle = within(tile("Main photo")).getByRole("switch");
     await act(async () => {
       fireEvent.click(toggle);
     });
