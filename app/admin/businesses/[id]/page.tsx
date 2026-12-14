@@ -60,6 +60,7 @@ const EDIT_RULES: FieldRules<keyof AdminBusinessEditInput> = {
 
 const EDIT_FIELDS = {
   business_tier: { label: "Tier", id: "business_tier" },
+  premium_until: { label: "Free Premium until", id: "admin_premium_until" },
   name: "Business name",
   description: "Description",
   address: "Street address",
@@ -112,6 +113,7 @@ function buildForm(business: BusinessFull): AdminBusinessEditInput {
     timeline_description_2: business.timeline_description_2 ?? "",
     timeline_description_3: business.timeline_description_3 ?? "",
     business_tier: business.business_tier,
+    premium_until: business.premium_until ?? "",
     latitude: business.latitude ?? undefined,
     longitude: business.longitude ?? undefined,
     neighborhood: business.neighborhood ?? "",
@@ -202,7 +204,7 @@ export default function AdminBusinessProfilePage() {
     // validates url/number fields whenever they're present at all, and "" fails both
     // (e.g. an unset website_url, or a blank timeline_year coercing to 0).
     const patch: AdminBusinessEditInput = {};
-    const { address_label, hide_address, private_contact_name, private_contact_email, ...rest } = form;
+    const { address_label, hide_address, private_contact_name, private_contact_email, premium_until, ...rest } = form;
     for (const [key, value] of Object.entries(rest) as [keyof AdminBusinessEditInput, unknown][]) {
       if (value === "") continue;
       if (value !== undefined) (patch as Record<string, unknown>)[key] = value;
@@ -216,6 +218,12 @@ export default function AdminBusinessProfilePage() {
     if (contactName !== (business.private_contact_name ?? "")) patch.private_contact_name = contactName || null;
     const contactEmail = (private_contact_email ?? "").trim();
     if (contactEmail !== (business.private_contact_email ?? "")) patch.private_contact_email = contactEmail || null;
+    // Free Premium end date: sent only when changed (null clears it). Left alone on an
+    // upgrade to Premium, the API fills in three months from today.
+    // A move down to Basic clears it on the API's side.
+    if (rest.business_tier === "premium" && (premium_until ?? "") !== (business.premium_until ?? "")) {
+      patch.premium_until = premium_until || null;
+    }
     // Optional key — only send it when admin actually edited hours, never as
     // null/partial.
     if (hours) patch.hours = hours;
@@ -357,6 +365,21 @@ export default function AdminBusinessProfilePage() {
           <option value="basic">Basic</option>
           <option value="premium">Premium</option>
         </FormField>
+
+        {form.business_tier === "premium" && (
+          <FormField
+            label="Free Premium until"
+            {...editor.field("premium_until")}
+            type="date"
+            value={form.premium_until ?? ""}
+            onChange={(e) => set("premium_until", e.target.value)}
+            hint={
+              business.business_tier === "premium"
+                ? "Their free Premium runs through this day, then they go back to the plan they pay for. Leave it empty if they pay for Premium themselves."
+                : "When you save, this is set to 3 months from today unless you pick another day. Until then, they keep Premium even though they pay for Basic."
+            }
+          />
+        )}
 
         <p className="font-body text-[12px] text-[#596155]">
           Changes to the name, description, about the owner and timeline text go live when you save, and show as
