@@ -61,6 +61,7 @@ const FIELD_LABELS: Record<string, string> = {
   hours: "Hours",
   business_tier: "Tier",
   is_comped: "Free of charge",
+  premium_until: "Free Premium until",
   status: "Status",
   categories: "Categories",
   primary_category_id: "Main category",
@@ -148,6 +149,8 @@ export function isEmptyValue(value: unknown): boolean {
 }
 
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/;
+/** A calendar day with no time (YYYY-MM-DD), e.g. premium_until. */
+const CALENDAR_DAY = /^(\d{4})-(\d{2})-(\d{2})$/;
 
 function lookup(words: Record<string, string>, value: unknown): string {
   return typeof value === "string" ? (words[value] ?? readable(value)) : String(value);
@@ -184,6 +187,12 @@ export function formatChangeValue(field: string, value: unknown, names: ChangeVa
   }
   if (field === "slug" && typeof value === "string") return `/businesses/${value}`;
   if (Array.isArray(value)) return value.map((item) => listItemLabel(field, item)).join(", ");
+  const day = typeof value === "string" ? CALENDAR_DAY.exec(value) : null;
+  if (day) {
+    // Built from its parts so it can't shift a day in time zones behind UTC.
+    const date = new Date(Number(day[1]), Number(day[2]) - 1, Number(day[3]));
+    return date.toLocaleDateString(undefined, { dateStyle: "medium" });
+  }
   if (typeof value === "string" && ISO_DATE.test(value)) {
     const date = new Date(value);
     if (!Number.isNaN(date.getTime())) return date.toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
