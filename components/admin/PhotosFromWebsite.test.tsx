@@ -77,6 +77,18 @@ describe("PhotosFromWebsite", () => {
     expect(screen.getByText(/2 photos found on “The Jade Lotus”/)).toBeTruthy();
   });
 
+  it("keeps banners, splash screens and small images behind a button", async () => {
+    await renderIt();
+    await scan();
+    const tea = document.querySelector(`img[src="${TEA}"]`)!;
+    Object.defineProperty(tea, "naturalWidth", { value: 2048 });
+    Object.defineProperty(tea, "naturalHeight", { value: 4435 });
+    fireEvent.load(tea);
+    expect(screen.getAllByRole("checkbox")).toHaveLength(2); // shop + icon (size not known yet)
+    fireEvent.click(screen.getByRole("button", { name: /Show 1 more image/ }));
+    expect(screen.getAllByRole("checkbox")).toHaveLength(3);
+  });
+
   it("adds the ticked photos: the main photo first, then the gallery, through the normal upload", async () => {
     await renderIt([{ photo_type: "gallery" }]);
     await scan();

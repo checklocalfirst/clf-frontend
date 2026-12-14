@@ -28,6 +28,17 @@ const ROLE_LABELS: Record<ImportRole, string> = {
 
 type Loaded = { width: number; height: number } | "broken";
 
+/** Longer than twice its width (or the other way round): a banner, a strip or a phone splash screen. */
+const ODD_SHAPE = 2;
+
+/** A banner, strip or small image: shown only on request, since it rarely makes a listing photo. */
+export function isOddImage(size: Loaded | undefined): boolean {
+  if (!size || size === "broken") return false;
+  const long = Math.max(size.width, size.height);
+  const short = Math.max(1, Math.min(size.width, size.height));
+  return long / short > ODD_SHAPE || long < PHOTO_SIZE_RULES.minLongSide;
+}
+
 type Outcome = { url: string; ok: true } | { url: string; ok: false; error: string };
 
 function messageOf(err: unknown): string {
@@ -65,6 +76,7 @@ export default function PhotosFromWebsite({
   const [chosen, setChosen] = useState<Map<string, ImportRole>>(new Map());
   const [adding, setAdding] = useState<{ done: number; total: number } | null>(null);
   const [outcomes, setOutcomes] = useState<Outcome[]>([]);
+  const [showOthers, setShowOthers] = useState(false);
 
   const hasMain = existingPhotos.some((photo) => photo.photo_type === "listing");
   const hasOwner = existingPhotos.some((photo) => photo.photo_type === "owner");
@@ -80,8 +92,74 @@ export default function PhotosFromWebsite({
     if (size && size.width < ICON_SIZE && size.height < ICON_SIZE) return false;
     return !added.has(photo.url);
   });
+  // Photos first; banners, logos and small images (once their size is known) behind a button.
+  const likely = shown.filter((photo) => !isOddImage(loaded[photo.url]));
+  const others = shown.filter((photo) => isOddImage(loaded[photo.url]));
   const chosenShown = new Map([...chosen].filter(([photoUrl]) => shown.some((photo) => photo.url === photoUrl)));
   const roles = new Set(chosenShown.values());
+
+  function renderCard(photo: FoundPhoto) {
+    const role = chosenShown.get(photo.url);
+    const size = loaded[photo.url];
+    const small = size && size !== "broken" && Math.max(size.width, size.height) < PHOTO_SIZE_RULES.minLongSide;
+    const checkboxId = `from-website-${(scan?.images ?? []).indexOf(photo)}`;
+    return (
+      <li
+        key={photo.url}
+        className={`flex flex-col gap-2 border rounded-[12px] p-2 ${role ? "border-[#2c4a34] bg-[#f4f7f3]" : "border-[#dbe0d9]"}`}
+      >
+        <label htmlFor={checkboxId} className="cursor-pointer">
+          <span className="block aspect-square rounded-[8px] overflow-hidden bg-[#efe9df]">
+            {/* Another site's photo, shown straight from it: not one of ours, so not through Next's optimiser. */}
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={photo.url}
+              alt={photo.alt ?? ""}
+              loading="lazy"
+              referrerPolicy="no-referrer"
+              className="w-full h-full object-cover"
+              onLoad={(e) => markLoaded(photo.url, { width: e.currentTarget.naturalWidth, height: e.currentTarget.naturalHeight })}
+              onError={() => markLoaded(photo.url, "broken")}
+            />
+          </span>
+        </label>
+        <div className="flex items-center gap-2">
+          <input
+            id={checkboxId}
+            type="checkbox"
+            checked={role !== undefined}
+            disabled={busy}
+            onChange={(e) => setChosen((prev) => chooseRole(prev, photo.url, e.target.checked ? "gallery" : null))}
+            className="h-4 w-4 accent-[#2c4a34] cursor-pointer"
+          />
+          <label htmlFor={checkboxId} className="font-body text-[12px] text-[#423926] cursor-pointer">
+            Add this photo
+          </label>
+        </div>
+        {size && size !== "broken" && (
+          <p className={`font-body text-[11px] ${small ? "text-amber-800" : "text-[#596155]"}`}>
+            {size.width} × {size.height} px{small ? ": small, may look blurry" : ""}
+          </p>
+        )}
+        {role && (
+          <FormField
+            label="Use as"
+            id={`${checkboxId}-role`}
+            as="select"
+            value={role}
+            disabled={busy}
+            onChange={(e) => setChosen((prev) => chooseRole(prev, photo.url, e.target.value as ImportRole))}
+          >
+            {(Object.keys(ROLE_LABELS) as ImportRole[]).map((option) => (
+              <option key={option} value={option}>
+                {ROLE_LABELS[option]}
+              </option>
+            ))}
+          </FormField>
+        )}
+      </li>
+    );
+  }
 
   async function handleScan(e: FormEvent) {
     e.preventDefault();
@@ -95,6 +173,7 @@ export default function PhotosFromWebsite({
     setLoaded({});
     setChosen(new Map());
     setOutcomes([]);
+    setShowOthers(false);
     try {
       const result = await scanForPhotos(token, businessId, url.trim());
       setScan(result);
@@ -197,7 +276,7 @@ export default function PhotosFromWebsite({
               <button
                 type="button"
                 disabled={busy}
-                onClick={() => setChosen(new Map(shown.map((photo) => [photo.url, chosenShown.get(photo.url) ?? "gallery"])))}
+                onClick={() => setChosen(new Map(likely.map((photo) => [photo.url, chosenShown.get(photo.url) ?? "gallery"])))}
                 className="font-display font-bold text-[11px] text-[#2c4a34] uppercase hover:text-[#253022] cursor-pointer disabled:opacity-60"
               >
                 Tick all
@@ -213,70 +292,21 @@ export default function PhotosFromWebsite({
             </div>
           )}
 
-          <ul className="grid grid-cols-2 sm:grid-cols-3 gap-4">
-            {shown.map((photo, index) => {
-              const role = chosenShown.get(photo.url);
-              const size = loaded[photo.url];
-              const small = size && size !== "broken" && Math.max(size.width, size.height) < PHOTO_SIZE_RULES.minLongSide;
-              const checkboxId = `from-website-${index}`;
-              return (
-                <li
-                  key={photo.url}
-                  className={`flex flex-col gap-2 border rounded-[12px] p-2 ${role ? "border-[#2c4a34] bg-[#f4f7f3]" : "border-[#dbe0d9]"}`}
-                >
-                  <label htmlFor={checkboxId} className="cursor-pointer">
-                    <span className="block aspect-square rounded-[8px] overflow-hidden bg-[#efe9df]">
-                      {/* Another site's photo, shown straight from it: not one of ours, so not through Next's optimiser. */}
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img
-                        src={photo.url}
-                        alt={photo.alt ?? ""}
-                        loading="lazy"
-                        referrerPolicy="no-referrer"
-                        className="w-full h-full object-cover"
-                        onLoad={(e) => markLoaded(photo.url, { width: e.currentTarget.naturalWidth, height: e.currentTarget.naturalHeight })}
-                        onError={() => markLoaded(photo.url, "broken")}
-                      />
-                    </span>
-                  </label>
-                  <div className="flex items-center gap-2">
-                    <input
-                      id={checkboxId}
-                      type="checkbox"
-                      checked={role !== undefined}
-                      disabled={busy}
-                      onChange={(e) => setChosen((prev) => chooseRole(prev, photo.url, e.target.checked ? "gallery" : null))}
-                      className="h-4 w-4 accent-[#2c4a34] cursor-pointer"
-                    />
-                    <label htmlFor={checkboxId} className="font-body text-[12px] text-[#423926] cursor-pointer">
-                      Add this photo
-                    </label>
-                  </div>
-                  {size && size !== "broken" && (
-                    <p className={`font-body text-[11px] ${small ? "text-amber-800" : "text-[#596155]"}`}>
-                      {size.width} × {size.height} px{small ? ": small, may look blurry" : ""}
-                    </p>
-                  )}
-                  {role && (
-                    <FormField
-                      label="Use as"
-                      id={`${checkboxId}-role`}
-                      as="select"
-                      value={role}
-                      disabled={busy}
-                      onChange={(e) => setChosen((prev) => chooseRole(prev, photo.url, e.target.value as ImportRole))}
-                    >
-                      {(Object.keys(ROLE_LABELS) as ImportRole[]).map((option) => (
-                        <option key={option} value={option}>
-                          {ROLE_LABELS[option]}
-                        </option>
-                      ))}
-                    </FormField>
-                  )}
-                </li>
-              );
-            })}
-          </ul>
+          <ul className="grid grid-cols-2 sm:grid-cols-3 gap-4">{likely.map(renderCard)}</ul>
+
+          {others.length > 0 && (
+            <div className="flex flex-col gap-3">
+              <button
+                type="button"
+                onClick={() => setShowOthers((prev) => !prev)}
+                aria-expanded={showOthers}
+                className="self-start font-display font-bold text-[11px] text-[#2c4a34] uppercase hover:text-[#253022] cursor-pointer"
+              >
+                {showOthers ? "Hide" : "Show"} {others.length} more {others.length === 1 ? "image" : "images"} (banners, logos and small images)
+              </button>
+              {showOthers && <ul className="grid grid-cols-2 sm:grid-cols-3 gap-4">{others.map(renderCard)}</ul>}
+            </div>
+          )}
 
           {roles.has("main") && hasMain && (
             <p className="font-body text-[12px] text-amber-800">
