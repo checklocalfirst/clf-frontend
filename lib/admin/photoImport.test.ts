@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { base64ToBytes, chooseRole, fileNameFor, planImport, type FoundPhoto, type ImportRole } from "./photoImport";
+import { base64ToBytes, chooseRole, fileNameFor, pageNames, planImport, type FoundPhoto, type ImportRole } from "./photoImport";
 
 const found: FoundPhoto[] = ["a", "b", "c", "d"].map((name) => ({ url: `https://x.com/${name}.jpg`, source: "page", alt: null }));
 const url = (name: string) => `https://x.com/${name}.jpg`;
@@ -50,5 +50,15 @@ describe("fileNameFor", () => {
 describe("base64ToBytes", () => {
   it("decodes", () => {
     expect([...base64ToBytes("AAEC/w==")]).toEqual([0, 1, 2, 255]);
+  });
+});
+
+describe("pageNames", () => {
+  it("names each page read by the end of its address", () => {
+    expect(pageNames(["https://nest.example.com/", "https://nest.example.com/shop", "https://nest.example.com/about-us/"])).toEqual([
+      "home page",
+      "shop",
+      "about us",
+    ]);
   });
 });

@@ -25,7 +25,21 @@ export interface PhotoScan {
   /** The page that was read, after redirects. */
   page_url: string;
   title: string | null;
+  /** Every page the API read: the pasted one, then a few of the same site's Shop, Gallery, About... pages. */
+  pages_read?: string[];
   images: FoundPhoto[];
+}
+
+/** Short names for the pages read, for "Looked at: home, shop, about". */
+export function pageNames(pages: readonly string[]): string[] {
+  return pages.map((page) => {
+    try {
+      const path = new URL(page).pathname.replace(/\/+$/, "");
+      return path ? decodeURIComponent(path.split("/").pop() ?? path).replace(/[-_]+/g, " ") : "home page";
+    } catch {
+      return page;
+    }
+  });
 }
 
 export function scanForPhotos(token: string, businessId: number, url: string): Promise<PhotoScan> {

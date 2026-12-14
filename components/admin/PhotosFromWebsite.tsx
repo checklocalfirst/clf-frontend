@@ -7,6 +7,7 @@ import { uploadPhoto } from "@/lib/admin/photos";
 import {
   chooseRole,
   fetchPhotoFile,
+  pageNames,
   planImport,
   scanForPhotos,
   type FoundPhoto,
@@ -184,6 +185,12 @@ export default function PhotosFromWebsite({
               : `${shown.length} ${shown.length === 1 ? "photo" : "photos"} found${scan.title ? ` on “${scan.title}”` : ""}. Tick the ones to add.`}
             {addedCount > 0 && ` ${addedCount} added.`}
           </p>
+          {(scan.pages_read?.length ?? 0) > 0 && scan.images[0]?.source !== "link" && (
+            <p className="font-body text-[12px] text-[#596155]">
+              Looked at: {pageNames(scan.pages_read ?? []).join(", ")}. Not the photos you want? Open the page that has
+              them in your browser, copy its address, and paste it above.
+            </p>
+          )}
 
           {shown.length > 0 && (
             <div className="flex flex-wrap gap-3">
