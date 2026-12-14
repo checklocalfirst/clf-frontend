@@ -37,7 +37,8 @@ export default function HeroPhoto({
   const layout = heroLayout(photo);
   // The page's largest image: loaded first, never lazily.
   const image = (className: string) => (
-    <StoredPhoto photo={photo} alt={`Photo of ${name}`} sizes={layout.sizes} important className={className} />
+    // Only a cropped photo has anything to frame; one shown whole ignores its focal point.
+    <StoredPhoto photo={photo} alt={`Photo of ${name}`} sizes={layout.sizes} important className={className} focus={layout.fit === "cover"} />
   );
 
   return (

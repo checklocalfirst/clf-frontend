@@ -1,6 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
+import { objectPositionOf } from "@/lib/photos/focus";
 import { notApprovedHelp, placementLabel, type OwnerPhoto } from "@/lib/photos/model";
 import { photoDragProps } from "@/lib/photos/usePhotoDrop";
 import PhotoMoveMenu, { photoActionCls } from "./PhotoMoveMenu";
@@ -24,25 +25,31 @@ function spotLine(photo: OwnerPhoto): string | null {
  * One of the owner's photos, with Move (approved photos, which can also be dragged onto a
  * spot) and Delete. The reviewer's note is emailed, never shown here (PLAN §10.3).
  */
-export function OwnerPhotoCard({ photo }: { photo: OwnerPhoto }) {
-  const { remove, nameOf } = usePhotoSpots();
+export function OwnerPhotoCard({ photo, as: Tag = "li", extra }: { photo: OwnerPhoto; as?: "li" | "div"; extra?: ReactNode }) {
+  const { remove, nameOf, adjust } = usePhotoSpots();
   const date = uploadedOn(photo);
   const name = nameOf(photo);
   const line = spotLine(photo);
   const approved = photo.status === "approved";
 
   return (
-    <li
+    <Tag
       {...(approved ? photoDragProps(photo.id) : {})}
       className={`flex flex-col gap-2 rounded-[12px] border border-[#dbe0d9] bg-white p-3 ${approved ? "cursor-grab active:cursor-grabbing" : ""}`}
     >
-      <PhotoThumb src={photo.preview_url} alt={name} sizes="(min-width: 768px) 25vw, (min-width: 640px) 33vw, 50vw" />
+      <PhotoThumb src={photo.preview_url} alt={name} sizes="(min-width: 768px) 25vw, (min-width: 640px) 33vw, 50vw" position={objectPositionOf(photo)} />
       <PhotoStatusBadge status={photo.status} />
       {line && <p className="font-body text-[12px] font-semibold text-[#2c4a34]">{line}</p>}
       {photo.caption && <p className="font-body text-[13px] text-[#423926]">{photo.caption}</p>}
       {photo.status === "rejected" && <p className="font-body text-[13px] text-red-700">{notApprovedHelp(photo)}</p>}
       {date && <p className="font-body text-[12px] text-[#596155]">Uploaded {date}</p>}
       <div className="mt-auto flex flex-col gap-2">
+        {extra}
+        {approved && (
+          <button type="button" onClick={() => adjust(photo)} aria-label={`Adjust ${name}`} className={`${photoActionCls} self-start`}>
+            Adjust
+          </button>
+        )}
         {approved && <PhotoMoveMenu photo={photo} photoName={name} />}
         <button
           type="button"
@@ -53,7 +60,7 @@ export function OwnerPhotoCard({ photo }: { photo: OwnerPhoto }) {
           Delete
         </button>
       </div>
-    </li>
+    </Tag>
   );
 }
 

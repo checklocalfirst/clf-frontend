@@ -65,12 +65,21 @@ export function approvePhoto(token: string, photoId: number, approved: boolean):
 export function updatePhoto(
   token: string,
   photoId: number,
-  patch: { photo_type?: PhotoType; display_order?: number; timeline_slot?: 1 | 2 | 3 }
+  patch: { photo_type?: PhotoType; display_order?: number; timeline_slot?: 1 | 2 | 3; focal_x?: number | null; focal_y?: number | null }
 ): Promise<Photo> {
   return apiFetch<Photo>(`/admin/photos/${photoId}`, {
     method: "PUT",
     token,
     body: JSON.stringify(patch),
+  });
+}
+
+/** Puts a business's gallery photos in this order, first shown first; answers with every photo. */
+export function reorderAdminPhotos(token: string, businessId: number, photoIds: readonly number[]): Promise<AdminPhoto[]> {
+  return apiFetch<AdminPhoto[]>(`/admin/businesses/${businessId}/photos/order`, {
+    method: "PUT",
+    token,
+    body: JSON.stringify({ photo_ids: photoIds }),
   });
 }
 

@@ -37,6 +37,7 @@ export default function PhotoThumb({
   sizes,
   className = "aspect-square rounded-[12px]",
   fit = "cover",
+  position,
 }: {
   src: string | null;
   alt: string;
@@ -46,8 +47,11 @@ export default function PhotoThumb({
   className?: string;
   /** "contain" shows the whole photo, for reviewing it; "cover" (default) crops it to fill. */
   fit?: "cover" | "contain";
+  /** Where a cropped photo is centered (CSS object-position, from its focal point; API 056). */
+  position?: string;
 }) {
   const fitClass = fit === "contain" ? "object-contain" : "object-cover";
+  const style = fit === "cover" && position ? { objectPosition: position } : undefined;
   return (
     <div className={`relative overflow-hidden bg-[#efe9dc] ${className}`}>
       {!src ? (
@@ -55,10 +59,10 @@ export default function PhotoThumb({
           No preview
         </span>
       ) : isOptimizableImageUrl(src) ? (
-        <Image src={src} alt={alt} fill sizes={sizes} className={fitClass} />
+        <Image src={src} alt={alt} fill sizes={sizes} className={fitClass} style={style} />
       ) : (
         // eslint-disable-next-line @next/next/no-img-element -- thumbnail, signed or local URL; see isOptimizableImageUrl
-        <img src={src} alt={alt} loading="lazy" decoding="async" className={`absolute inset-0 h-full w-full ${fitClass}`} />
+        <img src={src} alt={alt} loading="lazy" decoding="async" className={`absolute inset-0 h-full w-full ${fitClass}`} style={style} />
       )}
     </div>
   );

@@ -13,96 +13,20 @@ import {
   approvePhoto,
   updatePhoto,
   deletePhoto,
+  reorderAdminPhotos,
   type AdminPhoto,
   type QueuedPhoto,
 } from "@/lib/admin/photos";
 import type { PhotoType } from "@/lib/directory";
 import FileUpload from "@/components/dashboard/FileUpload";
 import PhotoReviewQueue from "@/components/admin/PhotoReviewQueue";
-import PhotoStatusBadge from "@/components/photos/PhotoStatusBadge";
-import PhotoThumb from "@/components/photos/PhotoThumb";
-import FormField from "@/components/FormField";
-import Toggle from "@/components/dashboard/Toggle";
+import AdminPhotoBoard, { arrangeAdminPhotos } from "@/components/admin/AdminPhotoBoard";
 import { useConfirm } from "@/components/dashboard/ConfirmDialog";
 import { useToast } from "@/components/dashboard/ToastProvider";
 import { ApiError } from "@/lib/api";
 import { describePhoto } from "@/lib/compressImage";
-import { allSpots, isSingleSpot, photoTypeOfSpot, sameSpot, spotFromKey, spotKey, spotLabel, spotOfPhotoType, type PhotoSpot } from "@/lib/photos/model";
-
-/** Where a photo is (approved) or asked to go (in review), as the Reviews page names it. */
-function spotOfPhoto(photo: AdminPhoto): PhotoSpot | null {
-  return spotOfPhotoType(photo.photo_type, photo.timeline_slot);
-}
-
-/** Only an approved photo holds a spot; one in review just asked for it (PLAN §13). */
-function holdsSpot(photo: AdminPhoto, spot: PhotoSpot): boolean {
-  return adminPhotoStatus(photo) === "approved" && sameSpot(spotOfPhoto(photo), spot);
-}
-
-function PhotoTypeEditor({
-  photo,
-  allPhotos,
-  onSave,
-}: {
-  photo: AdminPhoto;
-  allPhotos: AdminPhoto[];
-  onSave: (photo: AdminPhoto, spot: PhotoSpot) => Promise<void>;
-}) {
-  const current = spotOfPhoto(photo);
-  const [pendingKey, setPendingKey] = useState(current ? spotKey(current) : "gallery");
-  const [saving, setSaving] = useState(false);
-
-  // Keep local selection in sync once a save round-trips and the saved row changes underneath us.
-  // Adjusting state during render (instead of in an effect) avoids an extra cascading render.
-  const [syncedKey, setSyncedKey] = useState(current ? spotKey(current) : null);
-  const currentKey = current ? spotKey(current) : null;
-  if (currentKey !== syncedKey) {
-    setSyncedKey(currentKey);
-    setPendingKey(currentKey ?? "gallery");
-  }
-
-  const pending = spotFromKey(pendingKey);
-  const changed = pending !== null && pendingKey !== currentKey;
-  // Moving into a taken single spot sends its photo to the gallery (API migration 052); nothing is deleted.
-  const occupied = pending !== null && isSingleSpot(pending) && allPhotos.some((p) => p.id !== photo.id && holdsSpot(p, pending));
-
-  async function handleSave() {
-    if (!pending) return;
-    setSaving(true);
-    try {
-      await onSave(photo, pending);
-    } finally {
-      setSaving(false);
-    }
-  }
-
-  return (
-    <div className="flex flex-col gap-2">
-      <FormField label="Spot" id={`photo-spot-${photo.id}`} as="select" value={pendingKey} onChange={(e) => setPendingKey(e.target.value)}>
-        {allSpots().map((spot) => (
-          <option key={spotKey(spot)} value={spotKey(spot)}>
-            {spotLabel(spot)}
-          </option>
-        ))}
-      </FormField>
-      {changed && occupied && (
-        <p className="font-body text-[11px] text-amber-700">
-          This business already has a {spotLabel(pending).toLowerCase()}. Saving moves that one to the gallery.
-        </p>
-      )}
-      {changed && (
-        <button
-          type="button"
-          onClick={handleSave}
-          disabled={saving}
-          className="self-start font-display font-bold text-[11px] text-[#2c4a34] uppercase hover:text-[#253022] transition-colors cursor-pointer disabled:opacity-60"
-        >
-          {saving ? "Saving..." : "Save"}
-        </button>
-      )}
-    </div>
-  );
-}
+import { focalColumns, type FocalPoint } from "@/lib/photos/focus";
+import { photoTypeOfSpot, spotLabel, type PhotoSpot } from "@/lib/photos/model";
 
 export default function AdminBusinessPhotosPage() {
   const token = useToken();
@@ -140,7 +64,9 @@ export default function AdminBusinessPhotosPage() {
     try {
       // Size, thumbnail and blur preview (null if this browser can't make them).
       const details = await describePhoto(file);
-      const photo = await uploadPhoto(token, business.id, file, photoType, displayOrder, timelineSlot, details);
+      // A new gallery photo goes at the end of the gallery; drag it elsewhere afterwards.
+      const order = displayOrder ?? (photoType === "gallery" ? nextGalleryOrder() : undefined);
+      const photo = await uploadPhoto(token, business.id, file, photoType, order, timelineSlot, details);
       setPhotos((prev) => [...(prev ?? []), photo]);
       // A photo already in that spot moved to the gallery (API migration 052): show where it is now.
       refetchPhotos();
@@ -151,6 +77,49 @@ export default function AdminBusinessPhotosPage() {
       return false;
     } finally {
       setUploading(false);
+    }
+  }
+
+  /** One past the last gallery photo's order number. */
+  function nextGalleryOrder(): number {
+    const { gallery } = arrangeAdminPhotos(photos ?? []);
+    return gallery.reduce((last, photo) => Math.max(last, (photo.display_order ?? 0) + 1), 0);
+  }
+
+  /**
+   * Puts the gallery in this order: on screen at once, then saved. A photo dragged in from a
+   * spot becomes a gallery photo first. If saving fails, the page reloads the real order.
+   */
+  async function handleReorder(ids: number[], moved?: AdminPhoto) {
+    if (!token) return;
+    const position = new Map(ids.map((id, index) => [id, index]));
+    setPhotos((prev) =>
+      (prev ?? []).map((p) => {
+        const index = position.get(p.id);
+        if (index === undefined) return p;
+        return { ...p, display_order: index, ...(moved?.id === p.id ? { photo_type: "gallery" as const, timeline_slot: null } : {}) };
+      })
+    );
+    try {
+      if (moved) await updatePhoto(token, moved.id, { photo_type: "gallery" });
+      setPhotos(await reorderAdminPhotos(token, business.id, ids));
+      toast.success(moved ? "Moved to the gallery." : "Gallery order saved.");
+    } catch (err) {
+      toast.error(err instanceof ApiError ? err.message : "Couldn't save the new order. Reload the page and try again.");
+      refetchPhotos();
+    }
+  }
+
+  /** Saves where the listing's frames center a photo. Throws on failure so the Adjust window stays open. */
+  async function handleFocus(photo: AdminPhoto, point: FocalPoint | null) {
+    if (!token) return;
+    try {
+      const updated = await updatePhoto(token, photo.id, focalColumns(point));
+      setPhotos((prev) => (prev ?? []).map((p) => (p.id === photo.id ? { ...p, ...updated } : p)));
+      toast.success(point ? "Saved. The listing now shows this part of the photo." : "Saved. The photo is centered again.");
+    } catch (err) {
+      toast.error(err instanceof ApiError ? err.message : "Couldn't save. Try again.");
+      throw err;
     }
   }
 
@@ -244,51 +213,16 @@ export default function AdminBusinessPhotosPage() {
       {loading && <p className="font-body text-[14px] text-[#596155]">Loading photos…</p>}
       {error && <p className="font-body text-[14px] text-red-600">{error}</p>}
 
-      <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
-        {photos?.map((photo) => {
-          const status = adminPhotoStatus(photo);
-          return (
-            <div key={photo.id} className="flex flex-col gap-2 bg-white border border-[#dbe0d9] rounded-[12px] p-3">
-              {/* An admin upload's small thumbnail when there is one, else the photo itself
-                  (always, while private: API photoLinks). Three across in a 720px column from sm. */}
-              <PhotoThumb
-                src={photo.preview_url ?? photo.photo_url}
-                alt=""
-                sizes="(min-width: 640px) 230px, 50vw"
-                className="aspect-square rounded-[8px]"
-              />
-              <PhotoStatusBadge status={status} />
-              {status === "rejected" && photo.review_note && (
-                // Declined in review: the note was emailed. A photo hidden by an admin (it keeps its
-                // public file, e.g. "Hidden before the review system") was never emailed about.
-                <p className="font-body text-[12px] text-[#596155]">
-                  {photo.photo_url ? "Note" : "Note sent to the owner"}: {photo.review_note}
-                </p>
-              )}
-              {photo.photo_url ? (
-                <>
-                  <PhotoTypeEditor photo={photo} allPhotos={photos ?? []} onSave={handleTypeChange} />
-                  <div className="flex items-center justify-between">
-                    <span className="font-body text-[12px] text-[#596155]">Approved</span>
-                    <Toggle checked={photo.approved} onChange={(next) => handleApproveToggle(photo, next)} />
-                  </div>
-                </>
-              ) : (
-                status === "pending" && (
-                  <p className="font-body text-[12px] text-[#596155]">Approve or decline it under In review, above.</p>
-                )
-              )}
-              <button
-                type="button"
-                onClick={() => handleDelete(photo)}
-                className="font-display font-bold text-[11px] text-[#b7a78c] uppercase hover:text-red-600 transition-colors cursor-pointer"
-              >
-                Delete
-              </button>
-            </div>
-          );
-        })}
-      </div>
+      {photos && (
+        <AdminPhotoBoard
+          photos={photos}
+          onMoveToSpot={handleTypeChange}
+          onReorder={handleReorder}
+          onFocus={handleFocus}
+          onApproveToggle={handleApproveToggle}
+          onDelete={handleDelete}
+        />
+      )}
 
       {confirm.dialog}
     </div>
