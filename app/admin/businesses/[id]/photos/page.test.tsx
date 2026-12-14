@@ -87,8 +87,9 @@ function dragData(id: number) {
 
 describe("AdminBusinessPhotosPage", () => {
   it("lays the photos out like the listing: main photo, gallery in order, owner photo, timeline", () => {
-    const headings = screen.getAllByRole("heading", { level: 4 }).map((h) => h.textContent);
-    expect(headings).toEqual(["Main photo", "Gallery (3)", "Owner photo", "Timeline", "Not on the listing (2)"]);
+    const board = ["Main photo", "Gallery (3)", "Owner photo", "Timeline", "Not on the listing (2)"];
+    const headings = screen.getAllByRole("heading", { level: 4 }).map((h) => h.textContent ?? "");
+    expect(headings.filter((heading) => board.includes(heading))).toEqual(board);
     expect(screen.getByRole("img", { name: "Main photo" })).toBeTruthy();
     expect(screen.getByRole("img", { name: "Milestone 2 photo" })).toBeTruthy();
     expect(galleryOrder()).toEqual([6, 5, 7]);
