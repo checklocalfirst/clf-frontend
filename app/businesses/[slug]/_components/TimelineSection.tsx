@@ -1,5 +1,5 @@
 import Image from "next/image";
-import { Fragment } from "react";
+import { Fragment, type CSSProperties } from "react";
 import { skipsImageOptimiser } from "@/lib/photos/storageUrls";
 
 export interface TimelineEntry {
@@ -7,8 +7,8 @@ export interface TimelineEntry {
   description: string;
   /** An approved timeline photo for this slot, if any. */
   photoUrl?: string;
-  /** Where the square frame centers that photo (CSS object-position; API 056). */
-  photoPosition?: string;
+  /** How the square frame shows that photo (focusStyle: focal point and zoom; API 056/057). */
+  photoStyle?: CSSProperties;
 }
 
 const HEADING = "HOW THEY STARTED";
@@ -57,14 +57,14 @@ export default function TimelineSection({
           {showDots && (
             <div className="self-center h-[2px] bg-[rgba(250,246,233,0.25)]" style={{ gridRow: dotRow, gridColumn: "1 / -1" }} />
           )}
-          {entries.map(({ year, photoUrl, photoPosition, description }, i) => (
+          {entries.map(({ year, photoUrl, photoStyle, description }, i) => (
             <Fragment key={i}>
               {hasPhoto && (
                 <div className="self-end flex justify-center" style={{ gridRow: 1, gridColumn: i + 1 }}>
                   {photoUrl && (
                     <div className="bg-[#faf6e9] rounded-[4px] shadow-[0px_8px_8px_rgba(0,0,0,0.25)] p-[12px] pb-[24px] w-[240px] max-w-full">
                       <div className="relative w-full aspect-square rounded-[2px] overflow-hidden">
-                        <Image src={photoUrl} unoptimized={skipsImageOptimiser(photoUrl)} alt={`${businessName} in ${year}`} fill sizes="240px" className="object-cover" style={photoPosition ? { objectPosition: photoPosition } : undefined} />
+                        <Image src={photoUrl} unoptimized={skipsImageOptimiser(photoUrl)} alt={`${businessName} in ${year}`} fill sizes="240px" className="object-cover" style={photoStyle} />
                       </div>
                     </div>
                   )}
@@ -103,12 +103,12 @@ export default function TimelineSection({
       <div className="md:hidden flex flex-col gap-[32px] bg-[#423926] px-[16px] py-[48px]">
         <h2 className="font-display font-bold text-[26px] text-[#faf6e9] tracking-[0.26px] leading-none">{HEADING}</h2>
         <div className="flex flex-col gap-[32px]">
-          {entries.map(({ year, photoUrl, photoPosition, description }, i) => (
+          {entries.map(({ year, photoUrl, photoStyle, description }, i) => (
             <div key={i} className="flex flex-col gap-[16px]">
               {photoUrl && (
                 <div className="bg-[#faf6e9] rounded-[4px] shadow-[0px_8px_8px_rgba(0,0,0,0.25)] p-[10px] pb-[20px] w-[180px] mx-auto">
                   <div className="relative w-full aspect-square rounded-[2px] overflow-hidden">
-                    <Image src={photoUrl} unoptimized={skipsImageOptimiser(photoUrl)} alt={`${businessName} in ${year}`} fill sizes="180px" className="object-cover" style={photoPosition ? { objectPosition: photoPosition } : undefined} />
+                    <Image src={photoUrl} unoptimized={skipsImageOptimiser(photoUrl)} alt={`${businessName} in ${year}`} fill sizes="180px" className="object-cover" style={photoStyle} />
                   </div>
                 </div>
               )}

@@ -25,7 +25,7 @@ import PhotoMoveMenu, { photoActionCls } from "./PhotoMoveMenu";
 import PhotoStatusBadge from "./PhotoStatusBadge";
 import { usePhotoSpots } from "./PhotoSpotsProvider";
 import PhotoThumb from "./PhotoThumb";
-import { objectPositionOf } from "@/lib/photos/focus";
+import { focusStyle } from "@/lib/photos/focus";
 
 const thumbCls = "aspect-[4/3] w-28 flex-shrink-0 rounded-[8px] sm:w-36";
 
@@ -197,13 +197,13 @@ export default function PhotoSpot({
       ) : photo ? (
         <div className="flex gap-3">
           <div {...photoDragProps(photo.id)} className="cursor-grab active:cursor-grabbing">
-            <PhotoThumb src={photo.preview_url} alt={nameOf(photo)} sizes="(min-width: 640px) 144px, 112px" className={thumbCls} position={objectPositionOf(photo)} />
+            <PhotoThumb src={photo.preview_url} alt={nameOf(photo)} sizes="(min-width: 640px) 144px, 112px" className={thumbCls} framing={focusStyle(photo)} />
           </div>
           <div className="flex min-w-0 flex-col gap-2">
             <PhotoStatusBadge status="approved" />
             {photo.caption && <p className="font-body text-[13px] text-[#423926]">{photo.caption}</p>}
-            <button type="button" onClick={() => adjust(photo)} aria-label={`Adjust ${nameOf(photo)}`} className={`${photoActionCls} self-start`}>
-              Adjust
+            <button type="button" onClick={() => adjust(photo)} aria-label={`Adjust ${nameOf(photo)}`} className="self-start rounded-[6px] border border-[#2c4a34] px-2 py-[3px] font-display font-bold text-[11px] uppercase text-[#2c4a34] hover:bg-[#f0f5ee] transition-colors cursor-pointer">
+              Adjust: zoom and move
             </button>
             <PhotoMoveMenu photo={photo} photoName={nameOf(photo)} />
             <ChoosePhotoButton

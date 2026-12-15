@@ -42,6 +42,7 @@ export function previewPhotos(publicPhotos: readonly Photo[], ownerPhotos: reado
         height: p.height ?? null,
         focal_x: p.focal_x ?? null,
         focal_y: p.focal_y ?? null,
+        focal_zoom: p.focal_zoom ?? null,
       },
     ];
   });

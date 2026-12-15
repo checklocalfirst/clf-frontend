@@ -1,7 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { objectPositionOf } from "@/lib/photos/focus";
+import { focusStyle } from "@/lib/photos/focus";
 import { notApprovedHelp, placementLabel, type OwnerPhoto } from "@/lib/photos/model";
 import { photoDragProps } from "@/lib/photos/usePhotoDrop";
 import PhotoMoveMenu, { photoActionCls } from "./PhotoMoveMenu";
@@ -37,7 +37,7 @@ export function OwnerPhotoCard({ photo, as: Tag = "li", extra }: { photo: OwnerP
       {...(approved ? photoDragProps(photo.id) : {})}
       className={`flex flex-col gap-2 rounded-[12px] border border-[#dbe0d9] bg-white p-3 ${approved ? "cursor-grab active:cursor-grabbing" : ""}`}
     >
-      <PhotoThumb src={photo.preview_url} alt={name} sizes="(min-width: 768px) 25vw, (min-width: 640px) 33vw, 50vw" position={objectPositionOf(photo)} />
+      <PhotoThumb src={photo.preview_url} alt={name} sizes="(min-width: 768px) 25vw, (min-width: 640px) 33vw, 50vw" framing={focusStyle(photo)} />
       <PhotoStatusBadge status={photo.status} />
       {line && <p className="font-body text-[12px] font-semibold text-[#2c4a34]">{line}</p>}
       {photo.caption && <p className="font-body text-[13px] text-[#423926]">{photo.caption}</p>}
@@ -46,8 +46,8 @@ export function OwnerPhotoCard({ photo, as: Tag = "li", extra }: { photo: OwnerP
       <div className="mt-auto flex flex-col gap-2">
         {extra}
         {approved && (
-          <button type="button" onClick={() => adjust(photo)} aria-label={`Adjust ${name}`} className={`${photoActionCls} self-start`}>
-            Adjust
+          <button type="button" onClick={() => adjust(photo)} aria-label={`Adjust ${name}`} className="self-start rounded-[6px] border border-[#2c4a34] px-2 py-[3px] font-display font-bold text-[11px] uppercase text-[#2c4a34] hover:bg-[#f0f5ee] transition-colors cursor-pointer">
+            Adjust: zoom and move
           </button>
         )}
         {approved && <PhotoMoveMenu photo={photo} photoName={name} />}

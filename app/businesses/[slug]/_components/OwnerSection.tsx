@@ -1,4 +1,5 @@
 import Image from "next/image";
+import type { CSSProperties } from "react";
 import TextWithBreaks from "@/components/TextWithBreaks";
 import { skipsImageOptimiser } from "@/lib/photos/storageUrls";
 
@@ -9,7 +10,7 @@ const HEADING = "MEET THE OWNER";
 const LONG_BIO = 500;
 
 /** The owner's photo as a taped-on polaroid, captioned "MEET <FIRST NAME>". */
-function OwnerPolaroid({ photoUrl, photoPosition, caption, alt }: { photoUrl: string; photoPosition?: string; caption: string; alt: string }) {
+function OwnerPolaroid({ photoUrl, photoStyle, caption, alt }: { photoUrl: string; photoStyle?: CSSProperties; caption: string; alt: string }) {
   return (
     <div className="relative flex-shrink-0">
       <div
@@ -21,7 +22,7 @@ function OwnerPolaroid({ photoUrl, photoPosition, caption, alt }: { photoUrl: st
       </div>
       <div className="relative bg-[#faf6e9] rounded-[4px] shadow-[0px_8px_16px_0px_rgba(0,0,0,0.25)] w-[380px] h-[453px]">
         <div className="absolute rounded-[2px] overflow-hidden" style={{ top: "33px", left: "24px", right: "26px", height: "330px" }}>
-          <Image src={photoUrl} unoptimized={skipsImageOptimiser(photoUrl)} alt={alt} fill sizes="330px" className="object-cover" style={photoPosition ? { objectPosition: photoPosition } : undefined} />
+          <Image src={photoUrl} unoptimized={skipsImageOptimiser(photoUrl)} alt={alt} fill sizes="330px" className="object-cover" style={photoStyle} />
         </div>
         <p
           className="absolute font-display text-[14px] text-[#423926] tracking-[0.56px] whitespace-nowrap overflow-hidden text-ellipsis"
@@ -41,14 +42,14 @@ function OwnerPolaroid({ photoUrl, photoPosition, caption, alt }: { photoUrl: st
 export default function OwnerSection({
   bio,
   photoUrl,
-  photoPosition,
+  photoStyle,
   firstName,
   businessName,
 }: {
   bio: string;
   photoUrl: string | null;
-  /** Where the square frame centers the portrait (CSS object-position; API 056). */
-  photoPosition?: string;
+  /** How the square frame shows the portrait (focusStyle: focal point and zoom; API 056/057). */
+  photoStyle?: CSSProperties;
   /** The polaroid's caption; the business name when the owner's name isn't public. */
   firstName: string;
   /** For the portrait's alt text: "<business> owner". */
@@ -81,14 +82,14 @@ export default function OwnerSection({
         {long ? (
           <div className="flex flex-col items-center text-center pl-[139px] pr-[105px] gap-[48px]">
             <h2 className="font-display font-bold text-[64px] text-[#253022] tracking-[0.64px] leading-none">{HEADING}</h2>
-            <OwnerPolaroid photoUrl={photoUrl} photoPosition={photoPosition} caption={caption} alt={photoAlt} />
+            <OwnerPolaroid photoUrl={photoUrl} photoStyle={photoStyle} caption={caption} alt={photoAlt} />
             <p className="w-full text-left font-body text-[20px] text-[#253022] leading-[1.6]">{bioText}</p>
           </div>
         ) : (
           <div className="flex items-start pl-[139px] pr-[105px] gap-[253px]">
             {/* Sits 31px lower than the text, to match the design. */}
             <div className="mt-[31px]">
-              <OwnerPolaroid photoUrl={photoUrl} photoPosition={photoPosition} caption={caption} alt={photoAlt} />
+              <OwnerPolaroid photoUrl={photoUrl} photoStyle={photoStyle} caption={caption} alt={photoAlt} />
             </div>
             <div className="flex-1 min-w-0">
               <h2 className="font-display font-bold text-[64px] text-[#253022] tracking-[0.64px] leading-none">{HEADING}</h2>
@@ -101,7 +102,7 @@ export default function OwnerSection({
       <div className="md:hidden px-[16px] pb-[32px]">
         <h2 className="font-display font-bold text-[26px] text-[#253022] tracking-[0.26px] leading-none">{HEADING}</h2>
         <div className="relative mt-[16px] aspect-square bg-[#c9d2cf] rounded-[12px] overflow-hidden">
-          <Image src={photoUrl} unoptimized={skipsImageOptimiser(photoUrl)} alt={photoAlt} fill sizes="calc(100vw - 32px)" className="object-cover" style={photoPosition ? { objectPosition: photoPosition } : undefined} />
+          <Image src={photoUrl} unoptimized={skipsImageOptimiser(photoUrl)} alt={photoAlt} fill sizes="calc(100vw - 32px)" className="object-cover" style={photoStyle} />
         </div>
         <p className="font-body text-[12px] text-[#666b61] leading-[22px] mt-[16px]">{bioText}</p>
       </div>

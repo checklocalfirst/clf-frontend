@@ -1,4 +1,5 @@
 import Image from "next/image";
+import type { CSSProperties } from "react";
 import { isPublicStorageUrl } from "@/lib/photos/storageUrls";
 
 /**
@@ -37,7 +38,7 @@ export default function PhotoThumb({
   sizes,
   className = "aspect-square rounded-[12px]",
   fit = "cover",
-  position,
+  framing,
 }: {
   src: string | null;
   alt: string;
@@ -47,11 +48,11 @@ export default function PhotoThumb({
   className?: string;
   /** "contain" shows the whole photo, for reviewing it; "cover" (default) crops it to fill. */
   fit?: "cover" | "contain";
-  /** Where a cropped photo is centered (CSS object-position, from its focal point; API 056). */
-  position?: string;
+  /** How a cropped photo sits in its frame (focusStyle: focal point and zoom; API 056/057). */
+  framing?: CSSProperties;
 }) {
   const fitClass = fit === "contain" ? "object-contain" : "object-cover";
-  const style = fit === "cover" && position ? { objectPosition: position } : undefined;
+  const style = fit === "cover" ? framing : undefined;
   return (
     <div className={`relative overflow-hidden bg-[#efe9dc] ${className}`}>
       {!src ? (

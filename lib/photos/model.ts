@@ -255,6 +255,7 @@ export interface OwnerPhoto {
   /** Where a cropping frame centers the photo, 0-100 (API 056); null or absent = the middle. */
   focal_x?: number | null;
   focal_y?: number | null;
+  focal_zoom?: number | null;
 }
 
 /** "Main photo", "Owner portrait", "Milestone 2 photo", "Gallery", or null when it has no place yet. */
