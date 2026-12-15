@@ -14,7 +14,7 @@ const FRAME: Record<HeroShape, string> = {
   // Phone: a 4:3 card in the 16px margins. Computer: 16:9 across the page, at most 720px tall
   // (a height, not aspect-ratio plus max-height, which would narrow the frame instead).
   wide: "relative overflow-hidden mx-[16px] mt-[24px] aspect-[4/3] rounded-[12px] bg-[#c9d2cf] md:mx-[64px] md:mt-0 md:aspect-auto md:h-[min(720px,calc((100vw-128px)*9/16))]",
-  // Phone: a 4:5 card in the 16px margins. Computer: 4:3, the left two thirds of the row.
+  // Phone: a 4:5 card in the 16px margins. Computer: 4:3, the right two thirds of the row.
   tall: "relative overflow-hidden mx-[16px] mt-[24px] aspect-[4/5] rounded-[12px] bg-[#c9d2cf] md:mx-0 md:mt-0 md:aspect-[4/3]",
 };
 
@@ -23,8 +23,8 @@ const FRAME: Record<HeroShape, string> = {
  * see chooseHero), with the pilot badge for pilot businesses. Without an approved photo
  * it shows the shared placeholder instead: "Photo in review" or "Photos coming soon".
  *
- * Its frame follows the photo's shape (heroShape). A tall photo takes the left two thirds
- * on a computer, with `beside` (the address, hours and buttons) centered to its right;
+ * Its frame follows the photo's shape (heroShape). A tall photo takes the right two thirds
+ * on a computer, with `beside` (the address, hours and buttons) centered to its left;
  * ListingIntro then shows only the name above it. The photo always fills its frame, and
  * its saved focal point ("Adjust") decides which part stays in view; without one, the middle.
  */
@@ -55,9 +55,11 @@ export default function HeroPhoto({
   if (shape === "wide") return frame;
 
   return (
-    <div className="md:mx-[64px] md:grid md:grid-cols-[2fr_1fr] md:gap-[56px]">
-      {frame}
-      {beside && <div className="hidden md:flex md:flex-col md:justify-center">{beside}</div>}
+    // The details column sits left of the photo on a computer (Tessa, Dec 2026); the photo
+    // comes first in the page so phones show it first and it stays the page's first image.
+    <div className="md:mx-[64px] md:grid md:grid-cols-[1fr_2fr] md:gap-[56px]">
+      <div className="md:order-2">{frame}</div>
+      {beside && <div className="hidden md:order-1 md:flex md:flex-col md:justify-center">{beside}</div>}
     </div>
   );
 }
