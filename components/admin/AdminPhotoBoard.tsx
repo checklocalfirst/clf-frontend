@@ -112,8 +112,8 @@ function PhotoTile({
       {extra}
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
         {photo.photo_url && (
-          <button type="button" onClick={onAdjust} aria-label={`Adjust ${name}`} className={smallButton}>
-            Adjust
+          <button type="button" onClick={onAdjust} aria-label={`Adjust ${name}`} className="rounded-[6px] border border-[#2c4a34] px-2 py-[3px] font-display font-bold text-[11px] uppercase text-[#2c4a34] hover:bg-[#f0f5ee] transition-colors cursor-pointer">
+            Adjust: zoom and move
           </button>
         )}
         {live && (

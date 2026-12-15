@@ -453,7 +453,7 @@ describe("moving approved photos", () => {
       await act(async () => {
         fireEvent.click(within(dialog).getByRole("button", { name: "Save" }));
       });
-      expect(mocks.setOwnerPhotoFocus).toHaveBeenCalledWith("owner-token", "sierra-bakes", 1, { focal_x: 50, focal_y: 60 });
+      expect(mocks.setOwnerPhotoFocus).toHaveBeenCalledWith("owner-token", "sierra-bakes", 1, { focal_x: 50, focal_y: 60, focal_zoom: null });
       expect(screen.queryByRole("dialog")).toBeNull();
     });
   });

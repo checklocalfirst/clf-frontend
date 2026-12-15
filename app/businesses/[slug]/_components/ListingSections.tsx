@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import BusinessGallery from "@/components/BusinessGallery";
 import { toCardPhoto, type Photo } from "@/lib/directory";
-import { objectPositionOf } from "@/lib/photos/focus";
+import { focusStyle } from "@/lib/photos/focus";
 import { mapsSearchUrl } from "@/lib/listing/address";
 import { chooseHero, heroShape } from "@/lib/listing/hero";
 import { publicDetails, type PublicListing } from "@/lib/listing/public";
@@ -40,8 +40,8 @@ export function timelineEntries(listing: PublicListing, photos: Photo[]): Timeli
 
 function milestone(year: string, description: string, photo: Photo | undefined): TimelineEntry {
   const entry: TimelineEntry = { year, description, photoUrl: photo?.photo_url };
-  const position = objectPositionOf(photo);
-  return position ? { ...entry, photoPosition: position } : entry;
+  const style = focusStyle(photo);
+  return style ? { ...entry, photoStyle: style } : entry;
 }
 
 /**
@@ -82,7 +82,7 @@ export default function ListingSections({ listing, photos, discount, afterHero }
       <AboutSection description={listing.description} />
 
       {ownerBio && (
-        <OwnerSection bio={ownerBio} photoUrl={ownerPhoto?.photo_url ?? null} photoPosition={objectPositionOf(ownerPhoto)} firstName={listing.users?.first_name ?? listing.name} businessName={listing.name} />
+        <OwnerSection bio={ownerBio} photoUrl={ownerPhoto?.photo_url ?? null} photoStyle={focusStyle(ownerPhoto)} firstName={listing.users?.first_name ?? listing.name} businessName={listing.name} />
       )}
 
       {timeline.length > 0 && <TimelineSection entries={timeline} visitHref={mapsUrl ?? listing.website_url} businessName={listing.name} />}

@@ -154,7 +154,7 @@ describe("AdminBusinessPhotosPage", () => {
     await act(async () => {
       fireEvent.click(within(dialog).getByRole("button", { name: "Save" }));
     });
-    expect(api.updatePhoto).toHaveBeenCalledWith("admin-token", 6, { focal_x: 62, focal_y: 50 });
+    expect(api.updatePhoto).toHaveBeenCalledWith("admin-token", 6, { focal_x: 62, focal_y: 50, focal_zoom: null });
     expect(screen.queryByRole("dialog")).toBeNull();
 
     fireEvent.click(within(tile("Gallery photo 1")).getByRole("button", { name: "Adjust Gallery photo 1" }));
@@ -163,7 +163,19 @@ describe("AdminBusinessPhotosPage", () => {
     await act(async () => {
       fireEvent.click(within(again).getByRole("button", { name: "Save" }));
     });
-    expect(api.updatePhoto).toHaveBeenLastCalledWith("admin-token", 6, { focal_x: null, focal_y: null });
+    expect(api.updatePhoto).toHaveBeenLastCalledWith("admin-token", 6, { focal_x: null, focal_y: null, focal_zoom: null });
+  });
+
+  it("Adjust zooms in, so even a photo the frame's shape can be moved inside it", async () => {
+    api.updatePhoto.mockResolvedValue(photo({ id: 6 }));
+    fireEvent.click(within(tile("Gallery photo 1")).getByRole("button", { name: "Adjust Gallery photo 1" }));
+    const dialog = screen.getByRole("dialog", { name: "Adjust Gallery photo 1" });
+    fireEvent.change(within(dialog).getByRole("slider", { name: /Zoom/ }), { target: { value: "200" } });
+    fireEvent.keyDown(within(dialog).getByRole("img", { name: /Gallery photo 1/ }), { key: "ArrowUp", shiftKey: true });
+    await act(async () => {
+      fireEvent.click(within(dialog).getByRole("button", { name: "Save" }));
+    });
+    expect(api.updatePhoto).toHaveBeenCalledWith("admin-token", 6, { focal_x: 50, focal_y: 60, focal_zoom: 200 });
   });
 
   it("asks before hiding a live photo, and only hides it once confirmed", async () => {

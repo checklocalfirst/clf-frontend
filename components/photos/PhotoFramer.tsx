@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import { HERO_FRAME, heroShape } from "@/lib/listing/hero";
-import { CENTER, coverOverflow, dragFocalPoint, focalPointOf, type FocalColumns, type FocalPoint } from "@/lib/photos/focus";
+import { CENTER, dragFocalPoint, focalPointOf, panRange, pointStyle, MAX_ZOOM, type FocalColumns, type FocalPoint } from "@/lib/photos/focus";
 
 /** The frames a photo can be shown in on the listing, as width / height. */
 export const FRAME_SHAPES = {
@@ -27,7 +27,25 @@ const KEY_STEP_LARGE = 10;
  * The photo in a frame of `shape`, cropped like the listing crops it, with the focal point
  * at `point`. Shared by the draggable frame and the small previews beside it.
  */
-function FramedImage({ src, alt, point, shape, className = "" }: { src: string; alt: string; point: FocalPoint; shape: FrameShape; className?: string }) {
+function FramedImage({
+  src,
+  alt,
+  point,
+  shape,
+  className = "",
+  onMeasured,
+}: {
+  src: string;
+  alt: string;
+  point: FocalPoint;
+  shape: FrameShape;
+  className?: string;
+  /** Told the photo's size in pixels once it has loaded. */
+  onMeasured?: (size: { width: number; height: number }) => void;
+}) {
+  const measure = (img: HTMLImageElement | null) => {
+    if (img && onMeasured && img.complete && img.naturalWidth > 0) onMeasured({ width: img.naturalWidth, height: img.naturalHeight });
+  };
   return (
     <div className={`relative overflow-hidden bg-[#efe9dc] ${className}`} style={{ aspectRatio: String(FRAME_SHAPES[shape].ratio) }}>
       {/* eslint-disable-next-line @next/next/no-img-element -- a signed or thumbnail URL, shown as it is (see PhotoThumb) */}
@@ -35,8 +53,11 @@ function FramedImage({ src, alt, point, shape, className = "" }: { src: string; 
         src={src}
         alt={alt}
         draggable={false}
+        // A cached photo may have loaded before this rendered: the ref catches that case.
+        ref={measure}
+        onLoad={(e) => measure(e.currentTarget)}
         className="pointer-events-none absolute inset-0 h-full w-full select-none object-cover"
-        style={{ objectPosition: `${point.x}% ${point.y}%` }}
+        style={pointStyle(point) ?? { objectPosition: "50% 50%" }}
       />
     </div>
   );
@@ -57,9 +78,10 @@ export interface PhotoFramerProps {
 }
 
 /**
- * "Adjust": shows a photo in the same frame the listing uses, and lets the person slide it
- * until the part they want is in view (API 056). Drag with a mouse or finger, or focus the
- * frame and use the arrow keys. Other frames the photo appears in are previewed beside it.
+ * "Adjust": shows a photo in the same frame the listing uses, and lets the person zoom in
+ * and slide it until the part they want is in view (API 056/057). Drag with a mouse or
+ * finger, or focus the frame and use the arrow keys. Other frames the photo appears in are
+ * previewed beside it.
  *
  * A native <dialog> opened with showModal(), so the page behind is inert, Tab stays inside
  * and Escape closes it.
@@ -88,11 +110,13 @@ export default function PhotoFramer({ src, name, photo, shapes, onSave, onClose 
     };
   }, []);
 
-  // How far the photo overflows the frame right now; nothing to slide until it has loaded.
-  function overflow() {
+  const zoom = point.zoom ?? 1;
+
+  // How far the photo can move in the frame right now; nothing until it has loaded.
+  function range() {
     const frame = frameRef.current?.getBoundingClientRect();
     if (!frame || !natural) return { x: 0, y: 0 };
-    return coverOverflow(natural, { width: frame.width, height: frame.height });
+    return panRange(natural, { width: frame.width, height: frame.height }, zoom);
   }
 
   function onPointerDown(e: PointerEvent<HTMLDivElement>) {
@@ -104,7 +128,7 @@ export default function PhotoFramer({ src, name, photo, shapes, onSave, onClose 
   function onPointerMove(e: PointerEvent<HTMLDivElement>) {
     const current = drag.current;
     if (!current || current.pointerId !== e.pointerId) return;
-    setPoint(dragFocalPoint(current.start, { dx: e.clientX - current.startX, dy: e.clientY - current.startY }, overflow()));
+    setPoint(dragFocalPoint(current.start, { dx: e.clientX - current.startX, dy: e.clientY - current.startY }, range()));
   }
 
   function onPointerEnd(e: PointerEvent<HTMLDivElement>) {
@@ -119,13 +143,13 @@ export default function PhotoFramer({ src, name, photo, shapes, onSave, onClose 
     if (!move) return;
     e.preventDefault();
     const clamp = (value: number) => Math.min(100, Math.max(0, value));
-    setPoint((prev) => ({ x: clamp(prev.x + move[0]), y: clamp(prev.y + move[1]) }));
+    setPoint((prev) => ({ ...prev, x: clamp(prev.x + move[0]), y: clamp(prev.y + move[1]) }));
   }
 
   async function save() {
     setSaving(true);
     try {
-      const centered = Math.round(point.x) === 50 && Math.round(point.y) === 50;
+      const centered = Math.round(point.x) === 50 && Math.round(point.y) === 50 && zoom <= 1.005;
       await onSave(centered ? null : point);
       onClose();
     } catch {
@@ -135,8 +159,8 @@ export default function PhotoFramer({ src, name, photo, shapes, onSave, onClose 
     }
   }
 
-  // Already the frame's shape: covering it crops nothing, so there's nothing to slide.
-  const fits = natural !== null && natural.height > 0 && Math.abs(natural.width / natural.height / FRAME_SHAPES[main].ratio - 1) < 0.01;
+  // Already the frame's shape and not zoomed: nothing to slide until it's zoomed in.
+  const fits = natural !== null && natural.height > 0 && zoom <= 1.005 && Math.abs(natural.width / natural.height / FRAME_SHAPES[main].ratio - 1) < 0.02;
 
   return (
     <dialog
@@ -155,7 +179,7 @@ export default function PhotoFramer({ src, name, photo, shapes, onSave, onClose 
             Adjust {name}
           </h2>
           <p id={helpId} className="mt-1 font-body text-[13px] text-[#596155]">
-            Drag the photo until the part you want is in the frame. This is how the listing will show it. You can also use the arrow keys.
+            Zoom in with the slider, then drag the photo until the part you want is in the frame. This is how the listing will show it. You can also use the arrow keys.
           </p>
         </div>
 
@@ -171,19 +195,33 @@ export default function PhotoFramer({ src, name, photo, shapes, onSave, onClose 
           onKeyDown={onKeyDown}
           className="relative cursor-grab touch-none rounded-[12px] outline-none focus-visible:ring-2 focus-visible:ring-[#2c4a34] focus-visible:ring-offset-2 active:cursor-grabbing"
         >
-          <FramedImage src={src} alt="" point={point} shape={main} className={`rounded-[12px] ${main === "square" ? "mx-auto max-w-[360px]" : ""}`} />
-          {/* Loads the same file to learn its shape, which says how far it can slide. */}
-          {/* eslint-disable-next-line @next/next/no-img-element -- measuring only, never shown */}
-          <img
+          <FramedImage
             src={src}
             alt=""
-            aria-hidden="true"
-            className="hidden"
-            onLoad={(e) => setNatural({ width: e.currentTarget.naturalWidth, height: e.currentTarget.naturalHeight })}
+            point={point}
+            shape={main}
+            onMeasured={(size) => setNatural((prev) => (prev?.width === size.width && prev.height === size.height ? prev : size))}
+            className={`rounded-[12px] ${main === "square" ? "mx-auto max-w-[360px]" : ""}`}
           />
         </div>
+
+        <label className="flex items-center gap-3 font-body text-[13px] text-[#423926]">
+          <span className="font-semibold">Zoom</span>
+          <input
+            type="range"
+            min={100}
+            max={MAX_ZOOM * 100}
+            step={5}
+            value={Math.round(zoom * 100)}
+            disabled={saving}
+            onChange={(e) => setPoint((prev) => ({ ...prev, zoom: Number(e.target.value) / 100 }))}
+            aria-valuetext={zoom <= 1.005 ? "Not zoomed" : `${zoom.toFixed(1)} times`}
+            className="flex-1 accent-[#2c4a34]"
+          />
+          <span className="w-[44px] text-right text-[12px] text-[#596155]">{zoom <= 1.005 ? "None" : `${zoom.toFixed(1)}×`}</span>
+        </label>
         {fits && (
-          <p className="font-body text-[12px] text-[#596155]">This photo is already the shape of the frame, so all of it shows and there&apos;s nothing to move.</p>
+          <p className="font-body text-[12px] text-[#596155]">This photo is already the shape of the frame, so all of it shows. Zoom in to move it around.</p>
         )}
 
         {previews.length > 0 && (

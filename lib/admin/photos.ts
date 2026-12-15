@@ -65,7 +65,7 @@ export function approvePhoto(token: string, photoId: number, approved: boolean):
 export function updatePhoto(
   token: string,
   photoId: number,
-  patch: { photo_type?: PhotoType; display_order?: number; timeline_slot?: 1 | 2 | 3; focal_x?: number | null; focal_y?: number | null }
+  patch: { photo_type?: PhotoType; display_order?: number; timeline_slot?: 1 | 2 | 3; focal_x?: number | null; focal_y?: number | null; focal_zoom?: number | null }
 ): Promise<Photo> {
   return apiFetch<Photo>(`/admin/photos/${photoId}`, {
     method: "PUT",

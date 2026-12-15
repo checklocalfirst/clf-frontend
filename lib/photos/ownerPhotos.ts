@@ -41,6 +41,7 @@ export interface OwnerPhotoResponse {
   height?: number | null;
   focal_x?: number | null;
   focal_y?: number | null;
+  focal_zoom?: number | null;
 }
 
 export function toOwnerPhoto(raw: OwnerPhotoResponse): OwnerPhoto {
@@ -59,6 +60,7 @@ export function toOwnerPhoto(raw: OwnerPhotoResponse): OwnerPhoto {
     height: raw.height ?? null,
     focal_x: raw.focal_x ?? null,
     focal_y: raw.focal_y ?? null,
+    focal_zoom: raw.focal_zoom ?? null,
   };
 }
 
@@ -163,7 +165,7 @@ export async function setOwnerPhotoFocus(
   token: string,
   slug: string,
   photoId: number,
-  focus: { focal_x: number | null; focal_y: number | null }
+  focus: { focal_x: number | null; focal_y: number | null; focal_zoom?: number | null }
 ): Promise<OwnerPhoto> {
   const row = await apiFetch<OwnerPhotoResponse>(`${photosPath(slug)}/${photoId}/focus`, {
     method: "PATCH",
