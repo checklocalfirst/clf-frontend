@@ -375,8 +375,8 @@ export default function AdminBusinessProfilePage() {
             onChange={(e) => set("premium_until", e.target.value)}
             hint={
               business.business_tier === "premium"
-                ? "Their free Premium runs through this day, then they go back to the plan they pay for. Leave it empty if they pay for Premium themselves."
-                : "When you save, this is set to 3 months from today unless you pick another day. Until then, they keep Premium even though they pay for Basic."
+                ? "Premium is free for them until this date. After that, they go back to Basic unless they start paying for Premium. If they already pay for Premium, leave this blank."
+                : "When you save, this is set to 3 months from today. You can pick a different date."
             }
           />
         )}
