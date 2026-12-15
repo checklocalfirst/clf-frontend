@@ -1,45 +1,46 @@
 /**
  * The listing page's hero (`app/businesses/[slug]/_components/HeroPhoto.tsx`): which photo
- * leads the page, and how it fits the band.
+ * leads the page, and the frame it fills.
  *
- * Owners mostly upload portrait or near-square phone photos. Cropping those to fill a wide
- * band keeps only a thin strip from the middle and enlarges them past their own size, so
- * they come out soft. So only wide, large photos fill the band ("cover"); every other photo
- * is shown whole ("contain"), over a blurred copy of itself that fills the rest of the band.
- * The decision uses the size stored at upload (API migration 051).
+ * The frame follows the photo's shape (Tessa, Dec 2026). A wide photo runs across the page
+ * under the name and buttons. A tall or square one (most owners' phone photos) takes the
+ * left two thirds on a computer, with the address, hours and buttons stacked beside it.
+ * Either way the photo fills its frame, cropped a little; its focal point (API 056, set
+ * with "Adjust") decides which part stays in view, else the middle. This replaced showing
+ * narrow photos whole over a blurred copy of themselves, which left smeared side panels.
  */
-import type { CSSProperties } from "react";
-import type { CardPhoto, Photo } from "@/lib/directory";
+import type { Photo } from "@/lib/directory";
 
-/** Band height in CSS pixels. Must match HeroPhoto's classes (`h-[240px] md:h-[560px]`). */
-export const HERO_HEIGHT = { phone: 240, desktop: 560 } as const;
+export type HeroShape = "wide" | "tall";
 
-/** A photo at least this much wider than tall fills the band, losing a little top and bottom. */
-export const HERO_WIDE_RATIO = 1.4;
-
-/** ...if it is also at least this many pixels wide, so filling a desktop band doesn't enlarge it. */
-export const HERO_COVER_MIN_WIDTH = 1600;
-
-export type HeroFit = "cover" | "contain";
-
-export interface HeroLayout {
-  fit: HeroFit;
-  /** next/image `sizes`: how wide the photo is shown at each breakpoint. */
-  sizes: string;
-  /** For a photo shown whole: the box it sits in, never larger than the file itself. */
-  box?: CSSProperties;
-}
-
-/** The band's width: full width from md (768px), the page margins (16px each side) below. */
-const BAND_SIZES = "(min-width: 768px) 100vw, calc(100vw - 32px)";
+/** At least this much wider than tall counts as wide. */
+export const HERO_WIDE_RATIO = 1.2;
 
 /**
- * For a photo of unknown shape: as wide as the band is tall, which is right for a square
- * and more than enough for a portrait (most owners' photos). A wide one comes out a little
- * soft; asking for the band's width instead would download 5-10 times the bytes for every
- * portrait, to show it 373px wide.
+ * The frames, as width / height. Must match HeroPhoto's classes. On a computer a wide
+ * frame stops growing taller at 720px, so in very wide windows it gets wider than 16:9.
  */
-const SQUARE_GUESS_SIZES = `(min-width: 768px) ${HERO_HEIGHT.desktop}px, ${HERO_HEIGHT.phone}px`;
+export const HERO_FRAME = {
+  wide: { phone: 4 / 3, desktop: 16 / 9 },
+  tall: { phone: 4 / 5, desktop: 4 / 3 },
+} as const;
+
+/** next/image `sizes`: the frame's width at each breakpoint (md is 768px). */
+export const HERO_SIZES: Record<HeroShape, string> = {
+  // The page minus its 64px margins.
+  wide: "(min-width: 768px) calc(100vw - 128px), calc(100vw - 32px)",
+  // Two thirds of that, less the 56px gap before the details column.
+  tall: "(min-width: 768px) calc((100vw - 184px) * 2 / 3), calc(100vw - 32px)",
+};
+
+/**
+ * Wide or tall, from the size stored at upload (API 051). A photo without a stored size
+ * counts as tall: most are phone portraits, and the tall frames crop any shape gently.
+ */
+export function heroShape(photo: { width?: number | null; height?: number | null }): HeroShape {
+  const { width, height } = photo;
+  return width && height && width / height >= HERO_WIDE_RATIO ? "wide" : "tall";
+}
 
 /**
  * The hero is the main photo (placement `listing`), or else the first gallery photo. The
@@ -51,23 +52,4 @@ export function chooseHero<P extends Pick<Photo, "photo_type">>(photos: P[]): { 
   if (main) return { hero: main, gallery };
   const [first = null, ...rest] = gallery;
   return { hero: first, gallery: rest };
-}
-
-/** How the hero photo fits the band, from its stored size. */
-export function heroLayout(photo: Partial<Pick<CardPhoto, "width" | "height">>): HeroLayout {
-  const { width, height } = photo;
-  // Photos from before migration 051 have no stored size. Show them whole (never crop
-  // what we can't measure), at a size that suits the usual portrait or square.
-  if (!width || !height) return { fit: "contain", sizes: SQUARE_GUESS_SIZES };
-
-  const ratio = width / height;
-  if (ratio >= HERO_WIDE_RATIO && width >= HERO_COVER_MIN_WIDTH) return { fit: "cover", sizes: BAND_SIZES };
-
-  // Whole, at the band's height, but never wider than the file itself.
-  const shownWidth = (bandHeight: number) => Math.min(Math.round(bandHeight * ratio), width);
-  return {
-    fit: "contain",
-    sizes: `(min-width: 768px) ${shownWidth(HERO_HEIGHT.desktop)}px, ${shownWidth(HERO_HEIGHT.phone)}px`,
-    box: { aspectRatio: `${width} / ${height}`, maxWidth: `min(100%, ${width}px)`, maxHeight: `${height}px` },
-  };
 }

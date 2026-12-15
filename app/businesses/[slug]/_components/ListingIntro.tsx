@@ -76,56 +76,101 @@ function WebsiteButton({ slug, href, className }: { slug: string; href: string; 
 
 const socialUrls = (l: PublicListing) => ({ instagram: l.instagram_url, facebook: l.facebook_url, yelp: l.yelp_url });
 
+/** The desktop Call, Email and Website buttons, in a row or stacked full width. */
+function DesktopContact({ listing, details, stacked }: IntroProps & { stacked: boolean }) {
+  // Stacked, beside a tall hero photo, they're larger and fill the column.
+  const pill = stacked ? "flex items-center justify-center w-full py-[18px] text-[22px]" : "px-[28px] py-[13px] text-[20px]";
+  const outline = stacked ? "flex items-center justify-center w-full py-[16px] text-[22px]" : "px-[26px] py-[11px] text-[20px]";
+  return (
+    <>
+      {details.phone && (
+        <CallButton
+          slug={listing.slug}
+          phone={details.phone}
+          className={`bg-[#423926] text-[#f3f5e7] font-display font-bold tracking-[1px] rounded-full whitespace-nowrap hover:bg-[#2c4a34] transition-colors ${pill}`}
+        />
+      )}
+      {details.email && (
+        <EmailButton
+          slug={listing.slug}
+          email={details.email}
+          className={`border-2 border-[#423926] text-[#423926] font-display font-bold tracking-[1px] rounded-full whitespace-nowrap hover:bg-[#423926] hover:text-[#f3f5e7] transition-colors ${outline}`}
+        />
+      )}
+      {listing.website_url && (
+        <WebsiteButton
+          slug={listing.slug}
+          href={listing.website_url}
+          className={`relative bg-terracotta-ink rounded-[8px] flex items-center justify-center px-[24px] hover:bg-terracotta-hover transition-colors overflow-hidden ${stacked ? "w-full h-[64px]" : "h-[52px] w-[199px]"}`}
+        />
+      )}
+    </>
+  );
+}
+
+/**
+ * On a computer, beside a tall hero photo: where to find the business, then the buttons
+ * stacked, spread down the column. HeroPhoto places it; phones never show it (they keep
+ * ListingIntro's stacked layout above the photo).
+ */
+export function IntroBeside(props: IntroProps) {
+  const { listing } = props;
+  return (
+    <div className="flex flex-col gap-[40px]" data-intro-beside="">
+      <PlaceInfo {...props} />
+      <DesktopContact {...props} stacked />
+      <div className="flex items-center gap-[12px]">
+        <FavoriteButton businessId={listing.id} slug={listing.slug} className={favoriteCls} />
+        <SocialLinks slug={listing.slug} urls={socialUrls(listing)} />
+      </div>
+    </div>
+  );
+}
+
 /**
  * The top of the listing: name, where to find it, and the ways to get in touch. Phones get
  * a stacked layout and desktops a row; both are rendered and CSS shows one, as before.
  * Call Now and Email only appear when the owner shows their phone and email.
+ *
+ * `beside`: the hero photo is tall, so on a computer only the name is here and the rest
+ * goes beside the photo (IntroBeside).
  */
-export default function ListingIntro(props: IntroProps) {
-  const { listing, details } = props;
+export default function ListingIntro({ beside = false, ...props }: IntroProps & { beside?: boolean }) {
+  const { listing } = props;
   const hasSocial = !!(listing.instagram_url || listing.facebook_url || listing.yelp_url);
+  const details = props.details;
+
+  const name = (
+    <>
+      <Link href="/search" className={`whitespace-nowrap ${backCls}`}>
+        ← All Businesses
+      </Link>
+      <h1 className="font-display font-bold text-[64px] text-[#423926] tracking-[-0.32px] leading-none">
+        {listing.name.toUpperCase()}
+      </h1>
+    </>
+  );
 
   return (
     <>
       {/* Desktop */}
-      <div className="hidden md:flex items-center justify-between bg-[#faf6e9] min-h-[275px] px-[64px] pt-[48px] pb-[32px] gap-[32px]">
-        <div className="flex flex-col gap-[10px] min-w-0">
-          <Link href="/search" className={`whitespace-nowrap ${backCls}`}>
-            ← All Businesses
-          </Link>
-          <h1 className="font-display font-bold text-[64px] text-[#423926] tracking-[-0.32px] leading-none">
-            {listing.name.toUpperCase()}
-          </h1>
-          <PlaceInfo {...props} />
-        </div>
-        <div className="flex items-center gap-[16px] flex-shrink-0">
-          {details.phone && (
-            <CallButton
-              slug={listing.slug}
-              phone={details.phone}
-              className="bg-[#423926] text-[#f3f5e7] font-display font-bold text-[20px] tracking-[1px] px-[28px] py-[13px] rounded-full whitespace-nowrap hover:bg-[#2c4a34] transition-colors"
-            />
-          )}
-          {details.email && (
-            <EmailButton
-              slug={listing.slug}
-              email={details.email}
-              className="border-2 border-[#423926] text-[#423926] font-display font-bold text-[20px] tracking-[1px] px-[26px] py-[11px] rounded-full whitespace-nowrap hover:bg-[#423926] hover:text-[#f3f5e7] transition-colors"
-            />
-          )}
-          {listing.website_url && (
-            <WebsiteButton
-              slug={listing.slug}
-              href={listing.website_url}
-              className="relative bg-terracotta-ink h-[52px] w-[199px] rounded-[8px] flex items-center justify-center px-[24px] hover:bg-terracotta-hover transition-colors overflow-hidden"
-            />
-          )}
-          <div className="flex items-center gap-[12px]">
-            <FavoriteButton businessId={listing.id} slug={listing.slug} className={favoriteCls} />
-            <SocialLinks slug={listing.slug} urls={socialUrls(listing)} />
+      {beside ? (
+        <div className="hidden md:flex flex-col gap-[10px] bg-[#faf6e9] px-[64px] pt-[48px] pb-[32px]">{name}</div>
+      ) : (
+        <div className="hidden md:flex items-center justify-between bg-[#faf6e9] min-h-[275px] px-[64px] pt-[48px] pb-[32px] gap-[32px]">
+          <div className="flex flex-col gap-[10px] min-w-0">
+            {name}
+            <PlaceInfo {...props} />
+          </div>
+          <div className="flex items-center gap-[16px] flex-shrink-0">
+            <DesktopContact {...props} stacked={false} />
+            <div className="flex items-center gap-[12px]">
+              <FavoriteButton businessId={listing.id} slug={listing.slug} className={favoriteCls} />
+              <SocialLinks slug={listing.slug} urls={socialUrls(listing)} />
+            </div>
           </div>
         </div>
-      </div>
+      )}
 
       {/* Phone */}
       <div className="md:hidden bg-[#faf6e9] px-[16px]">

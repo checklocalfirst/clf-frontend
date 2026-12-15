@@ -1,16 +1,21 @@
 "use client";
 
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
+import { HERO_FRAME, heroShape } from "@/lib/listing/hero";
 import { CENTER, coverOverflow, dragFocalPoint, focalPointOf, type FocalColumns, type FocalPoint } from "@/lib/photos/focus";
 
 /** The frames a photo can be shown in on the listing, as width / height. */
 export const FRAME_SHAPES = {
   /** Gallery tiles, the owner portrait and timeline photos. */
   square: { ratio: 1, label: "Square, as in the gallery" },
-  /** The main photo's band across the top of the listing on a computer. */
-  wide: { ratio: 1440 / 560, label: "Across the top, on a computer" },
-  /** The main photo on a phone. */
-  phone: { ratio: 343 / 240, label: "Across the top, on a phone" },
+  /** A wide main photo, across the top of the listing on a computer. */
+  wide: { ratio: HERO_FRAME.wide.desktop, label: "Across the top, on a computer" },
+  /** A wide main photo on a phone. */
+  phone: { ratio: HERO_FRAME.wide.phone, label: "At the top, on a phone" },
+  /** A tall main photo on a computer, beside the contact buttons. */
+  tallDesktop: { ratio: HERO_FRAME.tall.desktop, label: "Beside the buttons, on a computer" },
+  /** A tall main photo on a phone. */
+  tallPhone: { ratio: HERO_FRAME.tall.phone, label: "At the top, on a phone" },
 } as const;
 export type FrameShape = keyof typeof FRAME_SHAPES;
 
@@ -43,7 +48,7 @@ export interface PhotoFramerProps {
   /** Its name, for the frame's label ("Main photo", "Gallery photo 2"). */
   name: string;
   /** What it's saved with now (focal_x/focal_y). */
-  photo: FocalColumns;
+  photo: FocalColumns & { width?: number | null; height?: number | null };
   /** The shapes it's shown in on the listing; the first is the one to drag in. */
   shapes: readonly FrameShape[];
   /** Saves the point (null = the middle). Throwing keeps the dialog open; the caller says why. */
@@ -68,7 +73,7 @@ export default function PhotoFramer({ src, name, photo, shapes, onSave, onClose 
   const [natural, setNatural] = useState<{ width: number; height: number } | null>(null);
   const [saving, setSaving] = useState(false);
   const drag = useRef<{ pointerId: number; startX: number; startY: number; start: FocalPoint } | null>(null);
-  const [main, ...previews] = shapes.length > 0 ? shapes : (["square"] as const);
+  const [main, ...previews] = forPhotoShape(shapes.length > 0 ? shapes : ["square"], natural ?? photo);
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -226,7 +231,16 @@ export default function PhotoFramer({ src, name, photo, shapes, onSave, onClose 
   );
 }
 
-/** The frames a photo in this spot is shown in on the listing. */
+/**
+ * A main photo's frames depend on its shape (heroShape): the wide ones for a wide photo,
+ * the tall ones otherwise. `size` is the loaded image's, or else the stored one.
+ */
+function forPhotoShape(shapes: readonly FrameShape[], size: { width?: number | null; height?: number | null }): readonly FrameShape[] {
+  if (heroShape(size) === "wide") return shapes;
+  return shapes.map((s) => (s === "wide" ? "tallDesktop" : s === "phone" ? "tallPhone" : s));
+}
+
+/** The frames a photo in this spot is shown in on the listing (a main photo's, if wide). */
 export function shapesForPlacement(placement: string | null | undefined): FrameShape[] {
   return placement === "main" || placement === "listing" ? ["wide", "phone", "square"] : ["square"];
 }
