@@ -77,9 +77,9 @@ export default function ListingSections({ listing, photos, discount, afterHero }
       />
       {afterHero}
 
-      <BusinessGallery photos={gallery.map((p) => ({ id: p.id, ...toCardPhoto(p) }))} businessName={listing.name} />
-
       <AboutSection description={listing.description} />
+
+      <BusinessGallery photos={gallery.map((p) => ({ id: p.id, ...toCardPhoto(p) }))} businessName={listing.name} />
 
       {ownerBio && (
         <OwnerSection bio={ownerBio} photoUrl={ownerPhoto?.photo_url ?? null} photoStyle={focusStyle(ownerPhoto)} firstName={listing.users?.first_name ?? listing.name} businessName={listing.name} />
