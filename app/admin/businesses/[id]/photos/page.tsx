@@ -20,6 +20,7 @@ import {
 import type { PhotoType } from "@/lib/directory";
 import FileUpload from "@/components/dashboard/FileUpload";
 import PhotoReviewQueue from "@/components/admin/PhotoReviewQueue";
+import PhotosFromWebsite from "@/components/admin/PhotosFromWebsite";
 import AdminPhotoBoard, { arrangeAdminPhotos } from "@/components/admin/AdminPhotoBoard";
 import { useConfirm } from "@/components/dashboard/ConfirmDialog";
 import { useToast } from "@/components/dashboard/ToastProvider";
@@ -203,6 +204,19 @@ export default function AdminBusinessPhotosPage() {
       {queueError && (
         <p className="font-body text-[13px] text-amber-800">Couldn&apos;t load photos waiting for review: {queueError}</p>
       )}
+
+      <PhotosFromWebsite
+        token={token}
+        businessId={business.id}
+        existingPhotos={(photos ?? []).filter((photo) => adminPhotoStatus(photo) === "approved")}
+        onAdded={(photo) => setPhotos((prev) => [...(prev ?? []), photo])}
+        onDone={({ added, failed }) => {
+          // A photo that took a main or owner spot moved the old one to the gallery (API migration 052).
+          refetchPhotos();
+          if (added > 0) toast.success(added === 1 ? "1 photo added." : `${added} photos added.`);
+          if (failed > 0 && added === 0) toast.error("No photos were added. See why under Add photos from a website.");
+        }}
+      />
 
       <FileUpload
         onUpload={handleUpload}
