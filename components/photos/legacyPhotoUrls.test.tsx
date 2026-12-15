@@ -49,8 +49,8 @@ describe("photos from the database on any host", () => {
       </div>
     );
     const srcs = srcsOf(container);
-    // Card, hero (+ its blurred backdrop), owner (desktop + phone), timeline (desktop + phone), thumb.
-    expect(srcs.length).toBeGreaterThanOrEqual(8);
+    // Card, hero, owner (desktop + phone), timeline (desktop + phone), thumb.
+    expect(srcs.length).toBeGreaterThanOrEqual(7);
     for (const src of srcs) expect(src).toBe(url);
     expect(screen.getByAltText("Photo of Juniper Lane").getAttribute("src")).toBe(url);
   });

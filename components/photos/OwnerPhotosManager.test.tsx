@@ -445,9 +445,10 @@ describe("moving approved photos", () => {
       await renderPage();
       fireEvent.click(spot("Main photo").getByRole("button", { name: "Adjust Storefront" }));
       const dialog = screen.getByRole("dialog", { name: "Adjust Storefront" });
-      // The main photo is shown across the top: the wide frame first, the others as previews.
-      expect(within(dialog).getByRole("img", { name: /Storefront, shown across the top, on a computer/ })).toBeTruthy();
-      expect(within(dialog).getByText("Across the top, on a phone")).toBeTruthy();
+      // A main photo of unknown shape counts as tall: beside the buttons on a computer
+      // first, the others as previews.
+      expect(within(dialog).getByRole("img", { name: /Storefront, shown beside the buttons, on a computer/ })).toBeTruthy();
+      expect(within(dialog).getByText("At the top, on a phone")).toBeTruthy();
       fireEvent.keyDown(within(dialog).getByRole("img", { name: /Storefront/ }), { key: "ArrowUp", shiftKey: true });
       await act(async () => {
         fireEvent.click(within(dialog).getByRole("button", { name: "Save" }));
