@@ -4,7 +4,7 @@
  *
  * The frame follows the photo's shape (Tessa, Dec 2026). A wide photo runs across the page
  * under the name and buttons. A tall or square one (most owners' phone photos) takes the
- * left two thirds on a computer, with the address, hours and buttons stacked beside it.
+ * right two thirds on a computer, with the address, hours and buttons stacked to its left.
  * Either way the photo fills its frame, cropped a little; its focal point (API 056, set
  * with "Adjust") decides which part stays in view, else the middle. This replaced showing
  * narrow photos whole over a blurred copy of themselves, which left smeared side panels.
