@@ -102,6 +102,8 @@ export interface CardPhoto {
   /** Where a cropping frame centers the photo, 0-100 (API 056); null or absent = the middle. */
   focal_x?: number | null;
   focal_y?: number | null;
+  /** How far the frame zooms in, 100-400 (API 057); null or absent = not zoomed. */
+  focal_zoom?: number | null;
 }
 
 // Only GET /businesses/me (and /admin/*) still return these.
@@ -176,9 +178,10 @@ export interface Photo {
   width?: number | null;
   height?: number | null;
   blur_data_url?: string | null;
-  // Migration 056: where a cropping frame centers the photo; null = the middle.
+  // Migrations 056/057: where a cropping frame centers the photo, and its zoom; null = the middle, not zoomed.
   focal_x?: number | null;
   focal_y?: number | null;
+  focal_zoom?: number | null;
 }
 
 /** A gallery Photo in the shape image components take. */
@@ -190,6 +193,7 @@ export function toCardPhoto(photo: Photo): CardPhoto {
     blur_data_url: photo.blur_data_url ?? null,
     focal_x: photo.focal_x ?? null,
     focal_y: photo.focal_y ?? null,
+    focal_zoom: photo.focal_zoom ?? null,
   };
 }
 
