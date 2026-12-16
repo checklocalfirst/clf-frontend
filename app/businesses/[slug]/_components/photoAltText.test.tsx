@@ -10,9 +10,18 @@ const PHOTO = "https://example.supabase.co/storage/v1/object/public/business-pho
 
 describe("listing photos' alt text", () => {
   it("names the business the owner's portrait belongs to", () => {
-    render(<OwnerSection bio="Short bio." photoUrl={PHOTO} firstName="Ada" businessName="Juniper Lane" />);
+    render(<OwnerSection bio="Short bio." photoUrl={PHOTO} businessName="Juniper Lane" />);
     // Desktop and phone layouts each have the portrait.
     expect(screen.getAllByAltText("Juniper Lane owner").length).toBeGreaterThan(0);
+    // No polaroid caption under it any more.
+    expect(screen.queryByText(/^MEET (?!THE OWNER)/)).toBeNull();
+  });
+
+  it("says Meet the owners, and owners in the alt text, when there is more than one owner", () => {
+    render(<OwnerSection bio="Short bio." photoUrl={PHOTO} businessName="Juniper Lane" multipleOwners />);
+    expect(screen.getAllByText("MEET THE OWNERS").length).toBeGreaterThan(0);
+    expect(screen.queryByText("MEET THE OWNER")).toBeNull();
+    expect(screen.getAllByAltText("Juniper Lane owners").length).toBeGreaterThan(0);
   });
 
   it("says whose timeline photo it is and when", () => {

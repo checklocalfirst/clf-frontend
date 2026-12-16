@@ -24,7 +24,7 @@ const FRAME: Record<HeroShape, string> = {
  * it shows the shared placeholder instead: "Photo in review" or "Photos coming soon".
  *
  * Its frame follows the photo's shape (heroShape). A tall photo takes the right two thirds
- * on a computer, with `beside` (the address, hours and buttons) centered to its left;
+ * on a computer, with `beside` (the buttons, address and hours) to its left, from its top;
  * ListingIntro then shows only the name above it. The photo always fills its frame, and
  * its saved focal point ("Adjust") decides which part stays in view; without one, the middle.
  */

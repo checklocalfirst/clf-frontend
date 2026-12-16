@@ -56,6 +56,8 @@ export interface Business {
   pilot_business?: boolean;
   website_url: string | null;
   about_owner: string | null;
+  /** More than one owner: the listing says "Meet the owners" (API 059). */
+  multiple_owners?: boolean;
   facebook_url: string | null;
   instagram_url: string | null;
   yelp_url: string | null;
