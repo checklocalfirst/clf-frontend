@@ -20,6 +20,8 @@ const mocks = vi.hoisted(() => ({
   upgradeToPremium: vi.fn(),
   waitForPlan: vi.fn(),
   getMyBusiness: vi.fn(),
+  viewOwnerPlan: vi.fn(),
+  saveOwnerPlan: vi.fn(),
 }));
 
 vi.mock("@/lib/auth", () => ({
@@ -31,6 +33,11 @@ vi.mock("@/components/dashboard/BusinessContext", () => ({
   useBusiness: () => ({ business: mocks.business as unknown as Business, setBusiness: mocks.setBusiness, refetch: vi.fn() }),
 }));
 vi.mock("@/components/dashboard/ToastProvider", () => ({ useToast: () => mocks.toast }));
+vi.mock("@/lib/premiumChoice", async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  viewOwnerPlan: mocks.viewOwnerPlan,
+  saveOwnerPlan: mocks.saveOwnerPlan,
+}));
 vi.mock("@/lib/business-dashboard", () => ({ getMyBusiness: mocks.getMyBusiness }));
 vi.mock("@/lib/billing/membership", async (importOriginal) => ({
   ...(await importOriginal<object>()),
@@ -52,6 +59,8 @@ const renewing = (fields: Partial<Membership> = {}): Membership => ({
   ...fields,
 });
 const PREVIEW: UpgradePreview = { amount_due_cents: 2613, currency: "usd", proration_date: 1_796_605_237, current_period_end: PERIOD_END };
+
+const PLAN_VIEW = { kind: "none", ends_on: null, choice: null, renews_on: null, prices: { premium: "$49.99", basic: "$19.99" } };
 
 const text = () => document.body.textContent ?? "";
 const button = (name: string | RegExp) => screen.getByRole("button", { name });
@@ -126,16 +135,35 @@ describe("Membership: cancel and keep", () => {
 });
 
 describe("Your plan", () => {
-  it("Premium: Cancel membership, and one line to our team for Basic instead", async () => {
+  it("Premium (paid): Cancel membership, and Switch to Basic at the next bill after a confirm", async () => {
     mocks.business.business_tier = "premium";
     mocks.loadMembership.mockResolvedValue(renewing({ plan: "premium" }));
+    mocks.viewOwnerPlan.mockResolvedValue({ ...PLAN_VIEW, kind: "paid", renews_on: "2027-01-06" });
+    mocks.saveOwnerPlan.mockResolvedValue({ ...PLAN_VIEW, kind: "switching", ends_on: "2027-01-05", choice: "basic" });
     render(<BillingPlan />);
     await screen.findByText("Renews on January 6, 2027.");
     expect(text()).toContain("Premium · $49.99 a month");
-    expect(text()).toContain("Switching to Basic isn't available on this page yet.");
-    const contact = screen.getByRole("link", { name: "email our team" });
-    expect(contact.getAttribute("href")).toBe("mailto:checklocalfirst@gmail.com?subject=Switch%20to%20the%20Basic%20plan");
+    fireEvent.click(await screen.findByRole("button", { name: "Switch to Basic" }));
+    const dialog = await screen.findByRole("dialog");
+    expect(dialog.textContent).toContain("You keep Premium until your next bill on January 6, 2027.");
+    fireEvent.click(within(dialog).getByRole("button", { name: "Switch to Basic" }));
+    await screen.findByText(/You're switching to Basic. You keep Premium until January 5, 2027/);
+    expect(mocks.saveOwnerPlan).toHaveBeenCalledWith("owner-token", "qa-fixbill-2", "basic");
     expect(screen.queryByRole("button", { name: "Upgrade to Premium" })).toBeNull();
+  });
+
+  it("Premium (free, ending): Keep Premium is picked unless they choose Basic", async () => {
+    mocks.business.business_tier = "premium";
+    // The API reports free Premium as Premium even though Stripe bills Basic.
+    mocks.loadMembership.mockResolvedValue(renewing({ plan: "premium" }));
+    mocks.viewOwnerPlan.mockResolvedValue({ ...PLAN_VIEW, kind: "free", ends_on: "2027-03-14" });
+    mocks.saveOwnerPlan.mockResolvedValue({ ...PLAN_VIEW, kind: "free", ends_on: "2027-03-14", choice: "basic" });
+    render(<BillingPlan />);
+    const keep = await screen.findByRole("button", { name: "Keep Premium ($49.99 a month)" });
+    expect(keep.getAttribute("aria-pressed")).toBe("true");
+    expect(text()).toContain("Your free Premium lasts until March 14, 2027.");
+    fireEvent.click(button("Switch to Basic ($19.99 a month)"));
+    await screen.findByText("After March 14, 2027 your plan is Basic, $19.99 a month.");
   });
 
   it("shows nothing before the first payment (the card section handles that)", () => {
