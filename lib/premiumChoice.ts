@@ -48,3 +48,34 @@ export function runPremiumCheckin(token: string, preview: boolean): Promise<Prem
     body: JSON.stringify({ preview }),
   });
 }
+
+/**
+ * The owner's Billing page offer (signed-in owner, no token):
+ *   free: free Premium ends on ends_on; Keep Premium / Switch to Basic.
+ *   switching: pays for Premium and chose Basic; Premium until ends_on, then Basic.
+ *   paid: pays for Premium; Switch to Basic from the next bill (renews_on).
+ *   none: nothing to choose here.
+ */
+export interface OwnerPlanView {
+  kind: "free" | "switching" | "paid" | "none";
+  ends_on: string | null;
+  choice: PremiumChoice | null;
+  renews_on: string | null;
+  prices: { premium: string; basic: string };
+}
+
+export function viewOwnerPlan(token: string, businessSlug: string): Promise<OwnerPlanView> {
+  return apiFetch<OwnerPlanView>("/billing/business/premium-plan/view", {
+    method: "POST",
+    token,
+    body: JSON.stringify({ business_slug: businessSlug }),
+  });
+}
+
+export function saveOwnerPlan(token: string, businessSlug: string, choice: PremiumChoice): Promise<OwnerPlanView> {
+  return apiFetch<OwnerPlanView>("/billing/business/premium-plan", {
+    method: "POST",
+    token,
+    body: JSON.stringify({ business_slug: businessSlug, choice }),
+  });
+}
