@@ -7,9 +7,11 @@ export default function AboutSection({ description }: { description: string | nu
   const text = description?.trim() || FALLBACK;
   return (
     <>
-      <div className="hidden md:block bg-[#faf6e9] px-[64px] pt-[32px] pb-[48px]">
+      {/* Heading on the left third, the words in the right two thirds: lined up with the
+          tall hero photo's columns, at a comfortable line length (Tessa, Dec 2026). */}
+      <div className="hidden md:grid grid-cols-[1fr_2fr] gap-[56px] bg-[#faf6e9] px-[64px] pt-[64px] pb-[64px]">
         <h2 className="font-display font-bold text-[64px] text-[#423926] tracking-[0.64px] leading-none">ABOUT</h2>
-        <p className="font-body text-[20px] text-[rgba(66,57,38,0.8)] leading-[1.6] mt-[16px] max-w-[760px]">
+        <p className="font-body text-[20px] text-[rgba(66,57,38,0.8)] leading-[1.6] max-w-[860px]">
           <TextWithBreaks text={text} />
         </p>
       </div>

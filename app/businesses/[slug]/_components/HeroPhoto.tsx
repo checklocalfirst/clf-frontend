@@ -24,7 +24,7 @@ const FRAME: Record<HeroShape, string> = {
  * it shows the shared placeholder instead: "Photo in review" or "Photos coming soon".
  *
  * Its frame follows the photo's shape (heroShape). A tall photo takes the right two thirds
- * on a computer, with `beside` (the address, hours and buttons) centered to its left;
+ * on a computer, with `beside` (the buttons, address and hours) to its left, from its top;
  * ListingIntro then shows only the name above it. The photo always fills its frame, and
  * its saved focal point ("Adjust") decides which part stays in view; without one, the middle.
  */
@@ -59,7 +59,7 @@ export default function HeroPhoto({
     // comes first in the page so phones show it first and it stays the page's first image.
     <div className="md:mx-[64px] md:grid md:grid-cols-[1fr_2fr] md:gap-[56px]">
       <div className="md:order-2">{frame}</div>
-      {beside && <div className="hidden md:order-1 md:flex md:flex-col md:justify-center">{beside}</div>}
+      {beside && <div className="hidden md:order-1 md:flex md:flex-col md:justify-start">{beside}</div>}
     </div>
   );
 }

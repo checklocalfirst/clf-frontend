@@ -13,6 +13,7 @@ export interface BusinessProfileInput {
   email?: string;
   website_url?: string;
   about_owner?: string;
+  multiple_owners?: boolean;
   facebook_url?: string;
   instagram_url?: string;
   yelp_url?: string;
