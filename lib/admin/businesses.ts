@@ -39,6 +39,11 @@ export interface BusinessFull extends Omit<Business, "location_types">, ListingS
   photos: Photo[];
   /** The latest edits of each reviewed field (PLAN §11), newest first per field. */
   text_edits: AdminTextEdit[];
+  /**
+   * Last day (YYYY-MM-DD) of free Premium given by an admin. While it runs, the billing
+   * sync keeps the business on Premium although Stripe bills Basic. Null: none.
+   */
+  premium_until?: string | null;
 }
 
 // The backend nests the business row under `business` alongside its related
@@ -123,6 +128,8 @@ export function updateBusinessStatus(
 export interface AdminBusinessEditInput extends BusinessProfileInput {
   business_tier?: BusinessTier;
   is_comped?: boolean;
+  /** YYYY-MM-DD, or null to clear. Left out on an upgrade, the API sets three months from today. */
+  premium_until?: string | null;
   latitude?: number;
   longitude?: number;
   neighborhood?: string;

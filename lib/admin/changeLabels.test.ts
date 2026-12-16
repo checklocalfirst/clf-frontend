@@ -57,6 +57,12 @@ describe("formatChangeValue", () => {
     expect(formatChangeValue("is_comped", false, names)).toBe("No");
   });
 
+  it("shows a calendar day (free Premium end) as that day, whatever the time zone", () => {
+    const expected = new Date(2027, 2, 14).toLocaleDateString(undefined, { dateStyle: "medium" });
+    expect(formatChangeValue("premium_until", "2027-03-14", names)).toBe(expected);
+    expect(formatChangeValue("premium_until", null, names)).toBe("");
+  });
+
   it("words statuses, billing and tiers", () => {
     expect(formatChangeValue("billing_status", "awaiting_payment", names)).toBe("Awaiting payment");
     expect(formatChangeValue("billing_status", "active", names)).toBe("Active");
