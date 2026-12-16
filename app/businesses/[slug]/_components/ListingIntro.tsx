@@ -23,10 +23,10 @@ export interface IntroProps {
  * or the neighborhood and city when the address is hidden, or "Online" for online-only
  * businesses. Then the hours button, when the owner shows hours.
  */
-function PlaceInfo({ listing, details, mapsUrl, className }: IntroProps & { className?: string }) {
+function PlaceInfo({ listing, details, mapsUrl, className, centered = false }: IntroProps & { className?: string; centered?: boolean }) {
   const label = listing.address_label?.trim();
   return (
-    <div className={`flex flex-col gap-[4px] ${className ?? ""}`}>
+    <div className={`flex flex-col gap-[4px] ${centered ? "items-center text-center" : ""} ${className ?? ""}`}>
       {label && <p className="font-body font-semibold text-[16px] md:text-[18px] text-[#423926] max-w-[500px]">{label}</p>}
       {mapsUrl && details.streetAddress ? (
         <TrackedLink
@@ -43,7 +43,7 @@ function PlaceInfo({ listing, details, mapsUrl, className }: IntroProps & { clas
         details.placeLine && <p className={`max-w-[500px] ${placeCls}`}>{details.placeLine}</p>
       )}
       {details.hours && (
-        <BusinessHoursButton hours={details.hours} businessName={listing.name} className={`self-start mt-[4px] ${hoursCls}`} />
+        <BusinessHoursButton hours={details.hours} businessName={listing.name} className={`${centered ? "self-center" : "self-start"} mt-[4px] ${hoursCls}`} />
       )}
     </div>
   );
@@ -110,7 +110,8 @@ function DesktopContact({ listing, details, stacked }: IntroProps & { stacked: b
 
 /**
  * On a computer, beside a tall hero photo: the buttons first, from the top of the photo,
- * then where to find the business and the hours, then save and social links. HeroPhoto
+ * then where to find the business and the hours, then save and social links, all centered under
+ * the buttons. HeroPhoto
  * places it; phones never show it (they keep ListingIntro's stacked layout above the photo).
  */
 export function IntroBeside(props: IntroProps) {
@@ -120,8 +121,8 @@ export function IntroBeside(props: IntroProps) {
       <div className="flex flex-col gap-[20px]">
         <DesktopContact {...props} stacked />
       </div>
-      <PlaceInfo {...props} />
-      <div className="flex items-center gap-[12px]">
+      <PlaceInfo {...props} centered />
+      <div className="flex items-center justify-center gap-[12px]">
         <FavoriteButton businessId={listing.id} slug={listing.slug} className={favoriteCls} />
         <SocialLinks slug={listing.slug} urls={socialUrls(listing)} />
       </div>
