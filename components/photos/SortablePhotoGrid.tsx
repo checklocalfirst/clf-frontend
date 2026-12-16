@@ -4,6 +4,7 @@ import { useState, type DragEvent, type ReactNode } from "react";
 import { PHOTO_DRAG_TYPE } from "@/lib/photos/usePhotoDrop";
 
 const carriesPhoto = (e: DragEvent) => Array.from(e.dataTransfer.types).includes(PHOTO_DRAG_TYPE);
+const carriesFiles = (e: DragEvent) => Array.from(e.dataTransfer.types).includes("Files");
 
 /**
  * A grid of photos in the order the listing shows them, that photos can be dragged into
@@ -17,6 +18,7 @@ export default function SortablePhotoGrid<T extends { id: number }>({
   items,
   renderItem,
   onDrop,
+  onFiles,
   label,
   empty,
   className = "grid grid-cols-2 gap-4 sm:grid-cols-3",
@@ -25,6 +27,8 @@ export default function SortablePhotoGrid<T extends { id: number }>({
   renderItem: (item: T, index: number) => ReactNode;
   /** A photo (by id) was dropped so that it lands before the item now at `beforeIndex`. */
   onDrop: (photoId: number, beforeIndex: number) => void;
+  /** Photo files dropped from the computer, to land before the item now at `beforeIndex`. Without it, files aren't accepted. */
+  onFiles?: (files: File[], beforeIndex: number) => void;
   /** Names the list for screen readers ("Gallery, in listing order"). */
   label: string;
   /** Shown instead of the grid when there are no photos; still a drop target. */
@@ -34,19 +38,26 @@ export default function SortablePhotoGrid<T extends { id: number }>({
   // Where a drop would land right now (an index from 0 to items.length), while dragging over.
   const [target, setTarget] = useState<number | null>(null);
 
+  const accepts = (e: DragEvent) => carriesPhoto(e) || (onFiles !== undefined && carriesFiles(e));
+
   function over(e: DragEvent<HTMLElement>, index: number) {
-    if (!carriesPhoto(e)) return;
+    if (!accepts(e)) return;
     e.preventDefault();
     e.stopPropagation();
-    e.dataTransfer.dropEffect = "move";
+    e.dataTransfer.dropEffect = carriesPhoto(e) ? "move" : "copy";
     if (target !== index) setTarget(index);
   }
 
   function drop(e: DragEvent<HTMLElement>, index: number) {
-    if (!carriesPhoto(e)) return;
+    if (!accepts(e)) return;
     e.preventDefault();
     e.stopPropagation();
     setTarget(null);
+    if (!carriesPhoto(e)) {
+      const files = Array.from(e.dataTransfer.files);
+      if (onFiles && files.length > 0) onFiles(files, index);
+      return;
+    }
     const id = Number(e.dataTransfer.getData(PHOTO_DRAG_TYPE));
     if (Number.isInteger(id) && id > 0) onDrop(id, index);
   }

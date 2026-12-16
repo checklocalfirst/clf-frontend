@@ -1,7 +1,7 @@
 "use client";
 
 import { galleryEmptyMessage, GALLERY_SPOT, notApprovedGroupHelp, PHOTO_REVIEW_HELP, spotHelp, spotKey } from "@/lib/photos/model";
-import { usePhotoDrop } from "@/lib/photos/usePhotoDrop";
+import { useIgnoreStrayFileDrops, usePhotoDrop } from "@/lib/photos/usePhotoDrop";
 import { moveBefore, nudge, sameOrder } from "@/lib/photos/reorder";
 import { OwnerPhotoCard, OwnerPhotoSection } from "./OwnerPhotoCards";
 import { photoActionCls } from "./PhotoMoveMenu";
@@ -93,6 +93,8 @@ function Gallery({ headingLevel }: { headingLevel: 2 | 3 }) {
  */
 export default function PhotoSpotsBoard({ headingLevel }: { headingLevel: 2 | 3 }) {
   const { spots, arrangement, loading, error, skipsReview } = usePhotoSpots();
+  // A photo file dropped outside the drop areas stays on this page instead of replacing it.
+  useIgnoreStrayFileDrops();
   const Heading = `h${headingLevel}` as const;
   const spotHeading = headingLevel === 2 ? 3 : 4;
 

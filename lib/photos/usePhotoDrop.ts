@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type DragEvent } from "react";
+import { useEffect, useState, type DragEvent } from "react";
 
 /**
  * Drag and drop for photos: files dropped from the computer, and approved photos dragged
@@ -71,4 +71,24 @@ export function usePhotoDrop({
   };
 
   return { dragging, dropProps };
+}
+
+/**
+ * While mounted, a photo file dropped anywhere on the page that isn't a drop target is
+ * ignored, instead of the browser leaving the page to show the file. Drop targets
+ * (usePhotoDrop, SortablePhotoGrid) handle their own drops first.
+ */
+export function useIgnoreStrayFileDrops() {
+  useEffect(() => {
+    const carriesFiles = (e: globalThis.DragEvent) => Array.from(e.dataTransfer?.types ?? []).includes("Files");
+    const stop = (e: globalThis.DragEvent) => {
+      if (carriesFiles(e)) e.preventDefault();
+    };
+    window.addEventListener("dragover", stop);
+    window.addEventListener("drop", stop);
+    return () => {
+      window.removeEventListener("dragover", stop);
+      window.removeEventListener("drop", stop);
+    };
+  }, []);
 }
