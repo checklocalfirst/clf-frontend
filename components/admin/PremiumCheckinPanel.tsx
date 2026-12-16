@@ -73,12 +73,29 @@ export default function PremiumCheckinPanel() {
           {report.mode !== "off" && report.lines.length === 0 && <p>Nothing is due today.</p>}
           <ul className="list-disc pl-5">
             {report.lines.map((line) => (
-              <li key={line}>{line}</li>
+              <li key={line}>
+                <ReportLine line={line} />
+              </li>
             ))}
           </ul>
         </div>
       )}
       {confirm.dialog}
     </section>
+  );
+}
+
+/** A report line; a choice-page link opens on this site, whatever site the API thinks it serves. */
+function ReportLine({ line }: { line: string }) {
+  const match = /(https?:\/\/\S+\/premium-choice(#\S+))$/.exec(line);
+  if (!match) return <>{line}</>;
+  const before = line.slice(0, match.index);
+  return (
+    <>
+      {before}
+      <a className="underline" href={`/premium-choice${match[2]}`} target="_blank" rel="noreferrer">
+        open it here
+      </a>
+    </>
   );
 }
