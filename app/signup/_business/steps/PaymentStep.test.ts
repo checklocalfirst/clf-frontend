@@ -24,4 +24,13 @@ describe("paymentSummary", () => {
     expect(paymentSummary({ amount_due_cents: 1599, discount: spring }, "basic")).toBe("Basic is $19.99 a month.");
     expect(paymentSummary({ amount_due_cents: 0, discount: null }, "basic")).toBe("Nothing is charged today. Basic is $19.99 a month.");
   });
+
+  it("waits for go-live: nothing until the listing is live, and the promo starts that day", () => {
+    expect(paymentSummary({ amount_due_cents: 0, discount: null, starts_at_go_live: true }, "basic")).toBe(
+      "You won't be charged anything until your listing is live. Then Basic is $19.99 a month."
+    );
+    expect(paymentSummary({ amount_due_cents: 0, discount: pilot, starts_at_go_live: true }, "premium")).toBe(
+      "You won't be charged anything until your listing is live. Your promo starts that day, and after it ends, Premium is $49.99 a month."
+    );
+  });
 });

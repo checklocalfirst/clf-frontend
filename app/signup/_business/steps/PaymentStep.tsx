@@ -10,8 +10,17 @@ import { formatCents, PLANS, type Plan } from "@/lib/billing/plans";
  * The line under "Add a payment method": what today costs and what comes after. The promo
  * box above already says what the promo is, so this doesn't repeat it.
  */
-export function paymentSummary(intent: Pick<CheckoutIntent, "amount_due_cents" | "discount">, plan: Plan): string {
+export function paymentSummary(
+  intent: Pick<CheckoutIntent, "amount_due_cents" | "discount" | "starts_at_go_live">,
+  plan: Plan
+): string {
   const monthly = `${PLANS[plan].name} is ${formatCents(PLANS[plan].monthlyCents)} a month`;
+  if (intent.starts_at_go_live) {
+    const wait = "You won't be charged anything until your listing is live.";
+    if (!intent.discount) return `${wait} Then ${monthly}.`;
+    if (intent.discount.forever) return `${wait} Your promo starts that day.`;
+    return `${wait} Your promo starts that day, and after it ends, ${monthly}.`;
+  }
   if (intent.amount_due_cents > 0) return `${monthly}.`;
   if (!intent.discount) return `Nothing is charged today. ${monthly}.`;
   // A promo that never ends has no price after it.
@@ -51,7 +60,9 @@ export default function PaymentStep({
           <div className="flex flex-col gap-3">
             <p className="font-body text-[12px] text-[#596155]">Card details go straight to Stripe, our payment provider.</p>
             <div className="flex items-baseline justify-between border-t border-[#dbe0d9] pt-3">
-              <span className="font-body text-[14px] text-[#423926]">Due today</span>
+              <span className="font-body text-[14px] text-[#423926]">
+                {intent.starts_at_go_live ? "Due before your listing is live" : "Due today"}
+              </span>
               <span className="font-display font-bold text-[18px] text-[#423926]">
                 {formatCents(intent.amount_due_cents)}
               </span>

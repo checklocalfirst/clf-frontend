@@ -44,6 +44,8 @@ export interface BusinessFull extends Omit<Business, "location_types">, ListingS
    * sync keeps the business on Premium although Stripe bills Basic. Null: none.
    */
   premium_until?: string | null;
+  /** The owner's choice from the reminder email: null = not chosen yet (= Keep Premium). */
+  premium_choice?: "premium" | "basic" | null;
 }
 
 // The backend nests the business row under `business` alongside its related

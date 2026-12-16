@@ -382,6 +382,19 @@ export default function AdminBusinessProfilePage() {
             }
           />
         )}
+        {business.business_tier === "premium" && business.premium_until && (
+          <p className="font-body text-[13px] text-[#596155] -mt-2">
+            Owner&apos;s choice for after that day:{" "}
+            <strong>
+              {business.premium_choice === "basic"
+                ? "Switch to Basic"
+                : business.premium_choice === "premium"
+                  ? "Keep Premium"
+                  : "not chosen yet (they'll stay on Premium)"}
+            </strong>
+            . They get a reminder email 3 days before.
+          </p>
+        )}
 
         <p className="font-body text-[12px] text-[#596155]">
           Changes to the name, description, about the owner and timeline text go live when you save, and show as

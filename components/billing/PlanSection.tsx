@@ -20,6 +20,7 @@ import {
 } from "@/lib/billing/membership";
 import { formatCents, PLANS, type BillingStatus, type Plan } from "@/lib/billing/plans";
 import { getMyBusiness } from "@/lib/business-dashboard";
+import PremiumPlanChoice from "./PremiumPlanChoice";
 import { billingCard, billingHint, billingLabel, primaryButton } from "./styles";
 
 /** checking: reading the amount due. paid: upgraded, reading the plan back. unconfirmed: still Basic after every read. */
@@ -31,7 +32,7 @@ type UpgradeStep = "idle" | "checking" | "paid" | "unconfirmed";
  *    own preview) before anything is charged; after upgrading, "Premium turns on in a moment"
  *    (with "Payment received" when something was charged) until the plan reads Premium
  *    (polled through sync, so it never waits on the webhook).
- *  - Premium: there is no self-serve switch to Basic yet, so one line points to our team.
+ *  - Premium: Keep Premium / Switch to Basic (PremiumPlanChoice).
  *  - Complimentary or ended: no billed plan to change here; our team can help.
  */
 export default function PlanSection({
@@ -163,14 +164,7 @@ export default function PlanSection({
         </p>
       );
     }
-    if (plan === "premium") {
-      return (
-        <p className={billingHint}>
-          Switching to Basic isn&apos;t available on this page yet. To switch,{" "}
-          <SupportLink subject="Switch to the Basic plan">email our team</SupportLink>.
-        </p>
-      );
-    }
+    if (plan === "premium") return <PremiumPlanChoice />;
     if (canUpgrade || step === "checking") {
       return (
         <>
