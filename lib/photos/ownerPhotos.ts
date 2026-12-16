@@ -37,6 +37,11 @@ export interface OwnerPhotoResponse {
   caption?: string | null;
   created_at?: string | null;
   review_emailed?: boolean | null;
+  width?: number | null;
+  height?: number | null;
+  focal_x?: number | null;
+  focal_y?: number | null;
+  focal_zoom?: number | null;
 }
 
 export function toOwnerPhoto(raw: OwnerPhotoResponse): OwnerPhoto {
@@ -51,6 +56,11 @@ export function toOwnerPhoto(raw: OwnerPhotoResponse): OwnerPhoto {
     caption: raw.caption ?? null,
     created_at: raw.created_at ?? null,
     review_emailed: raw.review_emailed ?? null,
+    width: raw.width ?? null,
+    height: raw.height ?? null,
+    focal_x: raw.focal_x ?? null,
+    focal_y: raw.focal_y ?? null,
+    focal_zoom: raw.focal_zoom ?? null,
   };
 }
 
@@ -138,4 +148,29 @@ export async function moveOwnerPhoto(token: string, slug: string, photoId: numbe
 /** Deletes the photo and its file. An approved photo comes off the listing straight away. */
 export function deleteOwnerPhoto(token: string, slug: string, photoId: number): Promise<void> {
   return apiFetch<void>(`${photosPath(slug)}/${photoId}`, { method: "DELETE", token });
+}
+
+/** Puts the gallery's photos in this order, first shown first. Straight away; no review. */
+export async function reorderOwnerPhotos(token: string, slug: string, photoIds: readonly number[]): Promise<OwnerPhoto[]> {
+  const rows = await apiFetch<OwnerPhotoResponse[]>(`${photosPath(slug)}/order`, {
+    method: "PUT",
+    token,
+    body: JSON.stringify({ photo_ids: photoIds }),
+  });
+  return rows.map(toOwnerPhoto);
+}
+
+/** Saves where the listing's frames center a photo (0-100 each, or both null for the middle). */
+export async function setOwnerPhotoFocus(
+  token: string,
+  slug: string,
+  photoId: number,
+  focus: { focal_x: number | null; focal_y: number | null; focal_zoom?: number | null }
+): Promise<OwnerPhoto> {
+  const row = await apiFetch<OwnerPhotoResponse>(`${photosPath(slug)}/${photoId}/focus`, {
+    method: "PATCH",
+    token,
+    body: JSON.stringify(focus),
+  });
+  return toOwnerPhoto(row);
 }

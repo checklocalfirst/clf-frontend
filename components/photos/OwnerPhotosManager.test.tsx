@@ -14,6 +14,8 @@ const mocks = vi.hoisted(() => ({
   uploadOwnerPhoto: vi.fn(),
   deleteOwnerPhoto: vi.fn(),
   moveOwnerPhoto: vi.fn(),
+  reorderOwnerPhotos: vi.fn(),
+  setOwnerPhotoFocus: vi.fn(),
   preparePhotoForUpload: vi.fn(),
   user: { user_id: "owner-1", email: "owner@example.com", accountType: "business", access_token: "owner-token" } as AuthUser,
 }));
@@ -29,6 +31,8 @@ vi.mock("@/lib/photos/ownerPhotos", async (importOriginal) => ({
   uploadOwnerPhoto: mocks.uploadOwnerPhoto,
   deleteOwnerPhoto: mocks.deleteOwnerPhoto,
   moveOwnerPhoto: mocks.moveOwnerPhoto,
+  reorderOwnerPhotos: mocks.reorderOwnerPhotos,
+  setOwnerPhotoFocus: mocks.setOwnerPhotoFocus,
 }));
 vi.mock("@/lib/compressImage", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/compressImage")>()),
@@ -398,5 +402,59 @@ describe("moving approved photos", () => {
     });
     expect(screen.getByRole("status").textContent).toBe("Your photos changed while this one was moving. Reload the page and try again.");
     expect(spot("Main photo").getByRole("img", { name: "Storefront" })).toBeTruthy();
+  });
+
+  describe("gallery order and framing", () => {
+    const gallery = [ownerPhoto(11, "approved", "gallery", "Shelf"), ownerPhoto(12, "approved", "gallery", "Window"), ownerPhoto(13, "approved", "gallery", "Counter")];
+    const order = () =>
+      [...screen.getByRole("list", { name: "Gallery, in listing order" }).querySelectorAll("[data-photo-id]")].map((el) => Number(el.getAttribute("data-photo-id")));
+
+    beforeEach(() => {
+      mocks.listOwnerPhotos.mockResolvedValue([ownerPhoto(1, "approved", "main", "Storefront"), ...gallery]);
+      mocks.reorderOwnerPhotos.mockImplementation(async (_t: string, _s: string, ids: number[]) => [
+        ownerPhoto(1, "approved", "main", "Storefront"),
+        ...ids.map((id) => gallery.find((p) => p.id === id) ?? ownerPhoto(id, "approved", "gallery")),
+      ]);
+    });
+
+    it("shows the gallery in order and reorders it by dragging, saving the whole order", async () => {
+      await renderPage();
+      expect(order()).toEqual([11, 12, 13]);
+      const target = screen.getByRole("list", { name: "Gallery, in listing order" }).querySelector('[data-photo-id="11"]')!;
+      const dataTransfer = { types: [PHOTO_DRAG_TYPE], getData: () => "13", files: [] };
+      await act(async () => {
+        fireEvent.dragOver(target, { dataTransfer });
+        fireEvent.drop(target, { dataTransfer });
+      });
+      expect(mocks.reorderOwnerPhotos).toHaveBeenCalledWith("owner-token", "sierra-bakes", [13, 11, 12]);
+      expect(order()).toEqual([13, 11, 12]);
+      expect(screen.getByRole("status").textContent).toBe("Gallery order saved.");
+    });
+
+    it("moves a photo with Earlier and Later, for keyboards and phones", async () => {
+      await renderPage();
+      await act(async () => {
+        fireEvent.click(screen.getByRole("button", { name: "Move Window earlier" }));
+      });
+      expect(mocks.reorderOwnerPhotos).toHaveBeenCalledWith("owner-token", "sierra-bakes", [12, 11, 13]);
+      expect((screen.getByRole("button", { name: "Move Counter later" }) as HTMLButtonElement).disabled).toBe(true);
+    });
+
+    it("saves where an approved photo's frame centers it", async () => {
+      mocks.setOwnerPhotoFocus.mockResolvedValue(ownerPhoto(1, "approved", "main", "Storefront"));
+      await renderPage();
+      fireEvent.click(spot("Main photo").getByRole("button", { name: "Adjust Storefront" }));
+      const dialog = screen.getByRole("dialog", { name: "Adjust Storefront" });
+      // A main photo of unknown shape counts as tall: beside the buttons on a computer
+      // first, the others as previews.
+      expect(within(dialog).getByRole("img", { name: /Storefront, shown beside the buttons, on a computer/ })).toBeTruthy();
+      expect(within(dialog).getByText("At the top, on a phone")).toBeTruthy();
+      fireEvent.keyDown(within(dialog).getByRole("img", { name: /Storefront/ }), { key: "ArrowUp", shiftKey: true });
+      await act(async () => {
+        fireEvent.click(within(dialog).getByRole("button", { name: "Save" }));
+      });
+      expect(mocks.setOwnerPhotoFocus).toHaveBeenCalledWith("owner-token", "sierra-bakes", 1, { focal_x: 50, focal_y: 60, focal_zoom: null });
+      expect(screen.queryByRole("dialog")).toBeNull();
+    });
   });
 });

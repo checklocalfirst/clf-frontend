@@ -19,6 +19,7 @@ export interface ListingPatch {
   name?: string;
   description?: string | null;
   about_owner?: string | null;
+  multiple_owners?: boolean;
   location_types?: LocationType[];
   address?: string | null;
   city?: string | null;

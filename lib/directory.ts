@@ -56,6 +56,8 @@ export interface Business {
   pilot_business?: boolean;
   website_url: string | null;
   about_owner: string | null;
+  /** More than one owner: the listing says "Meet the owners" (API 059). */
+  multiple_owners?: boolean;
   facebook_url: string | null;
   instagram_url: string | null;
   yelp_url: string | null;
@@ -99,6 +101,11 @@ export interface CardPhoto {
   height: number | null;
   /** A tiny blurred JPEG as a data: URL, shown while the photo loads. */
   blur_data_url: string | null;
+  /** Where a cropping frame centers the photo, 0-100 (API 056); null or absent = the middle. */
+  focal_x?: number | null;
+  focal_y?: number | null;
+  /** How far the frame zooms in, 100-400 (API 057); null or absent = not zoomed. */
+  focal_zoom?: number | null;
 }
 
 // Only GET /businesses/me (and /admin/*) still return these.
@@ -173,6 +180,10 @@ export interface Photo {
   width?: number | null;
   height?: number | null;
   blur_data_url?: string | null;
+  // Migrations 056/057: where a cropping frame centers the photo, and its zoom; null = the middle, not zoomed.
+  focal_x?: number | null;
+  focal_y?: number | null;
+  focal_zoom?: number | null;
 }
 
 /** A gallery Photo in the shape image components take. */
@@ -182,6 +193,9 @@ export function toCardPhoto(photo: Photo): CardPhoto {
     width: photo.width ?? null,
     height: photo.height ?? null,
     blur_data_url: photo.blur_data_url ?? null,
+    focal_x: photo.focal_x ?? null,
+    focal_y: photo.focal_y ?? null,
+    focal_zoom: photo.focal_zoom ?? null,
   };
 }
 
