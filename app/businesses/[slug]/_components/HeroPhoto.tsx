@@ -59,7 +59,7 @@ export default function HeroPhoto({
     // comes first in the page so phones show it first and it stays the page's first image.
     <div className="md:mx-[64px] md:grid md:grid-cols-[1fr_2fr] md:gap-[56px]">
       <div className="md:order-2">{frame}</div>
-      {beside && <div className="hidden md:order-1 md:flex md:flex-col md:justify-start">{beside}</div>}
+      {beside && <div className="hidden md:order-1 md:flex md:flex-col md:justify-center">{beside}</div>}
     </div>
   );
 }
