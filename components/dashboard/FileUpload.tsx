@@ -42,7 +42,6 @@ export default function FileUpload({
   const [file, setFile] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [spot, setSpot] = useState<PhotoSpot>(GALLERY_SPOT);
-  const [displayOrder, setDisplayOrder] = useState("");
   const [fileError, setFileError] = useState<string | null>(null);
   const [compressing, setCompressing] = useState(false);
   const [wasCompressed, setWasCompressed] = useState(false);
@@ -96,11 +95,12 @@ export default function FileUpload({
     e.preventDefault();
     if (!file) return;
     const { photo_type, timeline_slot } = photoTypeOfSpot(spot);
-    const saved = await onUpload(file, photo_type, displayOrder ? Number(displayOrder) : undefined, timeline_slot ?? undefined);
+    // No order to choose here: a new gallery photo goes last, and the photo page's gallery
+    // is dragged into order.
+    const saved = await onUpload(file, photo_type, undefined, timeline_slot ?? undefined);
     if (saved !== true) return;
     showFile(null);
     setWasCompressed(false);
-    setDisplayOrder("");
     if (fileInput.current) fileInput.current.value = "";
   }
 
@@ -150,16 +150,6 @@ export default function FileUpload({
             </option>
           ))}
         </FormField>
-        {spot.placement === "gallery" && (
-          <FormField
-            label="Display Order (optional)"
-            id="display_order"
-            type="number"
-            value={displayOrder}
-            onChange={(e) => setDisplayOrder(e.target.value)}
-            className="flex-1"
-          />
-        )}
       </div>
       {occupied && (
         <p className="font-body text-[12px] text-amber-800">

@@ -1,13 +1,14 @@
 import type { ReactNode } from "react";
 import BusinessGallery from "@/components/BusinessGallery";
 import { toCardPhoto, type Photo } from "@/lib/directory";
+import { focusStyle } from "@/lib/photos/focus";
 import { mapsSearchUrl } from "@/lib/listing/address";
-import { chooseHero } from "@/lib/listing/hero";
+import { chooseHero, heroShape } from "@/lib/listing/hero";
 import { publicDetails, type PublicListing } from "@/lib/listing/public";
 import AboutSection from "./AboutSection";
 import DiscountBanner from "./DiscountBanner";
 import HeroPhoto from "./HeroPhoto";
-import ListingIntro from "./ListingIntro";
+import ListingIntro, { IntroBeside } from "./ListingIntro";
 import OwnerSection from "./OwnerSection";
 import TimelineSection, { type TimelineEntry } from "./TimelineSection";
 
@@ -32,9 +33,15 @@ export function timelineEntries(listing: PublicListing, photos: Photo[]): Timeli
   return slots.flatMap(([slot, year, description]) =>
     // String(): newer APIs send the year as a number.
     year && description
-      ? [{ year: String(year), description, photoUrl: photos.find((p) => p.photo_type === "timeline" && p.timeline_slot === slot)?.photo_url }]
+      ? [milestone(String(year), description, photos.find((p) => p.photo_type === "timeline" && p.timeline_slot === slot))]
       : []
   );
+}
+
+function milestone(year: string, description: string, photo: Photo | undefined): TimelineEntry {
+  const entry: TimelineEntry = { year, description, photoUrl: photo?.photo_url };
+  const style = focusStyle(photo);
+  return style ? { ...entry, photoStyle: style } : entry;
 }
 
 /**
@@ -48,6 +55,9 @@ export default function ListingSections({ listing, photos, discount, afterHero }
   const mapsUrl = details.streetAddress ? mapsSearchUrl(details.streetAddress) : null;
   // The main photo leads the page (or the first gallery photo); the gallery doesn't repeat it.
   const { hero, gallery } = chooseHero(photos);
+  const heroPhoto = hero && toCardPhoto(hero);
+  // A tall hero photo has the address, hours and buttons beside it on a computer.
+  const beside = !!heroPhoto && heroShape(heroPhoto) === "tall";
   const ownerPhoto = photos.find((p) => p.photo_type === "owner");
   const timeline = timelineEntries(listing, photos);
   const ownerBio = listing.about_owner?.trim();
@@ -56,17 +66,23 @@ export default function ListingSections({ listing, photos, discount, afterHero }
     <>
       {discount && <DiscountBanner slug={listing.slug} discount={discount} />}
 
-      <ListingIntro listing={listing} details={details} mapsUrl={mapsUrl} />
+      <ListingIntro listing={listing} details={details} mapsUrl={mapsUrl} beside={beside} />
 
-      <HeroPhoto name={listing.name} photo={hero && toCardPhoto(hero)} pilot={!!listing.pilot_business} listing={listing} />
+      <HeroPhoto
+        name={listing.name}
+        photo={heroPhoto}
+        pilot={!!listing.pilot_business}
+        listing={listing}
+        beside={beside && <IntroBeside listing={listing} details={details} mapsUrl={mapsUrl} />}
+      />
       {afterHero}
-
-      <BusinessGallery photos={gallery.map((p) => ({ id: p.id, ...toCardPhoto(p) }))} businessName={listing.name} />
 
       <AboutSection description={listing.description} />
 
+      <BusinessGallery photos={gallery.map((p) => ({ id: p.id, ...toCardPhoto(p) }))} businessName={listing.name} />
+
       {ownerBio && (
-        <OwnerSection bio={ownerBio} photoUrl={ownerPhoto?.photo_url ?? null} firstName={listing.users?.first_name ?? listing.name} businessName={listing.name} />
+        <OwnerSection bio={ownerBio} photoUrl={ownerPhoto?.photo_url ?? null} photoStyle={focusStyle(ownerPhoto)} firstName={listing.users?.first_name ?? listing.name} businessName={listing.name} />
       )}
 
       {timeline.length > 0 && <TimelineSection entries={timeline} visitHref={mapsUrl ?? listing.website_url} businessName={listing.name} />}

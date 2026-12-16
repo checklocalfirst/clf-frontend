@@ -2,87 +2,82 @@ import Image from "next/image";
 import ListingPhotoPlaceholder, { type PhotoReviewFlag } from "@/components/listing/ListingPhotoPlaceholder";
 import StoredPhoto from "@/components/photos/StoredPhoto";
 import type { CardPhoto } from "@/lib/directory";
-import { skipsImageOptimiser } from "@/lib/photos/storageUrls";
-import { heroLayout } from "@/lib/listing/hero";
+import type { ReactNode } from "react";
+import { HERO_SIZES, heroShape, type HeroShape } from "@/lib/listing/hero";
 
 const PILOT_BADGE = "/newpilotlogo.png";
 
-// Phone: a 240px rounded card inside the page margins. From md: a full-width 560px band.
-// One markup for both, so the photo is in the page (and downloaded) once. The heights
-// must match HERO_HEIGHT in lib/listing/hero.ts, which works out `sizes` from them.
-const FRAME =
-  "relative overflow-hidden mx-[16px] mt-[24px] h-[240px] rounded-[12px] bg-[#c96f47] md:mx-0 md:mt-0 md:h-[560px] md:rounded-none md:bg-[#b7a78c]";
+// The frames: one markup for phone and computer, so the photo is in the page (and
+// downloaded) once. The shapes must match HERO_FRAME in lib/listing/hero.ts, which the
+// Adjust previews use.
+const FRAME: Record<HeroShape, string> = {
+  // Phone: a 4:3 card in the 16px margins. Computer: 16:9 across the page, at most 720px tall
+  // (a height, not aspect-ratio plus max-height, which would narrow the frame instead).
+  wide: "relative overflow-hidden mx-[16px] mt-[24px] aspect-[4/3] rounded-[12px] bg-[#c9d2cf] md:mx-[64px] md:mt-0 md:aspect-auto md:h-[min(720px,calc((100vw-128px)*9/16))]",
+  // Phone: a 4:5 card in the 16px margins. Computer: 4:3, the right two thirds of the row.
+  tall: "relative overflow-hidden mx-[16px] mt-[24px] aspect-[4/5] rounded-[12px] bg-[#c9d2cf] md:mx-0 md:mt-0 md:aspect-[4/3]",
+};
 
 /**
  * The big photo at the top of a listing (its main photo, or else its first gallery photo;
  * see chooseHero), with the pilot badge for pilot businesses. Without an approved photo
  * it shows the shared placeholder instead: "Photo in review" or "Photos coming soon".
  *
- * Wide, large photos fill the band. Others are shown whole over a blurred copy of
- * themselves (heroLayout), so a portrait isn't cut down to a strip of its middle.
+ * Its frame follows the photo's shape (heroShape). A tall photo takes the right two thirds
+ * on a computer, with `beside` (the address, hours and buttons) centered to its left;
+ * ListingIntro then shows only the name above it. The photo always fills its frame, and
+ * its saved focal point ("Adjust") decides which part stays in view; without one, the middle.
  */
 export default function HeroPhoto({
   name,
   photo,
   pilot,
   listing,
+  beside,
 }: {
   name: string;
   photo: CardPhoto | null;
   pilot: boolean;
   listing: PhotoReviewFlag;
+  /** Shown to the right of a tall photo on a computer. */
+  beside?: ReactNode;
 }) {
   if (!photo) return <NoPhoto listing={listing} />;
 
-  const layout = heroLayout(photo);
-  // The page's largest image: loaded first, never lazily.
-  const image = (className: string) => (
-    <StoredPhoto photo={photo} alt={`Photo of ${name}`} sizes={layout.sizes} important className={className} />
+  const shape = heroShape(photo);
+  const frame = (
+    <div className={FRAME[shape]} data-hero={shape}>
+      {/* The page's largest image: loaded first, never lazily. */}
+      <StoredPhoto photo={photo} alt={`Photo of ${name}`} sizes={HERO_SIZES[shape]} important className="object-cover" />
+      {pilot && <PilotBadge shape={shape} />}
+    </div>
   );
+  if (shape === "wide") return frame;
 
   return (
-    <div className={FRAME} data-hero-fit={layout.fit}>
-      {layout.fit === "cover" ? (
-        image("object-cover")
-      ) : (
-        <>
-          <Backdrop photo={photo} />
-          <div className="absolute inset-0 flex items-center justify-center">
-            {/* Sized from the photo's stored shape; a photo without one gets the whole band. */}
-            <div className={layout.box ? "relative h-full" : "relative h-full w-full"} style={layout.box}>
-              {image("object-contain")}
-            </div>
-          </div>
-        </>
-      )}
-      {pilot && <PilotBadge />}
+    // The details column sits left of the photo on a computer (Tessa, Dec 2026); the photo
+    // comes first in the page so phones show it first and it stays the page's first image.
+    <div className="md:mx-[64px] md:grid md:grid-cols-[1fr_2fr] md:gap-[56px]">
+      <div className="md:order-2">{frame}</div>
+      {beside && <div className="hidden md:order-1 md:flex md:flex-col md:justify-center">{beside}</div>}
     </div>
   );
 }
 
-/**
- * The photo again, blurred and dimmed, filling the band behind a photo shown whole. Made
- * from the stored 12px preview, or else the smallest optimised size (128px): never a
- * second full-size download.
- */
-function Backdrop({ photo }: { photo: CardPhoto }) {
-  const className = "absolute inset-0 h-full w-full object-cover scale-125 blur-2xl brightness-[0.7]";
-  return photo.blur_data_url ? (
-    // eslint-disable-next-line @next/next/no-img-element -- an inline 12px preview: nothing to optimise
-    <img src={photo.blur_data_url} alt="" aria-hidden="true" data-hero-backdrop="" className={className} />
-  ) : (
-    <Image src={photo.url} unoptimized={skipsImageOptimiser(photo.url)} alt="" aria-hidden="true" data-hero-backdrop="" width={64} height={64} className={className} />
-  );
-}
+// Smaller on the narrower tall frame, so it doesn't cover the photo.
+const BADGE: Record<HeroShape, string> = {
+  wide: "md:bottom-[24px] md:right-[40px] md:w-[292px] md:h-[248px]",
+  tall: "md:bottom-[20px] md:right-[24px] md:w-[200px] md:h-[170px]",
+};
 
-function PilotBadge() {
+function PilotBadge({ shape }: { shape: HeroShape }) {
   return (
-    <div className="absolute z-10 bottom-[8px] right-[8px] w-[96px] h-[82px] md:bottom-[24px] md:right-[40px] md:w-[292px] md:h-[248px]">
+    <div className={`absolute z-10 bottom-[8px] right-[8px] w-[96px] h-[82px] ${BADGE[shape]}`}>
       <Image
         src={PILOT_BADGE}
         alt="Pilot Business"
         fill
-        sizes="(min-width: 768px) 292px, 96px"
+        sizes={shape === "wide" ? "(min-width: 768px) 292px, 96px" : "(min-width: 768px) 200px, 96px"}
         className="object-contain"
         style={{ transform: "rotate(2.97deg)" }}
       />

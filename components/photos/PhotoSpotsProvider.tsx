@@ -18,7 +18,9 @@ import {
   type PhotoSpot,
   type SingleSpot,
 } from "@/lib/photos/model";
-import { deleteOwnerPhoto, listOwnerPhotos, moveOwnerPhoto, uploadOwnerPhoto } from "@/lib/photos/ownerPhotos";
+import { focalColumns, type FocalPoint } from "@/lib/photos/focus";
+import { deleteOwnerPhoto, listOwnerPhotos, moveOwnerPhoto, reorderOwnerPhotos, setOwnerPhotoFocus, uploadOwnerPhoto } from "@/lib/photos/ownerPhotos";
+import PhotoFramer, { shapesForPlacement } from "./PhotoFramer";
 import { applyMove, arrangePhotos, photoNames, type PhotoArrangement } from "@/lib/photos/spots";
 import type { UploadFn } from "@/lib/photos/useUploadQueue";
 import { useApiResource } from "@/lib/useApiResource";
@@ -61,6 +63,13 @@ export interface PhotoSpotsValue {
   move: (photo: OwnerPhoto, to: PhotoSpot) => Promise<void>;
   /** Asks first, then deletes. */
   remove: (photo: OwnerPhoto) => void;
+  /** Opens "Adjust": choose which part of an approved photo its frames show. */
+  adjust: (photo: OwnerPhoto) => void;
+  /**
+   * Puts the gallery in this order, on screen at once and then saved. `moved` is a photo
+   * dragged in from a spot, which moves to the gallery first.
+   */
+  reorderGallery: (ids: number[], moved?: OwnerPhoto) => Promise<void>;
   /** Says something to screen-reader users (toasts aren't announced). */
   announce: (message: string) => void;
   /**
@@ -99,7 +108,7 @@ export default function PhotoSpotsProvider({ slug, premium, children }: { slug: 
   const token = useToken();
   const toast = useToast();
   const confirm = useConfirm();
-  const { data: photos, loading, error, setData: setPhotos } = useApiResource<OwnerPhoto[]>((t) => listOwnerPhotos(t, slug), [slug]);
+  const { data: photos, loading, error, setData: setPhotos, refetch } = useApiResource<OwnerPhoto[]>((t) => listOwnerPhotos(t, slug), [slug]);
   const [announcement, setAnnouncement] = useState("");
   const focusTargets = useRef(new Map<string, HTMLElement>());
 
@@ -167,6 +176,56 @@ export default function PhotoSpotsProvider({ slug, premium, children }: { slug: 
     [confirm, token, slug, setPhotos, toast]
   );
 
+  const [adjusting, setAdjusting] = useState<OwnerPhoto | null>(null);
+
+  const saveFocus = useCallback(
+    async (photo: OwnerPhoto, point: FocalPoint | null) => {
+      if (!token) return;
+      try {
+        const columns = focalColumns(point);
+        await setOwnerPhotoFocus(token, slug, photo.id, columns);
+        setPhotos((prev) => prev?.map((p) => (p.id === photo.id ? { ...p, ...columns } : p)) ?? prev);
+        const message = point ? "Saved. Your listing now shows this part of the photo." : "Saved. The photo is centered again.";
+        setAnnouncement(message);
+        toast.success(message);
+      } catch (err) {
+        const message = err instanceof ApiError ? err.message : ERROR_MESSAGES.generic;
+        setAnnouncement(message);
+        toast.error(message);
+        throw err; // keeps the Adjust window open
+      }
+    },
+    [token, slug, setPhotos, toast]
+  );
+
+  const reorderGallery = useCallback(
+    async (ids: number[], moved?: OwnerPhoto) => {
+      if (!token) return;
+      const rank = new Map(ids.map((id, index) => [id, index]));
+      // On screen at once: the gallery is shown in list order, so sort the list.
+      setPhotos((prev) => {
+        if (!prev) return prev;
+        const next = moved ? applyMove(prev, moved.id, GALLERY_SPOT) : [...prev];
+        return next.sort((a, b) => (rank.get(a.id) ?? -1) - (rank.get(b.id) ?? -1));
+      });
+      try {
+        if (moved) await moveOwnerPhoto(token, slug, moved.id, GALLERY_SPOT);
+        setPhotos(await reorderOwnerPhotos(token, slug, ids));
+        const message = moved ? "Moved to the gallery." : "Gallery order saved.";
+        setAnnouncement(message);
+        toast.success(message);
+      } catch (err) {
+        const message = err instanceof ApiError ? err.message : ERROR_MESSAGES.generic;
+        setAnnouncement(message);
+        toast.error(message);
+        refetch();
+      }
+    },
+    [token, slug, setPhotos, toast, refetch]
+  );
+
+  const adjustingSrc = adjusting ? (adjusting.full_url ?? adjusting.preview_url) : null;
+
   const value: PhotoSpotsValue = {
     spots,
     photos,
@@ -180,6 +239,8 @@ export default function PhotoSpotsProvider({ slug, premium, children }: { slug: 
     added,
     move,
     remove,
+    adjust: setAdjusting,
+    reorderGallery,
     announce: setAnnouncement,
     focusTarget,
   };
@@ -192,6 +253,16 @@ export default function PhotoSpotsProvider({ slug, premium, children }: { slug: 
         {announcement}
       </p>
       {confirm.dialog}
+      {adjusting && adjustingSrc && (
+        <PhotoFramer
+          src={adjustingSrc}
+          name={nameOf(adjusting)}
+          photo={adjusting}
+          shapes={shapesForPlacement(adjusting.placement)}
+          onSave={(point) => saveFocus(adjusting, point)}
+          onClose={() => setAdjusting(null)}
+        />
+      )}
     </PhotoSpotsContext.Provider>
   );
 }

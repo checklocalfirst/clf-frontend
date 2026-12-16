@@ -2,14 +2,21 @@
 
 import { galleryEmptyMessage, GALLERY_SPOT, notApprovedGroupHelp, PHOTO_REVIEW_HELP, spotHelp, spotKey } from "@/lib/photos/model";
 import { usePhotoDrop } from "@/lib/photos/usePhotoDrop";
-import { OwnerPhotoSection } from "./OwnerPhotoCards";
+import { moveBefore, nudge, sameOrder } from "@/lib/photos/reorder";
+import { OwnerPhotoCard, OwnerPhotoSection } from "./OwnerPhotoCards";
+import { photoActionCls } from "./PhotoMoveMenu";
+import SortablePhotoGrid from "./SortablePhotoGrid";
 import OwnerPhotoUploader from "./OwnerPhotoUploader";
 import PhotoSpot from "./PhotoSpot";
 import { usePhotoSpots } from "./PhotoSpotsProvider";
 
-/** The gallery: drop approved photos here to take them out of a spot, or add new ones. */
+/**
+ * The gallery, in the order the listing shows it: drag photos between each other to reorder
+ * them (or use Earlier and Later), or drop an approved photo from a spot here to move it to
+ * the gallery. New photos are added here too.
+ */
 function Gallery({ headingLevel }: { headingLevel: 2 | 3 }) {
-  const { arrangement, photos, move, focusTarget } = usePhotoSpots();
+  const { arrangement, photos, move, reorderGallery, focusTarget, nameOf } = usePhotoSpots();
   const { dragging, dropProps } = usePhotoDrop({
     onPhoto: (id) => {
       const photo = photos?.find((p) => p.id === id && p.status === "approved" && p.placement !== "gallery");
@@ -17,6 +24,18 @@ function Gallery({ headingLevel }: { headingLevel: 2 | 3 }) {
     },
   });
   if (!arrangement) return null;
+  const gallery = arrangement.gallery;
+  const ids = gallery.map((photo) => photo.id);
+  const Heading = headingLevel === 2 ? "h2" : "h3";
+
+  function dropAt(id: number, beforeIndex: number) {
+    const photo = photos?.find((p) => p.id === id && p.status === "approved");
+    if (!photo) return;
+    const inGallery = ids.includes(id);
+    const next = moveBefore(ids, id, beforeIndex);
+    if (inGallery && sameOrder(next, ids)) return;
+    void reorderGallery(next, inGallery ? undefined : photo);
+  }
 
   return (
     <div
@@ -26,16 +45,43 @@ function Gallery({ headingLevel }: { headingLevel: 2 | 3 }) {
       {...dropProps}
       className={`rounded-[12px] transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#2c4a34] ${dragging ? "bg-[#f0f5ee] outline-2 outline-dashed outline-[#2c4a34]" : ""}`}
     >
-      <OwnerPhotoSection
-        id="gallery"
-        title="Gallery"
-        description={spotHelp(GALLERY_SPOT)}
-        photos={arrangement.gallery}
-        headingLevel={headingLevel}
-        empty={galleryEmptyMessage(arrangement.inReview.length)}
-      >
+      <section aria-labelledby="photos-gallery" className="flex flex-col gap-3">
+        <div>
+          <Heading id="photos-gallery" className="font-display text-[18px] font-bold text-[#423926]">
+            Gallery ({gallery.length})
+          </Heading>
+          <p className="font-body text-[13px] text-[#596155]">
+            {spotHelp(GALLERY_SPOT)} They show in this order: drag a photo to move it.
+          </p>
+        </div>
         <OwnerPhotoUploader />
-      </OwnerPhotoSection>
+        {gallery.length === 0 ? (
+          <p className="font-body text-[13px] text-[#596155]">{galleryEmptyMessage(arrangement.inReview.length)}</p>
+        ) : (
+          <SortablePhotoGrid
+            items={gallery}
+            label="Gallery, in listing order"
+            onDrop={dropAt}
+            className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4"
+            renderItem={(photo, index) => (
+              <OwnerPhotoCard
+                as="div"
+                photo={photo}
+                extra={
+                  <div className="flex items-center gap-3">
+                    <button type="button" onClick={() => void reorderGallery(nudge(ids, photo.id, -1))} disabled={index === 0} aria-label={`Move ${nameOf(photo)} earlier`} className={`${photoActionCls} disabled:opacity-40`}>
+                      ← Earlier
+                    </button>
+                    <button type="button" onClick={() => void reorderGallery(nudge(ids, photo.id, 1))} disabled={index === gallery.length - 1} aria-label={`Move ${nameOf(photo)} later`} className={`${photoActionCls} disabled:opacity-40`}>
+                      Later →
+                    </button>
+                  </div>
+                }
+              />
+            )}
+          />
+        )}
+      </section>
     </div>
   );
 }
