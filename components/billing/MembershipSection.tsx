@@ -113,6 +113,11 @@ export default function MembershipSection({
     }
     return (
       <>
+        {membership.starts_at_go_live && (
+          <p className="font-body text-[14px] text-[#423926]">
+            Your card is saved. Nothing is charged until your listing is live, and billing starts that day.
+          </p>
+        )}
         {membership.billing_status === "active" && membership.current_period_end && (
           <p className="font-body text-[14px] text-[#423926]">
             Renews on {formatBillingDate(membership.current_period_end)}.
