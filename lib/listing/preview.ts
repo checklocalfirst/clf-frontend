@@ -38,6 +38,11 @@ export function previewPhotos(publicPhotos: readonly Photo[], ownerPhotos: reado
         display_order: index,
         approved: true,
         created_at: p.created_at ?? "",
+        width: p.width ?? null,
+        height: p.height ?? null,
+        focal_x: p.focal_x ?? null,
+        focal_y: p.focal_y ?? null,
+        focal_zoom: p.focal_zoom ?? null,
       },
     ];
   });

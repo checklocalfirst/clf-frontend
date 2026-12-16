@@ -3,9 +3,13 @@
 Check Local First's website: Next.js 16 App Router, React 19, strict TypeScript, Tailwind 4, pnpm 12. It talks only to the CLF API (separate repo). Read `README.md` and `docs/ARCHITECTURE.md` first. `CONTRIBUTING.md` has the conventions.
 
 <!-- BEGIN:nextjs-agent-rules -->
+
 ## This is NOT the Next.js you know
 
-This version has breaking changes. APIs, conventions and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` before writing any code, and heed deprecation notices.
+This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
+
+This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
+
 <!-- END:nextjs-agent-rules -->
 
 ## Ground rules

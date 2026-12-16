@@ -17,6 +17,7 @@ import ContactStep from "../steps/ContactStep";
 import DiscountStep from "../steps/DiscountStep";
 import HoursStep from "../steps/HoursStep";
 import KeywordsStep from "../steps/KeywordsStep";
+import MultipleOwnersSwitch from "../steps/MultipleOwnersSwitch";
 import LinksStep from "../steps/LinksStep";
 import PhotosStep from "../steps/PhotosStep";
 import ReviewStep from "../steps/ReviewStep";
@@ -42,6 +43,7 @@ function OwnerStep() {
   return (
     <div className="flex flex-col gap-6">
       <PhotoSpot spot={PORTRAIT_SPOT} headingLevel={2} />
+      <MultipleOwnersSwitch />
       <WritingStep
         name="about_owner"
         label="Meet the owner"

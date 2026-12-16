@@ -1,4 +1,5 @@
 import Image from "next/image";
+import type { CSSProperties } from "react";
 import { isPublicStorageUrl } from "@/lib/photos/storageUrls";
 
 /**
@@ -37,6 +38,7 @@ export default function PhotoThumb({
   sizes,
   className = "aspect-square rounded-[12px]",
   fit = "cover",
+  framing,
 }: {
   src: string | null;
   alt: string;
@@ -46,8 +48,11 @@ export default function PhotoThumb({
   className?: string;
   /** "contain" shows the whole photo, for reviewing it; "cover" (default) crops it to fill. */
   fit?: "cover" | "contain";
+  /** How a cropped photo sits in its frame (focusStyle: focal point and zoom; API 056/057). */
+  framing?: CSSProperties;
 }) {
   const fitClass = fit === "contain" ? "object-contain" : "object-cover";
+  const style = fit === "cover" ? framing : undefined;
   return (
     <div className={`relative overflow-hidden bg-[#efe9dc] ${className}`}>
       {!src ? (
@@ -55,10 +60,10 @@ export default function PhotoThumb({
           No preview
         </span>
       ) : isOptimizableImageUrl(src) ? (
-        <Image src={src} alt={alt} fill sizes={sizes} className={fitClass} />
+        <Image src={src} alt={alt} fill sizes={sizes} className={fitClass} style={style} />
       ) : (
         // eslint-disable-next-line @next/next/no-img-element -- thumbnail, signed or local URL; see isOptimizableImageUrl
-        <img src={src} alt={alt} loading="lazy" decoding="async" className={`absolute inset-0 h-full w-full ${fitClass}`} />
+        <img src={src} alt={alt} loading="lazy" decoding="async" className={`absolute inset-0 h-full w-full ${fitClass}`} style={style} />
       )}
     </div>
   );

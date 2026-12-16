@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it } from "vitest";
 import { cleanup, render, screen } from "@testing-library/react";
+import type { ReactNode } from "react";
 import type { CardPhoto } from "@/lib/directory";
 import HeroPhoto from "./HeroPhoto";
 
@@ -14,40 +15,46 @@ const photo = (width: number | null, height: number | null, blur: string | null 
   blur_data_url: blur,
 });
 
-function renderHero(p: CardPhoto | null, { pilot = false, inReview = false } = {}) {
-  return render(<HeroPhoto name="Juniper Lane" photo={p} pilot={pilot} listing={{ has_photos_in_review: inReview }} />);
+function renderHero(p: CardPhoto | null, { pilot = false, inReview = false, beside }: { pilot?: boolean; inReview?: boolean; beside?: ReactNode } = {}) {
+  return render(<HeroPhoto name="Juniper Lane" photo={p} pilot={pilot} listing={{ has_photos_in_review: inReview }} beside={beside} />);
 }
 
-const frame = (container: HTMLElement) => container.querySelector("[data-hero-fit]");
-const backdrop = (container: HTMLElement) => container.querySelector("[data-hero-backdrop]");
+const frame = (container: HTMLElement) => container.querySelector("[data-hero]");
 
 describe("HeroPhoto", () => {
-  it("fills the band with a wide photo, loaded first", () => {
+  it("runs a wide photo across the page, loaded first, at the page's width", () => {
     const { container } = renderHero(photo(2400, 1600));
-    expect(frame(container)?.getAttribute("data-hero-fit")).toBe("cover");
+    expect(frame(container)?.getAttribute("data-hero")).toBe("wide");
     const img = screen.getByAltText("Photo of Juniper Lane");
     expect(img.className).toContain("object-cover");
     expect(img.getAttribute("loading")).toBe("eager");
     expect(img.getAttribute("fetchpriority")).toBe("high");
-    expect(backdrop(container)).toBeNull();
+    expect(img.getAttribute("sizes")).toBe("(min-width: 768px) calc(100vw - 128px), calc(100vw - 32px)");
   });
 
-  it("shows a portrait whole, over a blurred copy made from its stored preview", () => {
-    const blur = "data:image/jpeg;base64,AAAA";
-    const { container } = renderHero(photo(1600, 2400, blur));
-    expect(frame(container)?.getAttribute("data-hero-fit")).toBe("contain");
-    expect(screen.getByAltText("Photo of Juniper Lane").className).toContain("object-contain");
-    expect(screen.getByAltText("Photo of Juniper Lane").getAttribute("sizes")).toBe("(min-width: 768px) 373px, 160px");
-    // The backdrop is the inline preview, not a second download, and hidden from screen readers.
-    expect(backdrop(container)?.getAttribute("src")).toBe(blur);
-    expect(backdrop(container)?.getAttribute("aria-hidden")).toBe("true");
+  it("a wide photo has nothing beside it, even when given something", () => {
+    renderHero(photo(2400, 1600), { beside: <p>Call us</p> });
+    expect(screen.queryByText("Call us")).toBeNull();
   });
 
-  it("without a stored preview, the backdrop is the smallest optimised size", () => {
-    const { container } = renderHero(photo(1400, 1400));
-    const src = backdrop(container)?.getAttribute("src") ?? "";
-    expect(src).toContain("/_next/image?");
-    expect(src).toContain("w=128");
+  it("fills a tall frame with a portrait, the details beside it: no blurred copy", () => {
+    const { container } = renderHero(photo(1600, 2400, "data:image/jpeg;base64,AAAA"), { beside: <p>Call us</p> });
+    expect(frame(container)?.getAttribute("data-hero")).toBe("tall");
+    const img = screen.getByAltText("Photo of Juniper Lane");
+    expect(img.className).toContain("object-cover");
+    expect(img.getAttribute("sizes")).toBe("(min-width: 768px) calc((100vw - 184px) * 2 / 3), calc(100vw - 32px)");
+    expect(container.querySelectorAll("img")).toHaveLength(1);
+    expect(screen.getByText("Call us")).toBeTruthy();
+  });
+
+  it("a photo without a stored size gets the tall frame", () => {
+    const { container } = renderHero(photo(null, null));
+    expect(frame(container)?.getAttribute("data-hero")).toBe("tall");
+  });
+
+  it("keeps the saved focal point in view", () => {
+    renderHero({ ...photo(1600, 2400), focal_x: 30, focal_y: 80 });
+    expect((screen.getByAltText("Photo of Juniper Lane") as HTMLImageElement).style.objectPosition).toBe("30% 80%");
   });
 
   it("puts the pilot badge over the photo for pilot businesses only", () => {
