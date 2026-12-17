@@ -10,6 +10,7 @@ import type { ChangesRequested } from "./types";
 const PHOTO_TYPE_BY_PLACEMENT: Record<PhotoPlacement, PhotoType> = {
   main: "listing",
   portrait: "owner",
+  feature: "feature",
   gallery: "gallery",
   timeline: "timeline",
 };

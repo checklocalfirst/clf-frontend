@@ -58,7 +58,20 @@ const TILE = {
   },
 } as const;
 
-export default function BusinessGallery({ photos, businessName }: { photos: GalleryPhoto[]; businessName: string }) {
+/**
+ * The row of photos under About. `phoneLead` (the feature photo, API 060) goes first on
+ * phones only: on a computer it sits beside About instead (AboutSection). The layout
+ * (scroller, pair or single) follows the computer's count.
+ */
+export default function BusinessGallery({
+  photos,
+  businessName,
+  phoneLead = null,
+}: {
+  photos: GalleryPhoto[];
+  businessName: string;
+  phoneLead?: GalleryPhoto | null;
+}) {
   const scrollerRef = useRef<HTMLDivElement>(null);
   // Autoscroll stops while the pointer is over the photos, while keyboard focus is on the
   // gallery's controls, for a moment after a tap or arrow click, and always for visitors
@@ -71,7 +84,8 @@ export default function BusinessGallery({ photos, businessName }: { photos: Gall
   const resumeTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const scrollable = photos.length >= SCROLL_THRESHOLD;
-  const tile = scrollable ? TILE.scroller : photos.length === 1 ? TILE.single : TILE.pair;
+  // With only the phone lead photo (no gallery), phones show it alone.
+  const tile = scrollable ? TILE.scroller : photos.length <= 1 ? TILE.single : TILE.pair;
 
   // Creeps the scroller rightward and loops back to the start — only kicks in once there
   // are enough photos that scrolling is actually possible.
@@ -101,13 +115,15 @@ export default function BusinessGallery({ photos, businessName }: { photos: Gall
     resumeTimeoutRef.current = setTimeout(() => setInteracting(false), AUTOSCROLL_RESUME_DELAY_MS);
   }
 
-  if (photos.length === 0) return null;
+  if (photos.length === 0 && !phoneLead) return null;
+  const tiles = phoneLead ? [{ photo: phoneLead, phoneOnly: true }, ...photos.map((photo) => ({ photo, phoneOnly: false }))] : photos.map((photo) => ({ photo, phoneOnly: false }));
 
   // One tile (plus the gap) per click, whatever the screen size.
   function scrollOneTile(dir: "left" | "right") {
     pauseThenResume();
     const el = scrollerRef.current;
-    const first = el?.firstElementChild as HTMLElement | null;
+    // The first tile that is showing: the phone-only lead photo is hidden on a computer.
+    const first = el ? ([...el.children] as HTMLElement[]).find((child) => child.offsetWidth > 0) ?? null : null;
     if (!el || !first) return;
     const amount = first.offsetWidth + parseFloat(getComputedStyle(el).columnGap || "0");
     el.scrollBy({ left: dir === "right" ? amount : -amount, behavior: reducedMotion ? "auto" : "smooth" });
@@ -115,7 +131,7 @@ export default function BusinessGallery({ photos, businessName }: { photos: Gall
 
   return (
     <div
-      className="bg-[#faf6e9] px-[16px] md:px-[64px] pt-[8px] md:pt-[16px] pb-[32px] md:pb-[48px]"
+      className={`bg-[#faf6e9] px-[16px] md:px-[64px] pt-[8px] md:pt-[16px] pb-[32px] md:pb-[48px] ${photos.length === 0 ? "md:hidden" : ""}`}
       onFocus={() => setFocused(true)}
       onBlur={(e) => {
         if (!(e.relatedTarget instanceof Node && e.currentTarget.contains(e.relatedTarget))) setFocused(false);
@@ -140,10 +156,10 @@ export default function BusinessGallery({ photos, businessName }: { photos: Gall
             : "flex gap-3 md:gap-6"
         }
       >
-        {photos.map((photo, i) => (
+        {tiles.map(({ photo, phoneOnly }, i) => (
           <div
             key={photo.id}
-            className={`relative aspect-square rounded-[10px] md:rounded-[12px] overflow-hidden bg-[#c9d2cf] ${tile.className}`}
+            className={`relative aspect-square rounded-[10px] md:rounded-[12px] overflow-hidden bg-[#c9d2cf] ${tile.className} ${phoneOnly ? "md:hidden" : ""}`}
           >
             {/* Lazy: the hero above is the page's main image (HeroPhoto). */}
             <StoredPhoto photo={photo} alt={`${businessName} gallery photo ${i + 1}`} sizes={squareCoverSizes(tile.width, photo)} />
