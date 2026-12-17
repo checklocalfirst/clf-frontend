@@ -207,7 +207,7 @@ export function spotHelp(spot: PhotoSpot): string {
     case "portrait":
       return 'A photo of you, shown next to "Meet the owner".';
     case "feature":
-      return 'Shown next to "About": the outside of your shop, or anything else you want to show off.';
+      return 'Shown next to "About": the outside of your shop, or anything else you want to show off. Until you choose one, your first gallery photo shows there.';
     case "timeline":
       return `Shown with milestone ${spot.slot} of your story.`;
     case "gallery":

@@ -262,7 +262,7 @@ export default function AdminPhotoBoard({ photos, onMoveToSpot, onReorder, onFoc
       <section className="flex flex-col gap-2" aria-label="Feature photo">
         <SectionHeading title="Feature photo" help="Beside About on a computer, and first in the photo row on a phone. Usually the outside of the shop." />
         <div className="max-w-[240px]">
-          <SingleSpotBox spot={FEATURE_SPOT} photo={feature} shape="square" onDropPhoto={dropOnSpot(FEATURE_SPOT)} help="Drag the outside of the shop, or another photo to show off, here.">
+          <SingleSpotBox spot={FEATURE_SPOT} photo={feature} shape="square" onDropPhoto={dropOnSpot(FEATURE_SPOT)} help={gallery.length > 0 ? "Drag the outside of the shop, or another photo to show off, here. Until then, the first gallery photo shows beside About." : "Drag the outside of the shop, or another photo to show off, here."}>
             {feature && tile(feature, "square")}
           </SingleSpotBox>
         </div>
