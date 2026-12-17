@@ -6,8 +6,8 @@ const FALLBACK = "No description provided yet.";
 
 /**
  * "About": the owner's description, at desktop and phone sizes. On a computer, a listing
- * with a feature photo (API 060: usually the outside of the shop) shows it beside the words,
- * square, on the left; without one, the heading sits on top and the words run across the page
+ * with a feature photo (API 060: usually the outside of the shop, else its first gallery
+ * photo, chosen by ListingSections) shows it beside the words, square, on the left; without one, the heading sits on top and the words run across the page
  * in two columns, so a long description leaves no empty space (Tessa, Dec 2026). Phones never
  * show the feature photo here: it leads their photo row instead (BusinessGallery).
  */
