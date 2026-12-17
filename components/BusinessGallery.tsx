@@ -39,20 +39,22 @@ const AUTOSCROLL_RESUME_DELAY_MS = 2500;
 
 // One layout for every screen size (md: is the desktop breakpoint), so each photo is in
 // the page once. `width` must match the tile widths, or phones download desktop files;
-// squareCoverSizes widens it for landscape photos, which the square tiles crop.
+// squareCoverSizes widens it for landscape photos, which the tiles crop.
+// On a computer the photos always span the page's full width (inside its 64px margins),
+// so there is no empty space beside them (Tessa, Dec 2026): three tiles across, two at
+// 4:3, or one wide 2:1 banner.
 const TILE = {
   scroller: {
-    className: "w-[220px] md:w-[380px] flex-shrink-0",
-    width: { desktop: "380px", mobile: "220px" },
+    className: "w-[220px] md:w-[calc((100vw-176px)/3)] flex-shrink-0",
+    width: { desktop: "calc((100vw - 176px) / 3)", mobile: "220px" },
   },
   single: {
-    // Capped so a lone square photo doesn't grow to the full page width.
-    className: "w-full md:w-[500px] md:max-w-full",
-    width: { desktop: "500px", mobile: "calc(100vw - 32px)" },
+    className: "w-full md:aspect-[2/1]",
+    width: { desktop: "calc(100vw - 128px)", mobile: "calc(100vw - 32px)" },
   },
   pair: {
-    className: "flex-1 md:flex-initial md:w-[500px] md:max-w-full",
-    width: { desktop: "500px", mobile: "calc(50vw - 22px)" },
+    className: "flex-1 md:aspect-[4/3]",
+    width: { desktop: "calc(50vw - 76px)", mobile: "calc(50vw - 22px)" },
   },
 } as const;
 
@@ -120,7 +122,9 @@ export default function BusinessGallery({ photos, businessName }: { photos: Gall
       }}
     >
       {scrollable && (
-        <div className="flex items-center justify-end gap-2 md:gap-3 mb-[16px] md:mb-[24px]">
+        <div
+          className={`flex items-center justify-end gap-2 md:gap-3 mb-[16px] md:mb-[24px] ${photos.length === SCROLL_THRESHOLD ? "md:hidden" : ""}`}
+        >
           <ArrowButton direction="left" onClick={() => scrollOneTile("left")} />
           <ArrowButton direction="right" onClick={() => scrollOneTile("right")} />
         </div>
@@ -133,7 +137,7 @@ export default function BusinessGallery({ photos, businessName }: { photos: Gall
         className={
           scrollable
             ? "flex gap-3 md:gap-6 overflow-x-auto pb-1 md:pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-            : "flex gap-3 md:gap-6 md:justify-center"
+            : "flex gap-3 md:gap-6"
         }
       >
         {photos.map((photo, i) => (
