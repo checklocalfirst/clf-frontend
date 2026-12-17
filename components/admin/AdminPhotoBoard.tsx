@@ -3,7 +3,7 @@
 import { useState, type ReactNode } from "react";
 import { adminPhotoStatus, type AdminPhoto } from "@/lib/admin/photos";
 import { focusStyle, type FocalPoint } from "@/lib/photos/focus";
-import { allSpots, sameSpot, spotKey, spotLabel, spotOfPhotoType, MAIN_SPOT, PORTRAIT_SPOT, TIMELINE_SLOTS, milestoneSpot, type PhotoSpot, type SingleSpot } from "@/lib/photos/model";
+import { allSpots, sameSpot, spotKey, spotLabel, spotOfPhotoType, MAIN_SPOT, FEATURE_SPOT, PORTRAIT_SPOT, TIMELINE_SLOTS, milestoneSpot, type PhotoSpot, type SingleSpot } from "@/lib/photos/model";
 import { moveBefore, nudge, sameOrder } from "@/lib/photos/reorder";
 import { photoDragProps, usePhotoDrop } from "@/lib/photos/usePhotoDrop";
 import PhotoFramer, { shapesForPlacement, FRAME_SHAPES } from "@/components/photos/PhotoFramer";
@@ -38,6 +38,7 @@ export function arrangeAdminPhotos(photos: readonly AdminPhoto[]) {
     .sort((a, b) => (a.display_order ?? 0) - (b.display_order ?? 0) || a.id - b.id);
   return {
     main: inSpot(MAIN_SPOT),
+    feature: inSpot(FEATURE_SPOT),
     gallery,
     portrait: inSpot(PORTRAIT_SPOT),
     milestones: TIMELINE_SLOTS.map((slot) => ({ spot: milestoneSpot(slot), photo: inSpot(milestoneSpot(slot)) })),
@@ -202,7 +203,7 @@ function SectionHeading({ title, help }: { title: string; help: string }) {
  * part of it its frame shows. Hidden and declined photos are listed last.
  */
 export default function AdminPhotoBoard({ photos, onMoveToSpot, onReorder, onFocus, onApproveToggle, onDelete }: AdminPhotoBoardProps) {
-  const { main, gallery, portrait, milestones, others } = arrangeAdminPhotos(photos);
+  const { main, feature, gallery, portrait, milestones, others } = arrangeAdminPhotos(photos);
   const galleryIds = gallery.map((photo) => photo.id);
   const [adjusting, setAdjusting] = useState<AdminPhoto | null>(null);
   const adjustingSrc = adjusting ? (adjusting.full_url ?? adjusting.photo_url ?? adjusting.preview_url) : null;
@@ -256,6 +257,15 @@ export default function AdminPhotoBoard({ photos, onMoveToSpot, onReorder, onFoc
         >
           {main && tile(main, "wide")}
         </SingleSpotBox>
+      </section>
+
+      <section className="flex flex-col gap-2" aria-label="Feature photo">
+        <SectionHeading title="Feature photo" help="Beside About on a computer, and first in the photo row on a phone. Usually the outside of the shop." />
+        <div className="max-w-[240px]">
+          <SingleSpotBox spot={FEATURE_SPOT} photo={feature} shape="square" onDropPhoto={dropOnSpot(FEATURE_SPOT)} help="Drag the outside of the shop, or another photo to show off, here.">
+            {feature && tile(feature, "square")}
+          </SingleSpotBox>
+        </div>
       </section>
 
       <section className="flex flex-col gap-2" aria-label="Gallery">

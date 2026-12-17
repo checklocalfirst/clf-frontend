@@ -165,7 +165,7 @@ export interface EnrichedBusiness extends Business {
   isNew: boolean;
 }
 
-export type PhotoType = "listing" | "owner" | "gallery" | "timeline";
+export type PhotoType = "listing" | "owner" | "gallery" | "timeline" | "feature";
 
 export interface Photo {
   id: number;
