@@ -23,3 +23,15 @@ export const DEFAULT_OG_IMAGE = {
 
 /** Check Local First on Instagram (home page "Follow the community", phone footer). */
 export const INSTAGRAM_URL = "https://www.instagram.com/checklocalfirstreno/";
+
+/**
+ * Main photos from live listings, shown under "Follow the community" on the home page
+ * (phone and computer). Copies live in /public so an owner swapping their listing photo
+ * doesn't change or break the home page. `position` is the CSS object-position for the
+ * crop: the boxes are wide on a computer and nearly square on a phone.
+ */
+export const FOLLOW_PHOTOS: readonly { src: string; position: string }[] = [
+  { src: "/little-lupine-bakery.jpg", position: "50% 50%" },
+  { src: "/segara-coffee.jpg", position: "50% 55%" },
+  { src: "/mane-collective.jpg", position: "50% 35%" },
+];
