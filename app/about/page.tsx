@@ -35,11 +35,8 @@ const FOUNDER_PARAGRAPHS = [
   "It has become hard to argue with the luxury of perceived convenience these days. That's why I thought if we could make a searchable directory of trusted local businesses, then it would be easier to Check Local First before sending our hard earned money out of the community to line the pockets of a handful of billionaires.",
   "This has been a true labor of love. As a single mom small business owner, an undertaking like this is no small feat. But I keep seeing my fellow business owner friends go out of business, and things are getting tougher and tougher in my business.",
   "I believe so strongly in this, and I am not the type to go down without a fight. Supporting small businesses and my local community isn't just a schtick for me. It's a way of life.",
-  "I hope you'll join me in committing to Check Local First. For ourselves. For our neighbors. For Reno.",
+  "I hope you'll join me in committing to Check Local First.",
 ];
-
-const JOIN_SNIPPET =
-  "If you're here, it's because you believe a city is made of its small businesses, not its chains. We're just trying to make it a little easier to find them.";
 
 const FOUNDER_ALT = "Tessa Miller, Founder";
 
@@ -150,9 +147,6 @@ export default function AboutPage() {
           {COPY.joinCtaDesktop}
         </RoleAwareLink>
 
-        <p className="font-body text-[16px] text-[#596155] leading-[1.7] text-center max-w-[640px]">
-          {JOIN_SNIPPET}
-        </p>
       </section>
 
       {/* ════════════════════════════════
@@ -196,9 +190,6 @@ export default function AboutPage() {
         >
           {COPY.joinCtaMobile}
         </RoleAwareLink>
-        <p className="font-body text-[12px] text-[#596155] leading-[22px] text-center">
-          {JOIN_SNIPPET}
-        </p>
       </section>
 
       <Footer />
