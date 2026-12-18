@@ -1,9 +1,18 @@
 import type { Metadata } from "next";
 import Image from "next/image";
+import type { ReactNode } from "react";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import SearchBar from "@/components/SearchBar";
 import RoleAwareLink from "@/components/RoleAwareLink";
+
+// A chapter is a short heading, a photo and a few paragraphs. Photos are shown
+// whole (never cropped), so each one carries the image's real width and height.
+type StoryChapter = {
+  heading: string;
+  photo: { src: string; alt: string; width: number; height: number };
+  paragraphs: string[];
+};
 
 export const metadata: Metadata = {
   title: "About",
@@ -12,27 +21,35 @@ export const metadata: Metadata = {
   alternates: { canonical: "/about" },
 };
 
-// Same five placeholders used on both breakpoints — desktop lays them out in a row,
-// mobile in a horizontally-scrolling strip.
-const STORY_PHOTOS = ["/community.JPG", "/people.JPG", "/mainpage3.JPG", "/basket.JPG", "/renomarket.JPG"];
-
-const STORY_PARAGRAPHS = [
-  "Everyone wants to shop locally - but it's not always easy. Check Local First makes it convenient to find, support, and invest in the local businesses that make our community what it is. When shopping local is simple, people do more of it, and the whole community is better for it.",
-  "So we built Check Local First to fix exactly that: one place to actually find the local businesses in Reno, without wading through ads, chains, or guesswork.",
-  "Real people, real places, real stories — every purchase here is a small reinvestment in the neighbors, makers, and small businesses that make this city ours. When you join, you're not just signing up — you're becoming part of a community that chooses local first.",
+// The Check Local First story, in three short chapters laid out the same way
+// as Tessa's story below: one photo per chapter, alternating sides on desktop.
+const STORY_CHAPTERS: StoryChapter[] = [
+  {
+    heading: "Shopping Local Should Be Easy",
+    photo: { src: "/basket.JPG", alt: "A shopper carrying a basket of fresh vegetables", width: 1206, height: 1786 },
+    paragraphs: [
+      "Everyone wants to shop locally - but it's not always easy. Check Local First makes it convenient to find, support, and invest in the local businesses that make our community what it is. When shopping local is simple, people do more of it, and the whole community is better for it.",
+    ],
+  },
+  {
+    heading: "One Place To Look",
+    photo: { src: "/renomarket.JPG", alt: "A row of local vendor booths at a Reno market", width: 1536, height: 2304 },
+    paragraphs: [
+      "So we built Check Local First to fix exactly that: one place to actually find the local businesses in Reno, without wading through ads, chains, or guesswork.",
+    ],
+  },
+  {
+    heading: "Real People, Real Places",
+    photo: { src: "/people.JPG", alt: "Neighbors walking through a Reno market", width: 1536, height: 2304 },
+    paragraphs: [
+      "Real people, real places, real stories — every purchase here is a small reinvestment in the neighbors, makers, and small businesses that make this city ours. When you join, you're not just signing up — you're becoming part of a community that chooses local first.",
+    ],
+  },
 ];
 
-// Tessa's story, in four short chapters. Each one has a photo, and the photo
-// switches sides from one chapter to the next on desktop. Photos are shown whole
-// (never cropped), so each entry carries the image's real width and height.
-// The paragraphs are Tessa's own words: keep them exactly as written.
-type FounderChapter = {
-  heading: string;
-  photo: { src: string; alt: string; width: number; height: number };
-  paragraphs: string[];
-};
-
-const FOUNDER_CHAPTERS: FounderChapter[] = [
+// Tessa's story, in four short chapters. The paragraphs are Tessa's own words:
+// keep them exactly as written.
+const FOUNDER_CHAPTERS: StoryChapter[] = [
   {
     heading: "Why Local",
     photo: { src: "/thenest.jpg", alt: "Tessa Miller waving in front of The Nest", width: 1179, height: 1567 },
@@ -96,28 +113,15 @@ export default function AboutPage() {
       </div>
 
       {/* ════════════════════════════════
-          STORY — heading, narrative, photo row
+          STORY — heading, then chapters with photos
       ════════════════════════════════ */}
 
       {/* Desktop */}
-      <section className="hidden md:flex flex-col items-center bg-[#faf6e9] px-[180px] pt-16 pb-[64px]">
-        <h1 className="font-display font-bold text-[64px] text-[#151814] uppercase leading-[1.1] text-center mb-10">
+      <section className="hidden md:flex flex-col items-center bg-[#faf6e9] px-10 lg:px-20 pt-16 pb-[64px]">
+        <h1 className="font-display font-bold text-[64px] text-[#151814] uppercase leading-[1.1] text-center mb-20">
           {COPY.storyDesktopHeading}
         </h1>
-        <div className="flex flex-col gap-7 items-center text-center max-w-[820px] mb-12">
-          {STORY_PARAGRAPHS.map((p) => (
-            <p key={p} className="font-body text-[18px] text-[#151814] leading-[1.7]">
-              {p}
-            </p>
-          ))}
-        </div>
-        <div className="grid grid-cols-5 gap-4 w-full">
-          {STORY_PHOTOS.map((src, i) => (
-            <div key={i} className="relative h-[280px] rounded-[4px] overflow-hidden">
-              <Image src={src} alt="" fill sizes="20vw" className="object-cover" />
-            </div>
-          ))}
-        </div>
+        <ChapterRows chapters={STORY_CHAPTERS} />
       </section>
 
       {/* Mobile */}
@@ -128,20 +132,9 @@ export default function AboutPage() {
         <h1 className="font-display font-bold text-[34px] text-[#151814] uppercase tracking-[0.5px] leading-[42px] w-full">
           {MOBILE_STORY_HEADING}
         </h1>
-        <div className="flex flex-col gap-5 w-full">
-          {STORY_PARAGRAPHS.map((p) => (
-            <p key={p} className="font-body text-[12px] text-[#596155] leading-[22px] w-full">
-              {p}
-            </p>
-          ))}
-        </div>
       </section>
-      <section className="md:hidden flex gap-3 overflow-x-auto px-[28px] pb-[52px] scrollbar-none">
-        {STORY_PHOTOS.map((src, i) => (
-          <div key={i} className="relative w-[120px] h-[140px] flex-shrink-0 rounded-[4px] overflow-hidden">
-            <Image src={src} alt="" fill sizes="120px" className="object-cover" />
-          </div>
-        ))}
+      <section className="md:hidden bg-[#faf6e9] pb-[52px]">
+        <ChapterStack chapters={STORY_CHAPTERS} />
       </section>
 
       {/* ════════════════════════════════
@@ -152,36 +145,15 @@ export default function AboutPage() {
         <div className="flex flex-col w-full max-w-[1120px]">
           <p className="font-display font-bold text-[13px] text-tan-ink uppercase tracking-widest mb-5">{COPY.founderEyebrowDesktop}</p>
           <h2 className="font-display font-bold text-[40px] text-[#151814] mb-14">{COPY.founderHeading}</h2>
-          <div className="flex flex-col gap-24">
-            {FOUNDER_CHAPTERS.map((chapter, i) => (
-              <div key={chapter.heading} className="grid grid-cols-2 gap-16 items-center [&>*]:min-w-0">
-                <div className={i % 2 === 1 ? "order-2" : undefined}>
-                  <Image
-                    src={chapter.photo.src}
-                    alt={chapter.photo.alt}
-                    width={chapter.photo.width}
-                    height={chapter.photo.height}
-                    sizes="(min-width: 1280px) 560px, 45vw"
-                    className="w-full h-auto rounded-[12px]"
-                  />
-                </div>
-                <div className="flex flex-col gap-5">
-                  <h3 className="font-display font-bold text-[22px] text-[#2c3b2a]">{chapter.heading}</h3>
-                  {chapter.paragraphs.map((p) => (
-                    <p key={p} className="font-body text-[17px] text-[#151814] leading-[1.75]">
-                      {p}
-                    </p>
-                  ))}
-                  {i === FOUNDER_CHAPTERS.length - 1 && (
-                    <div className="font-body italic text-[17px] text-[#151814] leading-[1.75]">
-                      <p>{COPY.signatureClosing}</p>
-                      <p>{COPY.signatureName}</p>
-                    </div>
-                  )}
-                </div>
+          <ChapterRows
+            chapters={FOUNDER_CHAPTERS}
+            closing={
+              <div className="font-body italic text-[17px] text-[#151814] leading-[1.75]">
+                <p>{COPY.signatureClosing}</p>
+                <p>{COPY.signatureName}</p>
               </div>
-            ))}
-          </div>
+            }
+          />
         </div>
 
         <RoleAwareLink
@@ -205,35 +177,16 @@ export default function AboutPage() {
         <h2 className="font-display font-bold text-[24px] text-[#253022] uppercase tracking-[0.5px] leading-[30px] px-[28px] pb-[28px]">
           {COPY.founderHeading}
         </h2>
-        <div className="flex flex-col gap-[44px] pb-[52px]">
-          {FOUNDER_CHAPTERS.map((chapter, i) => (
-            <div key={chapter.heading} className="flex flex-col gap-[18px]">
-              <Image
-                src={chapter.photo.src}
-                alt={chapter.photo.alt}
-                width={chapter.photo.width}
-                height={chapter.photo.height}
-                sizes="100vw"
-                className="w-full h-auto"
-              />
-              <div className="flex flex-col gap-[14px] px-[28px]">
-                <h3 className="font-display font-bold text-[15px] text-[#253022] uppercase tracking-[0.5px] leading-[22px]">
-                  {chapter.heading}
-                </h3>
-                {chapter.paragraphs.map((p) => (
-                  <p key={p} className="font-body text-[12px] text-[#423926] leading-[22px]">
-                    {p}
-                  </p>
-                ))}
-                {i === FOUNDER_CHAPTERS.length - 1 && (
-                  <div className="font-body italic text-[12px] text-[#596155] leading-[22px]">
-                    <p>{COPY.signatureClosing}</p>
-                    <p>{COPY.signatureName}</p>
-                  </div>
-                )}
+        <div className="pb-[52px]">
+          <ChapterStack
+            chapters={FOUNDER_CHAPTERS}
+            closing={
+              <div className="font-body italic text-[12px] text-[#596155] leading-[22px]">
+                <p>{COPY.signatureClosing}</p>
+                <p>{COPY.signatureName}</p>
               </div>
-            </div>
-          ))}
+            }
+          />
         </div>
       </section>
 
@@ -254,5 +207,70 @@ export default function AboutPage() {
 
       <Footer />
     </>
+  );
+}
+
+// Desktop: one row per chapter, the photo switching sides each time.
+// `closing` (e.g. a signature) goes under the last chapter's text.
+function ChapterRows({ chapters, closing }: { chapters: StoryChapter[]; closing?: ReactNode }) {
+  return (
+    <div className="flex flex-col gap-24 w-full max-w-[1120px]">
+      {chapters.map((chapter, i) => (
+        <div key={chapter.heading} className="grid grid-cols-2 gap-16 items-center [&>*]:min-w-0">
+          <div className={i % 2 === 1 ? "order-2" : undefined}>
+            <Image
+              src={chapter.photo.src}
+              alt={chapter.photo.alt}
+              width={chapter.photo.width}
+              height={chapter.photo.height}
+              sizes="(min-width: 1280px) 560px, 45vw"
+              // Tall photos are capped at about 600px high; wide ones fill the column.
+              style={{ width: `min(100%, ${Math.round((600 * chapter.photo.width) / chapter.photo.height)}px)` }}
+              className="h-auto mx-auto rounded-[12px]"
+            />
+          </div>
+          <div className="flex flex-col gap-5">
+            <h3 className="font-display font-bold text-[22px] text-[#2c3b2a]">{chapter.heading}</h3>
+            {chapter.paragraphs.map((p) => (
+              <p key={p} className="font-body text-[17px] text-[#151814] leading-[1.75]">
+                {p}
+              </p>
+            ))}
+            {i === chapters.length - 1 && closing}
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+// Phone: each chapter's photo, full width and uncropped, above its text.
+function ChapterStack({ chapters, closing }: { chapters: StoryChapter[]; closing?: ReactNode }) {
+  return (
+    <div className="flex flex-col gap-[44px]">
+      {chapters.map((chapter, i) => (
+        <div key={chapter.heading} className="flex flex-col gap-[18px]">
+          <Image
+            src={chapter.photo.src}
+            alt={chapter.photo.alt}
+            width={chapter.photo.width}
+            height={chapter.photo.height}
+            sizes="100vw"
+            className="w-full h-auto"
+          />
+          <div className="flex flex-col gap-[14px] px-[28px]">
+            <h3 className="font-display font-bold text-[15px] text-[#253022] uppercase tracking-[0.5px] leading-[22px]">
+              {chapter.heading}
+            </h3>
+            {chapter.paragraphs.map((p) => (
+              <p key={p} className="font-body text-[12px] text-[#423926] leading-[22px]">
+                {p}
+              </p>
+            ))}
+            {i === chapters.length - 1 && closing}
+          </div>
+        </div>
+      ))}
+    </div>
   );
 }
