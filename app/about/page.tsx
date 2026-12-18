@@ -1,9 +1,18 @@
 import type { Metadata } from "next";
 import Image from "next/image";
+import type { ReactNode } from "react";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import SearchBar from "@/components/SearchBar";
 import RoleAwareLink from "@/components/RoleAwareLink";
+
+// A chapter is a short heading, a photo and a few paragraphs. The photo is cropped
+// to a square (`focus` is the CSS object-position that keeps the subject in frame).
+type StoryChapter = {
+  heading: string;
+  photo: { src: string; alt: string; focus?: string };
+  paragraphs: string[];
+};
 
 export const metadata: Metadata = {
   title: "About",
@@ -12,33 +21,63 @@ export const metadata: Metadata = {
   alternates: { canonical: "/about" },
 };
 
-// Same five placeholders used on both breakpoints — desktop lays them out in a row,
-// mobile in a horizontally-scrolling strip.
-const STORY_PHOTOS = ["/community.JPG", "/people.JPG", "/mainpage3.JPG", "/basket.JPG", "/renomarket.JPG"];
-
-const IMG = {
-  founder: "/thenest.jpg",
-};
-
-const STORY_PARAGRAPHS = [
-  "Everyone wants to shop locally - but it's not always easy. Check Local First makes it convenient to find, support, and invest in the local businesses that make our community what it is. When shopping local is simple, people do more of it, and the whole community is better for it.",
-  "So we built Check Local First to fix exactly that: one place to actually find the local businesses in Reno, without wading through ads, chains, or guesswork.",
-  "Real people, real places, real stories — every purchase here is a small reinvestment in the neighbors, makers, and small businesses that make this city ours. When you join, you're not just signing up — you're becoming part of a community that chooses local first.",
+// The Check Local First story, in two short chapters laid out the same way
+// as Tessa's story below: one photo per chapter, alternating sides on desktop.
+const STORY_CHAPTERS: StoryChapter[] = [
+  {
+    heading: "Shopping Local Should Be Easy",
+    photo: { src: "/basket.JPG", alt: "A shopper carrying a basket of fresh vegetables" },
+    paragraphs: [
+      "Everyone wants to shop locally - but it's not always easy. Check Local First makes it convenient to find, support, and invest in the local businesses that make our community what it is. When shopping local is simple, people do more of it, and the whole community is better for it.",
+      "So we built Check Local First to fix exactly that: one place to actually find the local businesses in Reno, without wading through ads, chains, or guesswork.",
+    ],
+  },
+  {
+    heading: "Real People, Real Places",
+    photo: { src: "/people.JPG", alt: "Neighbors walking through a Reno market" },
+    paragraphs: [
+      "Real people, real places, real stories — every purchase here is a small reinvestment in the neighbors, makers, and small businesses that make this city ours. When you join, you're not just signing up — you're becoming part of a community that chooses local first.",
+    ],
+  },
 ];
 
-const FOUNDER_PARAGRAPHS = [
-  "Call me a crazy optimist, but I believe a lot of the world's problems can be solved by shifting our focus to our local communities.",
-  "My name is Tessa and I own the Nest, a vintage boutique right here in Reno. I've been in business in this area for over 20 years now. In that time, I've seen us go from looking up mom and pop businesses in the phone book and going to them in the flesh to getting cheap crap delivered to our doors through online shopping.",
-  "I started Check Local First after receiving a ton of positive feedback from creating a local holiday shopping guide called the Reno Nice List. As depressed as I get at the state of the world and humanity sometimes, I got a boost from realizing that there are a lot of people out there who want to shop small and local and support their neighbors instead of greedy billionaires.",
-  "Friends began to constantly text asking where they could get toilet brushes and non-toxic hand soap and all sorts of random necessities locally. And I would oblige, but it got me thinking that if we had a resource where you could search for these things, then people would be more likely to shop small and local.",
-  "The thing is, we've been thoroughly programmed that convenience is king and cheap items save us money. (I could write essays about how that's not true, but we won't get into that here…) And undoing this programming and its subsequent habits is no small feat. But every journey starts with one small step.",
-  "It has become hard to argue with the luxury of perceived convenience these days. That's why I thought if we could make a searchable directory of trusted local businesses, then it would be easier to Check Local First before sending our hard earned money out of the community to line the pockets of a handful of billionaires.",
-  "This has been a true labor of love. As a single mom small business owner, an undertaking like this is no small feat. But I keep seeing my fellow business owner friends go out of business, and things are getting tougher and tougher in my business.",
-  "I believe so strongly in this, and I am not the type to go down without a fight. Supporting small businesses and my local community isn't just a schtick for me. It's a way of life.",
-  "I hope you'll join me in committing to Check Local First.",
+// Tessa's story, in four short chapters. The paragraphs are Tessa's own words:
+// keep them exactly as written.
+const FOUNDER_CHAPTERS: StoryChapter[] = [
+  {
+    heading: "Why Local",
+    photo: { src: "/thenest.jpg", alt: "Tessa Miller waving in front of The Nest", focus: "50% 35%" },
+    paragraphs: [
+      "Call me a crazy optimist, but I believe a lot of the world's problems can be solved by shifting our focus to our local communities.",
+      "My name is Tessa and I own the Nest, a vintage boutique right here in Reno. I've been in business in this area for over 20 years now. In that time, I've seen us go from looking up mom and pop businesses in the phone book and going to them in the flesh to getting cheap crap delivered to our doors through online shopping.",
+    ],
+  },
+  {
+    heading: "How It Started",
+    photo: { src: "/about-nest-shelves.jpg", alt: "Shelves of vintage kitchenware and household goods at The Nest" },
+    paragraphs: [
+      "I started Check Local First after receiving a ton of positive feedback from creating a local holiday shopping guide called the Reno Nice List. As depressed as I get at the state of the world and humanity sometimes, I got a boost from realizing that there are a lot of people out there who want to shop small and local and support their neighbors instead of greedy billionaires.",
+      "Friends began to constantly text asking where they could get toilet brushes and non-toxic hand soap and all sorts of random necessities locally. And I would oblige, but it got me thinking that if we had a resource where you could search for these things, then people would be more likely to shop small and local.",
+    ],
+  },
+  {
+    heading: "Convenience Isn't Everything",
+    photo: { src: "/about-nest-inside.jpg", alt: "Vintage furniture and decor inside The Nest" },
+    paragraphs: [
+      "The thing is, we've been thoroughly programmed that convenience is king and cheap items save us money. (I could write essays about how that's not true, but we won't get into that here…) And undoing this programming and its subsequent habits is no small feat. But every journey starts with one small step.",
+      "It has become hard to argue with the luxury of perceived convenience these days. That's why I thought if we could make a searchable directory of trusted local businesses, then it would be easier to Check Local First before sending our hard earned money out of the community to line the pockets of a handful of billionaires.",
+    ],
+  },
+  {
+    heading: "Why I Keep Going",
+    photo: { src: "/about-nest-storefront.jpg", alt: "The Nest storefront in Reno" },
+    paragraphs: [
+      "This has been a true labor of love. As a single mom small business owner, an undertaking like this is no small feat. But I keep seeing my fellow business owner friends go out of business, and things are getting tougher and tougher in my business.",
+      "I believe so strongly in this, and I am not the type to go down without a fight. Supporting small businesses and my local community isn't just a schtick for me. It's a way of life.",
+      "I hope you'll join me in committing to Check Local First.",
+    ],
+  },
 ];
-
-const FOUNDER_ALT = "Tessa Miller, Founder";
 
 const MOBILE_STORY_HEADING = (
   <>The Check<br />Local First<br />Story</>
@@ -68,28 +107,15 @@ export default function AboutPage() {
       </div>
 
       {/* ════════════════════════════════
-          STORY — heading, narrative, photo row
+          STORY — heading, then chapters with photos
       ════════════════════════════════ */}
 
       {/* Desktop */}
-      <section className="hidden md:flex flex-col items-center bg-[#faf6e9] px-[180px] pt-16 pb-[64px]">
-        <h1 className="font-display font-bold text-[64px] text-[#151814] uppercase leading-[1.1] text-center mb-10">
+      <section className="hidden md:flex flex-col items-center bg-[#faf6e9] px-10 lg:px-20 pt-16 pb-[64px]">
+        <h1 className="font-display font-bold text-[64px] text-[#151814] uppercase leading-[1.1] text-center mb-12">
           {COPY.storyDesktopHeading}
         </h1>
-        <div className="flex flex-col gap-7 items-center text-center max-w-[820px] mb-12">
-          {STORY_PARAGRAPHS.map((p) => (
-            <p key={p} className="font-body text-[18px] text-[#151814] leading-[1.7]">
-              {p}
-            </p>
-          ))}
-        </div>
-        <div className="grid grid-cols-5 gap-4 w-full">
-          {STORY_PHOTOS.map((src, i) => (
-            <div key={i} className="relative h-[280px] rounded-[4px] overflow-hidden">
-              <Image src={src} alt="" fill sizes="20vw" className="object-cover" />
-            </div>
-          ))}
-        </div>
+        <ChapterRows chapters={STORY_CHAPTERS} />
       </section>
 
       {/* Mobile */}
@@ -100,44 +126,28 @@ export default function AboutPage() {
         <h1 className="font-display font-bold text-[34px] text-[#151814] uppercase tracking-[0.5px] leading-[42px] w-full">
           {MOBILE_STORY_HEADING}
         </h1>
-        <div className="flex flex-col gap-5 w-full">
-          {STORY_PARAGRAPHS.map((p) => (
-            <p key={p} className="font-body text-[12px] text-[#596155] leading-[22px] w-full">
-              {p}
-            </p>
-          ))}
-        </div>
       </section>
-      <section className="md:hidden flex gap-3 overflow-x-auto px-[28px] pb-[52px] scrollbar-none">
-        {STORY_PHOTOS.map((src, i) => (
-          <div key={i} className="relative w-[120px] h-[140px] flex-shrink-0 rounded-[4px] overflow-hidden">
-            <Image src={src} alt="" fill sizes="120px" className="object-cover" />
-          </div>
-        ))}
+      <section className="md:hidden bg-[#faf6e9] pb-[52px]">
+        <ChapterStack chapters={STORY_CHAPTERS} />
       </section>
 
       {/* ════════════════════════════════
           BOTTOM — desktop only
       ════════════════════════════════ */}
-      <section className="hidden md:flex flex-col items-center gap-12 bg-[#faf6e9] px-[280px] py-[120px]">
-        {/* Founder block */}
-        <div className="flex flex-col gap-8 w-full">
-          <p className="font-display font-bold text-[13px] text-tan-ink uppercase tracking-widest">{COPY.founderEyebrowDesktop}</p>
-          <div className="relative h-[480px] w-full rounded-[12px] overflow-hidden">
-            <Image src={IMG.founder} alt={FOUNDER_ALT} fill sizes="100vw" className="object-cover" />
-          </div>
-          <h2 className="font-display font-bold text-[32px] text-[#151814]">{COPY.founderHeading}</h2>
-          <div className="flex flex-col gap-6">
-            {FOUNDER_PARAGRAPHS.map((p) => (
-              <p key={p} className="font-display text-[18px] text-[#151814] leading-relaxed">
-                {p}
-              </p>
-            ))}
-            <div className="font-body italic text-[18px] text-[#151814] leading-relaxed">
-              <p>{COPY.signatureClosing}</p>
-              <p>{COPY.signatureName}</p>
-            </div>
-          </div>
+      <section className="hidden md:flex flex-col items-center gap-12 bg-[#faf6e9] px-10 lg:px-20 pt-16 pb-24">
+        {/* Founder block: chapters with the photo on alternating sides */}
+        <div className="flex flex-col w-full max-w-[1120px]">
+          <p className="font-display font-bold text-[13px] text-tan-ink uppercase tracking-widest mb-5">{COPY.founderEyebrowDesktop}</p>
+          <h2 className="font-display font-bold text-[40px] text-[#151814] mb-10">{COPY.founderHeading}</h2>
+          <ChapterRows
+            chapters={FOUNDER_CHAPTERS}
+            closing={
+              <div className="font-body italic text-[17px] text-[#151814] leading-[1.75]">
+                <p>{COPY.signatureClosing}</p>
+                <p>{COPY.signatureName}</p>
+              </div>
+            }
+          />
         </div>
 
         <RoleAwareLink
@@ -158,22 +168,19 @@ export default function AboutPage() {
             {COPY.founderEyebrowMobile}
           </p>
         </div>
-        <div className="relative h-[380px] w-full flex-shrink-0 overflow-hidden">
-          <Image src={IMG.founder} alt={FOUNDER_ALT} fill sizes="100vw" className="object-cover" />
-        </div>
-        <div className="flex flex-col gap-[18px] pt-[36px] pb-[52px] px-[28px]">
-          <h2 className="font-display font-bold text-[24px] text-[#253022] uppercase tracking-[0.5px] leading-[30px]">
-            {COPY.founderHeading}
-          </h2>
-          {FOUNDER_PARAGRAPHS.map((p) => (
-            <p key={p} className="font-body text-[12px] text-[#423926] leading-[22px]">
-              {p}
-            </p>
-          ))}
-          <div className="font-body italic text-[12px] text-[#596155] leading-[22px]">
-            <p>{COPY.signatureClosing}</p>
-            <p>{COPY.signatureName}</p>
-          </div>
+        <h2 className="font-display font-bold text-[24px] text-[#253022] uppercase tracking-[0.5px] leading-[30px] px-[28px] pb-[28px]">
+          {COPY.founderHeading}
+        </h2>
+        <div className="pb-[52px]">
+          <ChapterStack
+            chapters={FOUNDER_CHAPTERS}
+            closing={
+              <div className="font-body italic text-[12px] text-[#596155] leading-[22px]">
+                <p>{COPY.signatureClosing}</p>
+                <p>{COPY.signatureName}</p>
+              </div>
+            }
+          />
         </div>
       </section>
 
@@ -194,5 +201,70 @@ export default function AboutPage() {
 
       <Footer />
     </>
+  );
+}
+
+// Desktop: one row per chapter, a square photo switching sides each time.
+// `closing` (e.g. a signature) goes under the last chapter's text.
+function ChapterRows({ chapters, closing }: { chapters: StoryChapter[]; closing?: ReactNode }) {
+  return (
+    <div className="flex flex-col gap-14 w-full max-w-[1120px]">
+      {chapters.map((chapter, i) => (
+        <div key={chapter.heading} className="grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-12 items-center [&>*]:min-w-0 [&:nth-child(even)]:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+          <div className={`relative aspect-square rounded-[12px] overflow-hidden ${i % 2 === 1 ? "order-2" : ""}`}>
+            <Image
+              src={chapter.photo.src}
+              alt={chapter.photo.alt}
+              fill
+              sizes="(min-width: 1280px) 440px, 35vw"
+              className="object-cover"
+              style={{ objectPosition: chapter.photo.focus ?? "center" }}
+            />
+          </div>
+          <div className="flex flex-col gap-5">
+            <h3 className="font-display font-bold text-[22px] text-[#2c3b2a]">{chapter.heading}</h3>
+            {chapter.paragraphs.map((p) => (
+              <p key={p} className="font-body text-[17px] text-[#151814] leading-[1.75]">
+                {p}
+              </p>
+            ))}
+            {i === chapters.length - 1 && closing}
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+// Phone: each chapter's square photo, full width, above its text.
+function ChapterStack({ chapters, closing }: { chapters: StoryChapter[]; closing?: ReactNode }) {
+  return (
+    <div className="flex flex-col gap-[44px]">
+      {chapters.map((chapter, i) => (
+        <div key={chapter.heading} className="flex flex-col gap-[18px]">
+          <div className="relative aspect-square w-full overflow-hidden">
+            <Image
+              src={chapter.photo.src}
+              alt={chapter.photo.alt}
+              fill
+              sizes="100vw"
+              className="object-cover"
+              style={{ objectPosition: chapter.photo.focus ?? "center" }}
+            />
+          </div>
+          <div className="flex flex-col gap-[14px] px-[28px]">
+            <h3 className="font-display font-bold text-[15px] text-[#253022] uppercase tracking-[0.5px] leading-[22px]">
+              {chapter.heading}
+            </h3>
+            {chapter.paragraphs.map((p) => (
+              <p key={p} className="font-body text-[12px] text-[#423926] leading-[22px]">
+                {p}
+              </p>
+            ))}
+            {i === chapters.length - 1 && closing}
+          </div>
+        </div>
+      ))}
+    </div>
   );
 }
