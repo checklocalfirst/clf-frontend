@@ -2,14 +2,12 @@
 
 import Image from "next/image";
 import { useState } from "react";
+import { FOLLOW_PHOTOS, INSTAGRAM_URL } from "@/lib/site";
 
-const PHOTOS = [
-  "/breadcompany.JPG",
-  "/farmers1.JPG",
-  "/modestmix.JPG",
-];
+const PHOTOS = FOLLOW_PHOTOS;
 
-const VISIBLE = 3;
+// Square tiles side by side across the full width.
+const VISIBLE = 4;
 const TOTAL = PHOTOS.length;
 
 // Three copies back-to-back so sliding past either edge always reveals more real
@@ -49,16 +47,16 @@ export default function FollowCarousel() {
 
   if (!canScroll) {
     return (
-      <div className="relative h-[320px] mt-8 overflow-hidden flex">
-        {PHOTOS.map((src, i) => (
+      <div className="relative mt-8 overflow-hidden flex" style={{ aspectRatio: `${VISIBLE} / 1` }}>
+        {PHOTOS.map(({ src, position }, i) => (
           <a
             key={i}
-            href="https://www.instagram.com/checklocalfirstreno/"
+            href={INSTAGRAM_URL}
             target="_blank"
             rel="noopener noreferrer"
             className="h-full relative overflow-hidden flex-1"
           >
-            <Image src={src} alt="" fill sizes="33vw" className="object-cover" />
+            <Image src={src} alt="" fill sizes="25vw" className="object-cover" style={{ objectPosition: position }} />
           </a>
         ))}
       </div>
@@ -66,7 +64,7 @@ export default function FollowCarousel() {
   }
 
   return (
-    <div className="relative h-[320px] mt-8 overflow-hidden">
+    <div className="relative mt-8 overflow-hidden" style={{ aspectRatio: `${VISIBLE} / 1` }}>
       <button
         onClick={prev}
         aria-label="Previous"
@@ -82,16 +80,16 @@ export default function FollowCarousel() {
         className={`flex h-full ${animate ? "transition-transform duration-500 ease-out" : ""}`}
         style={{ width: `${trackWidthPercent}%`, transform: `translateX(-${offsetPercent}%)` }}
       >
-        {TRACK.map((src, i) => (
+        {TRACK.map(({ src, position }, i) => (
           <a
             key={i}
-            href="https://www.instagram.com/checklocalfirstreno/"
+            href={INSTAGRAM_URL}
             target="_blank"
             rel="noopener noreferrer"
             className="h-full relative overflow-hidden flex-shrink-0"
             style={{ width: `${100 / TRACK.length}%` }}
           >
-            <Image src={src} alt="" fill sizes="20vw" className="object-cover" />
+            <Image src={src} alt="" fill sizes="20vw" className="object-cover" style={{ objectPosition: position }} />
           </a>
         ))}
       </div>
