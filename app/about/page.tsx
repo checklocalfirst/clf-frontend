@@ -21,7 +21,7 @@ export const metadata: Metadata = {
   alternates: { canonical: "/about" },
 };
 
-// The Check Local First story, in three short chapters laid out the same way
+// The Check Local First story, in two short chapters laid out the same way
 // as Tessa's story below: one photo per chapter, alternating sides on desktop.
 const STORY_CHAPTERS: StoryChapter[] = [
   {
@@ -29,12 +29,6 @@ const STORY_CHAPTERS: StoryChapter[] = [
     photo: { src: "/basket.JPG", alt: "A shopper carrying a basket of fresh vegetables" },
     paragraphs: [
       "Everyone wants to shop locally - but it's not always easy. Check Local First makes it convenient to find, support, and invest in the local businesses that make our community what it is. When shopping local is simple, people do more of it, and the whole community is better for it.",
-    ],
-  },
-  {
-    heading: "One Place To Look",
-    photo: { src: "/renomarket.JPG", alt: "A row of local vendor booths at a Reno market" },
-    paragraphs: [
       "So we built Check Local First to fix exactly that: one place to actually find the local businesses in Reno, without wading through ads, chains, or guesswork.",
     ],
   },
