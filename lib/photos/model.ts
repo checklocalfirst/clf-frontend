@@ -4,14 +4,14 @@
  *
  * A listing has **spots** for photos, named by "placement": the main photo, the owner
  * portrait, one photo per timeline milestone (Premium), and the gallery. The database keeps
- * the placement in `business_photos.photo_type` (`listing`, `owner`, `timeline` +
+ * the placement in `business_photos.photo_type` (`listing`, `owner`, `feature`, `timeline` +
  * `timeline_slot`, `gallery`). An approved photo is in its spot; a photo in review shows the
  * spot the owner asked for.
  */
 import type { PhotoType } from "../directory";
 
 export type PhotoStatus = "pending" | "approved" | "rejected";
-export type PhotoPlacement = "main" | "portrait" | "gallery" | "timeline";
+export type PhotoPlacement = "main" | "portrait" | "feature" | "gallery" | "timeline";
 
 /** Timeline milestones (Premium), each with room for one photo. */
 export const TIMELINE_SLOTS = [1, 2, 3] as const;
@@ -87,6 +87,7 @@ export function photoStatusOf(photo: unknown): PhotoStatus {
 export const PLACEMENT_LABELS: Record<PhotoPlacement, string> = {
   main: "Main photo",
   portrait: "Owner portrait",
+  feature: "Feature photo",
   gallery: "Gallery",
   timeline: "Timeline",
 };
@@ -94,6 +95,7 @@ export const PLACEMENT_LABELS: Record<PhotoPlacement, string> = {
 const PLACEMENT_BY_PHOTO_TYPE: Record<PhotoType, PhotoPlacement> = {
   listing: "main",
   owner: "portrait",
+  feature: "feature",
   gallery: "gallery",
   timeline: "timeline",
 };
@@ -105,13 +107,15 @@ export function placementFromPhotoType(type: PhotoType | null | undefined): Phot
 /* ── Spots (PLAN §13) ─────────────────────────────────────────────────── */
 
 /** A place on the listing for a photo. Only the timeline needs a milestone. */
-export type PhotoSpot = { placement: "main" | "portrait" | "gallery" } | { placement: "timeline"; slot: TimelineSlot };
+export type PhotoSpot = { placement: "main" | "portrait" | "feature" | "gallery" } | { placement: "timeline"; slot: TimelineSlot };
 
 /** Spots that hold one photo. Putting a photo in one moves the photo that was there to the gallery. */
 export type SingleSpot = Exclude<PhotoSpot, { placement: "gallery" }>;
 
 export const MAIN_SPOT: SingleSpot = { placement: "main" };
 export const PORTRAIT_SPOT: SingleSpot = { placement: "portrait" };
+/** Beside "About" on a computer: the outside of the shop, or anything the owner wants to show off (API 060). */
+export const FEATURE_SPOT: SingleSpot = { placement: "feature" };
 export const GALLERY_SPOT: PhotoSpot = { placement: "gallery" };
 
 export function milestoneSpot(slot: TimelineSlot): SingleSpot {
@@ -123,10 +127,10 @@ export function milestoneSpot(slot: TimelineSlot): SingleSpot {
  * listing (owners only on Premium).
  */
 export function allSpots(): PhotoSpot[] {
-  return [MAIN_SPOT, PORTRAIT_SPOT, GALLERY_SPOT, ...TIMELINE_SLOTS.map(milestoneSpot)];
+  return [MAIN_SPOT, FEATURE_SPOT, PORTRAIT_SPOT, GALLERY_SPOT, ...TIMELINE_SLOTS.map(milestoneSpot)];
 }
 
-const PHOTO_TYPE_BY_PLACEMENT: Record<PhotoPlacement, PhotoType> = { main: "listing", portrait: "owner", gallery: "gallery", timeline: "timeline" };
+const PHOTO_TYPE_BY_PLACEMENT: Record<PhotoPlacement, PhotoType> = { main: "listing", portrait: "owner", feature: "feature", gallery: "gallery", timeline: "timeline" };
 
 /** The columns the API stores a spot as: `photo_type`, and `timeline_slot` for a milestone. */
 export function photoTypeOfSpot(spot: PhotoSpot): { photo_type: PhotoType; timeline_slot: TimelineSlot | null } {
@@ -138,9 +142,9 @@ export function spotOfPhotoType(type: PhotoType, slot: number | null | undefined
   return spotOf({ placement: placementFromPhotoType(type), timeline_slot: isTimelineSlot(slot) ? slot : null });
 }
 
-/** The single spots a listing has, in page order: main photo, owner portrait, then the milestones (Premium). */
+/** The single spots a listing has, in page order: main photo, feature photo, owner portrait, then the milestones (Premium). */
 export function singleSpotsFor(premium: boolean): SingleSpot[] {
-  return [MAIN_SPOT, PORTRAIT_SPOT, ...(premium ? TIMELINE_SLOTS.map(milestoneSpot) : [])];
+  return [MAIN_SPOT, FEATURE_SPOT, PORTRAIT_SPOT, ...(premium ? TIMELINE_SLOTS.map(milestoneSpot) : [])];
 }
 
 export function isSingleSpot(spot: PhotoSpot): spot is SingleSpot {
@@ -158,7 +162,7 @@ export function spotAnchor(spot: PhotoSpot): string {
 }
 
 export function spotFromKey(key: string): PhotoSpot | null {
-  if (key === "main" || key === "portrait" || key === "gallery") return { placement: key };
+  if (key === "main" || key === "portrait" || key === "feature" || key === "gallery") return { placement: key };
   const slot = Number(key.replace(/^timeline-/, ""));
   return key.startsWith("timeline-") && isTimelineSlot(slot) ? milestoneSpot(slot) : null;
 }
@@ -186,6 +190,7 @@ export function placeLabel(spot: PhotoSpot): string {
 /** The button that picks a file for an empty spot: "Choose a main photo", "Choose a photo for milestone 2". */
 export function choosePhotoLabel(spot: SingleSpot): string {
   if (spot.placement === "timeline") return `Choose a photo for milestone ${spot.slot}`;
+  if (spot.placement === "feature") return "Choose a feature photo";
   return spot.placement === "portrait" ? "Choose an owner portrait" : "Choose a main photo";
 }
 
@@ -201,6 +206,8 @@ export function spotHelp(spot: PhotoSpot): string {
       return "The first photo people see: on your card in search and at the top of your listing.";
     case "portrait":
       return 'A photo of you, shown next to "Meet the owner".';
+    case "feature":
+      return 'Shown next to "About": the outside of your shop, or anything else you want to show off. Until you choose one, your first gallery photo shows there.';
     case "timeline":
       return `Shown with milestone ${spot.slot} of your story.`;
     case "gallery":
@@ -215,6 +222,8 @@ export function moveLabel(spot: PhotoSpot): string {
       return "Use as main photo";
     case "portrait":
       return "Use as owner portrait";
+    case "feature":
+      return "Use as feature photo";
     case "timeline":
       return `Use for milestone ${spot.slot}`;
     case "gallery":
