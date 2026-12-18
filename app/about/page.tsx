@@ -34,7 +34,7 @@ type FounderChapter = {
 
 const FOUNDER_CHAPTERS: FounderChapter[] = [
   {
-    heading: "Why local",
+    heading: "Why Local",
     photo: { src: "/thenest.jpg", alt: "Tessa Miller waving in front of The Nest", width: 1179, height: 1567 },
     paragraphs: [
       "Call me a crazy optimist, but I believe a lot of the world's problems can be solved by shifting our focus to our local communities.",
@@ -42,7 +42,7 @@ const FOUNDER_CHAPTERS: FounderChapter[] = [
     ],
   },
   {
-    heading: "How it started",
+    heading: "How It Started",
     photo: { src: "/about-nest-shelves.jpg", alt: "Shelves of vintage kitchenware and household goods at The Nest", width: 1600, height: 1068 },
     paragraphs: [
       "I started Check Local First after receiving a ton of positive feedback from creating a local holiday shopping guide called the Reno Nice List. As depressed as I get at the state of the world and humanity sometimes, I got a boost from realizing that there are a lot of people out there who want to shop small and local and support their neighbors instead of greedy billionaires.",
@@ -50,7 +50,7 @@ const FOUNDER_CHAPTERS: FounderChapter[] = [
     ],
   },
   {
-    heading: "Convenience isn't everything",
+    heading: "Convenience Isn't Everything",
     photo: { src: "/about-nest-inside.jpg", alt: "Vintage furniture and decor inside The Nest", width: 1600, height: 1064 },
     paragraphs: [
       "The thing is, we've been thoroughly programmed that convenience is king and cheap items save us money. (I could write essays about how that's not true, but we won't get into that here…) And undoing this programming and its subsequent habits is no small feat. But every journey starts with one small step.",
@@ -58,7 +58,7 @@ const FOUNDER_CHAPTERS: FounderChapter[] = [
     ],
   },
   {
-    heading: "Why I keep going",
+    heading: "Why I Keep Going",
     photo: { src: "/about-nest-storefront.jpg", alt: "The Nest storefront in Reno", width: 1600, height: 1009 },
     paragraphs: [
       "This has been a true labor of love. As a single mom small business owner, an undertaking like this is no small feat. But I keep seeing my fellow business owner friends go out of business, and things are getting tougher and tougher in my business.",
