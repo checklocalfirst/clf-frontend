@@ -1,6 +1,5 @@
 import Image from "next/image";
 import Link from "next/link";
-import JoinNowLink from "@/components/JoinNowLink";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import SearchBar from "@/components/SearchBar";
@@ -383,10 +382,12 @@ export default async function HomePage() {
         <p className="hidden md:block font-body text-[20px] text-[#e8ebe6] leading-[1.6]">
           {COPY.becomeMember.body}
         </p>
-        <JoinNowLink className="bg-[#faf6e9] md:bg-[#faf8f5] text-[#253022] font-display font-bold text-[10px] md:text-[20px] tracking-[1.8px] md:tracking-normal uppercase px-7 md:px-10 py-4 rounded-[2px] md:rounded-[100px] inline-flex items-center gap-2 hover:opacity-90 transition-opacity">
+        {/* Everyone gets the button: the membership page explains it, and its own Join
+            buttons send each person to the right signup (or hide when they can't join). */}
+        <Link href="/membership/locals" className="bg-[#faf6e9] md:bg-[#faf8f5] text-[#253022] font-display font-bold text-[10px] md:text-[20px] tracking-[1.8px] md:tracking-normal uppercase px-7 md:px-10 py-4 rounded-[2px] md:rounded-[100px] inline-flex items-center gap-2 hover:opacity-90 transition-opacity">
           {COPY.becomeMember.cta}
           <span className="hidden md:block"><ChevronRight color="#253022" /></span>
-        </JoinNowLink>
+        </Link>
       </section>
 
       {/* ════════════════════════════════
