@@ -3,9 +3,9 @@
 import { useState, type ReactNode } from "react";
 import { adminPhotoStatus, type AdminPhoto } from "@/lib/admin/photos";
 import { focusStyle, type FocalPoint } from "@/lib/photos/focus";
-import { allSpots, sameSpot, spotKey, spotLabel, spotOfPhotoType, MAIN_SPOT, FEATURE_SPOT, PORTRAIT_SPOT, TIMELINE_SLOTS, milestoneSpot, type PhotoSpot, type SingleSpot } from "@/lib/photos/model";
+import { allSpots, sameSpot, spotKey, spotLabel, spotOfPhotoType, GALLERY_SPOT, MAIN_SPOT, FEATURE_SPOT, PORTRAIT_SPOT, TIMELINE_SLOTS, milestoneSpot, type PhotoSpot, type SingleSpot } from "@/lib/photos/model";
 import { moveBefore, nudge, sameOrder } from "@/lib/photos/reorder";
-import { photoDragProps, usePhotoDrop } from "@/lib/photos/usePhotoDrop";
+import { photoDragProps, useIgnoreStrayFileDrops, usePhotoDrop } from "@/lib/photos/usePhotoDrop";
 import PhotoFramer, { shapesForPlacement, FRAME_SHAPES } from "@/components/photos/PhotoFramer";
 import SortablePhotoGrid from "@/components/photos/SortablePhotoGrid";
 import PhotoStatusBadge from "@/components/photos/PhotoStatusBadge";
@@ -24,6 +24,11 @@ export interface AdminPhotoBoardProps {
   onFocus: (photo: AdminPhoto, point: FocalPoint | null) => Promise<void>;
   onApproveToggle: (photo: AdminPhoto, approved: boolean) => void;
   onDelete: (photo: AdminPhoto) => void;
+  /**
+   * Photo files dragged in from the computer, dropped on a spot (uploaded into it) or into
+   * the gallery (uploaded there, landing before the photo now at `beforeIndex`).
+   */
+  onFiles?: (files: File[], spot: PhotoSpot, beforeIndex?: number) => void;
 }
 
 const isApproved = (photo: AdminPhoto) => adminPhotoStatus(photo) === "approved" && Boolean(photo.photo_url);
@@ -161,6 +166,7 @@ function SingleSpotBox({
   help,
   shape,
   onDropPhoto,
+  onFiles,
   children,
 }: {
   spot: SingleSpot;
@@ -168,9 +174,10 @@ function SingleSpotBox({
   help: string;
   shape: "square" | "wide";
   onDropPhoto: (photoId: number) => void;
+  onFiles?: (files: File[]) => void;
   children: ReactNode;
 }) {
-  const { dragging, dropProps } = usePhotoDrop({ onPhoto: onDropPhoto });
+  const { dragging, dropProps } = usePhotoDrop({ onPhoto: onDropPhoto, onFiles });
   return (
     <div {...dropProps} data-spot={spotKey(spot)} className={`flex flex-col gap-2 rounded-[14px] p-2 transition-colors ${dragging ? "bg-[#f0f5ee] outline-2 outline-dashed outline-[#2c4a34]" : ""}`}>
       {photo ? (
@@ -202,7 +209,9 @@ function SectionHeading({ title, help }: { title: string; help: string }) {
  * spot to put it there, or between gallery photos to set the order; "Adjust" chooses which
  * part of it its frame shows. Hidden and declined photos are listed last.
  */
-export default function AdminPhotoBoard({ photos, onMoveToSpot, onReorder, onFocus, onApproveToggle, onDelete }: AdminPhotoBoardProps) {
+export default function AdminPhotoBoard({ photos, onMoveToSpot, onReorder, onFocus, onApproveToggle, onDelete, onFiles }: AdminPhotoBoardProps) {
+  // A photo file dropped between the boxes stays on this page.
+  useIgnoreStrayFileDrops();
   const { main, feature, gallery, portrait, milestones, others } = arrangeAdminPhotos(photos);
   const galleryIds = gallery.map((photo) => photo.id);
   const [adjusting, setAdjusting] = useState<AdminPhoto | null>(null);
@@ -243,7 +252,7 @@ export default function AdminPhotoBoard({ photos, onMoveToSpot, onReorder, onFoc
   return (
     <div className="flex flex-col gap-8">
       <p className="font-body text-[13px] text-[#596155]">
-        Laid out like the listing. Drag a photo to where you want it, and use Adjust to choose what shows in its frame.
+        Laid out like the listing. Drag a photo to where you want it, or drag one in from your computer, and use Adjust to choose what shows in its frame.
       </p>
 
       <section className="flex flex-col gap-2" aria-label="Main photo">
@@ -253,7 +262,8 @@ export default function AdminPhotoBoard({ photos, onMoveToSpot, onReorder, onFoc
           photo={main}
           shape="wide"
           onDropPhoto={dropOnSpot(MAIN_SPOT)}
-          help={gallery.length > 0 ? "Drag a photo here to make it the main photo. Until then, the first gallery photo shows here." : "Drag a photo here to make it the main photo."}
+          onFiles={onFiles && ((files) => onFiles(files, MAIN_SPOT))}
+          help={gallery.length > 0 ? "Drag a photo here, from this page or your computer, to make it the main photo. Until then, the first gallery photo shows here." : "Drag a photo here, from this page or your computer, to make it the main photo."}
         >
           {main && tile(main, "wide")}
         </SingleSpotBox>
@@ -262,7 +272,7 @@ export default function AdminPhotoBoard({ photos, onMoveToSpot, onReorder, onFoc
       <section className="flex flex-col gap-2" aria-label="Feature photo">
         <SectionHeading title="Feature photo" help="Beside About on a computer, and first in the photo row on a phone. Usually the outside of the shop." />
         <div className="max-w-[240px]">
-          <SingleSpotBox spot={FEATURE_SPOT} photo={feature} shape="square" onDropPhoto={dropOnSpot(FEATURE_SPOT)} help={gallery.length > 0 ? "Drag the outside of the shop, or another photo to show off, here. Until then, the first gallery photo shows beside About." : "Drag the outside of the shop, or another photo to show off, here."}>
+          <SingleSpotBox spot={FEATURE_SPOT} photo={feature} shape="square" onDropPhoto={dropOnSpot(FEATURE_SPOT)} onFiles={onFiles && ((files) => onFiles(files, FEATURE_SPOT))} help={gallery.length > 0 ? "Drag the outside of the shop, or another photo to show off, here. Until then, the first gallery photo shows beside About." : "Drag the outside of the shop, or another photo to show off, here."}>
             {feature && tile(feature, "square")}
           </SingleSpotBox>
         </div>
@@ -274,7 +284,8 @@ export default function AdminPhotoBoard({ photos, onMoveToSpot, onReorder, onFoc
           items={gallery}
           label="Gallery, in listing order"
           onDrop={dropInGallery}
-          empty={<p className="font-body text-[13px] text-[#596155]">No gallery photos yet. Drag a photo here to add it to the gallery.</p>}
+          onFiles={onFiles && ((files, beforeIndex) => onFiles(files, GALLERY_SPOT, beforeIndex))}
+          empty={<p className="font-body text-[13px] text-[#596155]">No gallery photos yet. Drag a photo here, from this page or your computer, to add it to the gallery.</p>}
           renderItem={(photo, index) =>
             tile(
               photo,
@@ -295,7 +306,7 @@ export default function AdminPhotoBoard({ photos, onMoveToSpot, onReorder, onFoc
       <section className="flex flex-col gap-2" aria-label="Owner photo">
         <SectionHeading title="Owner photo" help="Shown with Meet the Owner." />
         <div className="max-w-[240px]">
-          <SingleSpotBox spot={PORTRAIT_SPOT} photo={portrait} shape="square" onDropPhoto={dropOnSpot(PORTRAIT_SPOT)} help="Drag a photo of the owner here.">
+          <SingleSpotBox spot={PORTRAIT_SPOT} photo={portrait} shape="square" onDropPhoto={dropOnSpot(PORTRAIT_SPOT)} onFiles={onFiles && ((files) => onFiles(files, PORTRAIT_SPOT))} help="Drag a photo of the owner here.">
             {portrait && tile(portrait, "square")}
           </SingleSpotBox>
         </div>
@@ -307,7 +318,7 @@ export default function AdminPhotoBoard({ photos, onMoveToSpot, onReorder, onFoc
           {milestones.map(({ spot, photo }) => (
             <div key={spotKey(spot)} className="flex flex-col gap-1">
               <p className="px-2 font-body text-[12px] font-semibold text-[#423926]">{spotLabel(spot)}</p>
-              <SingleSpotBox spot={spot} photo={photo} shape="square" onDropPhoto={dropOnSpot(spot)} help="Drag a photo here.">
+              <SingleSpotBox spot={spot} photo={photo} shape="square" onDropPhoto={dropOnSpot(spot)} onFiles={onFiles && ((files) => onFiles(files, spot))} help="Drag a photo here.">
                 {photo && tile(photo, "square")}
               </SingleSpotBox>
             </div>
