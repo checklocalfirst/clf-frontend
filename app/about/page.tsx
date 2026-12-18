@@ -6,11 +6,13 @@ import Footer from "@/components/Footer";
 import SearchBar from "@/components/SearchBar";
 import RoleAwareLink from "@/components/RoleAwareLink";
 
-// A chapter is a short heading, a photo and a few paragraphs. Photos are shown
-// whole (never cropped), so each one carries the image's real width and height.
+// A chapter is a short heading, a photo and a few paragraphs. On desktop the photo
+// is cropped to a square beside the text (`focus` is the CSS object-position that
+// keeps the subject in frame); on phones it is shown whole, so each photo carries
+// its real width and height.
 type StoryChapter = {
   heading: string;
-  photo: { src: string; alt: string; width: number; height: number };
+  photo: { src: string; alt: string; width: number; height: number; focus?: string };
   paragraphs: string[];
 };
 
@@ -52,7 +54,7 @@ const STORY_CHAPTERS: StoryChapter[] = [
 const FOUNDER_CHAPTERS: StoryChapter[] = [
   {
     heading: "Why Local",
-    photo: { src: "/thenest.jpg", alt: "Tessa Miller waving in front of The Nest", width: 1179, height: 1567 },
+    photo: { src: "/thenest.jpg", alt: "Tessa Miller waving in front of The Nest", width: 1179, height: 1567, focus: "50% 35%" },
     paragraphs: [
       "Call me a crazy optimist, but I believe a lot of the world's problems can be solved by shifting our focus to our local communities.",
       "My name is Tessa and I own the Nest, a vintage boutique right here in Reno. I've been in business in this area for over 20 years now. In that time, I've seen us go from looking up mom and pop businesses in the phone book and going to them in the flesh to getting cheap crap delivered to our doors through online shopping.",
@@ -118,7 +120,7 @@ export default function AboutPage() {
 
       {/* Desktop */}
       <section className="hidden md:flex flex-col items-center bg-[#faf6e9] px-10 lg:px-20 pt-16 pb-[64px]">
-        <h1 className="font-display font-bold text-[64px] text-[#151814] uppercase leading-[1.1] text-center mb-20">
+        <h1 className="font-display font-bold text-[64px] text-[#151814] uppercase leading-[1.1] text-center mb-12">
           {COPY.storyDesktopHeading}
         </h1>
         <ChapterRows chapters={STORY_CHAPTERS} />
@@ -140,11 +142,11 @@ export default function AboutPage() {
       {/* ════════════════════════════════
           BOTTOM — desktop only
       ════════════════════════════════ */}
-      <section className="hidden md:flex flex-col items-center gap-12 bg-[#faf6e9] px-10 lg:px-20 py-[120px]">
+      <section className="hidden md:flex flex-col items-center gap-12 bg-[#faf6e9] px-10 lg:px-20 pt-16 pb-24">
         {/* Founder block: chapters with the photo on alternating sides */}
         <div className="flex flex-col w-full max-w-[1120px]">
           <p className="font-display font-bold text-[13px] text-tan-ink uppercase tracking-widest mb-5">{COPY.founderEyebrowDesktop}</p>
-          <h2 className="font-display font-bold text-[40px] text-[#151814] mb-14">{COPY.founderHeading}</h2>
+          <h2 className="font-display font-bold text-[40px] text-[#151814] mb-10">{COPY.founderHeading}</h2>
           <ChapterRows
             chapters={FOUNDER_CHAPTERS}
             closing={
@@ -210,23 +212,21 @@ export default function AboutPage() {
   );
 }
 
-// Desktop: one row per chapter, the photo switching sides each time.
+// Desktop: one row per chapter, a square photo switching sides each time.
 // `closing` (e.g. a signature) goes under the last chapter's text.
 function ChapterRows({ chapters, closing }: { chapters: StoryChapter[]; closing?: ReactNode }) {
   return (
-    <div className="flex flex-col gap-24 w-full max-w-[1120px]">
+    <div className="flex flex-col gap-14 w-full max-w-[1120px]">
       {chapters.map((chapter, i) => (
-        <div key={chapter.heading} className="grid grid-cols-2 gap-16 items-center [&>*]:min-w-0">
-          <div className={i % 2 === 1 ? "order-2" : undefined}>
+        <div key={chapter.heading} className="grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-12 items-center [&>*]:min-w-0 [&:nth-child(even)]:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+          <div className={`relative aspect-square rounded-[12px] overflow-hidden ${i % 2 === 1 ? "order-2" : ""}`}>
             <Image
               src={chapter.photo.src}
               alt={chapter.photo.alt}
-              width={chapter.photo.width}
-              height={chapter.photo.height}
-              sizes="(min-width: 1280px) 560px, 45vw"
-              // Tall photos are capped at about 600px high; wide ones fill the column.
-              style={{ width: `min(100%, ${Math.round((600 * chapter.photo.width) / chapter.photo.height)}px)` }}
-              className="h-auto mx-auto rounded-[12px]"
+              fill
+              sizes="(min-width: 1280px) 440px, 35vw"
+              className="object-cover"
+              style={{ objectPosition: chapter.photo.focus ?? "center" }}
             />
           </div>
           <div className="flex flex-col gap-5">
