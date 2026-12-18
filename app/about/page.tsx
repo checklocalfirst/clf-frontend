@@ -6,13 +6,11 @@ import Footer from "@/components/Footer";
 import SearchBar from "@/components/SearchBar";
 import RoleAwareLink from "@/components/RoleAwareLink";
 
-// A chapter is a short heading, a photo and a few paragraphs. On desktop the photo
-// is cropped to a square beside the text (`focus` is the CSS object-position that
-// keeps the subject in frame); on phones it is shown whole, so each photo carries
-// its real width and height.
+// A chapter is a short heading, a photo and a few paragraphs. The photo is cropped
+// to a square (`focus` is the CSS object-position that keeps the subject in frame).
 type StoryChapter = {
   heading: string;
-  photo: { src: string; alt: string; width: number; height: number; focus?: string };
+  photo: { src: string; alt: string; focus?: string };
   paragraphs: string[];
 };
 
@@ -28,21 +26,21 @@ export const metadata: Metadata = {
 const STORY_CHAPTERS: StoryChapter[] = [
   {
     heading: "Shopping Local Should Be Easy",
-    photo: { src: "/basket.JPG", alt: "A shopper carrying a basket of fresh vegetables", width: 1206, height: 1786 },
+    photo: { src: "/basket.JPG", alt: "A shopper carrying a basket of fresh vegetables" },
     paragraphs: [
       "Everyone wants to shop locally - but it's not always easy. Check Local First makes it convenient to find, support, and invest in the local businesses that make our community what it is. When shopping local is simple, people do more of it, and the whole community is better for it.",
     ],
   },
   {
     heading: "One Place To Look",
-    photo: { src: "/renomarket.JPG", alt: "A row of local vendor booths at a Reno market", width: 1536, height: 2304 },
+    photo: { src: "/renomarket.JPG", alt: "A row of local vendor booths at a Reno market" },
     paragraphs: [
       "So we built Check Local First to fix exactly that: one place to actually find the local businesses in Reno, without wading through ads, chains, or guesswork.",
     ],
   },
   {
     heading: "Real People, Real Places",
-    photo: { src: "/people.JPG", alt: "Neighbors walking through a Reno market", width: 1536, height: 2304 },
+    photo: { src: "/people.JPG", alt: "Neighbors walking through a Reno market" },
     paragraphs: [
       "Real people, real places, real stories — every purchase here is a small reinvestment in the neighbors, makers, and small businesses that make this city ours. When you join, you're not just signing up — you're becoming part of a community that chooses local first.",
     ],
@@ -54,7 +52,7 @@ const STORY_CHAPTERS: StoryChapter[] = [
 const FOUNDER_CHAPTERS: StoryChapter[] = [
   {
     heading: "Why Local",
-    photo: { src: "/thenest.jpg", alt: "Tessa Miller waving in front of The Nest", width: 1179, height: 1567, focus: "50% 35%" },
+    photo: { src: "/thenest.jpg", alt: "Tessa Miller waving in front of The Nest", focus: "50% 35%" },
     paragraphs: [
       "Call me a crazy optimist, but I believe a lot of the world's problems can be solved by shifting our focus to our local communities.",
       "My name is Tessa and I own the Nest, a vintage boutique right here in Reno. I've been in business in this area for over 20 years now. In that time, I've seen us go from looking up mom and pop businesses in the phone book and going to them in the flesh to getting cheap crap delivered to our doors through online shopping.",
@@ -62,7 +60,7 @@ const FOUNDER_CHAPTERS: StoryChapter[] = [
   },
   {
     heading: "How It Started",
-    photo: { src: "/about-nest-shelves.jpg", alt: "Shelves of vintage kitchenware and household goods at The Nest", width: 1600, height: 1068 },
+    photo: { src: "/about-nest-shelves.jpg", alt: "Shelves of vintage kitchenware and household goods at The Nest" },
     paragraphs: [
       "I started Check Local First after receiving a ton of positive feedback from creating a local holiday shopping guide called the Reno Nice List. As depressed as I get at the state of the world and humanity sometimes, I got a boost from realizing that there are a lot of people out there who want to shop small and local and support their neighbors instead of greedy billionaires.",
       "Friends began to constantly text asking where they could get toilet brushes and non-toxic hand soap and all sorts of random necessities locally. And I would oblige, but it got me thinking that if we had a resource where you could search for these things, then people would be more likely to shop small and local.",
@@ -70,7 +68,7 @@ const FOUNDER_CHAPTERS: StoryChapter[] = [
   },
   {
     heading: "Convenience Isn't Everything",
-    photo: { src: "/about-nest-inside.jpg", alt: "Vintage furniture and decor inside The Nest", width: 1600, height: 1064 },
+    photo: { src: "/about-nest-inside.jpg", alt: "Vintage furniture and decor inside The Nest" },
     paragraphs: [
       "The thing is, we've been thoroughly programmed that convenience is king and cheap items save us money. (I could write essays about how that's not true, but we won't get into that here…) And undoing this programming and its subsequent habits is no small feat. But every journey starts with one small step.",
       "It has become hard to argue with the luxury of perceived convenience these days. That's why I thought if we could make a searchable directory of trusted local businesses, then it would be easier to Check Local First before sending our hard earned money out of the community to line the pockets of a handful of billionaires.",
@@ -78,7 +76,7 @@ const FOUNDER_CHAPTERS: StoryChapter[] = [
   },
   {
     heading: "Why I Keep Going",
-    photo: { src: "/about-nest-storefront.jpg", alt: "The Nest storefront in Reno", width: 1600, height: 1009 },
+    photo: { src: "/about-nest-storefront.jpg", alt: "The Nest storefront in Reno" },
     paragraphs: [
       "This has been a true labor of love. As a single mom small business owner, an undertaking like this is no small feat. But I keep seeing my fellow business owner friends go out of business, and things are getting tougher and tougher in my business.",
       "I believe so strongly in this, and I am not the type to go down without a fight. Supporting small businesses and my local community isn't just a schtick for me. It's a way of life.",
@@ -244,20 +242,22 @@ function ChapterRows({ chapters, closing }: { chapters: StoryChapter[]; closing?
   );
 }
 
-// Phone: each chapter's photo, full width and uncropped, above its text.
+// Phone: each chapter's square photo, full width, above its text.
 function ChapterStack({ chapters, closing }: { chapters: StoryChapter[]; closing?: ReactNode }) {
   return (
     <div className="flex flex-col gap-[44px]">
       {chapters.map((chapter, i) => (
         <div key={chapter.heading} className="flex flex-col gap-[18px]">
-          <Image
-            src={chapter.photo.src}
-            alt={chapter.photo.alt}
-            width={chapter.photo.width}
-            height={chapter.photo.height}
-            sizes="100vw"
-            className="w-full h-auto"
-          />
+          <div className="relative aspect-square w-full overflow-hidden">
+            <Image
+              src={chapter.photo.src}
+              alt={chapter.photo.alt}
+              fill
+              sizes="100vw"
+              className="object-cover"
+              style={{ objectPosition: chapter.photo.focus ?? "center" }}
+            />
+          </div>
           <div className="flex flex-col gap-[14px] px-[28px]">
             <h3 className="font-display font-bold text-[15px] text-[#253022] uppercase tracking-[0.5px] leading-[22px]">
               {chapter.heading}
