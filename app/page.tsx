@@ -423,7 +423,7 @@ export default async function HomePage() {
         </div>
         {/* Pictures for pointer users; the handle above is the same link for everyone else. */}
         <div className="flex gap-[2px] h-[128px]">
-          {FOLLOW_PHOTOS.map(({ src, position }) => (
+          {FOLLOW_PHOTOS.slice(0, 3).map(({ src, position }) => (
             <a key={src} href={INSTAGRAM_URL} target="_blank" rel="noopener noreferrer" tabIndex={-1} aria-hidden="true" className="flex-1 relative overflow-hidden">
               <Image src={src} alt="" fill sizes="33vw" className="object-cover" style={{ objectPosition: position }} />
             </a>
