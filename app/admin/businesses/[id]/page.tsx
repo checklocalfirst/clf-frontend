@@ -60,6 +60,7 @@ const EDIT_RULES: FieldRules<keyof AdminBusinessEditInput> = {
 
 const EDIT_FIELDS = {
   business_tier: { label: "Tier", id: "business_tier" },
+  premium_until: { label: "Free Premium until", id: "admin_premium_until" },
   name: "Business name",
   description: "Description",
   address: "Street address",
@@ -112,11 +113,13 @@ function buildForm(business: BusinessFull): AdminBusinessEditInput {
     timeline_description_2: business.timeline_description_2 ?? "",
     timeline_description_3: business.timeline_description_3 ?? "",
     business_tier: business.business_tier,
+    premium_until: business.premium_until ?? "",
     latitude: business.latitude ?? undefined,
     longitude: business.longitude ?? undefined,
     neighborhood: business.neighborhood ?? "",
     address_label: business.address_label ?? "",
     hide_address: !!business.hide_address,
+    multiple_owners: !!business.multiple_owners,
     show_phone: business.show_phone,
     show_email: business.show_email,
     show_hours: business.show_hours,
@@ -202,7 +205,7 @@ export default function AdminBusinessProfilePage() {
     // validates url/number fields whenever they're present at all, and "" fails both
     // (e.g. an unset website_url, or a blank timeline_year coercing to 0).
     const patch: AdminBusinessEditInput = {};
-    const { address_label, hide_address, private_contact_name, private_contact_email, ...rest } = form;
+    const { address_label, hide_address, multiple_owners, private_contact_name, private_contact_email, premium_until, ...rest } = form;
     for (const [key, value] of Object.entries(rest) as [keyof AdminBusinessEditInput, unknown][]) {
       if (value === "") continue;
       if (value !== undefined) (patch as Record<string, unknown>)[key] = value;
@@ -211,11 +214,18 @@ export default function AdminBusinessProfilePage() {
     const label = (address_label ?? "").trim();
     if (label !== (business.address_label ?? "")) patch.address_label = label;
     if (hide_address !== !!business.hide_address) patch.hide_address = hide_address;
+    if (multiple_owners !== !!business.multiple_owners) patch.multiple_owners = multiple_owners;
     // The private contact can be cleared, so it's sent (as null when blank) only when changed.
     const contactName = (private_contact_name ?? "").trim();
     if (contactName !== (business.private_contact_name ?? "")) patch.private_contact_name = contactName || null;
     const contactEmail = (private_contact_email ?? "").trim();
     if (contactEmail !== (business.private_contact_email ?? "")) patch.private_contact_email = contactEmail || null;
+    // Free Premium end date: sent only when changed (null clears it). Left alone on an
+    // upgrade to Premium, the API fills in three months from today.
+    // A move down to Basic clears it on the API's side.
+    if (rest.business_tier === "premium" && (premium_until ?? "") !== (business.premium_until ?? "")) {
+      patch.premium_until = premium_until || null;
+    }
     // Optional key — only send it when admin actually edited hours, never as
     // null/partial.
     if (hours) patch.hours = hours;
@@ -358,6 +368,34 @@ export default function AdminBusinessProfilePage() {
           <option value="premium">Premium</option>
         </FormField>
 
+        {form.business_tier === "premium" && (
+          <FormField
+            label="Free Premium until"
+            {...editor.field("premium_until")}
+            type="date"
+            value={form.premium_until ?? ""}
+            onChange={(e) => set("premium_until", e.target.value)}
+            hint={
+              business.business_tier === "premium"
+                ? "Premium is free for them until this date. They get a reminder email before then, and they stay on Premium unless they choose Basic. If they already pay for Premium, leave this blank."
+                : "When you save, this is set to 3 months from today. You can pick a different date."
+            }
+          />
+        )}
+        {business.business_tier === "premium" && business.premium_until && (
+          <p className="font-body text-[13px] text-[#596155] -mt-2">
+            Owner&apos;s choice for after that day:{" "}
+            <strong>
+              {business.premium_choice === "basic"
+                ? "Switch to Basic"
+                : business.premium_choice === "premium"
+                  ? "Keep Premium"
+                  : "not chosen yet (they'll stay on Premium)"}
+            </strong>
+            . They get a reminder email 3 days before.
+          </p>
+        )}
+
         <p className="font-body text-[12px] text-[#596155]">
           Changes to the name, description, about the owner and timeline text go live when you save, and show as
           &ldquo;by admin&rdquo; in that field&apos;s history. Owners&apos; own edits are reviewed on the{" "}
@@ -453,6 +491,12 @@ export default function AdminBusinessProfilePage() {
         <FormField label="Website" {...editor.field("website_url")} value={form.website_url ?? ""} onChange={(e) => set("website_url", e.target.value)} normalize={normalizeUrl} onNormalize={(v) => set("website_url", v)} />
         <FormField label="Meet the owner" {...editor.field("about_owner")} as="textarea" value={form.about_owner ?? ""} onChange={(e) => set("about_owner", e.target.value)} />
         <ReviewedFieldHistory field="about_owner" edits={business.text_edits} live={business.about_owner ?? null} />
+        <SwitchRow
+          label="More than one owner"
+          detail={'The listing says "Meet the owners" instead of "Meet the owner".'}
+          checked={!!form.multiple_owners}
+          onChange={(next) => set("multiple_owners", next)}
+        />
         <div className="flex flex-col gap-4 sm:flex-row">
           <FormField label="Facebook" {...editor.field("facebook_url")} value={form.facebook_url ?? ""} onChange={(e) => set("facebook_url", e.target.value)} normalize={normalizeFacebook} onNormalize={(v) => set("facebook_url", v)} className="flex-1" />
           <FormField label="Instagram" {...editor.field("instagram_url")} value={form.instagram_url ?? ""} onChange={(e) => set("instagram_url", e.target.value)} normalize={normalizeInstagram} onNormalize={(v) => set("instagram_url", v)} className="flex-1" />

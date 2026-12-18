@@ -9,7 +9,7 @@ import JoinNowLink from "@/components/JoinNowLink";
 export const metadata: Metadata = {
   title: "Business Membership",
   description:
-    "Compare Check Local First's Community and Premium business membership tiers — directory listing, homepage rotation, featured placement, and more.",
+    "Compare Check Local First's Basic and Premium business membership tiers — directory listing, homepage rotation, featured placement, and more.",
   alternates: { canonical: "/membership/businesses" },
 };
 
@@ -108,11 +108,11 @@ const COPY = {
     "Every membership includes a directory profile. Choose a tier that fits how visible you want your business to be.",
   pricingCta: "Join Now →",
   community: {
-    tier: "COMMUNITY",
+    tier: "BASIC",
   },
   premium: {
     tier: "PREMIUM",
-    everythingLine: "Everything in Community",
+    everythingLine: "Everything in Basic",
   },
 };
 

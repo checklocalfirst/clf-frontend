@@ -72,6 +72,8 @@ export interface CheckoutIntent {
   amount_due_cents: number;
   discount: CheckoutDiscount | null;
   subscription_id: string;
+  /** Nothing is charged, and the promo doesn't start, until the listing goes live. Missing from an older API. */
+  starts_at_go_live?: boolean;
 }
 
 export interface CheckoutInput {
@@ -97,6 +99,8 @@ export interface BillingSync {
   billing_status: BillingStatus;
   plan: Plan;
   current_period_end: string | null;
+  /** True while nothing has been charged yet: billing starts the day the listing goes live. */
+  starts_at_go_live?: boolean;
 }
 
 export function syncBusinessBilling(token: string, businessSlug: string): Promise<BillingSync> {

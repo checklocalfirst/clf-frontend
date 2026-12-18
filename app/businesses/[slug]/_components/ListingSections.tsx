@@ -59,6 +59,11 @@ export default function ListingSections({ listing, photos, discount, afterHero }
   // A tall hero photo has the address, hours and buttons beside it on a computer.
   const beside = !!heroPhoto && heroShape(heroPhoto) === "tall";
   const ownerPhoto = photos.find((p) => p.photo_type === "owner");
+  // Beside About on a computer, first in the photo row on a phone: the feature photo (API
+  // 060), or else the first gallery photo, so every listing with photos has one there
+  // (Tessa, Dec 2026). On a computer the photo row then doesn't repeat it.
+  const featurePhoto = photos.find((p) => p.photo_type === "feature") ?? gallery[0];
+  const rowPhotos = featurePhoto ? gallery.filter((p) => p.id !== featurePhoto.id) : gallery;
   const timeline = timelineEntries(listing, photos);
   const ownerBio = listing.about_owner?.trim();
 
@@ -77,12 +82,16 @@ export default function ListingSections({ listing, photos, discount, afterHero }
       />
       {afterHero}
 
-      <AboutSection description={listing.description} />
+      <AboutSection description={listing.description} featurePhoto={featurePhoto ? toCardPhoto(featurePhoto) : null} businessName={listing.name} />
 
-      <BusinessGallery photos={gallery.map((p) => ({ id: p.id, ...toCardPhoto(p) }))} businessName={listing.name} />
+      <BusinessGallery
+        photos={rowPhotos.map((p) => ({ id: p.id, ...toCardPhoto(p) }))}
+        phoneLead={featurePhoto ? { id: featurePhoto.id, ...toCardPhoto(featurePhoto) } : null}
+        businessName={listing.name}
+      />
 
       {ownerBio && (
-        <OwnerSection bio={ownerBio} photoUrl={ownerPhoto?.photo_url ?? null} photoStyle={focusStyle(ownerPhoto)} firstName={listing.users?.first_name ?? listing.name} businessName={listing.name} />
+        <OwnerSection bio={ownerBio} photoUrl={ownerPhoto?.photo_url ?? null} photoStyle={focusStyle(ownerPhoto)} businessName={listing.name} multipleOwners={!!listing.multiple_owners} />
       )}
 
       {timeline.length > 0 && <TimelineSection entries={timeline} visitHref={mapsUrl ?? listing.website_url} businessName={listing.name} />}

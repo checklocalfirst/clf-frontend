@@ -8,6 +8,7 @@ import type { Business, BusinessStatus } from "@/lib/directory";
 import { placeLine } from "@/lib/listing/address";
 import DataTable, { type Column } from "@/components/dashboard/DataTable";
 import Pager from "@/components/dashboard/Pager";
+import PremiumCheckinPanel from "@/components/admin/PremiumCheckinPanel";
 
 const STATUS_BADGE: Record<BusinessStatus, string> = {
   pending: "bg-[#faf6e9] text-[#8a6d1f] border-[#e0c56b]",
@@ -110,6 +111,8 @@ export default function AdminBusinessesPage() {
           <Pager page={data.pagination.page} totalPages={data.pagination.totalPages} onPageChange={setPage} />
         </>
       )}
+
+      <PremiumCheckinPanel />
     </div>
   );
 }

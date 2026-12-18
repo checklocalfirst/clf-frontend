@@ -10,7 +10,7 @@ import SaveBusinessesLink from "@/components/SaveBusinessesLink";
 import RoleAwareLink from "@/components/RoleAwareLink";
 import TextWithBreaks from "@/components/TextWithBreaks";
 import { getEnrichedBusinesses } from "@/lib/directory";
-import { INSTAGRAM_URL } from "@/lib/site";
+import { FOLLOW_PHOTOS, INSTAGRAM_URL } from "@/lib/site";
 import { placeLine } from "@/lib/listing/address";
 import { skipsImageOptimiser } from "@/lib/photos/storageUrls";
 
@@ -26,9 +26,6 @@ const IMG = {
   wordmarkMobile:  "/clfheadlogo.png",
   aboutMobile:     "/mainpage1.JPG",
   aboutDesktop:    "/market.JPG",
-  ig1:             "/breadcompany.JPG",
-  ig2:             "/farmers1.JPG",
-  ig3:             "/modestmix.JPG",
   ig4:             "/sasquatchsnacks.jpg",
 };
 
@@ -84,7 +81,7 @@ const COPY = {
   followCommunity: {
     mobileHeading: "Follow the community",
     desktopHeading: "Follow THE COMMUNITY",
-    handle: "@checklocalfirst",
+    handle: "@checklocalfirstreno",
   },
 };
 
@@ -426,15 +423,11 @@ export default async function HomePage() {
         </div>
         {/* Pictures for pointer users; the handle above is the same link for everyone else. */}
         <div className="flex gap-[2px] h-[128px]">
-          <a href={INSTAGRAM_URL} target="_blank" rel="noopener noreferrer" tabIndex={-1} aria-hidden="true" className="flex-1 relative overflow-hidden">
-            <Image src={IMG.ig1} alt="" fill sizes="33vw" className="object-cover" />
-          </a>
-          <a href={INSTAGRAM_URL} target="_blank" rel="noopener noreferrer" tabIndex={-1} aria-hidden="true" className="flex-1 relative overflow-hidden">
-            <Image src={IMG.ig2} alt="" fill sizes="33vw" className="object-cover" />
-          </a>
-          <a href={INSTAGRAM_URL} target="_blank" rel="noopener noreferrer" tabIndex={-1} aria-hidden="true" className="flex-1 relative overflow-hidden">
-            <Image src={IMG.ig3} alt="" fill sizes="33vw" className="object-cover" />
-          </a>
+          {FOLLOW_PHOTOS.map(({ src, position }) => (
+            <a key={src} href={INSTAGRAM_URL} target="_blank" rel="noopener noreferrer" tabIndex={-1} aria-hidden="true" className="flex-1 relative overflow-hidden">
+              <Image src={src} alt="" fill sizes="33vw" className="object-cover" style={{ objectPosition: position }} />
+            </a>
+          ))}
         </div>
       </section>
 
