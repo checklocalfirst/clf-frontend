@@ -71,6 +71,13 @@ describe("Local brands you'll find here (a shop's listing)", () => {
     render(<CarriedBrands brands={[{ slug: "blooming-meraki", name: "Blooming Meraki", city: "Reno", category: "Gifts & Specialty", primary_photo: null }]} />);
     const section = screen.getByRole("region", { name: "Local brands you'll find here" });
     expect(within(section).getByRole("link").getAttribute("href")).toBe("/businesses/blooming-meraki");
+    expect(section.querySelector("img")).toBeNull();
+  });
+
+  it("joins several brands into one line", () => {
+    const brand = (name: string) => ({ slug: name.toLowerCase().replace(/ /g, "-"), name, city: null, category: null, primary_photo: null });
+    render(<CarriedBrands brands={[brand("Blooming Meraki"), brand("Modest Mix Teas"), brand("Third Brand")]} />);
+    expect(screen.getByRole("region").textContent).toBe("Local brands you'll find here: Blooming Meraki, Modest Mix Teas and Third Brand");
   });
 
   it("shows nothing for a shop that carries no listed brands", () => {

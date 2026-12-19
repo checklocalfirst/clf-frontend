@@ -85,9 +85,8 @@ export default function ListingSections({ listing, photos, discount, afterHero }
 
       <AboutSection description={listing.description} featurePhoto={featurePhoto ? toCardPhoto(featurePhoto) : null} businessName={listing.name} />
 
-      {/* The shops that carry this business, and the brands this shop carries (API 061). */}
+      {/* The shops that carry this business (API 061). */}
       <WhereToFindUs businessName={listing.name} stockists={listing.stockists ?? []} hasStorefront={!!details.streetAddress} />
-      <CarriedBrands brands={listing.carried_brands ?? []} />
 
       <BusinessGallery
         photos={rowPhotos.map((p) => ({ id: p.id, ...toCardPhoto(p) }))}
@@ -100,6 +99,9 @@ export default function ListingSections({ listing, photos, discount, afterHero }
       )}
 
       {timeline.length > 0 && <TimelineSection entries={timeline} visitHref={mapsUrl ?? listing.website_url} businessName={listing.name} />}
+
+      {/* The brands this shop carries (API 061): one line at the very end, so the layout above never changes. */}
+      <CarriedBrands brands={listing.carried_brands ?? []} />
     </>
   );
 }

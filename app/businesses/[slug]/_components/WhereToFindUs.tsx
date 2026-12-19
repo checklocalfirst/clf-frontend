@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { joinNames, listingSubtitle, splitStockists, stockistHref, type LinkedListing, type Stockist } from "@/lib/listing/stockists";
 import { WHERE_TO_FIND_US_ID } from "./FindUsAt";
 import PlaceCards, { type PlaceCard } from "./PlaceCards";
@@ -24,18 +25,26 @@ export function WhereToFindUs({ businessName, stockists, hasStorefront }: { busi
   return <PlaceCards id={WHERE_TO_FIND_US_ID} title="Where to find us" intro={intro} cards={cards.map(stockistCard)} footer={footer} />;
 }
 
-/** "Local brands you'll find here": on a shop's listing, the brands that list it as a place to find them. */
+/**
+ * "Local brands you'll find here": on a shop's listing, one quiet line of links at the very
+ * bottom of the page, so it never changes the page's layout (Tessa, Dec 2026: cards here
+ * "mess up all the spacing"). Nothing for a shop that carries no listed brands.
+ */
 export function CarriedBrands({ brands }: { brands: readonly LinkedListing[] }) {
   if (brands.length === 0) return null;
-  const cards = brands.map(
-    (brand): PlaceCard => ({
-      key: brand.slug,
-      name: brand.name,
-      subtitle: listingSubtitle(brand),
-      photo: brand.primary_photo,
-      href: `/businesses/${encodeURIComponent(brand.slug)}`,
-      external: false,
-    }),
+  return (
+    <section aria-label="Local brands you'll find here" className="bg-[#faf6e9] px-[16px] md:px-[64px] py-[24px] md:py-[32px] border-t border-[#dbe0d9]">
+      <p className="font-body text-[14px] md:text-[18px] text-[rgba(66,57,38,0.8)] leading-[1.6]">
+        <span className="font-display font-bold text-[#423926]">Local brands you&apos;ll find here: </span>
+        {brands.map((brand, i) => (
+          <span key={brand.slug}>
+            {i > 0 && (i === brands.length - 1 ? " and " : ", ")}
+            <Link href={`/businesses/${encodeURIComponent(brand.slug)}`} className="underline underline-offset-[3px] text-terracotta-ink hover:text-terracotta-hover transition-colors">
+              {brand.name}
+            </Link>
+          </span>
+        ))}
+      </p>
+    </section>
   );
-  return <PlaceCards title="Local brands you'll find here" cards={cards} />;
 }
