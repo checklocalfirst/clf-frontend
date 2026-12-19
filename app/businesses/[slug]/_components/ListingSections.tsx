@@ -11,6 +11,7 @@ import HeroPhoto from "./HeroPhoto";
 import ListingIntro, { IntroBeside } from "./ListingIntro";
 import OwnerSection from "./OwnerSection";
 import TimelineSection, { type TimelineEntry } from "./TimelineSection";
+import { CarriedBrands, WhereToFindUs } from "./WhereToFindUs";
 
 export interface ListingSectionsProps {
   listing: PublicListing;
@@ -83,6 +84,10 @@ export default function ListingSections({ listing, photos, discount, afterHero }
       {afterHero}
 
       <AboutSection description={listing.description} featurePhoto={featurePhoto ? toCardPhoto(featurePhoto) : null} businessName={listing.name} />
+
+      {/* The shops that carry this business, and (one line) the brands this shop carries (API 061). */}
+      <WhereToFindUs businessName={listing.name} stockists={listing.stockists ?? []} hasStorefront={!!details.streetAddress} />
+      <CarriedBrands brands={listing.carried_brands ?? []} />
 
       <BusinessGallery
         photos={rowPhotos.map((p) => ({ id: p.id, ...toCardPhoto(p) }))}

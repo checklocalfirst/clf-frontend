@@ -3,6 +3,7 @@ import BusinessHoursButton from "@/components/BusinessHoursButton";
 import FavoriteButton from "@/components/FavoriteButton";
 import TrackedLink from "@/components/TrackedLink";
 import type { PublicDetails, PublicListing } from "@/lib/listing/public";
+import FindUsAt from "./FindUsAt";
 import SocialLinks from "./SocialLinks";
 
 const backCls = "font-body text-[20px] text-[rgba(66,57,38,0.8)] hover:opacity-70 transition-opacity";
@@ -110,7 +111,7 @@ function DesktopContact({ listing, details, stacked }: IntroProps & { stacked: b
 
 /**
  * On a computer, beside a tall hero photo: the buttons first, from the top of the photo,
- * then where to find the business and the hours, then save and social links, all centered under
+ * then where to find the business and the hours, then the shops that carry it ("Find us at"), then save and social links, all centered under
  * the buttons. HeroPhoto
  * places it; phones never show it (they keep ListingIntro's stacked layout above the photo).
  */
@@ -122,6 +123,7 @@ export function IntroBeside(props: IntroProps) {
         <DesktopContact {...props} stacked />
       </div>
       <PlaceInfo {...props} centered />
+      <FindUsAt stockists={listing.stockists ?? []} hasStorefront={!!props.details.streetAddress} centered />
       <div className="flex items-center justify-center gap-[12px]">
         <FavoriteButton businessId={listing.id} slug={listing.slug} className={favoriteCls} />
         <SocialLinks slug={listing.slug} urls={socialUrls(listing)} />
@@ -164,6 +166,7 @@ export default function ListingIntro({ beside = false, ...props }: IntroProps & 
           <div className="flex flex-col gap-[10px] min-w-0">
             {name}
             <PlaceInfo {...props} />
+            <FindUsAt stockists={listing.stockists ?? []} hasStorefront={!!details.streetAddress} className="mt-[12px]" />
           </div>
           <div className="flex items-center gap-[16px] flex-shrink-0">
             <DesktopContact {...props} stacked={false} />
@@ -187,6 +190,7 @@ export default function ListingIntro({ beside = false, ...props }: IntroProps & 
           {listing.name.toUpperCase()}
         </h1>
         <PlaceInfo {...props} className="mt-[16px]" />
+        <FindUsAt stockists={listing.stockists ?? []} hasStorefront={!!details.streetAddress} className="mt-[16px]" />
         {details.phone && (
           <CallButton
             slug={listing.slug}
