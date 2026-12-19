@@ -261,19 +261,22 @@ export default function AdminBusinessProfilePage() {
     if (!token) return;
     if (!next) {
       setFeatured(token, business.id, false)
-        .then(() => setBusiness({ ...business, is_featured: false }))
+        .then(() => {
+          setBusiness({ ...business, is_featured: false });
+          toast.success("Skipped. The next business in turn is featured now.");
+        })
         .catch((err) => toast.error(err instanceof ApiError ? err.message : "Couldn't update."));
       return;
     }
     confirm.ask({
-      title: "Feature this business?",
-      body: "Only one business can be featured at a time — this will remove the current featured business, if any.",
+      title: "Feature this business today?",
+      body: "It takes the home page spot for the rest of today. The spot moves to the next Premium business in turn tomorrow, as it does every day.",
       danger: false,
-      confirmLabel: "Feature this business",
+      confirmLabel: "Feature it today",
       onConfirm: async () => {
         await setFeatured(token, business.id, true);
         setBusiness({ ...business, is_featured: true });
-        toast.success("Business featured.");
+        toast.success("Featured for the rest of today.");
       },
     });
   }
@@ -341,6 +344,12 @@ export default function AdminBusinessProfilePage() {
           <span className="font-body text-[14px] text-[#423926]">Featured (homepage hero)</span>
           <Toggle checked={business.is_featured} onChange={handleFeaturedToggle} disabled={!isPremium} label="Featured (homepage hero)" />
         </div>
+        {isPremium && (
+          <p className="font-body text-[12px] text-[#596155]">
+            The home page features a different Premium business with a photo every day, taking turns. Switch this on to
+            feature this one for the rest of today, or off to skip to the next business now.
+          </p>
+        )}
         <div className="flex items-center justify-between">
           <span className="font-body text-[14px] text-[#423926]">In carousel</span>
           <Toggle checked={business.in_carousel} onChange={handleCarouselToggle} disabled={!isPremium} label="In carousel" />
