@@ -26,14 +26,14 @@ export function WhereToFindUs({ businessName, stockists, hasStorefront }: { busi
 }
 
 /**
- * "Local brands you'll find here": on a shop's listing, one quiet line of links at the very
- * bottom of the page, so it never changes the page's layout (Tessa, Dec 2026: cards here
- * "mess up all the spacing"). Nothing for a shop that carries no listed brands.
+ * "Local brands you'll find here": on a shop's listing, one quiet line of links under About,
+ * above the photos (Tessa, Dec 2026: cards here "mess up all the spacing"). Nothing for a
+ * shop that carries no listed brands.
  */
 export function CarriedBrands({ brands }: { brands: readonly LinkedListing[] }) {
   if (brands.length === 0) return null;
   return (
-    <section aria-label="Local brands you'll find here" className="bg-[#faf6e9] px-[16px] md:px-[64px] py-[24px] md:py-[32px] border-t border-[#dbe0d9]">
+    <section aria-label="Local brands you'll find here" className="bg-[#faf6e9] px-[16px] md:px-[64px] pb-[24px] md:pb-[40px]">
       <p className="font-body text-[14px] md:text-[18px] text-[rgba(66,57,38,0.8)] leading-[1.6]">
         <span className="font-display font-bold text-[#423926]">Local brands you&apos;ll find here: </span>
         {brands.map((brand, i) => (
