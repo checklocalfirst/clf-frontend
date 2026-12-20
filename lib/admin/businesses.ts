@@ -4,15 +4,24 @@ import { readDeletedBusiness, type BusinessProfileInput, type DeletedBusiness } 
 import { isLocationType, type LocationType } from "../listing/types";
 import { readAdminTextEdits, type AdminTextEdit } from "./textHistory";
 
-/** One page of every business, newest first; `status` narrows it in the API, so the pages and totals match. */
+/** How the admin list is ordered: newest first (the API's default) or A to Z by name. */
+export type AdminBusinessSort = "newest" | "name";
+
+/**
+ * One page of every business, newest first or A to Z. `status` and `q` (any part of the
+ * name) narrow it in the API, so the pages and totals match what is shown.
+ */
 export function listAdminBusinesses(
   token: string,
-  params: { page?: number; limit?: number; status?: BusinessStatus } = {}
+  params: { page?: number; limit?: number; status?: BusinessStatus; q?: string; sort?: AdminBusinessSort } = {}
 ): Promise<Paginated<Business>> {
   const qs = new URLSearchParams();
   if (params.page) qs.set("page", String(params.page));
   if (params.limit) qs.set("limit", String(params.limit));
   if (params.status) qs.set("status", params.status);
+  const q = params.q?.trim();
+  if (q) qs.set("q", q);
+  if (params.sort && params.sort !== "newest") qs.set("sort", params.sort);
   const query = qs.toString();
   return apiFetch<Paginated<Business>>(`/admin/businesses${query ? `?${query}` : ""}`, { token });
 }
