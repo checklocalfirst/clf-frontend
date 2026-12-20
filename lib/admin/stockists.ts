@@ -45,3 +45,21 @@ export function saveAdminStockists(token: string, businessId: number, stockists:
     body: JSON.stringify({ stockists }),
   });
 }
+
+/** The other side: the brands this business (a shop) carries. Same links, seen from the shop. */
+export interface CarriedBrandsData {
+  brands: ShopOption[];
+  brand_options: ShopOption[];
+}
+
+export function getAdminCarriedBrands(token: string, shopId: number): Promise<CarriedBrandsData> {
+  return apiFetch<CarriedBrandsData>(`/admin/businesses/${shopId}/carried-brands`, { token });
+}
+
+export function saveAdminCarriedBrands(token: string, shopId: number, brandIds: number[]): Promise<CarriedBrandsData> {
+  return apiFetch<CarriedBrandsData>(`/admin/businesses/${shopId}/carried-brands`, {
+    method: "PUT",
+    token,
+    body: JSON.stringify({ brand_ids: brandIds }),
+  });
+}
