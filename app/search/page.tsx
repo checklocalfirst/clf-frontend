@@ -37,7 +37,7 @@ const COPY = {
   nearYouHeading: "Businesses Near You",
   nearAreaHeading: (area: string) => `Businesses Near ${area}`,
   nearbyNote: (miles: number, place: string) =>
-    `Closest first, within ${miles} miles of ${place}. Online-only businesses aren\u2019t listed here.`,
+    `Within ${miles} miles of ${place}. Online-only businesses aren\u2019t listed here, and farmers\u2019 market sellers show up while the market is open.`,
   yourLocation: "you",
   searchEverywhere: "Search everywhere instead",
   allBusinessesHeading: "All Businesses",
