@@ -1,0 +1,113 @@
+"use client";
+
+import Link from "next/link";
+import { useAuth } from "@/lib/auth";
+import { useApiResource } from "@/lib/useApiResource";
+import { getListingsBoard, groupByStage, STAGES, type BoardListing, type BoardStage } from "@/lib/team/listingsBoard";
+
+const linkClass = "text-[#2c4a34] underline hover:text-[#253022]";
+
+/**
+ * The listings board: every business, grouped by where its listing is, with what it's
+ * waiting on. Team accounts see business names and the parts still to do, never owners'
+ * private details. Admins also get a link to each listing's admin page.
+ */
+export default function ListingsBoardPage() {
+  const { user } = useAuth();
+  const isAdmin = user?.accountType === "admin";
+  const { data, loading, error } = useApiResource(getListingsBoard);
+  const groups = data ? groupByStage(data) : null;
+
+  return (
+    <div className="flex flex-col gap-6 max-w-[900px]">
+      <div className="flex flex-col gap-2">
+        <Link href="/admin/team" className="font-body text-[13px] text-[#b7a78c] hover:text-[#423926] transition-colors w-fit">
+          ← Back to Team home
+        </Link>
+        <h2 className="font-display font-bold text-[24px] text-[#423926]">Listings board</h2>
+        <p className="font-body text-[15px] text-[#596155]">
+          Every business and what its listing is waiting on. A listing needs a main photo before it goes live.
+        </p>
+      </div>
+
+      {loading && !data && <p className="font-body text-[14px] text-[#596155]">Loading…</p>}
+      {error && <p className="font-body text-[14px] text-red-600">{error}</p>}
+
+      {groups && (
+        <>
+          <ul className="grid grid-cols-2 md:grid-cols-4 gap-3" aria-label="How many in each stage">
+            {STAGES.map(({ stage, title }) => (
+              <li key={stage}>
+                <a href={`#${stage}`} className="block bg-white border border-[#dbe0d9] rounded-[12px] px-4 py-3 hover:border-[#b7a78c] transition-colors">
+                  <span className="block font-display font-bold text-[24px] text-[#423926]">{groups[stage].length}</span>
+                  <span className="block font-body text-[13px] text-[#596155]">{title}</span>
+                </a>
+              </li>
+            ))}
+          </ul>
+
+          {STAGES.map(({ stage, title, about }) => (
+            <section key={stage} id={stage} className="flex flex-col gap-3 scroll-mt-24">
+              <div>
+                <h3 className="font-display font-bold text-[18px] text-[#423926]">
+                  {title} <span className="text-[#b7a78c]">({groups[stage].length})</span>
+                </h3>
+                <p className="font-body text-[13px] text-[#596155]">{about}</p>
+              </div>
+              {groups[stage].length === 0 ? (
+                <p className="font-body text-[14px] text-[#596155] italic">None right now.</p>
+              ) : (
+                <ul className="flex flex-col gap-2">
+                  {groups[stage].map((listing) => (
+                    <BoardRow key={listing.business_id} listing={listing} stage={stage} isAdmin={isAdmin} />
+                  ))}
+                </ul>
+              )}
+            </section>
+          ))}
+        </>
+      )}
+    </div>
+  );
+}
+
+function BoardRow({ listing, stage, isAdmin }: { listing: BoardListing; stage: BoardStage; isAdmin: boolean }) {
+  return (
+    <li className="bg-white border border-[#dbe0d9] rounded-[12px] px-4 py-3 flex flex-col gap-2">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+        <span className="font-display font-bold text-[15px] text-[#423926]">{listing.name}</span>
+        <span className="flex flex-wrap gap-x-4 font-body text-[13px]">
+          <span className="text-[#596155]">{listing.percent}% filled in</span>
+          {stage === "live" && (
+            <Link href={`/businesses/${listing.slug}`} className={linkClass}>
+              See listing
+            </Link>
+          )}
+          {isAdmin && (
+            <Link href={`/admin/businesses/${listing.business_id}`} className={linkClass}>
+              Open in admin
+            </Link>
+          )}
+        </span>
+      </div>
+      {listing.waiting_on.length > 0 && <Chips label="Waiting on" items={listing.waiting_on} strong />}
+      {listing.could_add.length > 0 && <Chips label="Could add" items={listing.could_add} />}
+    </li>
+  );
+}
+
+function Chips({ label, items, strong = false }: { label: string; items: string[]; strong?: boolean }) {
+  return (
+    <div className="flex flex-wrap items-center gap-2 font-body text-[13px]">
+      <span className="text-[#596155]">{label}:</span>
+      {items.map((item) => (
+        <span
+          key={item}
+          className={strong ? "rounded-full px-3 py-[2px] bg-[#f9dca4] text-[#423926]" : "rounded-full px-3 py-[2px] bg-[#f1ede4] text-[#596155]"}
+        >
+          {item}
+        </span>
+      ))}
+    </div>
+  );
+}

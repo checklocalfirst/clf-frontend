@@ -11,6 +11,7 @@ import { TEAM_HOME } from "@/lib/accountAreas";
 const LINKS: NavLink[] = [
   { label: "Overview", href: "/admin" },
   { label: "Team home", href: TEAM_HOME },
+  { label: "Listings board", href: `${TEAM_HOME}/listings` },
   { label: "Needs attention", href: "/admin/needs-attention" },
   { label: "Reviews", href: "/admin/reviews" },
   { label: "Businesses", href: "/admin/businesses" },
@@ -25,7 +26,10 @@ const LINKS: NavLink[] = [
 ];
 
 /** What team accounts (staff and interns) see in the sidebar: only the team pages. */
-const TEAM_LINKS: NavLink[] = [{ label: "Team home", href: TEAM_HOME }];
+const TEAM_LINKS: NavLink[] = [
+  { label: "Team home", href: TEAM_HOME },
+  { label: "Listings board", href: `${TEAM_HOME}/listings` },
+];
 
 /**
  * The admin area's frame. Its NeedsAttentionProvider is the one needs-attention fetch for the
