@@ -12,8 +12,6 @@ const LINKS: NavLink[] = [
   { label: "Overview", href: "/admin" },
   { label: "Team home", href: TEAM_HOME },
   { label: "Listings board", href: `${TEAM_HOME}/listings` },
-  { label: "Needs attention", href: "/admin/needs-attention" },
-  { label: "Reviews", href: "/admin/reviews" },
   { label: "Businesses", href: "/admin/businesses" },
   { label: "Discounts", href: "/admin/discounts" },
   { label: "Analytics", href: "/admin/analytics" },
@@ -52,15 +50,11 @@ export default function AdminShell({ children }: { children: ReactNode }) {
 }
 
 function AdminFrame({ children }: { children: ReactNode }) {
-  // Both badges come from the shared GET /admin/needs-attention. Reviews counts new
-  // listings, photos and suggested edits (PLAN §14).
+  // From the shared GET /admin/needs-attention: new listings, photos and suggested edits
+  // waiting on the board's Approve tab (it took over Reviews and Needs attention, 2026-12-21).
   const counts = useAdminNavCounts();
   const links = LINKS.map((link) =>
-    link.href === "/admin/needs-attention"
-      ? { ...link, badge: counts.needsAttention, badgeLabel: "to look at" }
-      : link.href === "/admin/reviews"
-        ? { ...link, badge: counts.reviewsPending, badgeLabel: "waiting" }
-        : link
+    link.href === `${TEAM_HOME}/listings` ? { ...link, badge: counts.reviewsPending, badgeLabel: "to approve" } : link
   );
 
   return (

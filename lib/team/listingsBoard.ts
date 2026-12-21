@@ -31,6 +31,8 @@ export interface BoardListing {
   contact_count?: number;
   /** The business's public Instagram link, for a quick DM. */
   instagram_url?: string | null;
+  /** The owner pressed Submit, so it waits on the Approve tab. Missing from older APIs. */
+  submitted?: boolean;
   /** The listing's own phone and email and the owner's first name. Missing from older APIs. */
   contact?: { owner_first_name: string | null; phone: string | null; email: string | null };
 }
@@ -132,4 +134,11 @@ export function logContact(
 
 export function removeContact(token: string, businessId: number, contactId: number): Promise<void> {
   return apiFetch<void>(`/team/listings/${businessId}/contacts/${contactId}`, { method: "DELETE", token });
+}
+
+/** Where an old /admin/needs-attention?tab=… link now goes on the listings board. */
+export function needsAttentionHref(tab: string | undefined): string {
+  if (tab === "signup-problems") return "/admin/team/listings?tab=signup-problems";
+  if (tab === "ready") return "/admin/team/listings?tab=approve&type=listings";
+  return "/admin/team/listings?tab=reminders";
 }

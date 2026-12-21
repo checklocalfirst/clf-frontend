@@ -120,7 +120,7 @@ const chip = (on: boolean) =>
   }`;
 
 /**
- * /admin/reviews (PLAN §14): new listings, photos and suggested text edits, one card per
+ * The listings board's Approve tab (was /admin/reviews, PLAN §14): new listings, photos and suggested text edits, one card per
  * business, oldest waiting first. A decided item leaves its card for "Ready to send" at
  * the top; one Save sends them all, and each owner gets one email.
  */
@@ -183,7 +183,12 @@ export default function ReviewsPage({ initialType = "all" }: { initialType?: Rev
 
   function chooseType(next: ReviewType) {
     setType(next);
-    router.replace(next === "all" ? "/admin/reviews" : `/admin/reviews?type=${next}`, { scroll: false });
+    // Keep the page's other parameters (the listings board's ?tab=approve).
+    const params = new URLSearchParams(window.location.search);
+    if (next === "all") params.delete("type");
+    else params.set("type", next);
+    const query = params.toString();
+    router.replace(query ? `${window.location.pathname}?${query}` : window.location.pathname, { scroll: false });
   }
 
   /** A change that isn't a finished decision: typing a note, choosing Decline. */
