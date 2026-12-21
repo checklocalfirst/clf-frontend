@@ -1,7 +1,7 @@
 "use client";
 
 // The two "where to find" editors (API 061), shared by the admin "Shops & brands" tab and the
-// owner dashboard's "Where to Find Us" page. Each page passes its own load/save calls and wording.
+// owner dashboard's "Shops & Brands" page. Each page passes its own load/save calls and wording.
 
 import { useState, type ReactNode } from "react";
 import { useToken } from "@/lib/auth";

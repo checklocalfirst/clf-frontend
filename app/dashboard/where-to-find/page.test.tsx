@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import WhereToFindUsPage from "./page";
+import ShopsAndBrandsPage from "./page";
 
 const api = vi.hoisted(() => ({
   saveMyStockists: vi.fn(),
@@ -38,10 +38,10 @@ vi.mock("@/lib/useApiResource", () => ({
 
 afterEach(cleanup);
 
-describe("owner dashboard: Where to Find Us", () => {
+describe("owner dashboard: Shops & Brands", () => {
   it("shows both parts in the owner's words, with a link that isn't live yet kept", async () => {
-    render(<WhereToFindUsPage />);
-    expect(screen.getByRole("heading", { name: "Where to Find Us" })).toBeTruthy();
+    render(<ShopsAndBrandsPage />);
+    expect(screen.getByRole("heading", { name: "Shops & Brands" })).toBeTruthy();
     expect(screen.getByRole("heading", { name: "Shops, markets and pop-ups that sell your products" })).toBeTruthy();
     expect(screen.getByRole("heading", { name: "Local brands you sell" })).toBeTruthy();
     expect(await screen.findByText(/isn.t live yet, so the listing shows its name without a link/)).toBeTruthy();
@@ -49,7 +49,7 @@ describe("owner dashboard: Where to Find Us", () => {
 
   it("saves the places in order, for this owner's business", async () => {
     api.saveMyStockists.mockResolvedValue({ stockists: [], shop_options: [] });
-    render(<WhereToFindUsPage />);
+    render(<ShopsAndBrandsPage />);
     await screen.findByText(/isn.t live yet/);
     fireEvent.click(screen.getByRole("button", { name: "+ Add a place" }));
     const names = screen.getAllByLabelText("Name shown");
@@ -64,7 +64,7 @@ describe("owner dashboard: Where to Find Us", () => {
 
   it("adds a live brand from the list", async () => {
     api.saveMyCarriedBrands.mockResolvedValue({ brands: [{ id: 3, name: "The Nest", slug: "the-nest", status: "approved" }], brand_options: [] });
-    render(<WhereToFindUsPage />);
+    render(<ShopsAndBrandsPage />);
     const select = (await screen.findByLabelText("Add a brand")) as HTMLSelectElement;
     await waitFor(() => expect(select.options.length).toBe(2));
     fireEvent.change(select, { target: { value: "3" } });

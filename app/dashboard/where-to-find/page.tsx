@@ -9,14 +9,14 @@ import { getMyCarriedBrands, getMyStockists, saveMyCarriedBrands, saveMyStockist
  * pop-ups that sell their products, and, for a shop, the local brands it sells. Same links as
  * the admin "Shops & brands" tab.
  */
-export default function WhereToFindUsPage() {
+export default function ShopsAndBrandsPage() {
   const { business } = useBusiness();
   return (
     <div className="flex flex-col gap-6">
       <div>
-        <h2 className="font-display font-bold text-[24px] text-[#423926]">Where to Find Us</h2>
+        <h2 className="font-display font-bold text-[24px] text-[#423926]">Shops &amp; Brands</h2>
         <p className="font-body text-[14px] text-[#596155] mt-2 max-w-[640px]">
-          Help shoppers find you around town. Fill in whichever part fits your business, or both. Leave a part empty if it doesn&apos;t apply.
+          Connect your listing with other local businesses: the shops that sell your products, and the local brands you sell. Fill in whichever part fits your business, or both. Leave a part empty if it doesn&apos;t apply.
         </p>
       </div>
       <ShopsThatCarryThisBrand
