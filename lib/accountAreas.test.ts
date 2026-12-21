@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { accountLinks, canUseBusinessDashboard } from "./accountAreas";
+import { accountHomeFor, accountLinks, canUseBusinessDashboard, teamCanOpen } from "./accountAreas";
 
 describe("accountLinks", () => {
   it("gives most people one dashboard", () => {
@@ -26,5 +26,21 @@ describe("canUseBusinessDashboard", () => {
     expect(canUseBusinessDashboard({ accountType: "admin", ownsBusiness: true })).toBe(true);
     expect(canUseBusinessDashboard({ accountType: "admin" })).toBe(false);
     expect(canUseBusinessDashboard({ accountType: "user", ownsBusiness: true })).toBe(false);
+  });
+});
+
+describe("team accounts", () => {
+  it("land on Team home, with one dashboard in the menu", () => {
+    expect(accountHomeFor("team")).toBe("/admin/team");
+    expect(accountLinks({ accountType: "team" })).toEqual([{ href: "/admin/team", label: "Team Dashboard" }]);
+    expect(canUseBusinessDashboard({ accountType: "team", ownsBusiness: true })).toBe(false);
+  });
+
+  it("can open the team pages and nothing else in the admin area", () => {
+    expect(teamCanOpen("/admin/team")).toBe(true);
+    expect(teamCanOpen("/admin/team/listings")).toBe(true);
+    expect(teamCanOpen("/admin")).toBe(false);
+    expect(teamCanOpen("/admin/users")).toBe(false);
+    expect(teamCanOpen("/admin/teammates")).toBe(false);
   });
 });

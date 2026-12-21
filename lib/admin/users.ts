@@ -28,8 +28,21 @@ export interface AdminUserDetail extends AdminUser {
 export const ACCOUNT_TYPE_LABELS: Record<AccountType, string> = {
   user: "Shopper",
   business: "Business owner",
+  team: "Team",
   admin: "Admin",
 };
+
+/** The access levels an admin can give someone (business owners aren't changed here). */
+export type AccessLevel = Extract<AccountType, "user" | "team" | "admin">;
+
+/** Member, team (staff and interns) or admin. Admin-only; refuses your own account and the last admin. */
+export function setAdminUserAccess(token: string, id: string, level: AccessLevel): Promise<{ user_id: string; account_type: AccessLevel }> {
+  return apiFetch(`/admin/users/${id}/access`, {
+    method: "PUT",
+    token,
+    body: JSON.stringify({ account_type: level }),
+  });
+}
 
 export function listAdminUsers(
   token: string,

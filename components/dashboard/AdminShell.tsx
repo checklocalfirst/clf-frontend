@@ -5,9 +5,12 @@ import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import SidebarNav, { type NavLink } from "@/components/dashboard/SidebarNav";
 import { NeedsAttentionProvider, useAdminNavCounts } from "@/components/admin/NeedsAttentionProvider";
+import { useAuth } from "@/lib/auth";
+import { TEAM_HOME } from "@/lib/accountAreas";
 
 const LINKS: NavLink[] = [
   { label: "Overview", href: "/admin" },
+  { label: "Team home", href: TEAM_HOME },
   { label: "Needs attention", href: "/admin/needs-attention" },
   { label: "Reviews", href: "/admin/reviews" },
   { label: "Businesses", href: "/admin/businesses" },
@@ -21,8 +24,22 @@ const LINKS: NavLink[] = [
   { label: "Activity", href: "/admin/activity" },
 ];
 
-/** The admin area's frame. Its NeedsAttentionProvider is the one needs-attention fetch for the nav and the pages. */
+/** What team accounts (staff and interns) see in the sidebar: only the team pages. */
+const TEAM_LINKS: NavLink[] = [{ label: "Team home", href: TEAM_HOME }];
+
+/**
+ * The admin area's frame. Its NeedsAttentionProvider is the one needs-attention fetch for the
+ * nav and the pages. Team accounts get a smaller frame without it: that data is admin-only.
+ */
 export default function AdminShell({ children }: { children: ReactNode }) {
+  const { user } = useAuth();
+  if (user?.accountType === "team") {
+    return (
+      <Frame title="Team" links={TEAM_LINKS}>
+        {children}
+      </Frame>
+    );
+  }
   return (
     <NeedsAttentionProvider>
       <AdminFrame>{children}</AdminFrame>
@@ -43,13 +60,21 @@ function AdminFrame({ children }: { children: ReactNode }) {
   );
 
   return (
+    <Frame title="Admin" links={links}>
+      {children}
+    </Frame>
+  );
+}
+
+function Frame({ title, links, children }: { title: string; links: NavLink[]; children: ReactNode }) {
+  return (
     <>
       <Header />
       <main className="bg-[#faf8f5] min-h-[calc(100vh-96px)] px-4 md:px-16 py-10 md:py-14">
         <div className="max-w-[1280px] mx-auto flex flex-col md:flex-row gap-8 md:gap-12">
           <aside className="md:w-[220px] flex-shrink-0">
             <h1 className="font-display font-bold text-[13px] text-[#b7a78c] uppercase tracking-widest mb-4 px-4 md:px-0">
-              Admin
+              {title}
             </h1>
             <SidebarNav links={links} />
           </aside>

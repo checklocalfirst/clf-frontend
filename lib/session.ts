@@ -8,7 +8,8 @@
 
 import { readTokenClaims } from "./tokenClaims";
 
-export type AccountType = "user" | "business" | "admin";
+/** "team" is staff and interns: the team side of the admin area only (lib/accountAreas.ts). */
+export type AccountType = "user" | "business" | "team" | "admin";
 
 export interface Session {
   user_id: string;
@@ -47,7 +48,7 @@ function hasStorage(): boolean {
 }
 
 function isAccountType(value: unknown): value is AccountType {
-  return value === "user" || value === "business" || value === "admin";
+  return value === "user" || value === "business" || value === "team" || value === "admin";
 }
 
 /**

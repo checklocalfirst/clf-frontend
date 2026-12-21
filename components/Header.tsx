@@ -24,6 +24,7 @@ const MEMBERSHIP_LINKS = [
 const HOME_LINK_LABEL: Record<AccountType, string> = {
   admin: "Dashboard",
   business: "Dashboard",
+  team: "Dashboard",
   user: "My Account",
 };
 
