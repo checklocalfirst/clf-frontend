@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { useAuth } from "@/lib/auth";
 import { formatDate } from "@/lib/dates";
+import { normalizePhoneForDisplay } from "@/lib/normalize";
 import ContactHistory from "@/components/team/ContactHistory";
 import { useApiResource } from "@/lib/useApiResource";
 import {
@@ -38,7 +39,7 @@ export default function ListingsBoardPage() {
         </Link>
         <h2 className="font-display font-bold text-[24px] text-[#423926]">Listings board</h2>
         <p className="font-body text-[15px] text-[#596155]">
-          Every business and what its listing is waiting on, split into what we can do ourselves (from their website
+          Every business, how to reach its owner, and what its listing is waiting on, split into what we can do ourselves (from their website
           and Instagram) and what only the owner can give us. Yellow items are needed before a listing can go live,
           including a main photo.
         </p>
@@ -121,6 +122,7 @@ function BoardRow({
           )}
         </span>
       </div>
+      <ReachOwner contact={listing.contact} />
       {listing.we_can_do.length > 0 && <Chips label="We can do it" items={listing.we_can_do} />}
       {listing.need_from_owner.length > 0 && <Chips label="Need from the owner" items={listing.need_from_owner} />}
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1 font-body text-[13px]">
@@ -152,6 +154,32 @@ function BoardRow({
       </div>
       {open && <ContactHistory businessId={listing.business_id} businessName={listing.name} onChanged={onChanged} />}
     </li>
+  );
+}
+
+/** Who the owner is and how to reach them, from the listing's own phone and email. */
+function ReachOwner({ contact }: { contact: BoardListing["contact"] }) {
+  if (!contact || (!contact.owner_first_name && !contact.phone && !contact.email)) return null;
+  const formatted = contact.phone ? normalizePhoneForDisplay(contact.phone) : null;
+  const phone = formatted?.ok ? formatted.value : contact.phone;
+  return (
+    <p className="flex flex-wrap gap-x-4 gap-y-1 font-body text-[13px] text-[#596155]">
+      {contact.owner_first_name && (
+        <span>
+          Owner: <span className="text-[#423926]">{contact.owner_first_name}</span>
+        </span>
+      )}
+      {contact.phone && (
+        <a href={`tel:${contact.phone.replace(/[^\d+]/g, "")}`} className={linkClass}>
+          {phone}
+        </a>
+      )}
+      {contact.email && (
+        <a href={`mailto:${contact.email}`} className={linkClass}>
+          {contact.email}
+        </a>
+      )}
+    </p>
   );
 }
 

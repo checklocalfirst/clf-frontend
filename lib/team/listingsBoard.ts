@@ -1,7 +1,8 @@
 /**
  * GET /team/listings-board: every business and what its listing is waiting on, for the
- * team dashboard. Team accounts (staff and interns) read it, so it has no owner names,
- * emails, phones or addresses.
+ * team dashboard. Team accounts (staff and interns) read it. It has the listing's own
+ * phone and email and the owner's first name, so the team can reach owners; owners'
+ * login emails and private contact details stay admin-only.
  */
 import { apiFetch } from "../api";
 
@@ -30,6 +31,8 @@ export interface BoardListing {
   contact_count?: number;
   /** The business's public Instagram link, for a quick DM. */
   instagram_url?: string | null;
+  /** The listing's own phone and email and the owner's first name. Missing from older APIs. */
+  contact?: { owner_first_name: string | null; phone: string | null; email: string | null };
 }
 
 export function getListingsBoard(token: string): Promise<BoardListing[]> {
