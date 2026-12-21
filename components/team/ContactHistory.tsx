@@ -14,8 +14,10 @@ import {
   daysAgo,
   getContacts,
   logContact,
+  readEmail,
   removeContact,
   type ContactChannel,
+  type ContactEntry,
 } from "@/lib/team/listingsBoard";
 
 /** Today on the viewer's calendar, as a date input wants it: "2026-12-20". */
@@ -41,11 +43,12 @@ export default function ContactHistory({
   const token = useToken();
   const toast = useToast();
   const { data: entries, loading, error, refetch } = useApiResource((t) => getContacts(t, businessId), [businessId]);
-  const form = useFormSubmit({ idPrefix: `contact-${businessId}-`, fields: { channel: "How", contacted_at: "When", note: "Note" } });
-  const [values, setValues] = useState<{ channel: ContactChannel; date: string; note: string }>({
+  const form = useFormSubmit({ idPrefix: `contact-${businessId}-`, fields: { channel: "How", contacted_at: "When", note: "Note", message: "What you sent" } });
+  const [values, setValues] = useState<{ channel: ContactChannel; date: string; note: string; message: string }>({
     channel: "instagram",
     date: todayInput(),
     note: "",
+    message: "",
   });
 
   const handleSubmit = form.handleSubmit(async () => {
@@ -53,8 +56,9 @@ export default function ContactHistory({
     // Today means "just now"; an earlier day is logged at noon, so it lands on that day.
     const contacted_at =
       values.date && values.date !== todayInput() ? new Date(`${values.date}T12:00:00`).toISOString() : undefined;
-    await logContact(token, businessId, { channel: values.channel, note: values.note.trim() || undefined, contacted_at });
-    setValues((v) => ({ ...v, note: "" }));
+    const message = values.message.trim() || undefined;
+    await logContact(token, businessId, { channel: values.channel, note: values.note.trim() || undefined, message, contacted_at });
+    setValues((v) => ({ ...v, note: "", message: "" }));
     toast.success("Contact logged.");
     refetch();
     onChanged();
@@ -103,7 +107,9 @@ export default function ContactHistory({
                     </button>
                   )}
                 </span>
+                {entry.subject && <span className="text-[#596155]">Subject: {entry.subject}</span>}
                 {entry.note && <span className="text-[#596155]">{entry.note}</span>}
+                <EmailWords businessId={businessId} entry={entry} />
               </li>
             ))}
           </ul>
@@ -142,6 +148,16 @@ export default function ContactHistory({
           />
         </div>
         <FormField
+          as="textarea"
+          label="What you sent"
+          {...form.field("message")}
+          value={values.message}
+          maxLength={20000}
+          rows={4}
+          onChange={(e) => setValues((v) => ({ ...v, message: e.target.value }))}
+          hint="Optional. Paste the email or message you sent, so the next person can read exactly what was said."
+        />
+        <FormField
           label="Note"
           {...form.field("note")}
           value={values.note}
@@ -157,6 +173,52 @@ export default function ContactHistory({
           {form.submitting ? "Saving…" : "Log contact"}
         </button>
       </form>
+    </div>
+  );
+}
+
+/**
+ * "Read it": the exact words of a contact. A pasted message shows straight away; a website
+ * email is fetched when opened (older ones come from the email service and may be gone).
+ */
+function EmailWords({ businessId, entry }: { businessId: number; entry: ContactEntry }) {
+  const token = useToken();
+  const [open, setOpen] = useState(false);
+  const [state, setState] = useState<{ loading: boolean; text: string | null; error: string | null }>({ loading: false, text: null, error: null });
+  const canFetch = entry.source === "website" && entry.can_read && typeof entry.email_id === "number";
+  if (!entry.message && !canFetch) {
+    if (entry.source === "website" && entry.email_kind && !entry.can_read && typeof entry.email_id === "number") {
+      return <span className="text-[12px] text-[#596155] italic">Private (sign-in link or billing), so it can&apos;t be opened here.</span>;
+    }
+    return null;
+  }
+
+  async function toggle() {
+    const next = !open;
+    setOpen(next);
+    if (!next || entry.message || state.text || !token || !canFetch) return;
+    setState({ loading: true, text: null, error: null });
+    try {
+      const email = await readEmail(token, businessId, entry.email_id!);
+      setState({ loading: false, text: email.text, error: null });
+    } catch (err) {
+      setState({ loading: false, text: null, error: err instanceof Error ? err.message : "Couldn't open this email. Try again." });
+    }
+  }
+
+  const words = entry.message ?? state.text;
+  return (
+    <div className="flex flex-col gap-1">
+      <button type="button" aria-expanded={open} onClick={toggle} className="self-start text-[12px] text-[#2c4a34] underline hover:text-[#253022] cursor-pointer">
+        {open ? "Hide" : "Read it"}
+      </button>
+      {open && (
+        <div className="rounded-[8px] border border-[#dbe0d9] bg-white px-3 py-2 text-[13px] text-[#423926]">
+          {state.loading && <p className="text-[#596155]">Loading…</p>}
+          {state.error && <p className="text-red-600">{state.error}</p>}
+          {words && <p className="whitespace-pre-wrap break-words">{words}</p>}
+        </div>
+      )}
     </div>
   );
 }

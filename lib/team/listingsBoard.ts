@@ -77,7 +77,15 @@ export interface ContactEntry {
   channel: ContactChannel;
   /** The website email's template name, e.g. "finish_listing". */
   email_kind: string | null;
+  /** A website email's id, to read its exact words with readEmail. Missing from older APIs. */
+  email_id?: number | null;
+  /** Whether that email can be opened (not for sign-in links; billing ones are admin-only). */
+  can_read?: boolean;
+  /** A website email's subject line, when kept. */
+  subject?: string | null;
   note: string | null;
+  /** What a team member sent by hand, e.g. an email pasted from Gmail. */
+  message?: string | null;
   at: string;
   /** First name of whoever logged or sent it; null for automatic emails. */
   by: string | null;
@@ -127,9 +135,14 @@ export function getContacts(token: string, businessId: number): Promise<ContactE
 export function logContact(
   token: string,
   businessId: number,
-  input: { channel: ContactChannel; note?: string; contacted_at?: string }
+  input: { channel: ContactChannel; note?: string; message?: string; contacted_at?: string }
 ): Promise<{ id: number }> {
   return apiFetch(`/team/listings/${businessId}/contacts`, { method: "POST", token, body: JSON.stringify(input) });
+}
+
+/** The exact words of an email the website sent (contact history "Read it"). */
+export function readEmail(token: string, businessId: number, emailId: number): Promise<{ subject: string | null; text: string }> {
+  return apiFetch(`/team/listings/${businessId}/emails/${emailId}`, { token });
 }
 
 export function removeContact(token: string, businessId: number, contactId: number): Promise<void> {
