@@ -57,7 +57,9 @@ const SECTIONS: { heading: string; body: React.ReactNode }[] = [
         <p>
           <strong>Location data.</strong> When a business signs up, we send its address to Nominatim
           (OpenStreetMap) to resolve map coordinates, so the listing can appear in &ldquo;near
-          me&rdquo; searches.
+          me&rdquo; searches. If you tap &ldquo;Near me&rdquo;, your browser asks before sharing your
+          location with us. We round it to about a block and use it only to sort that search by
+          distance.
         </p>
         <p>
           <strong>Payment information.</strong> We never see or store your full card details. Payments
