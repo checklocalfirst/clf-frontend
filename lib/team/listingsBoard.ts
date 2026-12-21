@@ -19,6 +19,11 @@ export interface BoardListing {
   waiting_on: string[];
   /** Nice to have, not blocking, e.g. ["Owner photo", "Keywords"]. */
   could_add: string[];
+  /** The newest contact, logged by the team or emailed by the website. Missing from older APIs. */
+  last_contact?: { channel: ContactChannel; at: string; source: "team" | "website" } | null;
+  contact_count?: number;
+  /** The business's public Instagram link, for a quick DM. */
+  instagram_url?: string | null;
 }
 
 export function getListingsBoard(token: string): Promise<BoardListing[]> {
@@ -37,4 +42,85 @@ export function groupByStage(listings: readonly BoardListing[]): Record<BoardSta
   const groups: Record<BoardStage, BoardListing[]> = { ready: [], needs_work: [], live: [], not_paid: [] };
   for (const listing of listings) groups[listing.stage]?.push(listing);
   return groups;
+}
+
+/* ── Contact history (GET/POST/DELETE /team/listings/:id/contacts) ───────── */
+
+export type ContactChannel = "email" | "instagram" | "facebook" | "text" | "phone" | "in_person" | "other";
+
+/** How each way of reaching an owner reads, in the order the "Log a contact" menu offers them. */
+export const CHANNEL_LABELS: Record<ContactChannel, string> = {
+  instagram: "Instagram DM",
+  email: "Email",
+  text: "Text",
+  phone: "Phone call",
+  facebook: "Facebook message",
+  in_person: "In person",
+  other: "Other",
+};
+
+export interface ContactEntry {
+  /** Set for team entries (so they can be removed); null for an email the website sent. */
+  id: number | null;
+  source: "team" | "website";
+  channel: ContactChannel;
+  /** The website email's template name, e.g. "finish_listing". */
+  email_kind: string | null;
+  note: string | null;
+  at: string;
+  /** First name of whoever logged or sent it; null for automatic emails. */
+  by: string | null;
+  can_remove: boolean;
+}
+
+/** Website emails by template name, as the team would describe them. Unknown names read as words. */
+const EMAIL_LABELS: Record<string, string> = {
+  welcome_receipt: "Welcome email",
+  welcome_no_charge: "Welcome email",
+  finish_signup: "Reminder: finish signing up",
+  finish_listing: "Reminder: finish your listing",
+  listing_incomplete: "Reminder: finish your listing",
+  sign_in_link: "Sign-in link",
+  listing_submitted: "Listing received",
+  photos_pending: "Photos received",
+  photo_review: "Photo review results",
+  text_pending: "Wording changes received",
+  text_review: "Wording review results",
+  review_results: "Review results",
+  premium_ending: "Free Premium is ending",
+  membership_cancelled: "Membership cancelled",
+  membership_kept: "Membership kept",
+};
+
+/** What a history entry says happened, e.g. "Instagram DM" or "Website email: Reminder: finish your listing". */
+export function contactTitle(entry: Pick<ContactEntry, "source" | "channel" | "email_kind">): string {
+  if (entry.source === "website") {
+    const kind = entry.email_kind ?? "";
+    return `Website email: ${EMAIL_LABELS[kind] ?? (kind.replace(/_/g, " ") || "email")}`;
+  }
+  return CHANNEL_LABELS[entry.channel] ?? "Other";
+}
+
+/** "today", "yesterday", "3 days ago": how long since a contact, so nobody doubles up. */
+export function daysAgo(iso: string, now: Date = new Date()): string {
+  const days = Math.floor((now.getTime() - new Date(iso).getTime()) / 86_400_000);
+  if (days <= 0) return "today";
+  if (days === 1) return "yesterday";
+  return `${days} days ago`;
+}
+
+export function getContacts(token: string, businessId: number): Promise<ContactEntry[]> {
+  return apiFetch<ContactEntry[]>(`/team/listings/${businessId}/contacts`, { token });
+}
+
+export function logContact(
+  token: string,
+  businessId: number,
+  input: { channel: ContactChannel; note?: string; contacted_at?: string }
+): Promise<{ id: number }> {
+  return apiFetch(`/team/listings/${businessId}/contacts`, { method: "POST", token, body: JSON.stringify(input) });
+}
+
+export function removeContact(token: string, businessId: number, contactId: number): Promise<void> {
+  return apiFetch<void>(`/team/listings/${businessId}/contacts/${contactId}`, { method: "DELETE", token });
 }

@@ -15,3 +15,20 @@ describe("groupByStage", () => {
     expect(STAGES.map((s) => s.stage)).toEqual(["ready", "needs_work", "live", "not_paid"]);
   });
 });
+
+describe("contact history wording", () => {
+  it("names team contacts by how, and website emails by what they were", async () => {
+    const { contactTitle } = await import("./listingsBoard");
+    expect(contactTitle({ source: "team", channel: "instagram", email_kind: null })).toBe("Instagram DM");
+    expect(contactTitle({ source: "website", channel: "email", email_kind: "finish_listing" })).toBe("Website email: Reminder: finish your listing");
+    expect(contactTitle({ source: "website", channel: "email", email_kind: "something_new" })).toBe("Website email: something new");
+  });
+
+  it("says how long ago, so nobody doubles up", async () => {
+    const { daysAgo } = await import("./listingsBoard");
+    const now = new Date("2026-12-20T20:00:00Z");
+    expect(daysAgo("2026-12-20T09:00:00Z", now)).toBe("today");
+    expect(daysAgo("2026-12-19T09:00:00Z", now)).toBe("yesterday");
+    expect(daysAgo("2026-12-15T20:00:00Z", now)).toBe("5 days ago");
+  });
+});
