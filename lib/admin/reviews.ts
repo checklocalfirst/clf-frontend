@@ -288,15 +288,16 @@ export function withoutReviewed(
 }
 
 /**
- * Where the old single-kind pages now go: /admin/reviews?type=…, keeping any other
- * query parameters (PLAN §14).
+ * Where the old review pages now go: the listings board's Approve tab, filtered by
+ * ?type=…, keeping any other query parameters (PLAN §14; one board, Tessa 2026-12-21).
  */
 export function reviewsHref(type: ReviewType, params: Record<string, string | string[] | undefined> = {}): string {
   const query = new URLSearchParams();
-  query.set("type", type);
+  query.set("tab", "approve");
+  if (type !== "all") query.set("type", type);
   for (const [key, value] of Object.entries(params)) {
-    if (key === "type" || value === undefined) continue;
+    if (key === "type" || key === "tab" || value === undefined) continue;
     for (const one of Array.isArray(value) ? value : [value]) query.append(key, one);
   }
-  return `/admin/reviews?${query.toString()}`;
+  return `/admin/team/listings?${query.toString()}`;
 }

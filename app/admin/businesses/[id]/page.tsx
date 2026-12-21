@@ -45,6 +45,7 @@ import {
 } from "@/lib/normalize";
 import { useFormSubmit } from "@/lib/useFormSubmit";
 import ErrorSummary from "@/components/ErrorSummary";
+import { reviewsHref } from "@/lib/admin/reviews";
 
 // Optional everywhere on this form: blanks are left out before these run.
 const EDIT_RULES: FieldRules<keyof AdminBusinessEditInput> = {
@@ -408,7 +409,7 @@ export default function AdminBusinessProfilePage() {
         <p className="font-body text-[12px] text-[#596155]">
           Changes to the name, description, about the owner and timeline text go live when you save, and show as
           &ldquo;by admin&rdquo; in that field&apos;s history. Owners&apos; own edits are reviewed on the{" "}
-          <Link href="/admin/reviews?type=text" className="underline">Reviews page</Link>.
+          <Link href={reviewsHref("text")} className="underline">Approve tab on the listings board</Link>.
         </p>
         <FormField label="Business name" {...editor.field("name")} value={form.name ?? ""} onChange={(e) => set("name", e.target.value)} />
         <ReviewedFieldHistory field="name" edits={business.text_edits} live={business.name} />
