@@ -97,6 +97,6 @@ describe("readReviewBatchOutcome", () => {
 
 describe("reviewsHref", () => {
   it("sets the type and keeps the other parameters", () => {
-    expect(reviewsHref("photos", { status: "pending", type: "x" })).toBe("/admin/reviews?type=photos&status=pending");
+    expect(reviewsHref("photos", { status: "pending", type: "x" })).toBe("/admin/team/listings?tab=approve&type=photos&status=pending");
   });
 });

@@ -206,7 +206,7 @@ describe("AdminBusinessPhotosPage", () => {
       { id: 9, business: { id: 12, name: "Juniper Lane", slug: "juniper" }, preview_url: null, full_url: null, caption: null, uploaded_at: "2026-12-04T09:00:00Z", placement: "gallery", timeline_slot: null },
     ]);
     await renderPage();
-    expect(screen.getByRole("link", { name: "Reviews page" }).getAttribute("href")).toBe("/admin/reviews?type=photos");
+    expect(screen.getByRole("link", { name: "Approve tab on the listings board" }).getAttribute("href")).toBe("/admin/team/listings?tab=approve&type=photos");
     expect(screen.queryByText(/Photo review page/)).toBeNull();
   });
 });

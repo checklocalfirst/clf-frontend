@@ -20,6 +20,11 @@ describe("sessionFromAuthResponse", () => {
     expect(sessionFromAuthResponse(login)).toMatchObject({ accountType: "admin", ownsBusiness: true });
   });
 
+  it("accepts team accounts (staff and interns)", () => {
+    const team = { ...login, accountType: "team", user: { ...login.user, accountType: "team", ownsBusiness: false } };
+    expect(sessionFromAuthResponse(team)).toMatchObject({ accountType: "team" });
+  });
+
   it("prefers the API's fresh value over one carried from the old session", () => {
     const refreshed = { ...login, ownsBusiness: false };
     expect(sessionFromAuthResponse(refreshed)?.ownsBusiness).toBe(true);
