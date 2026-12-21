@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { groupByStage, STAGES, type BoardListing } from "./listingsBoard";
 
-const row = (name: string, stage: BoardListing["stage"]): BoardListing => ({ business_id: name.length, name, slug: name, stage, percent: 50, waiting_on: [], could_add: [] });
+const row = (name: string, stage: BoardListing["stage"]): BoardListing => ({ business_id: name.length, name, slug: name, stage, percent: 50, we_can_do: [], need_from_owner: [] });
 
 describe("groupByStage", () => {
   it("puts each listing under its stage, keeping the API's order", () => {

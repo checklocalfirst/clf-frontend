@@ -14,6 +14,7 @@ import {
   STAGES,
   type BoardListing,
   type BoardStage,
+  type BoardTodo,
 } from "@/lib/team/listingsBoard";
 
 const linkClass = "text-[#2c4a34] underline hover:text-[#253022]";
@@ -37,7 +38,9 @@ export default function ListingsBoardPage() {
         </Link>
         <h2 className="font-display font-bold text-[24px] text-[#423926]">Listings board</h2>
         <p className="font-body text-[15px] text-[#596155]">
-          Every business and what its listing is waiting on. A listing needs a main photo before it goes live.
+          Every business and what its listing is waiting on, split into what we can do ourselves (from their website
+          and Instagram) and what only the owner can give us. Yellow items are needed before a listing can go live,
+          including a main photo.
         </p>
         <p className="font-body text-[14px] text-[#596155]">
           Before you reach out to an owner, check when they were last contacted, then log what you did. Owners often
@@ -118,8 +121,8 @@ function BoardRow({
           )}
         </span>
       </div>
-      {listing.waiting_on.length > 0 && <Chips label="Waiting on" items={listing.waiting_on} strong />}
-      {listing.could_add.length > 0 && <Chips label="Could add" items={listing.could_add} />}
+      {listing.we_can_do.length > 0 && <Chips label="We can do it" items={listing.we_can_do} />}
+      {listing.need_from_owner.length > 0 && <Chips label="Need from the owner" items={listing.need_from_owner} />}
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1 font-body text-[13px]">
         <span className="text-[#596155]">
           {last ? (
@@ -152,16 +155,19 @@ function BoardRow({
   );
 }
 
-function Chips({ label, items, strong = false }: { label: string; items: string[]; strong?: boolean }) {
+/** Yellow chips are needed before the listing can go live; gray ones are extras. */
+function Chips({ label, items }: { label: string; items: BoardTodo[] }) {
   return (
     <div className="flex flex-wrap items-center gap-2 font-body text-[13px]">
       <span className="text-[#596155]">{label}:</span>
       {items.map((item) => (
         <span
-          key={item}
-          className={strong ? "rounded-full px-3 py-[2px] bg-[#f9dca4] text-[#423926]" : "rounded-full px-3 py-[2px] bg-[#f1ede4] text-[#596155]"}
+          key={item.label}
+          title={item.required ? "Needed before it can go live" : "Nice to have"}
+          className={item.required ? "rounded-full px-3 py-[2px] bg-[#f9dca4] text-[#423926]" : "rounded-full px-3 py-[2px] bg-[#f1ede4] text-[#596155]"}
         >
-          {item}
+          {item.label}
+          {item.required && <span className="sr-only"> (needed to go live)</span>}
         </span>
       ))}
     </div>

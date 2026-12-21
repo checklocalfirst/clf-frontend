@@ -8,6 +8,12 @@ import { apiFetch } from "../api";
 /** ready: waiting on Tessa's review · needs_work: something required is missing · live · not_paid. */
 export type BoardStage = "ready" | "needs_work" | "live" | "not_paid";
 
+/** One thing still to do on a listing. `required` ones keep it from going live. */
+export interface BoardTodo {
+  label: string;
+  required: boolean;
+}
+
 export interface BoardListing {
   business_id: number;
   name: string;
@@ -15,10 +21,10 @@ export interface BoardListing {
   stage: BoardStage;
   /** 0–100, the same number the owner sees. */
   percent: number;
-  /** What blocks going live, e.g. ["Main photo", "Categories"]. Empty when nothing does. */
-  waiting_on: string[];
-  /** Nice to have, not blocking, e.g. ["Owner photo", "Keywords"]. */
-  could_add: string[];
+  /** To-dos the team can write from their website and socials (About, categories, keywords, hours). Required first. */
+  we_can_do: BoardTodo[];
+  /** To-dos only the owner can give: photos, their own story, a real discount. Required first. */
+  need_from_owner: BoardTodo[];
   /** The newest contact, logged by the team or emailed by the website. Missing from older APIs. */
   last_contact?: { channel: ContactChannel; at: string; source: "team" | "website" } | null;
   contact_count?: number;
@@ -31,8 +37,8 @@ export function getListingsBoard(token: string): Promise<BoardListing[]> {
 }
 
 export const STAGES: { stage: BoardStage; title: string; about: string }[] = [
-  { stage: "ready", title: "Ready for review", about: "Paid, with everything a listing needs. Waiting on Tessa to look it over and put it live." },
-  { stage: "needs_work", title: "Needs work", about: "Paid, but missing something before it can go live. Start here." },
+  { stage: "ready", title: "Ready for Tessa", about: "Paid, with everything a listing needs. Waiting on Tessa to look it over and put it live." },
+  { stage: "needs_work", title: "Needs work", about: "Paid, but missing something before it can go live. Start with what we can do ourselves." },
   { stage: "live", title: "Live", about: "On the website. Some could still use a few extras." },
   { stage: "not_paid", title: "Not paid yet", about: "Signed up but hasn't paid. Nobody works on these until they do." },
 ];
