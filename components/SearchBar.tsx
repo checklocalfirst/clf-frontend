@@ -2,6 +2,8 @@
 
 import { useRouter } from "next/navigation";
 import { useRef } from "react";
+import { currentPoint, DEFAULT_MILES, splitNearMe, type Nearby } from "@/lib/search/nearby";
+import { searchHref } from "@/lib/search/paging";
 import { useMediaQuery } from "@/lib/useMediaQuery";
 
 interface SearchBarProps {
@@ -12,6 +14,8 @@ interface SearchBarProps {
   className?: string;
   /** The search being shown (the page's ?q=). The box follows it on Back and Forward. */
   defaultValue?: string;
+  /** The location filter being shown; a new search keeps it. */
+  nearby?: Nearby;
 }
 
 export default function SearchBar({
@@ -19,16 +23,22 @@ export default function SearchBar({
   shortPlaceholder = "Search businesses...",
   className = "",
   defaultValue = "",
+  nearby,
 }: SearchBarProps) {
   const router = useRouter();
   const inputRef = useRef<HTMLInputElement>(null);
   // Phones first: server rendering uses the short placeholder, which fits everywhere.
   const wide = useMediaQuery("(min-width: 768px)");
 
-  function goToSearch() {
-    const q = inputRef.current?.value.trim();
+  async function goToSearch() {
+    const { q, nearMe } = splitNearMe(inputRef.current?.value.trim() ?? "");
     inputRef.current?.blur(); // dismiss the mobile keyboard before navigating away
-    router.push(q ? `/search?q=${encodeURIComponent(q)}` : "/search");
+    let where = nearby;
+    if (nearMe && !where) {
+      // "coffee near me": without a location, still search; the page offers areas to pick.
+      where = await currentPoint().then((point) => ({ ...point, miles: DEFAULT_MILES }), () => undefined);
+    }
+    router.push(searchHref({ q, nearby: where }));
   }
 
   function handleSubmit(e: React.FormEvent) {

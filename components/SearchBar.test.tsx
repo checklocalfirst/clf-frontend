@@ -27,7 +27,34 @@ describe("SearchBar", () => {
     const input = screen.getByRole("searchbox", { name: "Search businesses" });
     fireEvent.change(input, { target: { value: " yoga mats " } });
     fireEvent.submit(input.closest("form")!);
-    expect(push).toHaveBeenCalledWith("/search?q=yoga%20mats");
+    expect(push).toHaveBeenCalledWith("/search?q=yoga+mats");
+  });
+
+  it("keeps the location filter for the next search", () => {
+    setWidth(true);
+    render(<SearchBar nearby={{ lat: 39.514, lng: -119.804, miles: 5 }} />);
+    const input = screen.getByRole("searchbox");
+    fireEvent.change(input, { target: { value: "tea" } });
+    fireEvent.submit(input.closest("form")!);
+    expect(push).toHaveBeenCalledWith("/search?q=tea&lat=39.514&lng=-119.804&within=5");
+  });
+
+  it("asks for a location when someone types \"near me\", and searches anyway without one", async () => {
+    setWidth(true);
+    const getCurrentPosition = vi.fn<(ok: (at: object) => void, fail: (error: object) => void) => void>((ok) =>
+      ok({ coords: { latitude: 39.51449, longitude: -119.80421 } })
+    );
+    vi.stubGlobal("navigator", { geolocation: { getCurrentPosition } });
+    render(<SearchBar />);
+    const input = screen.getByRole("searchbox");
+    fireEvent.change(input, { target: { value: "coffee near me" } });
+    fireEvent.submit(input.closest("form")!);
+    await vi.waitFor(() => expect(push).toHaveBeenCalledWith("/search?q=coffee&lat=39.514&lng=-119.804"));
+
+    getCurrentPosition.mockImplementation((_ok, fail) => fail({ code: 1, PERMISSION_DENIED: 1 }));
+    fireEvent.submit(input.closest("form")!);
+    await vi.waitFor(() => expect(push).toHaveBeenLastCalledWith("/search?q=coffee"));
+    vi.unstubAllGlobals();
   });
 
   it("follows the page's search on Back and Forward instead of keeping old words", () => {

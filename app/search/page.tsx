@@ -6,10 +6,11 @@ import Link from "next/link";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import SearchBar from "@/components/SearchBar";
-import NearMeButton from "@/components/NearMeButton";
 import CategoryNav, { type CategoryTile } from "@/components/search/CategoryNav";
+import NearbyControls from "@/components/search/NearbyControls";
 import PageLinks from "@/components/search/PageLinks";
 import type { Pagination } from "@/lib/api";
+import { parseNearby, type Nearby } from "@/lib/search/nearby";
 import { paginate, parsePage, resultCountLabel, searchHref } from "@/lib/search/paging";
 import { placeLine } from "@/lib/listing/address";
 import {
@@ -34,6 +35,11 @@ export const metadata: Metadata = {
 const COPY = {
   allBusinessesLabel: "All Businesses",
   nearYouHeading: "Businesses Near You",
+  nearAreaHeading: (area: string) => `Businesses Near ${area}`,
+  nearbyNote: (miles: number, place: string) =>
+    `Closest first, within ${miles} miles of ${place}. Online-only businesses aren\u2019t listed here.`,
+  yourLocation: "you",
+  searchEverywhere: "Search everywhere instead",
   allBusinessesHeading: "All Businesses",
   uncategorizedLabel: "Uncategorized",
   noDescriptionFallback: "No description yet.",
@@ -42,7 +48,7 @@ const COPY = {
   noMatchesHeading: (query: string) => `No matches for \u201c${query}\u201d`,
   noMatchesHint: "Try different or fewer words, or browse a category above.",
   emptyCategoryHint: "No businesses in this category yet. Try another category above.",
-  noneNearbyHint: "No businesses within 30 miles yet. Try searching without Near Me.",
+  noneNearbyHint: (miles: number, place: string) => `Nothing within ${miles} miles of ${place} yet. Try a bigger distance.`,
   suggestionsHeading: "You might like",
   correctedQueryPrefix: "Showing results for",
   // Searching from a category page searches every category (the box doesn't keep the filter).
@@ -58,13 +64,14 @@ const RESULTS_ID = "results";
 
 // `current` marks the page being shown: the category being browsed, or "All Businesses"
 // when nothing narrows the list.
-function buildCategoryTiles(categories: Category[], current: string | null): CategoryTile[] {
+// A location filter stays on from one category to the next.
+function buildCategoryTiles(categories: Category[], current: string | null, nearby: Nearby | undefined): CategoryTile[] {
   return [
-    { label: COPY.allBusinessesLabel, slug: null, href: "/search", current: current === "" },
+    { label: COPY.allBusinessesLabel, slug: null, href: searchHref({ nearby }), current: current === "" },
     ...categories.map((c) => ({
       label: c.name,
       slug: c.slug,
-      href: searchHref({ category: c.slug }),
+      href: searchHref({ category: c.slug, nearby }),
       current: current === c.slug,
     })),
   ];
@@ -84,8 +91,6 @@ function firstSentence(text: string): string {
   const match = stripped.match(/^[^.!?]*[.!?]/);
   return match ? match[0].trim() : stripped;
 }
-
-const NEAR_ME_RADIUS_MILES = 30;
 
 /** "Reno, NV · 2.4 mi", with whichever of the two the card has. */
 function whereLine(card: Pick<ResultCard, "location" | "distanceMiles">): string {
@@ -143,24 +148,20 @@ async function toResultCards(results: SearchResult[]): Promise<ResultCard[]> {
   });
 }
 
-function byDistance(a: ResultCard, b: ResultCard): number {
-  return (a.distanceMiles ?? Infinity) - (b.distanceMiles ?? Infinity);
-}
-
 async function getSearchView(
   query: string,
   category: string,
-  coords: { lat: number; lng: number } | undefined,
+  nearby: Nearby | undefined,
   page: number
 ): Promise<SearchView> {
   // Distance filtering only exists on /search, so a location fix routes through the
   // same path as a text/category search, even with neither of those actually set.
-  if (query || category || coords) {
+  if (query || category || nearby) {
     const { data: results, pagination, fallback, corrected_query } = await searchBusinesses(
       query,
       category,
       page,
-      coords ? { ...coords, radiusMiles: NEAR_ME_RADIUS_MILES } : undefined
+      nearby && { lat: nearby.lat, lng: nearby.lng, radiusMiles: nearby.miles }
     );
 
     // Results arrive all_words-first. Only split when there's at least one full match to
@@ -173,14 +174,6 @@ async function getSearchView(
       toResultCards(results.slice(splitAt)),
       fallback ? toResultCards(fallback.businesses.slice(0, MAX_SUGGESTIONS)) : Promise.resolve([]),
     ]);
-
-    // Closest-first is the whole point of "near me" — sort client-side on the page
-    // we already have rather than trusting the backend's default ordering. Each group
-    // sorts on its own so related results stay below the divider.
-    if (coords) {
-      cards.sort(byDistance);
-      relatedCards.sort(byDistance);
-    }
 
     return {
       pagination,
@@ -208,17 +201,24 @@ async function getSearchView(
 }
 
 /** The page's h1: what is being shown, or that a search found nothing. */
-function resultsHeading(query: string, total: number, categoryName: string | null, nearMe: boolean): string {
+function resultsHeading(query: string, total: number, categoryName: string | null, nearby: Nearby | undefined): string {
   if (query) return total > 0 ? `Results for \u201c${query}\u201d` : COPY.noMatchesHeading(query);
   if (categoryName) return categoryName;
-  return nearMe ? COPY.nearYouHeading : COPY.allBusinessesHeading;
+  if (nearby) return nearby.area ? COPY.nearAreaHeading(nearby.area.name) : COPY.nearYouHeading;
+  return COPY.allBusinessesHeading;
+}
+
+/** "Midtown Reno", or "you" for the shopper's own location. */
+function placeName(nearby: Nearby): string {
+  return nearby.area?.name ?? COPY.yourLocation;
 }
 
 /** What to try next when nothing was found. */
-function emptyHint(query: string, category: string, nearMe: boolean): string {
+function emptyHint(query: string, category: string, nearby: Nearby | undefined): string {
+  if (nearby) return COPY.noneNearbyHint(nearby.miles, placeName(nearby));
   if (query) return COPY.noMatchesHint;
   if (category) return COPY.emptyCategoryHint;
-  return nearMe ? COPY.noneNearbyHint : COPY.noMatchesHint;
+  return COPY.noMatchesHint;
 }
 
 export default async function SearchPage({
@@ -234,32 +234,26 @@ export default async function SearchPage({
   const category =
     typeof rawCategory === "string" ? rawCategory : Array.isArray(rawCategory) ? rawCategory[0] : "";
 
-  const rawLat = params.lat;
-  const rawLng = params.lng;
-  const latStr = typeof rawLat === "string" ? rawLat : Array.isArray(rawLat) ? rawLat[0] : undefined;
-  const lngStr = typeof rawLng === "string" ? rawLng : Array.isArray(rawLng) ? rawLng[0] : undefined;
-  const lat = latStr !== undefined ? Number(latStr) : NaN;
-  const lng = lngStr !== undefined ? Number(lngStr) : NaN;
-  const coords = Number.isFinite(lat) && Number.isFinite(lng) ? { lat, lng } : undefined;
+  const nearby = parseNearby({ near: one(params.near), lat: one(params.lat), lng: one(params.lng), within: one(params.within) });
   const page = parsePage(one(params.page));
 
   const [{ pagination, cards, relatedCards, fallback, correctedQuery }, categories] = await Promise.all([
-    getSearchView(query, category, coords, page),
+    getSearchView(query, category, nearby, page),
     getCategories(),
   ]);
 
   // Every page link carries the filters, and jumps to the results heading.
-  const pageHref = (n: number) => `${searchHref({ q: query, category, coords, page: n })}#${RESULTS_ID}`;
+  const pageHref = (n: number) => `${searchHref({ q: query, category, nearby, page: n })}#${RESULTS_ID}`;
   // Past the last page (an old link, fewer results since): go to the last page there is.
   if (pagination.totalPages > 0 && page > pagination.totalPages) {
-    redirect(searchHref({ q: query, category, coords, page: pagination.totalPages }));
+    redirect(searchHref({ q: query, category, nearby, page: pagination.totalPages }));
   }
 
   const total = pagination.total;
   const categoryName = categories.find((c) => c.slug === category)?.name ?? null;
   // Which tile is the page being shown: the category, or "All" when nothing narrows the list.
-  const currentTile = category || (!query && !coords ? "" : null);
-  const CATEGORIES = buildCategoryTiles(categories, currentTile);
+  const currentTile = category || (!query ? "" : null);
+  const CATEGORIES = buildCategoryTiles(categories, currentTile, nearby);
 
   return (
     <>
@@ -272,11 +266,12 @@ export default async function SearchPage({
       <div className="pt-5 md:pt-8">
         <SearchBar
           defaultValue={query}
+          nearby={nearby}
           className="w-full md:max-w-[640px]"
           {...(category && !query ? { placeholder: COPY.categorySearchPlaceholder, shortPlaceholder: COPY.categorySearchPlaceholder } : {})}
         />
         <div className="mt-2">
-          <NearMeButton active={!!coords} query={query} category={category} />
+          <NearbyControls nearby={nearby} query={query} category={category} />
         </div>
       </div>
 
@@ -287,7 +282,7 @@ export default async function SearchPage({
       <div id={RESULTS_ID} className="flex flex-col gap-2 pt-6 pb-2 md:pt-8 md:pb-3 scroll-mt-[80px] md:scroll-mt-4">
         <div className="flex items-center gap-3 min-w-0">
           <h1 className="font-display font-bold text-[20px] md:text-[24px] text-[#423926] uppercase break-words min-w-0">
-            {resultsHeading(query, total, categoryName, !!coords)}
+            {resultsHeading(query, total, categoryName, nearby)}
           </h1>
           {total > 0 && (
             <div className="bg-[#c9d2cf] rounded-full px-[10px] py-[5px] flex-shrink-0">
@@ -298,7 +293,18 @@ export default async function SearchPage({
           )}
         </div>
         {total === 0 && (
-          <p className="font-body text-[14px] md:text-[16px] text-[#596155]">{emptyHint(query, category, !!coords)}</p>
+          <p className="font-body text-[14px] md:text-[16px] text-[#596155]">{emptyHint(query, category, nearby)}</p>
+        )}
+        {nearby && (
+          <p className="font-body text-[14px] md:text-[16px] text-[#596155]">
+            {total > 0 ? (
+              COPY.nearbyNote(nearby.miles, placeName(nearby))
+            ) : (
+              <Link href={searchHref({ q: query, category })} className="underline hover:text-[#2c4a34]">
+                {COPY.searchEverywhere}
+              </Link>
+            )}
+          </p>
         )}
       </div>
 
@@ -333,7 +339,7 @@ export default async function SearchPage({
                 {COPY.didYouMeanPrefix}{" "}
                 <Link
                   // Re-runs the search with the suggested term, keeping any category/location filter.
-                  href={searchHref({ q: fallback.didYouMean, category, coords })}
+                  href={searchHref({ q: fallback.didYouMean, category, nearby })}
                   className="font-bold underline hover:text-[#2c4a34] transition-colors"
                 >
                   {fallback.didYouMean}
