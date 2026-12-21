@@ -12,6 +12,7 @@ const LINKS = [
   // Profile and Services now live in the listing wizard (old URLs redirect there).
   { label: "Your Listing", href: "/dashboard/listing" },
   { label: "Photos", href: "/dashboard/photos" },
+  { label: "Where to Find Us", href: "/dashboard/where-to-find" },
   { label: "Discounts", href: "/dashboard/discounts" },
   { label: "Redemptions", href: "/dashboard/discounts/redemptions" },
   { label: "Analytics", href: "/dashboard/analytics" },
