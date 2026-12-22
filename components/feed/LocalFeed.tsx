@@ -125,6 +125,10 @@ export default function LocalFeed({ posts, hasMore = false, now }: { posts: Feed
                   className="relative block w-full aspect-[4/5] bg-[#d9d4cc] cursor-pointer hover:opacity-90 focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-[#2c4a34]"
                 >
                   <Image src={post.photos[0].url} alt="" fill sizes="(min-width: 900px) 280px, 33vw" className="object-cover" />
+                  {/* Always shown, not on hover: phones have no hover. */}
+                  <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#151814]/90 via-[#151814]/65 to-transparent px-2 sm:px-3 pt-8 pb-2 sm:pb-3 text-left">
+                    <span className="line-clamp-2 break-words font-display font-bold text-[12px] sm:text-[16px] leading-tight text-white">{post.author.name}</span>
+                  </span>
                 </button>
               </li>
             ))}
