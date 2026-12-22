@@ -6,7 +6,8 @@ import { FOLLOW_PHOTOS, INSTAGRAM_URL } from "@/lib/site";
 
 const PHOTOS = FOLLOW_PHOTOS;
 
-const VISIBLE = 3;
+// Square tiles side by side across the full width.
+const VISIBLE = 4;
 const TOTAL = PHOTOS.length;
 
 // Three copies back-to-back so sliding past either edge always reveals more real
@@ -46,7 +47,7 @@ export default function FollowCarousel() {
 
   if (!canScroll) {
     return (
-      <div className="relative h-[320px] mt-8 overflow-hidden flex">
+      <div className="relative mt-8 overflow-hidden flex" style={{ aspectRatio: `${VISIBLE} / 1` }}>
         {PHOTOS.map(({ src, position }, i) => (
           <a
             key={i}
@@ -55,7 +56,7 @@ export default function FollowCarousel() {
             rel="noopener noreferrer"
             className="h-full relative overflow-hidden flex-1"
           >
-            <Image src={src} alt="" fill sizes="33vw" className="object-cover" style={{ objectPosition: position }} />
+            <Image src={src} alt="" fill sizes="25vw" className="object-cover" style={{ objectPosition: position }} />
           </a>
         ))}
       </div>
@@ -63,7 +64,7 @@ export default function FollowCarousel() {
   }
 
   return (
-    <div className="relative h-[320px] mt-8 overflow-hidden">
+    <div className="relative mt-8 overflow-hidden" style={{ aspectRatio: `${VISIBLE} / 1` }}>
       <button
         onClick={prev}
         aria-label="Previous"

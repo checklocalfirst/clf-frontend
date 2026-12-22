@@ -28,6 +28,7 @@ import { ApiError } from "@/lib/api";
 import { compressImageIfNeeded, describePhoto, MAX_UPLOAD_BYTES } from "@/lib/compressImage";
 import { focalColumns, type FocalPoint } from "@/lib/photos/focus";
 import { photoTypeOfSpot, spotLabel, type PhotoSpot } from "@/lib/photos/model";
+import { reviewsHref } from "@/lib/admin/reviews";
 
 /** What the API accepts (as the upload form). */
 const DROPPABLE_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif"];
@@ -242,8 +243,8 @@ export default function AdminBusinessPhotosPage() {
           </h4>
           <p className="font-body text-[13px] text-[#596155]">
             Uploaded by the owner and private until approved. Decisions here work like those on the{" "}
-            <Link href="/admin/reviews?type=photos" className="font-semibold text-[#2c4a34] underline">
-              Reviews page
+            <Link href={reviewsHref("photos")} className="font-semibold text-[#2c4a34] underline">
+              Approve tab on the listings board
             </Link>
             .
           </p>

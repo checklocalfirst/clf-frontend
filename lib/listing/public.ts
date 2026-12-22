@@ -6,6 +6,7 @@
 import { apiFetch, ApiError } from "@/lib/api";
 import type { Business, BusinessHours, Photo } from "@/lib/directory";
 import { publicBusinessRead } from "@/lib/publicCache";
+import type { LinkedListing, Stockist } from "./stockists";
 import { cityState, isOnlineOnlyBusiness, placeLine, streetAddress } from "./address";
 import type { LocationType } from "./types";
 
@@ -23,6 +24,10 @@ export interface PublicListing extends Omit<Business, "phone" | "email" | "city"
   has_approved_photos?: boolean;
   /** Approved photos in display order (PLAN §12). Older APIs leave it out: fetch them separately. */
   photos?: Photo[];
+  /** Local shops that carry this business, in order (API 061). Older APIs leave it out. */
+  stockists?: Stockist[];
+  /** Public brands this shop carries, by name (API 061). Older APIs leave it out. */
+  carried_brands?: LinkedListing[];
 }
 
 /** The approved listing, or null when there's no listing at that address (404 NOT_FOUND). */

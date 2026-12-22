@@ -5,6 +5,7 @@
  * "All businesses" view is paged here with the same page size.
  */
 import type { Pagination } from "@/lib/api";
+import { DEFAULT_MILES, type Nearby } from "@/lib/search/nearby";
 
 /** Results per page: the same as the API's default page size for /search. */
 export const SEARCH_PAGE_SIZE = 20;
@@ -50,19 +51,31 @@ export function resultCountLabel(total: number): string {
 export interface SearchParamsInput {
   q?: string;
   category?: string;
-  coords?: { lat: number; lng: number };
+  nearby?: Nearby;
   page?: number;
 }
 
-/** A /search URL with only the filters that are set; page 1 is left out. */
-export function searchHref({ q, category, coords, page }: SearchParamsInput): string {
+/** A category's own page (app/categories/[slug]). */
+export function categoryHref(slug: string): string {
+  return `/categories/${encodeURIComponent(slug)}`;
+}
+
+/**
+ * A /search URL with only the filters that are set; page 1 is left out. A category with
+ * nothing else has its own page, which lists every business in it.
+ */
+export function searchHref({ q, category, nearby, page }: SearchParamsInput): string {
+  if (category && !q && !nearby) return categoryHref(category);
   const params = new URLSearchParams();
   if (q) params.set("q", q);
   if (category) params.set("category", category);
-  if (coords) {
-    params.set("lat", String(coords.lat));
-    params.set("lng", String(coords.lng));
+  if (nearby?.area) {
+    params.set("near", nearby.area.slug);
+  } else if (nearby) {
+    params.set("lat", String(nearby.lat));
+    params.set("lng", String(nearby.lng));
   }
+  if (nearby && nearby.miles !== DEFAULT_MILES) params.set("within", String(nearby.miles));
   if (page && page > 1) params.set("page", String(page));
   const qs = params.toString();
   return qs ? `/search?${qs}` : "/search";

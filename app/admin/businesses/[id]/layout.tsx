@@ -21,6 +21,7 @@ export default function AdminBusinessLayout({
     { label: "Categories", href: `/admin/businesses/${id}/categories` },
     { label: "Services", href: `/admin/businesses/${id}/services` },
     { label: "Photos", href: `/admin/businesses/${id}/photos` },
+    { label: "Shops & brands", href: `/admin/businesses/${id}/where-to-find` },
     { label: "Discounts", href: `/admin/businesses/${id}/discounts` },
     { label: "Analytics", href: `/admin/businesses/${id}/analytics` },
     { label: "Activity", href: `/admin/businesses/${id}/activity` },

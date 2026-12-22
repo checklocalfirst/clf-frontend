@@ -5,11 +5,14 @@ import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import SidebarNav, { type NavLink } from "@/components/dashboard/SidebarNav";
 import { NeedsAttentionProvider, useAdminNavCounts } from "@/components/admin/NeedsAttentionProvider";
+import { useAuth } from "@/lib/auth";
+import { TEAM_HOME } from "@/lib/accountAreas";
 
 const LINKS: NavLink[] = [
   { label: "Overview", href: "/admin" },
-  { label: "Needs attention", href: "/admin/needs-attention" },
-  { label: "Reviews", href: "/admin/reviews" },
+  { label: "Team home", href: TEAM_HOME },
+  { label: "Listings board", href: `${TEAM_HOME}/listings` },
+  { label: "Social media planner", href: `${TEAM_HOME}/social` },
   { label: "Businesses", href: "/admin/businesses" },
   { label: "Discounts", href: "/admin/discounts" },
   { label: "Analytics", href: "/admin/analytics" },
@@ -21,8 +24,26 @@ const LINKS: NavLink[] = [
   { label: "Activity", href: "/admin/activity" },
 ];
 
-/** The admin area's frame. Its NeedsAttentionProvider is the one needs-attention fetch for the nav and the pages. */
+/** What team accounts (staff and interns) see in the sidebar: only the team pages. */
+const TEAM_LINKS: NavLink[] = [
+  { label: "Team home", href: TEAM_HOME },
+  { label: "Listings board", href: `${TEAM_HOME}/listings` },
+  { label: "Social media planner", href: `${TEAM_HOME}/social` },
+];
+
+/**
+ * The admin area's frame. Its NeedsAttentionProvider is the one needs-attention fetch for the
+ * nav and the pages. Team accounts get a smaller frame without it: that data is admin-only.
+ */
 export default function AdminShell({ children }: { children: ReactNode }) {
+  const { user } = useAuth();
+  if (user?.accountType === "team") {
+    return (
+      <Frame title="Team" links={TEAM_LINKS}>
+        {children}
+      </Frame>
+    );
+  }
   return (
     <NeedsAttentionProvider>
       <AdminFrame>{children}</AdminFrame>
@@ -31,17 +52,21 @@ export default function AdminShell({ children }: { children: ReactNode }) {
 }
 
 function AdminFrame({ children }: { children: ReactNode }) {
-  // Both badges come from the shared GET /admin/needs-attention. Reviews counts new
-  // listings, photos and suggested edits (PLAN §14).
+  // From the shared GET /admin/needs-attention: new listings, photos and suggested edits
+  // waiting on the board's Approve tab (it took over Reviews and Needs attention, 2026-12-21).
   const counts = useAdminNavCounts();
   const links = LINKS.map((link) =>
-    link.href === "/admin/needs-attention"
-      ? { ...link, badge: counts.needsAttention, badgeLabel: "to look at" }
-      : link.href === "/admin/reviews"
-        ? { ...link, badge: counts.reviewsPending, badgeLabel: "waiting" }
-        : link
+    link.href === `${TEAM_HOME}/listings` ? { ...link, badge: counts.reviewsPending, badgeLabel: "to approve" } : link
   );
 
+  return (
+    <Frame title="Admin" links={links}>
+      {children}
+    </Frame>
+  );
+}
+
+function Frame({ title, links, children }: { title: string; links: NavLink[]; children: ReactNode }) {
   return (
     <>
       <Header />
@@ -49,7 +74,7 @@ function AdminFrame({ children }: { children: ReactNode }) {
         <div className="max-w-[1280px] mx-auto flex flex-col md:flex-row gap-8 md:gap-12">
           <aside className="md:w-[220px] flex-shrink-0">
             <h1 className="font-display font-bold text-[13px] text-[#b7a78c] uppercase tracking-widest mb-4 px-4 md:px-0">
-              Admin
+              {title}
             </h1>
             <SidebarNav links={links} />
           </aside>

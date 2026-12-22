@@ -4,10 +4,12 @@ import Footer from "@/components/Footer";
 import Header from "@/components/Header";
 import SearchBar from "@/components/SearchBar";
 import { getPublicDiscounts } from "@/lib/business-dashboard";
-import { getBusinessPhotos, type Photo } from "@/lib/directory";
+import { getBusinessPhotos, getBusinessServices, type Photo } from "@/lib/directory";
 import { chooseHero } from "@/lib/listing/hero";
 import { getPublicListing, publicDetails, type PublicDetails, type PublicListing } from "@/lib/listing/public";
 import { DEFAULT_OG_IMAGE, getSiteUrl } from "@/lib/site";
+import { offeringNames } from "@/lib/listing/offerings";
+import { searchDescription, searchTitle } from "@/lib/listing/searchPreview";
 import { openingHoursSpecification, schemaTelephone } from "@/lib/listing/structuredData";
 import OwnerPhotoPrompt from "@/components/listing/OwnerPhotoPrompt";
 import ListingSections from "./_components/ListingSections";
@@ -74,11 +76,11 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { hero } = chooseHero(await approvedPhotos(listing));
   const where = publicDetails(listing).placeLine;
   const description =
-    listing.description?.trim() ||
+    searchDescription(listing.description ?? "") ||
     `${listing.name}${where ? ` in ${where}` : ""}: find hours, contact info, and more on Check Local First.`;
 
   return {
-    title: listing.name,
+    title: searchTitle(listing),
     description,
     alternates: { canonical: `/businesses/${listing.slug}` },
     openGraph: {
@@ -99,8 +101,12 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
  */
 export default async function BusinessDetailPage({ params }: Props) {
   const { slug } = await params;
-  // Both at once: the discounts don't depend on the listing.
-  const [listing, discounts] = await Promise.all([getPublicListing(slug), getPublicDiscounts(slug).catch(() => [])]);
+  // All at once: the discounts and offerings don't depend on the listing.
+  const [listing, discounts, services] = await Promise.all([
+    getPublicListing(slug),
+    getPublicDiscounts(slug).catch(() => []),
+    getBusinessServices(slug).catch(() => []),
+  ]);
   if (!listing) notFound();
 
   const photos = await approvedPhotos(listing);
@@ -132,6 +138,7 @@ export default async function BusinessDetailPage({ params }: Props) {
       <ListingSections
         listing={listing}
         photos={photos}
+        offerings={offeringNames(services)}
         discount={discounts[0] ?? null}
         afterHero={
           <OwnerPhotoPrompt slug={listing.slug} hasApprovedPhotos={photos.length > 0} inReview={listing.has_photos_in_review === true} />

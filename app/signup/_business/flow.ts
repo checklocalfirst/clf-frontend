@@ -12,6 +12,7 @@ import { ApiError } from "@/lib/api";
 import type { BusinessSignupInput, CheckoutIntent } from "@/lib/billing/business";
 import { isPlan, type BillingStatus, type Plan } from "@/lib/billing/plans";
 import type { AccountType } from "@/lib/session";
+import { accountHomeFor } from "@/lib/accountAreas";
 import { cleanLocation, type LocationValues } from "@/lib/listing/location";
 import { normalizeEmail, normalizePhone } from "@/lib/normalize";
 import { passwordProblem } from "@/lib/password";
@@ -28,6 +29,8 @@ export function joinPosition(step: JoinStep): { index: number; total: number } {
 export interface JoinBusiness {
   slug: string;
   name: string;
+  /** Its listing has been public before, so its billing doesn't wait for go-live. */
+  hasBeenLive?: boolean;
 }
 
 /**
@@ -152,16 +155,20 @@ export interface ResumeInput {
  * Where a freshly opened /signup?type=business starts.
  *  - Signed out: the start (a draft in this tab may move it on; see "draftRestored").
  *  - A business owner who hasn't paid: the plan step, or "done" after a Stripe redirect.
- *  - Admins and shoppers: asked to sign out first, because each business gets its own login.
+ *  - Admins, team accounts and shoppers: asked to sign out first, because each business gets its own login.
  *    An admin signing an owner up on their own phone is the usual case. (The old site sent
  *    them home, but its sign-ins expired within the hour, so they rarely got that far.)
  *  - Owners with a paid business, or none: their dashboard.
  */
 export function decideResume({ accountType, business, redirectStatus }: ResumeInput): ResumeDecision {
   if (!accountType) return { kind: "stay" };
-  if (accountType !== "business") return { kind: "signOutFirst", home: accountType === "admin" ? "/admin" : "/account" };
+  if (accountType !== "business") return { kind: "signOutFirst", home: accountHomeFor(accountType) };
   if (!business || business.billing_status !== "awaiting_payment") return { kind: "leave", href: "/dashboard" };
-  const owned = { slug: business.slug, name: business.name };
+  const owned: JoinBusiness = {
+    slug: business.slug,
+    name: business.name,
+    ...(business.hasBeenLive ? { hasBeenLive: true } : {}),
+  };
   if (redirectStatus === "succeeded") return { kind: "step", step: "done", business: owned };
   return { kind: "step", step: "plan", business: owned };
 }

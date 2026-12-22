@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { historyLabel, historyOf, ownersVersion, waitingEdit, type AdminTextEdit } from "@/lib/admin/textHistory";
 import type { ReviewedField } from "@/lib/listing/textReview";
+import { reviewsHref } from "@/lib/admin/reviews";
 
 /**
  * Under a reviewed field on /admin/businesses/[id] (PLAN §11): an owner edit waiting for
@@ -27,7 +28,7 @@ export default function ReviewedFieldHistory({
       {waiting && (
         <p className="text-amber-900">
           An owner edit for this field is waiting →{" "}
-          <Link href="/admin/reviews?type=text" className="font-semibold underline">
+          <Link href={reviewsHref("text")} className="font-semibold underline">
             Review
           </Link>
         </p>

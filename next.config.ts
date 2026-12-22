@@ -19,6 +19,20 @@ const nextConfig: NextConfig = {
     // when NEXT_PUBLIC_SUPABASE_URL isn't set.
     remotePatterns: [storageImagePattern()],
   },
+  // A category with no words or location has its own page (app/categories/[slug]). Here and
+  // not in app/search/page.tsx, whose loading.tsx would turn it into a redirect in the
+  // browser: this is a real 308, so search engines move the old address to the new one.
+  async redirects() {
+    return [
+      {
+        source: "/search",
+        has: [{ type: "query", key: "category", value: "(?<category>[a-z0-9-]+)" }],
+        missing: ["q", "near", "lat"].map((key) => ({ type: "query" as const, key })),
+        destination: "/categories/:category",
+        permanent: true,
+      },
+    ];
+  },
   // nosniff, referrer policy, no framing by other sites, device features off: see
   // lib/securityHeaders.ts.
   async headers() {
