@@ -386,7 +386,7 @@ function UpNext({
 
   const row = (business: SocialBusiness, place: number | null) => {
     const day = dayOf.get(business.id);
-    const slot = day ? standardSlot(day) : null;
+    const slot = day && standardSlot(day);
     return (
       <li key={business.id} className={`bg-white border rounded-[12px] p-3 flex flex-col gap-3 ${place === 1 ? "border-2 border-[#2c4a34]" : "border-[#dbe0d9]"}`}>
         <div className="flex flex-wrap items-center gap-3">
