@@ -33,6 +33,7 @@ import {
   turnsAhead,
   weekDays,
   type PostFormat,
+  type PostingMode,
   type PostStatus,
   type Slot,
   type SocialBusiness,
@@ -48,7 +49,9 @@ export default function PlannerCalendar({
   businesses,
   businessesError,
   reloadBusinesses,
+  posting = "off",
 }: {
+  posting?: PostingMode;
   month: string;
   /** In the order they're due a feature. */
   businesses: SocialBusiness[] | null;
@@ -68,7 +71,8 @@ export default function PlannerCalendar({
     (token) => listPosts(token, weeks[0], addDays(weeks[weeks.length - 1], 6)),
     [month]
   );
-  // The API always includes these two groups, whatever the month.
+  // The API always includes these groups, whatever the month.
+  const stuck = soon.data?.filter((post) => post.publish_problem) ?? [];
   const waiting = soon.data?.filter((post) => post.status === "ready") ?? [];
   const ideas = soon.data?.filter((post) => !post.post_date) ?? [];
   const turns = soon.data && businesses ? turnsAhead(soon.data, businesses, today, last) : new Map<string, SocialBusiness>();
@@ -77,8 +81,11 @@ export default function PlannerCalendar({
   return (
     <div className="flex flex-col gap-8 max-w-[1100px]">
       <PlannerHeader month={month} view="calendar" newPostHref={href(`new=${today}`)}>
-        Draft posts here, and Tessa approves them before anything goes up. The planner doesn&apos;t post by itself yet:
-        once a post is approved, copy it into Instagram, Facebook or Planoly, then mark it posted.
+        Draft posts here, and Tessa approves them before anything goes up.{" "}
+        {posting === "off"
+          ? "The planner doesn't post by itself yet: once a post is approved, copy it into Instagram, Facebook or Planoly, then mark it posted."
+          : "Once a post is approved, schedule it and it goes up by itself. Reels and stories still go up by hand."}
+        {posting === "practice" && " This is practice mode: nothing really goes to Instagram or Facebook."}
       </PlannerHeader>
 
       {soon.error && !soon.data && <LoadError message={soon.error} retry={soon.refetch} />}
@@ -87,6 +94,18 @@ export default function PlannerCalendar({
           <WeekCard title="This week" monday={thisWeek} posts={soon.data} />
           <WeekCard title="Next week" monday={nextWeek} posts={soon.data} />
         </div>
+      )}
+
+      {stuck.length > 0 && (
+        <section className="flex flex-col gap-3 rounded-[16px] border-2 border-[#e0a63a] p-4">
+          <div>
+            <h3 className={sectionTitle}>
+              Didn&apos;t go up <span className="text-[#7a6a4d]">({stuck.length})</span>
+            </h3>
+            <p className="font-body text-[13px] text-[#596155]">Open one to see why, and try again.</p>
+          </div>
+          <PostList posts={stuck} href={href} />
+        </section>
       )}
 
       {waiting.length > 0 && (
@@ -333,7 +352,7 @@ function CalendarPost({ post, late, href }: { post: SocialPost; late: boolean; h
         <span className="block">{post.business && post.format !== "reel" && post.format !== "story" ? KIND_LABELS[post.kind] : FORMAT_LABELS[post.format]}</span>
       </span>
       <span className="font-body text-[11px] font-semibold leading-tight ml-auto md:ml-0 whitespace-nowrap md:whitespace-normal">
-        {late ? "Not marked posted" : post.status === "draft" && post.review_note ? "Changes asked" : STATUS_LABELS[post.status]}
+        {post.publish_problem ? "Didn't go up" : late ? "Not marked posted" : post.status === "draft" && post.review_note ? "Changes asked" : STATUS_LABELS[post.status]}
       </span>
     </Link>
   );

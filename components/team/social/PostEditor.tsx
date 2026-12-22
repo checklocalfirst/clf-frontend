@@ -14,6 +14,7 @@ import { skipsImageOptimiser } from "@/lib/photos/storageUrls";
 import { useFormSubmit } from "@/lib/useFormSubmit";
 import {
   BUSINESS_KINDS,
+  canAutoPost,
   CAPTION_MAX,
   captionStarter,
   captionTips,
@@ -33,6 +34,7 @@ import {
   setPostStatus,
   updatePost,
   type PostFormat,
+  type PostingMode,
   type PostInput,
   type PostKind,
   type PostPhoto,
@@ -40,7 +42,9 @@ import {
   type PostStatus,
   type SocialBusiness,
   type SocialPost,
+  type StepExtra,
 } from "@/lib/team/socialPlanner";
+import AutoPosting from "./AutoPosting";
 import PostPreview from "./PostPreview";
 import { linkClass, PLANNER_PATH, plannerHref, primaryButton, secondaryButton, StatusPill, turnsSoFar } from "./shared";
 
@@ -113,6 +117,7 @@ export default function PostEditor({
   start,
   businesses,
   generalPhotos = [],
+  posting = "off",
   month,
   onGrid = false,
   onSaved,
@@ -122,6 +127,7 @@ export default function PostEditor({
   businesses: SocialBusiness[];
   /** Our Reno and general photos, for a post that isn't about one business. */
   generalPhotos?: PickablePhoto[];
+  posting?: PostingMode;
   /** The month and view it was opened from, to go back to. */
   month: string;
   onGrid?: boolean;
@@ -144,7 +150,7 @@ export default function PostEditor({
   const [filled, setFilled] = useState({ caption: initial.caption, photo_ids: initial.photo_ids });
 
   const status: PostStatus = post?.status ?? "draft";
-  const locked = status === "posted";
+  const locked = status === "posted" || !!post?.publishing;
   const dirty = JSON.stringify(values) !== JSON.stringify(initial);
   const business = businesses.find(({ id }) => id === values.business_id) ?? null;
   const onBasic = business !== null && !business.premium;
@@ -183,12 +189,16 @@ export default function PostEditor({
     else router.replace(`${PLANNER_PATH}?post=${saved.id}&${onGrid ? "view=grid&" : ""}month=${(saved.post_date ?? month).slice(0, 7)}`);
   }
 
-  function run(step: PostStatus | null, message: string, extra: { note?: string; posted_url?: string } = {}) {
+  function run(step: PostStatus | null, message: string, extra: StepExtra = {}) {
     void form.run(async () => {
       if (!token) return;
       let saved = !post || dirty ? await save(token) : post;
-      if (step && saved.status !== step) {
+      if (step && (saved.status !== step || extra.auto)) {
         try {
+          // Tessa's one tap for both: approve it, then let it go up by itself.
+          if (extra.auto && isAdmin && (saved.status === "draft" || saved.status === "ready")) {
+            saved = await setPostStatus(token, saved.id, { status: "approved", version: saved.version });
+          }
           saved = await setPostStatus(token, saved.id, { status: step, version: saved.version, ...extra });
         } catch (err) {
           // The words were saved even though the step wasn't taken. A new post moves to its own
@@ -256,6 +266,65 @@ export default function PostEditor({
   }
 
   const button = { type: "button" as const, disabled: form.submitting };
+
+  const automatic = !!post && posting !== "off" && canAutoPost(post);
+  const byHand = (
+    <>
+      <ol className="flex flex-col gap-3 font-body text-[14px] text-[#423926] list-decimal pl-5">
+        <li>
+          <button type="button" onClick={copyCaption} className={`${linkClass} cursor-pointer`}>
+            Copy the caption
+          </button>
+        </li>
+        {chosen.length > 0 && (
+          <li>
+            Open each photo and save it:{" "}
+            {chosen.map((photo, i) => (
+              <a key={photo.id} href={photo.url} target="_blank" rel="noopener noreferrer" className={`${linkClass} mr-2`}>
+                Photo {i + 1}
+              </a>
+            ))}
+          </li>
+        )}
+        {post?.media_link && (
+          <li>
+            <a href={post.media_link} target="_blank" rel="noopener noreferrer" className={linkClass}>
+              Open the other photos or video
+            </a>
+          </li>
+        )}
+        <li>Post it, or schedule it, on {values.platforms.map((platform) => PLATFORM_LABELS[platform]).join(" and ")}. {business ? `Tag ${collaborator} and add the location.` : "Add the location."}</li>
+        {collaborate && (
+          <li>
+            <span className="font-semibold">Add {collaborator} as a collaborator.</span> Before you share it on Instagram, tap Tag people, then Invite
+            collaborators. A tag alone doesn&apos;t put the post on their page.
+          </li>
+        )}
+        <li>Come back and mark it here.</li>
+      </ol>
+      <div className="flex flex-wrap items-end gap-3 border-t border-[#dbe0d9] pt-4">
+        <FormField
+          label={`${FIELDS.posted_url} (optional)`}
+          type="url"
+          {...form.field("posted_url")}
+          value={postedUrl}
+          placeholder="https://www.instagram.com/p/…"
+          onChange={(e) => setPostedUrl(e.target.value)}
+          className="w-full sm:w-[320px]"
+        />
+        <button {...button} onClick={() => run("posted", "Marked as posted.", { posted_url: postedUrl.trim() || undefined })} className={primaryButton}>
+          Mark as posted
+        </button>
+        <button
+          {...button}
+          onClick={() => (status === "approved" ? run("scheduled", "Marked as scheduled.") : run("approved", "Back to approved."))}
+          className={secondaryButton}
+        >
+          {status === "approved" ? "Mark as scheduled" : "Not scheduled after all"}
+        </button>
+      </div>
+    </>
+  );
 
   return (
     <div className="flex flex-col gap-6">
@@ -423,8 +492,17 @@ export default function PostEditor({
             {values.format !== "story" && !locked && <HashtagPicker caption={values.caption} onChange={(caption) => set({ caption })} />}
             {collaborate && !locked && (
               <p className="rounded-[10px] bg-[#dfe8d8] p-3 font-body text-[13px] text-[#253022]">
-                <span className="font-semibold">Tag {collaborator} and add them as a collaborator.</span> They&apos;re two different
-                things: a tag only links to their page. A collaborator&apos;s page shows the post too, once they accept.
+                {posting !== "off" && handle && canAutoPost(values) ? (
+                  <>
+                    <span className="font-semibold">Tag {collaborator} in the caption.</span> When the post goes up by itself, they&apos;re also invited as a
+                    collaborator, so it shows on their page too once they accept.
+                  </>
+                ) : (
+                  <>
+                    <span className="font-semibold">Tag {collaborator} and add them as a collaborator.</span> They&apos;re two different things: a tag only
+                    links to their page. A collaborator&apos;s page shows the post too, once they accept.
+                  </>
+                )}
               </p>
             )}
             {tips.length > 0 && (
@@ -457,8 +535,13 @@ export default function PostEditor({
         {(status === "draft" || status === "ready") && (
           <>
             <div className="flex flex-wrap gap-3">
+              {isAdmin && posting !== "off" && canAutoPost(values) && values.post_date && values.post_time && (
+                <button {...button} onClick={() => run("scheduled", "Approved and scheduled.", { auto: "at_time" })} className={primaryButton}>
+                  Approve and schedule
+                </button>
+              )}
               {isAdmin && (
-                <button {...button} onClick={() => run("approved", "Approved.")} className={primaryButton}>
+                <button {...button} onClick={() => run("approved", "Approved.")} className={posting === "off" ? primaryButton : secondaryButton}>
                   {dirty || !post ? "Save and approve" : "Approve"}
                 </button>
               )}
@@ -500,59 +583,20 @@ export default function PostEditor({
               </div>
             ) : (
               <>
-                <ol className="flex flex-col gap-3 font-body text-[14px] text-[#423926] list-decimal pl-5">
-                  <li>
-                    <button type="button" onClick={copyCaption} className={`${linkClass} cursor-pointer`}>
-                      Copy the caption
-                    </button>
-                  </li>
-                  {chosen.length > 0 && (
-                    <li>
-                      Open each photo and save it:{" "}
-                      {chosen.map((photo, i) => (
-                        <a key={photo.id} href={photo.url} target="_blank" rel="noopener noreferrer" className={`${linkClass} mr-2`}>
-                          Photo {i + 1}
-                        </a>
-                      ))}
-                    </li>
-                  )}
-                  {post?.media_link && (
-                    <li>
-                      <a href={post.media_link} target="_blank" rel="noopener noreferrer" className={linkClass}>
-                        Open the other photos or video
-                      </a>
-                    </li>
-                  )}
-                  <li>Post it, or schedule it, on {values.platforms.map((platform) => PLATFORM_LABELS[platform]).join(" and ")}. {business ? `Tag ${collaborator} and add the location.` : "Add the location."}</li>
-                  {collaborate && (
-                    <li>
-                      <span className="font-semibold">Add {collaborator} as a collaborator.</span> Before you share it on Instagram, tap Tag people, then Invite
-                      collaborators. A tag alone doesn&apos;t put the post on their page.
-                    </li>
-                  )}
-                  <li>Come back and mark it here.</li>
-                </ol>
-                <div className="flex flex-wrap items-end gap-3 border-t border-[#dbe0d9] pt-4">
-                  <FormField
-                    label={`${FIELDS.posted_url} (optional)`}
-                    type="url"
-                    {...form.field("posted_url")}
-                    value={postedUrl}
-                    placeholder="https://www.instagram.com/p/…"
-                    onChange={(e) => setPostedUrl(e.target.value)}
-                    className="w-full sm:w-[320px]"
-                  />
-                  <button {...button} onClick={() => run("posted", "Marked as posted.", { posted_url: postedUrl.trim() || undefined })} className={primaryButton}>
-                    Mark as posted
-                  </button>
-                  <button
-                    {...button}
-                    onClick={() => (status === "approved" ? run("scheduled", "Marked as scheduled.") : run("approved", "Back to approved."))}
-                    className={secondaryButton}
-                  >
-                    {status === "approved" ? "Mark as scheduled" : "Not scheduled after all"}
-                  </button>
-                </div>
+                {post && automatic && (
+                  <AutoPosting post={post} posting={posting} collaborator={collaborate && handle ? `@${handle}` : null} disabled={form.submitting} onStep={run} />
+                )}
+                {post && posting !== "off" && !canAutoPost(post) && <p className="font-body text-[14px] text-[#596155]">Reels and stories still go up by hand:</p>}
+                {automatic ? (
+                  !post?.publishing && (
+                    <details>
+                      <summary className="cursor-pointer font-body font-semibold text-[14px] text-[#2c4a34]">Post it by hand instead</summary>
+                      <div className="flex flex-col gap-4 pt-4">{byHand}</div>
+                    </details>
+                  )
+                ) : (
+                  byHand
+                )}
               </>
             )}
           </>
@@ -560,10 +604,16 @@ export default function PostEditor({
 
         {status === "posted" && (
           <div className="flex flex-wrap items-center gap-4">
-            <p className="font-body text-[14px] text-[#423926]">This one is up.</p>
+            <p className="font-body text-[14px] text-[#423926]">{post?.publish_note?.startsWith("This was practice") ? "Practice post done." : "This one is up."}</p>
+            {post?.publish_note && <p className="w-full rounded-[10px] bg-[#f9dca4] p-3 font-body text-[14px] text-[#423926]">{post.publish_note}</p>}
             {post?.posted_url && (
               <a href={post.posted_url} target="_blank" rel="noopener noreferrer" className={`${linkClass} font-body text-[14px]`}>
                 See the post
+              </a>
+            )}
+            {post?.facebook_url && post.facebook_url !== post.posted_url && (
+              <a href={post.facebook_url} target="_blank" rel="noopener noreferrer" className={`${linkClass} font-body text-[14px]`}>
+                See it on Facebook
               </a>
             )}
             <button {...button} onClick={() => run("approved", "Back to approved.")} className={secondaryButton}>
