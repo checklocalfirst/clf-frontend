@@ -30,8 +30,10 @@ export default function PlannerGuide({ month }: { month: string }) {
             <ul className="flex flex-col gap-1">
               {sections.map(({ id, title }) => (
                 <li key={id}>
-                  <a href={`#${id}`} className="block rounded-[6px] px-2 py-[6px] font-body text-[14px] text-[#2c4a34] hover:bg-[#f1ede4]">
-                    {title}
+                  <a href={`#${id}`} className="flex items-start gap-[10px] rounded-[6px] px-2 py-[6px] font-body text-[14px] leading-snug text-[#2c4a34] hover:bg-[#f1ede4]">
+                    {/* Sits on the first line of the topic, so longer ones wrap beside it. */}
+                    <span aria-hidden="true" className="mt-[6px] size-[7px] flex-shrink-0 rounded-full bg-[#e0a63a]" />
+                    <span>{title}</span>
                   </a>
                 </li>
               ))}
