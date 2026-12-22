@@ -12,6 +12,7 @@ const LINKS: NavLink[] = [
   { label: "Overview", href: "/admin" },
   { label: "Team home", href: TEAM_HOME },
   { label: "Listings board", href: `${TEAM_HOME}/listings` },
+  { label: "Social media planner", href: `${TEAM_HOME}/social` },
   { label: "Businesses", href: "/admin/businesses" },
   { label: "Discounts", href: "/admin/discounts" },
   { label: "Analytics", href: "/admin/analytics" },
@@ -27,6 +28,7 @@ const LINKS: NavLink[] = [
 const TEAM_LINKS: NavLink[] = [
   { label: "Team home", href: TEAM_HOME },
   { label: "Listings board", href: `${TEAM_HOME}/listings` },
+  { label: "Social media planner", href: `${TEAM_HOME}/social` },
 ];
 
 /**
