@@ -7,9 +7,11 @@ import {
   hashtagsIn,
   instagramHandle,
   isDay,
+  isGoingUp,
   mondayOf,
   monthWeeks,
   photoStarter,
+  renoClock,
   suggestedSlot,
   todayInReno,
   toggleHashtag,
@@ -36,6 +38,11 @@ const post = (extra: Partial<SocialPost>): SocialPost => ({
   grid_order: 1,
   instagram_posted_at: null,
   cover_url: null,
+  auto_post: false,
+  publishing: false,
+  publish_problem: null,
+  publish_note: null,
+  facebook_url: null,
   version: 1,
   created_by: null,
   ...extra,
@@ -154,5 +161,17 @@ describe("captions", () => {
     const tips = captionTips("Check out this hidden gem!!! Only $20", { kind: "spotlight", format: "carousel" }, shop).join(" ");
     for (const part of ["Open with something specific", "hidden gem", "2 exclamation points", "price", "@elmbooks", "checklocalfirst.com", "0 now"]) expect(tips).toContain(part);
     expect(captionTips("", { kind: "spotlight", format: "carousel" }, shop)).toEqual([]);
+  });
+});
+
+describe("isGoingUp", () => {
+  it("is true from its minute in Reno until it's up or has a problem", () => {
+    const clock = renoClock(new Date("2026-12-22T17:05:00Z"));
+    expect(clock).toBe("2026-12-22 09:05");
+    const due = post({ status: "scheduled", auto_post: true, post_date: "2026-12-22", post_time: "09:05" });
+    expect(isGoingUp(due, clock)).toBe(true);
+    expect(isGoingUp({ ...due, post_time: "09:06" }, clock)).toBe(false);
+    expect(isGoingUp({ ...due, auto_post: false }, clock)).toBe(false);
+    expect(isGoingUp({ ...due, publish_problem: "no" }, clock)).toBe(false);
   });
 });

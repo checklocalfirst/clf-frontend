@@ -2,14 +2,18 @@
 
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
+import { useEffect } from "react";
 import { useApiResource } from "@/lib/useApiResource";
 import {
   FORMAT_LABELS,
   getPost,
+  getPostingMode,
   isDay,
+  isGoingUp,
   isMonth,
   KIND_LABELS,
   listSocialBusinesses,
+  renoClock,
   todayInReno,
   type PostFormat,
   type PostKind,
@@ -42,6 +46,8 @@ export default function SocialPlannerView() {
   // Fetched again after each post, because planning one changes whose turn is next.
   const businesses = useApiResource(listSocialBusinesses, [postId, start]);
   const open = editing || !!start;
+  // Until it's known, and when it can't be read, posts go up by hand.
+  const posting = useApiResource(getPostingMode, []).data ?? "off";
   const teamPhotos = useApiResource(async (token) => (open ? listTeamPhotos(token) : []), [open]);
   const generalPhotos = teamPhotos.data?.filter(({ business_id }) => business_id === null);
 
@@ -59,7 +65,7 @@ export default function SocialPlannerView() {
       case "guide":
         return <PlannerGuide month={month} />;
       default:
-        return <PlannerCalendar {...shared} />;
+        return <PlannerCalendar {...shared} posting={posting} />;
     }
   }
 
@@ -73,20 +79,31 @@ export default function SocialPlannerView() {
       ) : !businesses.data ? (
         <p className="font-body text-[14px] text-[#596155]">Loading…</p>
       ) : editing ? (
-        <SavedPost key={postId} id={postId} businesses={businesses.data} generalPhotos={generalPhotos} month={month} onGrid={onGrid} />
+        <SavedPost key={postId} id={postId} businesses={businesses.data} generalPhotos={generalPhotos} posting={posting} month={month} onGrid={onGrid} />
       ) : (
-        <PostEditor key={params.toString()} post={null} start={newPostFrom(params)} businesses={businesses.data} generalPhotos={generalPhotos} month={month} onGrid={onGrid} />
+        <PostEditor key={params.toString()} post={null} start={newPostFrom(params)} businesses={businesses.data} generalPhotos={generalPhotos} posting={posting} month={month} onGrid={onGrid} />
       )}
     </div>
   );
 }
 
-function SavedPost({ id, ...shared }: { id: number } & Pick<Parameters<typeof PostEditor>[0], "businesses" | "generalPhotos" | "month" | "onGrid">) {
+const CHECK_EVERY_MS = 5_000;
+
+function SavedPost({ id, ...shared }: { id: number } & Pick<Parameters<typeof PostEditor>[0], "businesses" | "generalPhotos" | "posting" | "month" | "onGrid">) {
   const { data: post, error, refetch, setData } = useApiResource((token) => getPost(token, id), [id]);
+  const goingUp = !!post && isGoingUp(post, renoClock());
+
+  // It takes a minute or so, and the page shows how it went.
+  useEffect(() => {
+    if (!goingUp) return;
+    const timer = setInterval(refetch, CHECK_EVERY_MS);
+    return () => clearInterval(timer);
+  }, [goingUp, refetch]);
+
   if (error && !post) return <LoadError message={error} retry={refetch} />;
   if (!post) return <p className="font-body text-[14px] text-[#596155]">Loading…</p>;
   // A new version (a save, or a step like Approve) starts the form again from what was saved.
-  return <PostEditor key={post.version} post={post} {...shared} onSaved={setData} />;
+  return <PostEditor key={`${post.version} ${post.status} ${post.publishing}`} post={post} {...shared} onSaved={setData} />;
 }
 
 function newPostFrom(params: URLSearchParams): NewPost {

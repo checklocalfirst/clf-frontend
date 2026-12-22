@@ -27,6 +27,11 @@ const post = (extra: Partial<SocialPost>): SocialPost => ({
   grid_order: 1,
   instagram_posted_at: null,
   cover_url: null,
+  auto_post: false,
+  publishing: false,
+  publish_problem: null,
+  publish_note: null,
+  facebook_url: null,
   version: 1,
   created_by: null,
   ...extra,
@@ -80,5 +85,12 @@ describe("PlannerCalendar", () => {
     expect(screen.queryByRole("link", { name: /Plan a feature for Alder Cafe/ })).toBeNull();
     expect(screen.getByText("Already planned (1)")).toBeTruthy();
     expect(screen.queryByText("Quiet Desk")).toBeNull();
+  });
+
+  it("puts posts that didn't go up first, and says when it's practice", () => {
+    mocks.posts = [post({ id: 4, title: "Stuck post", status: "scheduled", auto_post: true, publish_problem: "Meta said: no" })];
+    render(<PlannerCalendar posting="practice" month="2026-12" businesses={[]} businessesError={null} reloadBusinesses={vi.fn()} />);
+    expect(screen.getByRole("heading", { name: "Didn't go up (1)" })).toBeTruthy();
+    expect(screen.getByText(/This is practice mode/)).toBeTruthy();
   });
 });

@@ -2,7 +2,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { ApiError } from "@/lib/api";
-import type { SocialBusiness, SocialPost } from "@/lib/team/socialPlanner";
+import type { PostingMode, SocialBusiness, SocialPost } from "@/lib/team/socialPlanner";
 import PostEditor from "./PostEditor";
 
 const mocks = vi.hoisted(() => ({
@@ -58,12 +58,17 @@ const saved: SocialPost = {
   grid_order: 1,
   instagram_posted_at: null,
   cover_url: null,
+  auto_post: false,
+  publishing: false,
+  publish_problem: null,
+  publish_note: null,
+  facebook_url: null,
   version: 3,
   created_by: "Caitlin",
 };
 
-const open = (post: SocialPost | null, onSaved = vi.fn()) => {
-  render(<PostEditor post={post} businesses={[shop]} month="2026-12" onSaved={post ? onSaved : undefined} />);
+const open = (post: SocialPost | null, onSaved = vi.fn(), posting: PostingMode = "off") => {
+  render(<PostEditor post={post} posting={posting} businesses={[shop]} month="2026-12" onSaved={post ? onSaved : undefined} />);
   return onSaved;
 };
 const press = (name: string) => fireEvent.click(screen.getByRole("button", { name }));
@@ -184,5 +189,70 @@ describe("PostEditor", () => {
     open({ ...saved, status: "posted", posted_url: "https://www.instagram.com/p/abc/" });
     expect(caption().closest("fieldset")?.disabled).toBe(true);
     expect(screen.getByRole("link", { name: "See the post" }).getAttribute("href")).toBe("https://www.instagram.com/p/abc/");
+  });
+
+  describe("posting by itself", () => {
+    const planned: SocialPost = { ...saved, status: "approved", post_date: "2099-12-29" };
+    const auto = (post: SocialPost, posting: PostingMode = "live") => open(post, vi.fn(), posting);
+
+    it("isn't offered until it's connected, or for a reel", () => {
+      auto(planned, "off");
+      expect(screen.queryByRole("button", { name: "Schedule it" })).toBeNull();
+      cleanup();
+      auto({ ...planned, format: "reel" });
+      expect(screen.queryByRole("button", { name: "Schedule it" })).toBeNull();
+      expect(screen.getByRole("button", { name: "Mark as posted" })).toBeTruthy();
+    });
+
+    it("schedules an approved post, and lets a scheduled one come off again", async () => {
+      mocks.setPostStatus.mockResolvedValue({ ...planned, status: "scheduled", auto_post: true });
+      auto(planned);
+      press("Schedule it");
+      await waitFor(() => expect(mocks.setPostStatus).toHaveBeenCalledWith("token", 5, { status: "scheduled", version: 3, auto: "at_time" }));
+      cleanup();
+      auto({ ...planned, status: "scheduled", auto_post: true });
+      expect(screen.getByText(/It goes up by itself on Instagram, .* at 9/)).toBeTruthy();
+      expect(screen.queryByRole("button", { name: "Schedule it" })).toBeNull();
+      press("Take it off the schedule");
+      await waitFor(() => expect(mocks.setPostStatus).toHaveBeenLastCalledWith("token", 5, { status: "approved", version: 3 }));
+    });
+
+    it("lets Tessa approve and schedule in one tap", async () => {
+      mocks.accountType = "admin";
+      mocks.setPostStatus.mockResolvedValueOnce({ ...planned, version: 4 }).mockResolvedValueOnce({ ...planned, status: "scheduled", auto_post: true, version: 5 });
+      auto({ ...planned, status: "ready" });
+      press("Approve and schedule");
+      await waitFor(() => expect(mocks.setPostStatus.mock.calls.map(([, , input]) => input)).toEqual([
+        { status: "approved", version: 3 },
+        { status: "scheduled", version: 4, auto: "at_time" },
+      ]));
+    });
+
+    it("asks before posting now", async () => {
+      mocks.setPostStatus.mockResolvedValue({ ...planned, status: "scheduled", auto_post: true });
+      auto(planned);
+      press("Post it now");
+      expect(mocks.setPostStatus).not.toHaveBeenCalled();
+      const [, confirmButton] = screen.getAllByRole("button", { name: "Post it now", hidden: true });
+      fireEvent.click(confirmButton);
+      await waitFor(() => expect(mocks.setPostStatus).toHaveBeenCalledWith("token", 5, { status: "scheduled", version: 3, auto: "now" }));
+    });
+
+    it("says why a post didn't go up, and to look first when it may be up", () => {
+      auto({ ...planned, status: "scheduled", auto_post: true, publish_problem: "Meta didn't answer. It may be up, so look before you try again." });
+      expect(screen.getByRole("alert").textContent).toContain("Meta didn't answer.");
+      press("Try again now");
+      expect(screen.getByText("Did you check Instagram?")).toBeTruthy();
+    });
+
+    it("locks a post while it goes up, and says when it's only practice", () => {
+      auto({ ...planned, status: "scheduled", auto_post: true, publishing: true });
+      expect(screen.getByRole("status").textContent).toContain("going up now");
+      expect(caption().closest("fieldset")?.disabled).toBe(true);
+      expect(screen.queryByRole("button", { name: "Post it now" })).toBeNull();
+      cleanup();
+      auto(planned, "practice");
+      expect(screen.getByText("Practice mode.")).toBeTruthy();
+    });
   });
 });
