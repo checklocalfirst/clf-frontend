@@ -121,7 +121,7 @@ export default function PostEditor({
 }) {
   const { user } = useAuth();
   const isAdmin = user?.accountType === "admin";
-  const backHref = plannerHref(month, onGrid);
+  const backHref = plannerHref(month, onGrid ? "grid" : "calendar");
   const token = useToken();
   const router = useRouter();
   const toast = useToast();

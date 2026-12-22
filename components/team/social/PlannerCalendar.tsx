@@ -76,7 +76,7 @@ export default function PlannerCalendar({
 
   return (
     <div className="flex flex-col gap-8 max-w-[1100px]">
-      <PlannerHeader month={month} onGrid={false} newPostHref={href(`new=${today}`)}>
+      <PlannerHeader month={month} view="calendar" newPostHref={href(`new=${today}`)}>
         Draft posts here, and Tessa approves them before anything goes up. The planner doesn&apos;t post by itself yet:
         once a post is approved, copy it into Instagram, Facebook or Planoly, then mark it posted.
       </PlannerHeader>

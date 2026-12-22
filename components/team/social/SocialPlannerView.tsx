@@ -16,13 +16,14 @@ import {
 } from "@/lib/team/socialPlanner";
 import PlannerCalendar from "./PlannerCalendar";
 import PlannerGrid from "./PlannerGrid";
+import PlannerGuide from "./PlannerGuide";
 import PostEditor, { type NewPost } from "./PostEditor";
 import { LoadError, plannerHref } from "./shared";
 
 /**
  * The social media planner. The address says what's open, so the Back button works and Tessa
  * can be sent a link to one post: `?month=2026-12` is the calendar, `?view=grid` the grid
- * preview, `?post=12` a post, and `?new=2026-12-29` (or `?new=idea`, for no date yet) a
+ * preview, `?view=guide` the how-to guide, `?post=12` a post, and `?new=2026-12-29` (or `?new=idea`, for no date yet) a
  * blank one. A post opened from the grid keeps `view=grid`, to go back there.
  */
 export default function SocialPlannerView() {
@@ -38,13 +39,14 @@ export default function SocialPlannerView() {
   const businesses = useApiResource(listSocialBusinesses, [postId, start]);
 
   if (!editing && !start) {
+    if (params.get("view") === "guide") return <PlannerGuide month={month} />;
     if (onGrid) return <PlannerGrid month={month} />;
     return <PlannerCalendar month={month} businesses={businesses.data} businessesError={businesses.error} reloadBusinesses={businesses.refetch} />;
   }
 
   return (
     <div className="flex flex-col gap-6 max-w-[1000px]">
-      <Link href={plannerHref(month, onGrid)} className="font-body text-[13px] text-[#7a6a4d] hover:text-[#423926] transition-colors w-fit">
+      <Link href={plannerHref(month, onGrid ? "grid" : "calendar")} className="font-body text-[13px] text-[#7a6a4d] hover:text-[#423926] transition-colors w-fit">
         ← Back to the {onGrid ? "grid" : "calendar"}
       </Link>
       {businesses.error && !businesses.data ? (
