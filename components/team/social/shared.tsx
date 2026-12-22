@@ -6,9 +6,10 @@ import { skipsImageOptimiser } from "@/lib/photos/storageUrls";
 import { formatDay, STATUS_LABELS, todayInReno, type PostStatus, type SocialBusiness, type SocialPost } from "@/lib/team/socialPlanner";
 
 export const PLANNER_PATH = "/admin/team/social";
-export type PlannerTab = "calendar" | "grid" | "guide";
+export type PlannerTab = "calendar" | "grid" | "stories" | "photos" | "brand" | "guide";
 /** One of the planner's tabs. The month is kept, for going back to the calendar. */
 export const plannerHref = (month: string, tab: PlannerTab = "calendar") => `${PLANNER_PATH}?${tab === "calendar" ? "" : `view=${tab}&`}month=${month}`;
+export const sectionTitle = "font-display font-bold text-[18px] text-[#423926]";
 export const linkClass = "text-[#2c4a34] underline hover:text-[#253022]";
 export const primaryButton =
   "bg-[#2c4a34] rounded-[8px] px-5 py-[10px] font-display font-bold text-[13px] text-white uppercase hover:bg-[#253022] transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed";
@@ -58,6 +59,9 @@ export function PlannerHeader({ month, view, newPostHref, children }: { month: s
   const tabs: { label: string; tab: PlannerTab }[] = [
     { label: "Calendar", tab: "calendar" },
     { label: "Grid preview", tab: "grid" },
+    { label: "Stories", tab: "stories" },
+    { label: "Photos", tab: "photos" },
+    { label: "Brand kit", tab: "brand" },
     { label: "Guide", tab: "guide" },
   ];
   return (
@@ -71,7 +75,7 @@ export function PlannerHeader({ month, view, newPostHref, children }: { month: s
           Plan a post
         </Link>
       </div>
-      <nav aria-label="Planner views" className="flex gap-1 border-b border-[#dbe0d9]">
+      <nav aria-label="Planner views" className="flex flex-wrap gap-x-1 border-b border-[#dbe0d9]">
         {tabs.map(({ label, tab }) => (
           <Link
             key={label}

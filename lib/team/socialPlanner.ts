@@ -16,6 +16,7 @@ export type PostPlatform = "instagram" | "facebook";
 export type PostStatus = "draft" | "ready" | "approved" | "scheduled" | "posted";
 
 export interface PostPhoto {
+  /** Negative for a photo we took (see teamPhotos.ts). */
   id: number;
   url: string;
 }
@@ -62,7 +63,8 @@ export interface SocialBusiness {
   last_featured: string | null;
   /** Its features since this day last year, planned ones included. */
   features: number;
-  photos: (PostPhoto & { type: string })[];
+  /** Its listing's photos, then the ones we took, whose type is "team". `thumb` is a small copy, or the photo. */
+  photos: (PostPhoto & { type: string; thumb: string })[];
 }
 
 /** What a save sends. The API replaces the whole post with it. */
