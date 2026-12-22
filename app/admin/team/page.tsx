@@ -21,7 +21,7 @@ const PARTS: Part[] = [
   },
   {
     title: "Social media planner",
-    about: "Plan posts and reels, keep up with two business features a week, and draft captions for Tessa to approve.",
+    about: "Plan posts and reels, line up a business feature for most days, and draft captions for Tessa to approve.",
     href: "/admin/team/social",
   },
   { title: "Money", about: "Members paying now, money in this month, and when each free Premium ends. Straight from Stripe.", adminsOnly: true },

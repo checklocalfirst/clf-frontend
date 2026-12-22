@@ -71,10 +71,10 @@ describe("PlannerCalendar", () => {
     render(<PlannerCalendar month="2026-12" businesses={list} businessesError={null} reloadBusinesses={vi.fn()} />);
     expect(screen.getByText("The 3 Premium members have had between 0 and 2 each in the past year.")).toBeTruthy();
     expect(screen.getByText("2 features in the past year. Last one Tue, Nov 3.")).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Plan a feature for Elm Books on Wednesday, December 23" }).getAttribute("href")).toBe(
-      "/admin/team/social?new=2026-12-23&kind=spotlight&format=reel&time=18:00&business=1&month=2026-12"
+    expect(screen.getByRole("link", { name: "Plan a feature for Elm Books on Thursday, December 24" }).getAttribute("href")).toBe(
+      "/admin/team/social?new=2026-12-24&kind=spotlight&format=reel&time=09:00&business=1&month=2026-12"
     );
-    expect(screen.getAllByRole("link", { name: "Plan this: Business feature: Basin Bikes, Thursday, December 24 at 9:00 AM" })).toHaveLength(2);
+    expect(screen.getAllByRole("link", { name: "Plan this: Meet the owner: Basin Bikes, Saturday, December 26 at 10:00 AM" })).toHaveLength(2);
     expect(screen.queryByRole("link", { name: /Plan a feature for Alder Cafe/ })).toBeNull();
     expect(screen.getByText("Already planned (1)")).toBeTruthy();
   });

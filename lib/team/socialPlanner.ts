@@ -248,19 +248,22 @@ export interface Slot {
   time: string;
 }
 
-/** The guide's standard week, Monday first. Weekends are stories only, so nothing is suggested. */
-export const STANDARD_WEEK: readonly (Slot | null)[] = [
+/**
+ * The guide's daily week, Monday first (Tessa, 2026-12-22: work up to a post every day). These
+ * are suggestions: an open day can stay open as long as the week has its two features.
+ */
+export const STANDARD_WEEK: readonly Slot[] = [
+  { label: "Business feature", kind: "spotlight", format: "carousel", time: "09:00" },
+  { label: "Business feature", kind: "spotlight", format: "carousel", time: "09:00" },
   { label: "Tip", kind: "info", format: "carousel", time: "18:00" },
-  { label: "Business feature", kind: "spotlight", format: "carousel", time: "09:00" },
-  { label: "Reel", kind: "spotlight", format: "reel", time: "18:00" },
-  { label: "Business feature", kind: "spotlight", format: "carousel", time: "09:00" },
+  { label: "Business reel", kind: "spotlight", format: "reel", time: "09:00" },
   { label: "Reno post", kind: "reno", format: "photo", time: "09:00" },
-  null,
-  null,
+  { label: "Meet the owner", kind: "meet_owner", format: "photo", time: "10:00" },
+  { label: "Business feature", kind: "spotlight", format: "carousel", time: "10:00" },
 ];
 
 /** The standard week's post for `day`. */
-export const standardSlot = (day: string): Slot | null => STANDARD_WEEK[(new Date(toUtc(day)).getUTCDay() + 6) % 7];
+export const standardSlot = (day: string): Slot => STANDARD_WEEK[(new Date(toUtc(day)).getUTCDay() + 6) % 7];
 
 /** What the standard week suggests for `day`, unless it's past or already has a feed post. */
 export function suggestedSlot(day: string, posts: readonly SocialPost[], today: string): Slot | null {
@@ -280,7 +283,8 @@ export function turnsAhead(posts: readonly SocialPost[], businesses: readonly So
   const due = businesses.filter((business) => business.premium && (business.last_featured ?? "") < today);
   const turns = new Map<string, SocialBusiness>();
   for (let day = today; day <= last && turns.size < due.length; day = addDays(day, 1)) {
-    if (suggestedSlot(day, posts, today)?.kind === "spotlight") turns.set(day, due[turns.size]);
+    const slot = suggestedSlot(day, posts, today);
+    if (slot && BUSINESS_KINDS.has(slot.kind)) turns.set(day, due[turns.size]);
   }
   return turns;
 }

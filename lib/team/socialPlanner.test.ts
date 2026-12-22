@@ -86,12 +86,12 @@ describe("the week", () => {
     expect(featuredIn(posts, "2026-12-21")).toEqual([{ id: 1, name: "Elm Books" }]);
   });
 
-  it("suggests the standard post for an open day, but not a past, planned or weekend one", () => {
+  it("suggests the standard post for an open day, weekends too, but not a past or planned one", () => {
     expect(suggestedSlot("2026-12-29", [], "2026-12-22")?.kind).toBe("spotlight");
     expect(suggestedSlot("2026-12-22", [post({})], "2026-12-22")).toBeNull();
     expect(suggestedSlot("2026-12-22", [post({ format: "story" })], "2026-12-22")).not.toBeNull();
     expect(suggestedSlot("2026-12-21", [], "2026-12-22")).toBeNull();
-    expect(suggestedSlot("2026-12-26", [], "2026-12-22")).toBeNull();
+    expect(suggestedSlot("2026-12-26", [], "2026-12-22")?.kind).toBe("meet_owner");
   });
 });
 
@@ -100,8 +100,8 @@ describe("whose turn it is", () => {
     const due = (id: number, extra: Partial<SocialBusiness> = {}) => ({ ...shop, id, premium: true, ...extra });
     const list = [due(1), due(2, { last_featured: "2026-12-29" }), due(3, { last_featured: "2026-12-01" }), due(4), due(5, { premium: false })];
     const turns = turnsAhead([post({ post_date: "2026-12-29", business: { id: 2, name: "Shop 2", live: true } })], list, "2026-12-23", "2027-01-31");
-    // Wednesday, Thursday, then (Tuesday is taken) Wednesday.
-    expect([...turns].map(([day, { id }]) => [day, id])).toEqual([["2026-12-23", 1], ["2026-12-24", 3], ["2026-12-30", 4]]);
+    // Thursday's reel, Saturday's owner post, Sunday. Wednesday and Friday aren't about a business.
+    expect([...turns].map(([day, { id }]) => [day, id])).toEqual([["2026-12-24", 1], ["2026-12-26", 3], ["2026-12-27", 4]]);
   });
 
   it("starts a post with the listing's photos: the owner's for Meet the owner, none for a reel", () => {
