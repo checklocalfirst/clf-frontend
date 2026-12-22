@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import SidebarNav from "@/components/dashboard/SidebarNav";
+import { LOCAL_FEED_ON } from "@/lib/feed/posts";
 
 const LINKS = [
   { label: "Overview", href: "/dashboard" },
@@ -13,6 +14,7 @@ const LINKS = [
   { label: "Your Listing", href: "/dashboard/listing" },
   { label: "Photos", href: "/dashboard/photos" },
   { label: "Shops & Brands", href: "/dashboard/where-to-find" },
+  ...(LOCAL_FEED_ON ? [{ label: "Local Feed", href: "/dashboard/feed" }] : []),
   { label: "Discounts", href: "/dashboard/discounts" },
   { label: "Redemptions", href: "/dashboard/discounts/redemptions" },
   { label: "Analytics", href: "/dashboard/analytics" },
