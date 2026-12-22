@@ -105,6 +105,13 @@ describe("listing page for search engines and link previews", () => {
     expect(without.openGraph?.images).toEqual([expect.objectContaining({ url: "/opengraph-image", width: 1200, height: 630 })]);
   });
 
+  it("tells search engines where the business is, with a description short enough to show", async () => {
+    const meta = await metadataFor(listing({ city: "Reno", state: "NV", description: "Lovely plants. ".repeat(40) }));
+    expect(meta.title).toBe("Juniper Lane in Reno, NV");
+    expect(meta.description?.length).toBeLessThanOrEqual(160);
+    expect(meta.alternates?.canonical).toBe("/businesses/juniper-lane");
+  });
+
   it("gives search engines the phone with its country code, and the hours when they're shown", async () => {
     await renderPage(listing({ phone: "7755550142", show_phone: true, hours: HOURS, show_hours: true }));
     const data = jsonLd();
