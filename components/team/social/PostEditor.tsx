@@ -426,7 +426,7 @@ export default function PostEditor({
           />
         </fieldset>
 
-        <PostPreview caption={values.caption} photos={chosen} format={values.format} place={business?.city?.trim() || "Reno, Nevada"} />
+        <PostPreview caption={values.caption} photos={post?.cover_url ? [{ id: 0, url: post.cover_url }] : chosen} format={values.format} place={business?.city?.trim() || "Reno, Nevada"} />
       </div>
 
       <section aria-label="Next step" className="bg-white border border-[#dbe0d9] rounded-[16px] p-5 flex flex-col gap-4">

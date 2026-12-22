@@ -9,12 +9,15 @@ import { useAuth, useToken } from "@/lib/auth";
 import { formatTime12h } from "@/lib/hours";
 import { skipsImageOptimiser } from "@/lib/photos/storageUrls";
 import { useApiResource } from "@/lib/useApiResource";
-import { addDays, FORMAT_LABELS, formatDay, gridPosts, listPosts, moveOnGrid, STATUS_LABELS, stuckBecause, todayInReno, type SocialPost } from "@/lib/team/socialPlanner";
+import { addDays, coverOf, FORMAT_LABELS, formatDay, gridPosts, listPosts, moveOnGrid, STATUS_LABELS, stuckBecause, todayInReno, type SocialPost } from "@/lib/team/socialPlanner";
+import ImportPastPosts from "./ImportPastPosts";
 import { linkClass, LoadError, PLANNER_PATH, PlannerHeader, primaryButton, secondaryButton, STATUS_COLORS, StatusPill } from "./shared";
 
-// The API gives at most 120 days at a time.
-const DAYS_BACK = 45;
-const DAYS_AHEAD = 74;
+// Two years back, for posts brought in from Instagram.
+const DAYS_BACK = 730;
+const DAYS_AHEAD = 118;
+/** How many of the posts already up show at first, and how many more each time. */
+const PAST_SHOWN = 30;
 
 /** How our Instagram profile will look: the planned posts as picture tiles that can trade places. */
 export default function PlannerGrid({ month }: { month: string }) {
@@ -30,6 +33,7 @@ export default function PlannerGrid({ month }: { month: string }) {
       </PlannerHeader>
       {error && <LoadError message={error} retry={refetch} />}
       {!posts && loading && <p className="font-body text-[14px] text-[#596155]">Loading…</p>}
+      {data && <ImportPastPosts posts={data} onDone={refetch} />}
       {posts?.length === 0 && <p className="font-body text-[14px] text-[#596155]">No Instagram posts planned yet. Plan one and it shows up here.</p>}
       {posts && posts.length > 0 && (
         // Newer posts from the API start the arranging again from what's saved.
@@ -56,12 +60,16 @@ function Board({ posts, today, month, loading, reload }: { posts: SocialPost[]; 
   const [dragged, setDragged] = useState<number | null>(null);
   const [over, setOver] = useState<number | null>(null);
   const [showDays, setShowDays] = useState(true);
+  const [pastShown, setPastShown] = useState(PAST_SHOWN);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const moved = shown.flatMap((post, i) => (post.id === posts[i].id ? [] : [{ post, place: posts[i] }]));
   const dirty = moved.length > 0;
   const busy = saving || loading;
+  // Posts already up are last, and there can be a couple of years of them.
+  const past = posts.findIndex(({ post_date }) => post_date && post_date < today);
+  const visible = past < 0 ? posts.length : past + pastShown;
   const canMove = (index: number) => !busy && !stuckBecause(shown[index], today);
 
   // Closing the tab or reloading with an unsaved order asks first.
@@ -121,10 +129,10 @@ function Board({ posts, today, month, loading, reload }: { posts: SocialPost[]; 
             <span className="font-body font-semibold text-[15px] text-[#151814]">checklocalfirstreno</span>
           </div>
           <ul aria-label="Instagram grid, newest first" className="grid grid-cols-3 gap-[2px]">
-            {shown.map((post, i) => {
+            {shown.slice(0, visible).map((post, i) => {
               const place = posts[i];
               const movable = canMove(i);
-              const cover = post.photos[0];
+              const cover = coverOf(post);
               return (
                 <li key={post.id}>
                   {/* Not a <button>: Firefox won't drag one. */}
@@ -171,11 +179,11 @@ function Board({ posts, today, month, loading, reload }: { posts: SocialPost[]; 
                   >
                     {cover ? (
                       <Image
-                        src={cover.url}
+                        src={cover}
                         alt=""
                         fill
                         sizes="(min-width: 560px) 174px, 33vw"
-                        unoptimized={skipsImageOptimiser(cover.url)}
+                        unoptimized={skipsImageOptimiser(cover)}
                         className="object-cover pointer-events-none"
                       />
                     ) : (
@@ -183,9 +191,9 @@ function Board({ posts, today, month, loading, reload }: { posts: SocialPost[]; 
                         <span className="line-clamp-4">{post.title}</span>
                       </span>
                     )}
-                    {(post.format === "reel" || post.photos.length > 1) && (
+                    {(post.format === "reel" || post.photos.length > 1 || (post.cover_url && post.format === "carousel")) && (
                       <span className="absolute top-1 right-1 rounded-full bg-black/60 px-2 py-[1px] font-body text-[10px] text-white">
-                        {post.format === "reel" ? "Reel" : `1 of ${post.photos.length}`}
+                        {post.format === "reel" ? "Reel" : post.cover_url ? "Album" : `1 of ${post.photos.length}`}
                       </span>
                     )}
                     {showDays && (
@@ -203,9 +211,12 @@ function Board({ posts, today, month, loading, reload }: { posts: SocialPost[]; 
             })}
           </ul>
         </div>
-        <p className="font-body text-[13px] text-[#596155]">
-          This shows posts planned here, not older ones already on Instagram. Stories aren&apos;t on the grid.
-        </p>
+        {visible < posts.length && (
+          <button type="button" onClick={() => setPastShown(pastShown + PAST_SHOWN)} className={secondaryButton}>
+            Show older posts
+          </button>
+        )}
+        <p className="font-body text-[13px] text-[#596155]">Stories aren&apos;t on the grid. Posts already on Instagram stay put.</p>
       </div>
 
       {/* On a phone this stays at the bottom of the screen, and only while there's something in it. */}
