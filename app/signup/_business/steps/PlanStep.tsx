@@ -2,6 +2,7 @@
 
 import ErrorSummary from "@/components/ErrorSummary";
 import FormField from "@/components/FormField";
+import Notice from "@/components/listing/ui/Notice";
 import ChoiceCard from "@/components/listing/ui/ChoiceCard";
 import StepActions from "@/components/listing/ui/StepActions";
 import { ApiError } from "@/lib/api";
@@ -24,6 +25,7 @@ const FIELDS = {
 export default function PlanStep({
   token,
   businessSlug,
+  startsAtGoLive,
   choice,
   onChange,
   onReady,
@@ -31,6 +33,8 @@ export default function PlanStep({
 }: {
   token: string;
   businessSlug: string;
+  /** Billing waits until the listing is live: true for every business that hasn't been public yet. */
+  startsAtGoLive: boolean;
   choice: PlanChoice;
   onChange: (choice: PlanChoice) => void;
   onReady: (intent: CheckoutIntent) => void;
@@ -62,6 +66,12 @@ export default function PlanStep({
   return (
     <form onSubmit={submit} className="flex flex-col gap-5" noValidate>
       <ErrorSummary {...form.summary} />
+      {startsAtGoLive && (
+        <Notice tone="success">
+          <span className="font-semibold">You won&apos;t pay anything today.</span> Your plan starts the day your
+          listing goes live.
+        </Notice>
+      )}
       <div role="group" aria-label="Plan" id={FIELDS.plan.id} tabIndex={-1} className="flex flex-col gap-3">
         {PLAN_KEYS.map((plan) => (
           <ChoiceCard
@@ -69,7 +79,8 @@ export default function PlanStep({
             selected={choice.plan === plan}
             onSelect={() => onChange({ ...choice, plan })}
             title={PLANS[plan].name}
-            detail={PLANS[plan].blurb}
+            detail={plan === "premium" ? "Everything in Basic, plus:" : PLANS[plan].blurb}
+            points={PLANS[plan].points}
             aside={
               <>
                 {formatCents(PLANS[plan].monthlyCents)}
@@ -89,6 +100,9 @@ export default function PlanStep({
         value={choice.coupon}
         onChange={(e) => onChange({ ...choice, coupon: e.target.value })}
       />
+      <p className="font-body text-[13px] text-[#596155]">
+        Not sure? You can change or cancel your plan any time from your dashboard.
+      </p>
       <StepActions label="Continue" busyLabel="Checking…" busy={form.submitting} />
     </form>
   );

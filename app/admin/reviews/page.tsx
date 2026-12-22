@@ -1,16 +1,12 @@
-import type { Metadata } from "next";
-import ReviewsPage from "@/components/admin/reviews/ReviewsPage";
-import { isReviewType } from "@/lib/admin/reviews";
-
-export const metadata: Metadata = {
-  title: "Reviews — Admin — Check Local First",
-};
+import { redirect } from "next/navigation";
+import { isReviewType, reviewsHref } from "@/lib/admin/reviews";
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
-// Everything waiting on our team (PLAN §14): new listings, photos and suggested text
-// edits. /admin/photos and /admin/edits redirect here with ?type=.
-export default async function AdminReviewsRoute({ searchParams }: { searchParams: SearchParams }) {
-  const { type } = await searchParams;
-  return <ReviewsPage initialType={isReviewType(type) ? type : "all"} />;
+// Reviews moved to the listings board's Approve tab (one board, Tessa 2026-12-21). Old
+// links and emails still land there, on the same filter, keeping any query parameters.
+export default async function AdminReviewsRedirect({ searchParams }: { searchParams: SearchParams }) {
+  const params = await searchParams;
+  const type = typeof params.type === "string" && isReviewType(params.type) ? params.type : "all";
+  redirect(reviewsHref(type, params));
 }

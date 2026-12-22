@@ -33,7 +33,12 @@ describe("search paging", () => {
   it("builds /search URLs with only what is set", () => {
     expect(searchHref({})).toBe("/search");
     expect(searchHref({ q: "yoga & tea", page: 1 })).toBe("/search?q=yoga+%26+tea");
-    expect(searchHref({ category: "pets", page: 2 })).toBe("/search?category=pets&page=2");
-    expect(searchHref({ q: "tea", coords: { lat: 39.5, lng: -119.8 }, page: 3 })).toBe("/search?q=tea&lat=39.5&lng=-119.8&page=3");
+    expect(searchHref({ q: "leash", category: "pets", page: 2 })).toBe("/search?q=leash&category=pets&page=2");
+    expect(searchHref({ q: "tea", nearby: { lat: 39.5, lng: -119.8, miles: 30 }, page: 3 })).toBe("/search?q=tea&lat=39.5&lng=-119.8&page=3");
+  });
+
+  it("sends a category on its own to its own page, and keeps /search for anything narrower", () => {
+    expect(searchHref({ category: "pets" })).toBe("/categories/pets");
+    expect(searchHref({ category: "pets", nearby: { lat: 39.5, lng: -119.8, miles: 30 } })).toContain("/search?category=pets&");
   });
 });

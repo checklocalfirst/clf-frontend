@@ -1,0 +1,514 @@
+"use client";
+
+import Link from "next/link";
+import Image from "next/image";
+import { useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
+import ErrorSummary from "@/components/ErrorSummary";
+import FormField from "@/components/FormField";
+import { useConfirm } from "@/components/dashboard/ConfirmDialog";
+import { useToast } from "@/components/dashboard/ToastProvider";
+import { ApiError } from "@/lib/api";
+import { useAuth, useToken } from "@/lib/auth";
+import { skipsImageOptimiser } from "@/lib/photos/storageUrls";
+import { useFormSubmit } from "@/lib/useFormSubmit";
+import {
+  BUSINESS_KINDS,
+  CAPTION_MAX,
+  captionStarter,
+  captionTips,
+  createPost,
+  defaultTitle,
+  deletePost,
+  FORMAT_LABELS,
+  KIND_LABELS,
+  PLATFORM_LABELS,
+  setPostStatus,
+  updatePost,
+  type PostFormat,
+  type PostInput,
+  type PostKind,
+  type PostPlatform,
+  type PostStatus,
+  type SocialBusiness,
+  type SocialPost,
+} from "@/lib/team/socialPlanner";
+import PostPreview from "./PostPreview";
+import { linkClass, PLANNER_PATH, primaryButton, secondaryButton, StatusPill } from "./shared";
+
+export type NewPost = Pick<PostInput, "post_date" | "post_time" | "kind" | "format" | "business_id">;
+
+const FIELDS = {
+  kind: "What it's about",
+  business_id: "Business",
+  format: "Format",
+  platforms: "Where it goes",
+  post_date: "Day",
+  post_time: "Time",
+  photo_ids: "Photos",
+  media_link: "Link to other photos or the video",
+  caption: "Caption",
+  title: "Name on the calendar",
+  posted_url: "Link to the post",
+  note: "What should change?",
+};
+
+interface Values {
+  kind: PostKind;
+  business_id: number | null;
+  format: PostFormat;
+  platforms: PostPlatform[];
+  post_date: string;
+  post_time: string;
+  photo_ids: number[];
+  media_link: string;
+  caption: string;
+  title: string;
+}
+
+function initialValues(post: SocialPost | null, start: NewPost | undefined): Values {
+  return {
+    kind: post?.kind ?? start?.kind ?? "spotlight",
+    business_id: post ? (post.business?.id ?? null) : (start?.business_id ?? null),
+    format: post?.format ?? start?.format ?? "carousel",
+    platforms: post?.platforms ?? ["instagram", "facebook"],
+    post_date: post?.post_date ?? start?.post_date ?? "",
+    post_time: post?.post_time ?? start?.post_time ?? "",
+    photo_ids: post?.photos.map(({ id }) => id) ?? [],
+    media_link: post?.media_link ?? "",
+    caption: post?.caption ?? "",
+    title: post?.title ?? "",
+  };
+}
+
+/**
+ * Write one post and move it along: draft, ready for Tessa, approved, scheduled, posted.
+ * Every step saves first, so what Tessa reads and approves is what's on the screen.
+ */
+export default function PostEditor({
+  post,
+  start,
+  businesses,
+  calendarHref,
+  onSaved,
+}: {
+  post: SocialPost | null;
+  start?: NewPost;
+  businesses: SocialBusiness[];
+  calendarHref: string;
+  onSaved?: (post: SocialPost) => void;
+}) {
+  const { user } = useAuth();
+  const isAdmin = user?.accountType === "admin";
+  const token = useToken();
+  const router = useRouter();
+  const toast = useToast();
+  const confirm = useConfirm();
+  const form = useFormSubmit({ idPrefix: "post-", fields: FIELDS });
+  const [initial] = useState(() => initialValues(post, start));
+  const [values, setValues] = useState(initial);
+  const [note, setNote] = useState("");
+  const [postedUrl, setPostedUrl] = useState("");
+  const set = (changes: Partial<Values>) => setValues((v) => ({ ...v, ...changes }));
+
+  const status: PostStatus = post?.status ?? "draft";
+  const locked = status === "posted";
+  const dirty = JSON.stringify(values) !== JSON.stringify(initial);
+  const business = businesses.find(({ id }) => id === values.business_id) ?? null;
+  const photoById = new Map(business?.photos.map((photo) => [photo.id, photo]));
+  const chosen = values.photo_ids.flatMap((id) => photoById.get(id) ?? post?.photos.find((photo) => photo.id === id) ?? []);
+  const tips = locked ? [] : captionTips(values.caption, values, business);
+  const autoTitle = defaultTitle(values.kind, business?.name ?? null);
+
+  // Closing the tab or reloading with unsaved words asks first.
+  useEffect(() => {
+    if (!dirty) return;
+    const warn = (event: BeforeUnloadEvent) => event.preventDefault();
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [dirty]);
+
+  function save(signedIn: string): Promise<SocialPost> {
+    const input: PostInput = {
+      ...values,
+      title: values.title.trim() || autoTitle,
+      post_date: values.post_date || null,
+      post_time: values.post_time || null,
+      media_link: values.media_link.trim() || null,
+      caption: values.caption.trim() || null,
+    };
+    return post ? updatePost(signedIn, post.id, post.version, input) : createPost(signedIn, input);
+  }
+
+  /** Shows the newest saved post: in place, or at its own address when it was just created. */
+  function show(saved: SocialPost) {
+    if (onSaved) onSaved(saved);
+    else router.replace(`${PLANNER_PATH}?post=${saved.id}&month=${(saved.post_date ?? calendarHref.slice(-7)).slice(0, 7)}`);
+  }
+
+  function run(step: PostStatus | null, message: string, extra: { note?: string; posted_url?: string } = {}) {
+    void form.run(async () => {
+      if (!token) return;
+      let saved = !post || dirty ? await save(token) : post;
+      if (step && saved.status !== step) {
+        try {
+          saved = await setPostStatus(token, saved.id, { status: step, version: saved.version, ...extra });
+        } catch (err) {
+          // The words were saved even though the step wasn't taken. A new post moves to its own
+          // address, so trying again can't save a second copy.
+          if (saved === post) throw err;
+          const missing = err instanceof ApiError ? Object.values(err.fields) : [];
+          const reason = missing.length > 0 ? missing.join(" ") : err instanceof Error ? err.message : "";
+          toast.error(`Your words are saved, but the next step didn't go through. ${reason}`);
+          show(saved);
+          return;
+        }
+      }
+      toast.success(message);
+      show(saved);
+    });
+  }
+
+  function togglePhoto(id: number) {
+    set({ photo_ids: values.photo_ids.includes(id) ? values.photo_ids.filter((other) => other !== id) : [...values.photo_ids, id] });
+  }
+
+  function startCaption() {
+    if (!business) return;
+    const write = () => set({ caption: captionStarter(business, values.kind) });
+    if (!values.caption.trim()) write();
+    else confirm.ask({ title: "Replace this caption?", body: "What you've written will be swapped for a new start from their listing.", confirmLabel: "Replace it", onConfirm: write });
+  }
+
+  function remove() {
+    if (!post) return;
+    confirm.ask({
+      title: "Delete this post?",
+      body: "It comes off the calendar for everyone. Anything already on Instagram or Facebook stays there.",
+      confirmLabel: "Delete",
+      onConfirm: async () => {
+        if (!token) return;
+        await deletePost(token, post.id);
+        toast.success("Post deleted.");
+        router.replace(calendarHref);
+      },
+    });
+  }
+
+  async function copyCaption() {
+    try {
+      await navigator.clipboard.writeText(values.caption.trim());
+      toast.success("Caption copied.");
+    } catch {
+      toast.error("Your browser didn't allow copying. Select the caption and copy it by hand.");
+    }
+  }
+
+  const button = { type: "button" as const, disabled: form.submitting };
+
+  return (
+    <div className="flex flex-col gap-6">
+      <div className="flex flex-wrap items-center gap-3">
+        <h2 className="font-display font-bold text-[24px] text-[#423926]">{post ? post.title : "Plan a post"}</h2>
+        {post && <StatusPill status={status} />}
+      </div>
+
+      {post?.review_note && (
+        <div className="rounded-[12px] bg-[#f9dca4] p-4 font-body text-[14px] text-[#423926]">
+          <p className="font-semibold">Tessa asked for a change:</p>
+          <p className="whitespace-pre-wrap">{post.review_note}</p>
+        </div>
+      )}
+      {post?.business && !post.business.live && (
+        <p className="rounded-[12px] bg-[#f9dca4] p-4 font-body text-[14px] text-[#423926]">
+          {post.business.name} isn&apos;t live on the website right now. Check with Tessa before posting about them.
+        </p>
+      )}
+
+      <ErrorSummary {...form.summary} />
+
+      <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_340px] gap-8 items-start">
+        <fieldset disabled={locked || form.submitting} className="flex flex-col gap-5 min-w-0">
+          <legend className="sr-only">The post</legend>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <FormField as="select" label={FIELDS.kind} {...form.field("kind")} value={values.kind} onChange={(e) => set({ kind: e.target.value as PostKind })}>
+              {(Object.keys(KIND_LABELS) as PostKind[]).map((kind) => (
+                <option key={kind} value={kind}>
+                  {KIND_LABELS[kind]}
+                </option>
+              ))}
+            </FormField>
+            <FormField
+              as="select"
+              label={BUSINESS_KINDS.has(values.kind) ? FIELDS.business_id : "Business (if it features one)"}
+              {...form.field("business_id")}
+              value={values.business_id ?? ""}
+              onChange={(e) => set({ business_id: e.target.value ? Number(e.target.value) : null, photo_ids: [] })}
+            >
+              <option value="">{BUSINESS_KINDS.has(values.kind) ? "Choose a business" : "None"}</option>
+              {post?.business && !businesses.some(({ id }) => id === post.business?.id) && <option value={post.business.id}>{post.business.name} (not live)</option>}
+              {[...businesses]
+                .sort((a, b) => a.name.localeCompare(b.name))
+                .map(({ id, name }) => (
+                  <option key={id} value={id}>
+                    {name}
+                  </option>
+                ))}
+            </FormField>
+            <FormField as="select" label={FIELDS.format} {...form.field("format")} value={values.format} onChange={(e) => set({ format: e.target.value as PostFormat })}>
+              {(Object.keys(FORMAT_LABELS) as PostFormat[]).map((format) => (
+                <option key={format} value={format}>
+                  {FORMAT_LABELS[format]}
+                </option>
+              ))}
+            </FormField>
+            <fieldset id="post-platforms" tabIndex={-1} className="flex flex-col gap-2">
+              <legend className="font-body font-semibold text-[13px] text-[#423926] mb-2">{FIELDS.platforms}</legend>
+              <div className="flex gap-5 h-[44px] items-center">
+                {(Object.keys(PLATFORM_LABELS) as PostPlatform[]).map((platform) => (
+                  <label key={platform} className="flex items-center gap-2 font-body text-[14px] text-[#423926]">
+                    <input
+                      type="checkbox"
+                      checked={values.platforms.includes(platform)}
+                      onChange={(e) => {
+                        form.clearFieldError("platforms");
+                        set({ platforms: e.target.checked ? [...values.platforms, platform] : values.platforms.filter((other) => other !== platform) });
+                      }}
+                      className="w-4 h-4 accent-[#2c4a34]"
+                    />
+                    {PLATFORM_LABELS[platform]}
+                  </label>
+                ))}
+              </div>
+              <FieldError message={form.errors.fields.platforms} />
+            </fieldset>
+            <FormField label={FIELDS.post_date} type="date" {...form.field("post_date")} value={values.post_date} onChange={(e) => set({ post_date: e.target.value })} hint="Leave it empty to keep this as an idea." />
+            <FormField label={FIELDS.post_time} type="time" {...form.field("post_time")} value={values.post_time} onChange={(e) => set({ post_time: e.target.value })} hint="Reno time. Mornings around 9 and evenings around 6 do best." />
+          </div>
+
+          <section id="post-photo_ids" tabIndex={-1} aria-label="Photos" className="flex flex-col gap-2">
+            <h3 className="font-body font-semibold text-[13px] text-[#423926]">{FIELDS.photo_ids}</h3>
+            {!business && <p className="font-body text-[13px] text-[#596155]">Choose a business to use the photos from its listing.</p>}
+            {business && business.photos.length === 0 && <p className="font-body text-[13px] text-[#596155]">This listing has no photos yet. Add a link to other photos below.</p>}
+            {business && business.photos.length > 0 && (
+              <>
+                <p className="font-body text-[13px] text-[#596155]">
+                  Tap photos in the order they should appear. Some listing photos came from the owner&apos;s own website, so
+                  check they&apos;re happy for us to share them.
+                </p>
+                <ul className="grid grid-cols-4 sm:grid-cols-6 gap-2">
+                  {business.photos.map((photo, i) => {
+                    const place = values.photo_ids.indexOf(photo.id) + 1;
+                    return (
+                      <li key={photo.id}>
+                        <button
+                          type="button"
+                          aria-pressed={place > 0}
+                          aria-label={`Photo ${i + 1}${place ? `, number ${place} in the post` : ""}`}
+                          onClick={() => {
+                            form.clearFieldError("photo_ids");
+                            togglePhoto(photo.id);
+                          }}
+                          className={`relative block w-full aspect-square rounded-[8px] overflow-hidden bg-[#d9d4cc] cursor-pointer ${place ? "ring-3 ring-[#2c4a34]" : "hover:opacity-80"}`}
+                        >
+                          <Image src={photo.url} alt="" fill sizes="110px" unoptimized={skipsImageOptimiser(photo.url)} className="object-cover" />
+                          {place > 0 && (
+                            <span className="absolute top-1 left-1 w-6 h-6 rounded-full bg-[#2c4a34] text-white font-body font-bold text-[12px] flex items-center justify-center">{place}</span>
+                          )}
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </>
+            )}
+            <FieldError message={form.errors.fields.photo_ids} />
+          </section>
+
+          <FormField
+            label={FIELDS.media_link}
+            type="url"
+            {...form.field("media_link")}
+            value={values.media_link}
+            placeholder="https://"
+            onChange={(e) => set({ media_link: e.target.value })}
+            hint="Optional. A Google Drive or Canva link, for photos that aren't on the listing."
+          />
+
+          <div className="flex flex-col gap-2">
+            <FormField
+              as="textarea"
+              label={FIELDS.caption}
+              {...form.field("caption")}
+              rows={12}
+              maxLength={CAPTION_MAX}
+              value={values.caption}
+              onChange={(e) => set({ caption: e.target.value })}
+              hint={`${values.caption.length.toLocaleString("en-US")} of ${CAPTION_MAX.toLocaleString("en-US")} characters`}
+            />
+            {business && !locked && (
+              <div className="flex flex-wrap items-center gap-3">
+                <button {...button} onClick={startCaption} className={secondaryButton}>
+                  Start from their listing
+                </button>
+                <span className="font-body text-[12px] text-[#596155]">Uses words already on their listing. Rewrite the opening so it sounds like us.</span>
+              </div>
+            )}
+            {tips.length > 0 && (
+              <div className="rounded-[10px] bg-[#faf6e9] border border-[#dbe0d9] p-3 font-body text-[13px] text-[#423926]">
+                <p className="font-semibold">Before it goes up</p>
+                <ul className="list-disc pl-5">
+                  {tips.map((tip) => (
+                    <li key={tip}>{tip}</li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </div>
+
+          <FormField
+            label={FIELDS.title}
+            {...form.field("title")}
+            value={values.title}
+            maxLength={120}
+            placeholder={autoTitle}
+            onChange={(e) => set({ title: e.target.value })}
+            hint="Only the team sees this. Leave it empty and we'll name it for you."
+          />
+        </fieldset>
+
+        <PostPreview caption={values.caption} photos={chosen} format={values.format} place={business?.city?.trim() || "Reno, Nevada"} />
+      </div>
+
+      <section aria-label="Next step" className="bg-white border border-[#dbe0d9] rounded-[16px] p-5 flex flex-col gap-4">
+        {(status === "draft" || status === "ready") && (
+          <>
+            <div className="flex flex-wrap gap-3">
+              {isAdmin && (
+                <button {...button} onClick={() => run("approved", "Approved.")} className={primaryButton}>
+                  {dirty || !post ? "Save and approve" : "Approve"}
+                </button>
+              )}
+              {!isAdmin && status === "draft" && (
+                <button {...button} onClick={() => run("ready", "Sent to Tessa.")} className={primaryButton}>
+                  Send to Tessa
+                </button>
+              )}
+              <button {...button} onClick={() => run(null, "Saved.")} disabled={form.submitting || (!!post && !dirty)} className={secondaryButton}>
+                {status === "ready" ? "Save changes" : "Save draft"}
+              </button>
+            </div>
+            {!isAdmin && status === "ready" && <p className="font-body text-[14px] text-[#596155]">Tessa has this one. You can still fix it until she approves it.</p>}
+            {isAdmin && status === "ready" && (
+              <div className="flex flex-col gap-3 border-t border-[#dbe0d9] pt-4">
+                <FormField as="textarea" label={FIELDS.note} {...form.field("note")} rows={3} maxLength={1000} value={note} onChange={(e) => setNote(e.target.value)} />
+                <button {...button} disabled={form.submitting || !note.trim()} onClick={() => run("draft", "Sent back with your note.", { note: note.trim() })} className={`${secondaryButton} self-start`}>
+                  Ask for changes
+                </button>
+              </div>
+            )}
+          </>
+        )}
+
+        {(status === "approved" || status === "scheduled") && (
+          <>
+            {dirty ? (
+              <div className="flex flex-col gap-3">
+                <p className="font-body text-[14px] text-[#596155]">
+                  {isAdmin ? "Save your changes before posting." : "Tessa approved the earlier version, so a change needs her OK again."}
+                </p>
+                <button
+                  {...button}
+                  onClick={() => (isAdmin ? run(null, "Saved.") : run("ready", "Sent to Tessa."))}
+                  className={`${primaryButton} self-start`}
+                >
+                  {isAdmin ? "Save changes" : "Save and send to Tessa"}
+                </button>
+              </div>
+            ) : (
+              <>
+                <ol className="flex flex-col gap-3 font-body text-[14px] text-[#423926] list-decimal pl-5">
+                  <li>
+                    <button type="button" onClick={copyCaption} className={`${linkClass} cursor-pointer`}>
+                      Copy the caption
+                    </button>
+                  </li>
+                  {chosen.length > 0 && (
+                    <li>
+                      Open each photo and save it:{" "}
+                      {chosen.map((photo, i) => (
+                        <a key={photo.id} href={photo.url} target="_blank" rel="noopener noreferrer" className={`${linkClass} mr-2`}>
+                          Photo {i + 1}
+                        </a>
+                      ))}
+                    </li>
+                  )}
+                  {post?.media_link && (
+                    <li>
+                      <a href={post.media_link} target="_blank" rel="noopener noreferrer" className={linkClass}>
+                        Open the other photos or video
+                      </a>
+                    </li>
+                  )}
+                  <li>Post it, or schedule it, on {values.platforms.map((platform) => PLATFORM_LABELS[platform]).join(" and ")}. Tag the business and add the location.</li>
+                  <li>Come back and mark it here.</li>
+                </ol>
+                <div className="flex flex-wrap items-end gap-3 border-t border-[#dbe0d9] pt-4">
+                  <FormField
+                    label={`${FIELDS.posted_url} (optional)`}
+                    type="url"
+                    {...form.field("posted_url")}
+                    value={postedUrl}
+                    placeholder="https://www.instagram.com/p/…"
+                    onChange={(e) => setPostedUrl(e.target.value)}
+                    className="w-full sm:w-[320px]"
+                  />
+                  <button {...button} onClick={() => run("posted", "Marked as posted.", { posted_url: postedUrl.trim() || undefined })} className={primaryButton}>
+                    Mark as posted
+                  </button>
+                  <button
+                    {...button}
+                    onClick={() => (status === "approved" ? run("scheduled", "Marked as scheduled.") : run("approved", "Back to approved."))}
+                    className={secondaryButton}
+                  >
+                    {status === "approved" ? "Mark as scheduled" : "Not scheduled after all"}
+                  </button>
+                </div>
+              </>
+            )}
+          </>
+        )}
+
+        {status === "posted" && (
+          <div className="flex flex-wrap items-center gap-4">
+            <p className="font-body text-[14px] text-[#423926]">This one is up.</p>
+            {post?.posted_url && (
+              <a href={post.posted_url} target="_blank" rel="noopener noreferrer" className={`${linkClass} font-body text-[14px]`}>
+                See the post
+              </a>
+            )}
+            <button {...button} onClick={() => run("approved", "Back to approved.")} className={secondaryButton}>
+              Not posted yet
+            </button>
+          </div>
+        )}
+
+        <div className="flex flex-wrap gap-5 font-body text-[13px]">
+          <Link href={calendarHref} className={linkClass}>
+            {dirty ? "Leave without saving" : "Back to the calendar"}
+          </Link>
+          {post && (isAdmin || status === "draft" || status === "ready") && (
+            <button {...button} onClick={remove} className="text-red-700 underline cursor-pointer">
+              Delete this post
+            </button>
+          )}
+        </div>
+      </section>
+      {confirm.dialog}
+    </div>
+  );
+}
+
+function FieldError({ message }: { message: string | undefined }) {
+  return message ? <p className="font-body text-[12px] text-red-600">{message}</p> : null;
+}

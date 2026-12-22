@@ -9,6 +9,7 @@ import { getAdminUser, deleteAdminUser } from "@/lib/admin/users";
 import { useConfirm } from "@/components/dashboard/ConfirmDialog";
 import { useToast } from "@/components/dashboard/ToastProvider";
 import UserDetails from "@/components/admin/UserDetails";
+import AccessLevelControl from "@/components/admin/AccessLevelControl";
 
 export default function AdminUserDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
@@ -17,7 +18,7 @@ export default function AdminUserDetailPage({ params }: { params: Promise<{ id: 
   const toast = useToast();
   const confirm = useConfirm();
 
-  const { data: user, loading, error } = useApiResource((t) => getAdminUser(t, id), [id]);
+  const { data: user, loading, error, refetch } = useApiResource((t) => getAdminUser(t, id), [id]);
 
   function handleDelete() {
     confirm.ask({
@@ -51,6 +52,9 @@ export default function AdminUserDetailPage({ params }: { params: Promise<{ id: 
             {user.first_name} {user.last_name}
           </h2>
           <UserDetails user={user} />
+          {user.account_type !== "business" && (
+            <AccessLevelControl key={user.account_type} userId={user.user_id} current={user.account_type} onChanged={refetch} />
+          )}
           <button
             type="button"
             onClick={handleDelete}

@@ -92,7 +92,7 @@ describe("ReviewsPage: the Waiting list", () => {
   it("filters by kind and keeps the filter in the address", async () => {
     await click(screen.getByRole("button", { name: "New listings (1)" }));
     expect(screen.queryByRole("region", { name: "Juniper Lane" })).toBeNull();
-    expect(mocks.replace).toHaveBeenCalledWith("/admin/reviews?type=listings", { scroll: false });
+    expect(mocks.replace).toHaveBeenCalledWith("/?type=listings", { scroll: false });
 
     await click(screen.getByRole("button", { name: "Photos (1)" }));
     expect(cardOf("Juniper Lane").queryByRole("listitem", { name: /Suggested edit/ })).toBeNull();
