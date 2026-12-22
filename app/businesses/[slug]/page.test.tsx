@@ -89,7 +89,7 @@ describe("what they offer", () => {
       { id: 3, name: "plant shop near me", description: null },
     ]);
     const items = screen.getByRole("region", { name: "What they offer" }).querySelectorAll("li");
-    expect([...items].map((li) => li.textContent?.replace("·", ""))).toEqual(["Houseplants", "Pots & Planters"]);
+    expect([...items].map((li) => li.textContent?.replace("·", "").trim())).toEqual(["Houseplants", "Pots & Planters"]);
     expect(screen.queryByText(/terracotta/)).toBeNull();
   });
 
