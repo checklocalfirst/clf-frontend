@@ -3,7 +3,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { formatTime12h } from "@/lib/hours";
 import { skipsImageOptimiser } from "@/lib/photos/storageUrls";
-import { STATUS_LABELS, type PostStatus, type SocialPost } from "@/lib/team/socialPlanner";
+import { formatDay, STATUS_LABELS, todayInReno, type PostStatus, type SocialBusiness, type SocialPost } from "@/lib/team/socialPlanner";
 
 export const PLANNER_PATH = "/admin/team/social";
 /** The planner's front page: the calendar at a month, or the grid preview. */
@@ -86,4 +86,11 @@ export function PlannerHeader({ month, onGrid, newPostHref, children }: { month:
       <p className="pt-2 font-body text-[15px] text-[#596155]">{children}</p>
     </div>
   );
+}
+
+/** "2 features in the past year. Last one Thu, Dec 10." */
+export function turnsSoFar({ features, last_featured }: SocialBusiness): string {
+  if (!last_featured) return "Not featured yet.";
+  const when = last_featured >= todayInReno() ? "Next one" : "Last one";
+  return `${features} ${features === 1 ? "feature" : "features"} in the past year. ${when} ${formatDay(last_featured)}.`;
 }

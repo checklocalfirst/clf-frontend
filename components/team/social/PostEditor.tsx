@@ -19,6 +19,13 @@ import {
   captionTips,
   createPost,
   defaultTitle,
+  HASHTAG_GROUPS,
+  HASHTAGS_MAX,
+  hasHashtag,
+  hashtagsIn,
+  instagramHandle,
+  photoStarter,
+  toggleHashtag,
   deletePost,
   FORMAT_LABELS,
   KIND_LABELS,
@@ -34,7 +41,7 @@ import {
   type SocialPost,
 } from "@/lib/team/socialPlanner";
 import PostPreview from "./PostPreview";
-import { linkClass, PLANNER_PATH, plannerHref, primaryButton, secondaryButton, StatusPill } from "./shared";
+import { linkClass, PLANNER_PATH, plannerHref, primaryButton, secondaryButton, StatusPill, turnsSoFar } from "./shared";
 
 export type NewPost = Pick<PostInput, "post_date" | "post_time" | "kind" | "format" | "business_id">;
 
@@ -66,7 +73,18 @@ interface Values {
   title: string;
 }
 
-function initialValues(post: SocialPost | null, start: NewPost | undefined): Values {
+/** What a new post about `business` starts with: words and photos from its listing. */
+const startFrom = (business: SocialBusiness | undefined, kind: PostKind, format: PostFormat) => ({
+  caption: business ? captionStarter(business, kind) : "",
+  photo_ids: business ? photoStarter(business, kind, format) : [],
+});
+
+function initialValues(post: SocialPost | null, start: NewPost | undefined, businesses: SocialBusiness[]): Values {
+  const fresh = startFrom(
+    businesses.find(({ id }) => id === start?.business_id),
+    start?.kind ?? "spotlight",
+    start?.format ?? "carousel"
+  );
   return {
     kind: post?.kind ?? start?.kind ?? "spotlight",
     business_id: post ? (post.business?.id ?? null) : (start?.business_id ?? null),
@@ -74,9 +92,9 @@ function initialValues(post: SocialPost | null, start: NewPost | undefined): Val
     platforms: post?.platforms ?? ["instagram", "facebook"],
     post_date: post?.post_date ?? start?.post_date ?? "",
     post_time: post?.post_time ?? start?.post_time ?? "",
-    photo_ids: post?.photos.map(({ id }) => id) ?? [],
+    photo_ids: post?.photos.map(({ id }) => id) ?? fresh.photo_ids,
     media_link: post?.media_link ?? "",
-    caption: post?.caption ?? "",
+    caption: post ? (post.caption ?? "") : fresh.caption,
     title: post?.title ?? "",
   };
 }
@@ -109,11 +127,13 @@ export default function PostEditor({
   const toast = useToast();
   const confirm = useConfirm();
   const form = useFormSubmit({ idPrefix: "post-", fields: FIELDS });
-  const [initial] = useState(() => initialValues(post, start));
+  const [initial] = useState(() => initialValues(post, start, businesses));
   const [values, setValues] = useState(initial);
   const [note, setNote] = useState("");
   const [postedUrl, setPostedUrl] = useState("");
   const set = (changes: Partial<Values>) => setValues((v) => ({ ...v, ...changes }));
+  // What the planner filled in by itself, which it may swap again. A person's own words and photos stay.
+  const [filled, setFilled] = useState({ caption: initial.caption, photo_ids: initial.photo_ids });
 
   const status: PostStatus = post?.status ?? "draft";
   const locked = status === "posted";
@@ -122,6 +142,9 @@ export default function PostEditor({
   const photoById = new Map(business?.photos.map((photo) => [photo.id, photo]));
   const chosen = values.photo_ids.flatMap((id) => photoById.get(id) ?? post?.photos.find((photo) => photo.id === id) ?? []);
   const tips = locked ? [] : captionTips(values.caption, values, business);
+  const collaborate = !!business && values.format !== "story" && values.platforms.includes("instagram");
+  const handle = business && instagramHandle(business.instagram_url);
+  const collaborator = handle ? `@${handle}` : "the business";
   const autoTitle = defaultTitle(values.kind, business?.name ?? null);
 
   // Closing the tab or reloading with unsaved words asks first.
@@ -175,6 +198,20 @@ export default function PostEditor({
 
   function togglePhoto(id: number) {
     set({ photo_ids: values.photo_ids.includes(id) ? values.photo_ids.filter((other) => other !== id) : [...values.photo_ids, id] });
+  }
+
+  /** Changes who or what the post is about. A new post then starts from that business's listing. */
+  function choose(changes: Partial<Pick<Values, "kind" | "business_id" | "format">>) {
+    const next = { ...values, ...changes };
+    const switched = next.business_id !== values.business_id;
+    if (switched) next.photo_ids = [];
+    if (!post) {
+      const fresh = startFrom(businesses.find(({ id }) => id === next.business_id), next.kind, next.format);
+      if (!values.caption.trim() || values.caption === filled.caption) next.caption = fresh.caption;
+      if (switched || values.photo_ids.join() === filled.photo_ids.join()) next.photo_ids = fresh.photo_ids;
+      setFilled(fresh);
+    }
+    setValues(next);
   }
 
   function startCaption() {
@@ -235,7 +272,7 @@ export default function PostEditor({
         <fieldset disabled={locked || form.submitting} className="flex flex-col gap-5 min-w-0">
           <legend className="sr-only">The post</legend>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <FormField as="select" label={FIELDS.kind} {...form.field("kind")} value={values.kind} onChange={(e) => set({ kind: e.target.value as PostKind })}>
+            <FormField as="select" label={FIELDS.kind} {...form.field("kind")} value={values.kind} onChange={(e) => choose({ kind: e.target.value as PostKind })}>
               {(Object.keys(KIND_LABELS) as PostKind[]).map((kind) => (
                 <option key={kind} value={kind}>
                   {KIND_LABELS[kind]}
@@ -247,7 +284,8 @@ export default function PostEditor({
               label={BUSINESS_KINDS.has(values.kind) ? FIELDS.business_id : "Business (if it features one)"}
               {...form.field("business_id")}
               value={values.business_id ?? ""}
-              onChange={(e) => set({ business_id: e.target.value ? Number(e.target.value) : null, photo_ids: [] })}
+              onChange={(e) => choose({ business_id: e.target.value ? Number(e.target.value) : null })}
+              hint={business ? turnsSoFar(business) : undefined}
             >
               <option value="">{BUSINESS_KINDS.has(values.kind) ? "Choose a business" : "None"}</option>
               {post?.business && !businesses.some(({ id }) => id === post.business?.id) && <option value={post.business.id}>{post.business.name} (not live)</option>}
@@ -259,7 +297,7 @@ export default function PostEditor({
                   </option>
                 ))}
             </FormField>
-            <FormField as="select" label={FIELDS.format} {...form.field("format")} value={values.format} onChange={(e) => set({ format: e.target.value as PostFormat })}>
+            <FormField as="select" label={FIELDS.format} {...form.field("format")} value={values.format} onChange={(e) => choose({ format: e.target.value as PostFormat })}>
               {(Object.keys(FORMAT_LABELS) as PostFormat[]).map((format) => (
                 <option key={format} value={format}>
                   {FORMAT_LABELS[format]}
@@ -358,6 +396,13 @@ export default function PostEditor({
                 <span className="font-body text-[12px] text-[#596155]">Uses words already on their listing. Rewrite the opening so it sounds like us.</span>
               </div>
             )}
+            {values.format !== "story" && !locked && <HashtagPicker caption={values.caption} onChange={(caption) => set({ caption })} />}
+            {collaborate && !locked && (
+              <p className="rounded-[10px] bg-[#dfe8d8] p-3 font-body text-[13px] text-[#253022]">
+                <span className="font-semibold">Tag {collaborator} and add them as a collaborator.</span> They&apos;re two different
+                things: a tag only links to their page. A collaborator&apos;s page shows the post too, once they accept.
+              </p>
+            )}
             {tips.length > 0 && (
               <div className="rounded-[10px] bg-[#faf6e9] border border-[#dbe0d9] p-3 font-body text-[13px] text-[#423926]">
                 <p className="font-semibold">Before it goes up</p>
@@ -454,7 +499,13 @@ export default function PostEditor({
                       </a>
                     </li>
                   )}
-                  <li>Post it, or schedule it, on {values.platforms.map((platform) => PLATFORM_LABELS[platform]).join(" and ")}. Tag the business and add the location.</li>
+                  <li>Post it, or schedule it, on {values.platforms.map((platform) => PLATFORM_LABELS[platform]).join(" and ")}. {business ? `Tag ${collaborator} and add the location.` : "Add the location."}</li>
+                  {collaborate && (
+                    <li>
+                      <span className="font-semibold">Add {collaborator} as a collaborator.</span> Before you share it on Instagram, tap Tag people, then Invite
+                      collaborators. A tag alone doesn&apos;t put the post on their page.
+                    </li>
+                  )}
                   <li>Come back and mark it here.</li>
                 </ol>
                 <div className="flex flex-wrap items-end gap-3 border-t border-[#dbe0d9] pt-4">
@@ -515,4 +566,40 @@ export default function PostEditor({
 
 function FieldError({ message }: { message: string | undefined }) {
   return message ? <p className="font-body text-[12px] text-red-600">{message}</p> : null;
+}
+
+/** The guide's hashtags to tap in and out of the caption, up to what Instagram allows. */
+function HashtagPicker({ caption, onChange }: { caption: string; onChange: (caption: string) => void }) {
+  const count = hashtagsIn(caption).length;
+  return (
+    <section aria-label="Hashtags" className="rounded-[10px] border border-[#dbe0d9] bg-white p-3 flex flex-col gap-2">
+      <h3 className="font-body font-semibold text-[13px] text-[#423926]">
+        Hashtags <span className="font-normal text-[#596155]">{count} used. Instagram allows {HASHTAGS_MAX}, so pick the best fit.</span>
+      </h3>
+      {HASHTAG_GROUPS.map(({ label, tags }) => (
+        <div key={label} className="flex flex-col sm:flex-row gap-1 sm:gap-3">
+          <span className="sm:w-[92px] flex-shrink-0 pt-1 font-body text-[12px] text-[#596155]">{label}</span>
+          <div className="flex flex-wrap gap-1">
+            {tags.map((tag) => {
+              const used = hasHashtag(caption, tag);
+              return (
+                <button
+                  key={tag}
+                  type="button"
+                  aria-pressed={used}
+                  disabled={!used && count >= HASHTAGS_MAX}
+                  onClick={() => onChange(toggleHashtag(caption, tag))}
+                  className={`rounded-full border px-3 py-1 font-body text-[12px] cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed ${
+                    used ? "border-[#2c4a34] bg-[#2c4a34] text-white" : "border-[#9ca889] text-[#2c4a34] hover:border-[#2c4a34]"
+                  }`}
+                >
+                  {tag}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      ))}
+    </section>
+  );
 }

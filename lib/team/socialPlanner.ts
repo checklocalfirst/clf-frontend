@@ -56,6 +56,8 @@ export interface SocialBusiness {
   premium: boolean;
   /** The day of its newest feature, past or planned; null when never. */
   last_featured: string | null;
+  /** Its features since this day last year, planned ones included. */
+  features: number;
   photos: (PostPhoto & { type: string })[];
 }
 
@@ -115,8 +117,17 @@ export function getPost(token: string, id: number): Promise<SocialPost> {
   return apiFetch<SocialPost>(`/team/social/posts/${id}`, { token });
 }
 
+/** Live businesses in the order they're due a feature: Premium first, evened out by the API. */
 export function listSocialBusinesses(token: string): Promise<SocialBusiness[]> {
   return apiFetch<SocialBusiness[]>("/team/social/businesses", { token });
+}
+
+/** A feature that went up before the planner, so everyone's turns are counted. */
+export function recordPastFeature(
+  token: string,
+  input: { business_id: number; post_date: string; format: PostFormat; posted_url: string | null }
+): Promise<SocialPost> {
+  return apiFetch<SocialPost>("/team/social/past-features", { method: "POST", token, body: JSON.stringify(input) });
 }
 
 export function createPost(token: string, input: PostInput): Promise<SocialPost> {
@@ -248,10 +259,30 @@ export const STANDARD_WEEK: readonly (Slot | null)[] = [
   null,
 ];
 
+/** The standard week's post for `day`. */
+export const standardSlot = (day: string): Slot | null => STANDARD_WEEK[(new Date(toUtc(day)).getUTCDay() + 6) % 7];
+
 /** What the standard week suggests for `day`, unless it's past or already has a feed post. */
 export function suggestedSlot(day: string, posts: readonly SocialPost[], today: string): Slot | null {
   if (day < today || posts.some((post) => post.post_date === day && post.format !== "story")) return null;
-  return STANDARD_WEEK[(new Date(toUtc(day)).getUTCDay() + 6) % 7];
+  return standardSlot(day);
+}
+
+/** How far ahead turns are given out: the most days one request to the API can cover, from a Monday. */
+export const DAYS_AHEAD = 118;
+
+/**
+ * Gives each open business feature from today on to whoever is due next, one turn each.
+ * Businesses with a feature already planned are left out. `posts` must cover the days from
+ * today to `last`.
+ */
+export function turnsAhead(posts: readonly SocialPost[], businesses: readonly SocialBusiness[], today: string, last: string): Map<string, SocialBusiness> {
+  const due = businesses.filter((business) => business.premium && (business.last_featured ?? "") < today);
+  const turns = new Map<string, SocialBusiness>();
+  for (let day = today; day <= last && turns.size < due.length; day = addDays(day, 1)) {
+    if (suggestedSlot(day, posts, today)?.kind === "spotlight") turns.set(day, due[turns.size]);
+  }
+  return turns;
 }
 
 /* ── The grid ─────────────────────────────────────────────────────────── */
@@ -326,6 +357,37 @@ export function captionStarter(business: SocialBusiness, kind: PostKind): string
     .join("\n\n");
 }
 
+/** Listing photos to start a post with. A reel starts with none: it needs its video. */
+export function photoStarter(business: SocialBusiness, kind: PostKind, format: PostFormat): number[] {
+  if (format === "reel") return [];
+  const photos = business.photos.filter(({ type }) => type !== "timeline");
+  if (kind === "meet_owner") photos.sort((a, b) => Number(b.type === "owner") - Number(a.type === "owner"));
+  return photos.slice(0, format === "carousel" ? 5 : 1).map(({ id }) => id);
+}
+
+/** Instagram takes at most 5 hashtags in a post or reel (since December 2025). */
+export const HASHTAGS_MAX = 5;
+
+/** The guide's hashtags, by group. */
+export const HASHTAG_GROUPS: readonly { label: string; tags: readonly string[] }[] = [
+  { label: "Always", tags: ["#checklocalfirst", "#checklocalfirstreno"] },
+  { label: "Reno", tags: ["#reno", "#renonv", "#renonevada", "#biggestlittlecity", "#renolocal", "#shoplocalreno", "#supportlocalreno"] },
+  { label: "Area", tags: ["#midtownreno", "#sparksnv", "#northernnevada", "#renotahoe"] },
+  { label: "What they do", tags: ["#renocoffee", "#renofood", "#renovintage", "#renosmallbusiness", "#renomakers", "#renoartist", "#renoyoga", "#renowellness"] },
+  { label: "Seasonal", tags: ["#smallbusinesssaturday", "#shopsmall", "#renoholidays", "#artown"] },
+];
+
+export const hashtagsIn = (caption: string): string[] => caption.match(/#[\p{L}\p{N}_]+/gu) ?? [];
+export const hasHashtag = (caption: string, tag: string) => hashtagsIn(caption).some((other) => other.toLowerCase() === tag.toLowerCase());
+
+/** Takes `tag` out of the caption, or adds it to the line of hashtags at the end. */
+export function toggleHashtag(caption: string, tag: string): string {
+  if (hasHashtag(caption, tag)) return caption.replace(new RegExp(`[ \\t]*${tag}(?![\\p{L}\\p{N}_])`, "giu"), "").replace(/^[ \t]+(?=#)/gm, "").trimEnd();
+  const text = caption.trimEnd();
+  const endsInHashtags = /(^|\n)\s*#[^\n]*$/.test(text);
+  return text ? `${text}${endsInHashtags ? " " : "\n\n"}${tag}` : tag;
+}
+
 /** Phrases the guide asks us to avoid. */
 const STOCK_PHRASES = [
   "one-stop shop",
@@ -346,7 +408,7 @@ export function captionTips(caption: string, post: { kind: PostKind; format: Pos
   if (!text) return [];
   const tips: string[] = [];
   const plain = text.toLowerCase().replace(/’/g, "'");
-  const hashtags = text.match(/#[\p{L}\p{N}_]+/gu) ?? [];
+  const hashtags = hashtagsIn(text);
   const words = text.replace(/[#@]\S+/g, "").split(/\s+/).filter(Boolean).length;
 
   if (/^(happy (mon|tues|wednes|thurs|fri|satur|sun)day|check out)/.test(plain)) {
@@ -358,12 +420,13 @@ export function captionTips(caption: string, post: { kind: PostKind; format: Pos
   if (/\$\d/.test(text)) tips.push("It mentions a price. Check it's current before it goes up.");
   if (business && post.format !== "story") {
     const handle = instagramHandle(business.instagram_url);
-    if (handle && !plain.includes(`@${handle.toLowerCase()}`)) tips.push(`Tag them: @${handle}`);
+    if (handle && !plain.includes(`@${handle.toLowerCase()}`)) tips.push(`Tag them in the caption: @${handle}`);
     if (!plain.includes("checklocalfirst.com")) tips.push("Tell people to find them on checklocalfirst.com.");
     if (post.format !== "reel" && words > 150) tips.push(`It's ${words} words. Business posts read best at 50 to 150.`);
   }
   if (post.format !== "story") {
-    if (hashtags.length < 3 || hashtags.length > 8) tips.push(`Use 3 to 8 hashtags (${hashtags.length} now).`);
+    if (hashtags.length < 3) tips.push(`Use 3 to ${HASHTAGS_MAX} hashtags (${hashtags.length} now).`);
+    if (hashtags.length > HASHTAGS_MAX) tips.push(`Instagram allows ${HASHTAGS_MAX} hashtags at most. Take out ${hashtags.length - HASHTAGS_MAX}.`);
     if (!hashtags.some((tag) => tag.toLowerCase() === "#checklocalfirst")) tips.push("Add #checklocalfirst.");
   }
   return tips;
