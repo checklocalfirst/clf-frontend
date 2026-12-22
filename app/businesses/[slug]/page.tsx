@@ -8,6 +8,7 @@ import { getBusinessPhotos, type Photo } from "@/lib/directory";
 import { chooseHero } from "@/lib/listing/hero";
 import { getPublicListing, publicDetails, type PublicDetails, type PublicListing } from "@/lib/listing/public";
 import { DEFAULT_OG_IMAGE, getSiteUrl } from "@/lib/site";
+import { searchDescription, searchTitle } from "@/lib/listing/searchPreview";
 import { openingHoursSpecification, schemaTelephone } from "@/lib/listing/structuredData";
 import OwnerPhotoPrompt from "@/components/listing/OwnerPhotoPrompt";
 import ListingSections from "./_components/ListingSections";
@@ -74,11 +75,11 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { hero } = chooseHero(await approvedPhotos(listing));
   const where = publicDetails(listing).placeLine;
   const description =
-    listing.description?.trim() ||
+    searchDescription(listing.description ?? "") ||
     `${listing.name}${where ? ` in ${where}` : ""}: find hours, contact info, and more on Check Local First.`;
 
   return {
-    title: listing.name,
+    title: searchTitle(listing),
     description,
     alternates: { canonical: `/businesses/${listing.slug}` },
     openGraph: {
