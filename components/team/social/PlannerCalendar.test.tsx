@@ -79,5 +79,6 @@ describe("PlannerCalendar", () => {
     expect(screen.getAllByRole("link", { name: "Plan this: Meet the owner: Basin Bikes, Saturday, December 26 at 10:00 AM" })).toHaveLength(2);
     expect(screen.queryByRole("link", { name: /Plan a feature for Alder Cafe/ })).toBeNull();
     expect(screen.getByText("Already planned (1)")).toBeTruthy();
+    expect(screen.queryByText("Quiet Desk")).toBeNull();
   });
 });

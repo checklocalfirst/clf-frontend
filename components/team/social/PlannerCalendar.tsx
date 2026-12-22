@@ -377,7 +377,6 @@ function UpNext({
   const [all, setAll] = useState(false);
   const [adding, setAdding] = useState<number | null>(null);
   const premium = businesses?.filter((business) => business.premium) ?? [];
-  const others = businesses?.filter((business) => !business.premium) ?? [];
   const planned = premium.filter((business) => (business.last_featured ?? "") >= today);
   const due = premium.filter((business) => !planned.includes(business));
   const dayOf = new Map([...turns].map(([day, business]) => [business.id, day]));
@@ -450,7 +449,6 @@ function UpNext({
         </button>
       )}
       {planned.length > 0 && <Group title={`Already planned (${planned.length})`}>{planned.map((business) => row(business, null))}</Group>}
-      {others.length > 0 && <Group title={`On Basic, where a spotlight isn't part of the plan (${others.length})`}>{others.map((business) => row(business, null))}</Group>}
     </section>
   );
 }

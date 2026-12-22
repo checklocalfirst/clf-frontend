@@ -123,7 +123,7 @@ export function getPost(token: string, id: number): Promise<SocialPost> {
   return apiFetch<SocialPost>(`/team/social/posts/${id}`, { token });
 }
 
-/** Live businesses in the order they're due a feature: Premium first, evened out by the API. */
+/** Live businesses in the order they're due a feature, evened out by the API. Only Premium members get posts and stories. */
 export function listSocialBusinesses(token: string): Promise<SocialBusiness[]> {
   return apiFetch<SocialBusiness[]>("/team/social/businesses", { token });
 }
@@ -250,7 +250,7 @@ export const formatWeek = (monday: string) => `${formatShort(monday)} to ${forma
 
 /* ── The week ─────────────────────────────────────────────────────────── */
 
-/** Tessa's rule: feature at least this many local businesses every week. */
+/** Tessa's rule: feature at least this many Premium members every week. */
 export const FEATURES_PER_WEEK = 2;
 
 /** The businesses featured in a week, each once. Stories don't count (the guide's rule). */
