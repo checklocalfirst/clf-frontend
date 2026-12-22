@@ -40,7 +40,13 @@ import StartStep from "./steps/StartStep";
 async function ownBusiness(token: string): Promise<ResumeInput["business"]> {
   try {
     const listing = readOwnerListing(await getMyBusiness(token));
-    return { slug: listing.slug, name: listing.name, billing_status: listing.billing_status };
+    return {
+      slug: listing.slug,
+      name: listing.name,
+      billing_status: listing.billing_status,
+      // The API's own test (hasGoneLive): approved now, or published at some point.
+      hasBeenLive: listing.status === "approved" || listing.text_review_required,
+    };
   } catch (err) {
     if (err instanceof ApiError && err.status === 404) return null;
     throw err;
@@ -204,6 +210,7 @@ export default function BusinessSignupFlow({
           <PlanStep
             token={token}
             businessSlug={state.business.slug}
+            startsAtGoLive={!state.business.hasBeenLive}
             choice={choice}
             onChange={setChoice}
             onReady={(intent) => dispatch({ type: "checkoutReady", intent })}

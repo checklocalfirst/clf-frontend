@@ -29,6 +29,8 @@ export function joinPosition(step: JoinStep): { index: number; total: number } {
 export interface JoinBusiness {
   slug: string;
   name: string;
+  /** Its listing has been public before, so its billing doesn't wait for go-live. */
+  hasBeenLive?: boolean;
 }
 
 /**
@@ -162,7 +164,11 @@ export function decideResume({ accountType, business, redirectStatus }: ResumeIn
   if (!accountType) return { kind: "stay" };
   if (accountType !== "business") return { kind: "signOutFirst", home: accountHomeFor(accountType) };
   if (!business || business.billing_status !== "awaiting_payment") return { kind: "leave", href: "/dashboard" };
-  const owned = { slug: business.slug, name: business.name };
+  const owned: JoinBusiness = {
+    slug: business.slug,
+    name: business.name,
+    ...(business.hasBeenLive ? { hasBeenLive: true } : {}),
+  };
   if (redirectStatus === "succeeded") return { kind: "step", step: "done", business: owned };
   return { kind: "step", step: "plan", business: owned };
 }

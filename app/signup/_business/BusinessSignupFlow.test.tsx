@@ -249,6 +249,26 @@ describe("business signup", () => {
     expect(router.replace).not.toHaveBeenCalled();
   });
 
+  it("says on the plan step that nothing is charged until go-live, and what each plan gives", async () => {
+    currentUser = OWNER;
+    getMyBusiness.mockResolvedValue({ slug: "example-goods", name: "Example Goods Co.", billing_status: "awaiting_payment", status: "pending" });
+    render(<BusinessSignupFlow redirectStatus={null} />);
+    await screen.findByRole("heading", { name: "Choose your plan" });
+    expect(screen.getByText("You won't pay anything today.")).toBeTruthy();
+    expect(screen.getByRole("button", { name: /^Premium ?\$49\.99 ?\/ month$/ })).toBeTruthy();
+    expect(screen.getByText("A rotating spot on our home page")).toBeTruthy();
+  });
+
+  it("doesn't promise that to a business whose listing has been live: its plan starts today", async () => {
+    currentUser = OWNER;
+    getMyBusiness.mockResolvedValue({
+      slug: "example-goods", name: "Example Goods Co.", billing_status: "awaiting_payment", status: "pending", text_review_required: true,
+    });
+    render(<BusinessSignupFlow redirectStatus={null} />);
+    await screen.findByRole("heading", { name: "Choose your plan" });
+    expect(screen.queryByText("You won't pay anything today.")).toBeNull();
+  });
+
   describe("the plan and promo, across a reload", () => {
     const awaitingPayment = { slug: "example-goods", name: "Example Goods Co.", billing_status: "awaiting_payment" };
     const intent = { client_secret: "pi_secret", intent_type: "payment", amount_due_cents: 4999, discount: null, subscription_id: "sub_1" };
