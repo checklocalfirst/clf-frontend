@@ -13,6 +13,7 @@ import {
   addDays,
   addMonths,
   DAYS_AHEAD,
+  coverOf,
   featuredIn,
   FEATURES_PER_WEEK,
   FORMAT_LABELS,
@@ -183,7 +184,7 @@ function PostList({ posts, href }: { posts: SocialPost[]; href: (query: string) 
     <ul className="grid grid-cols-1 md:grid-cols-2 gap-3">
       {posts.map((post) => (
         <li key={post.id} className="relative bg-white border border-[#dbe0d9] hover:border-[#9ca889] rounded-[12px] p-3 flex gap-3 transition-colors">
-          <Thumb url={post.photos[0]?.url} size={64} />
+          <Thumb url={coverOf(post) ?? undefined} size={64} />
           <div className="min-w-0 flex flex-col gap-1">
             <Link href={href(`post=${post.id}`)} className="font-display font-bold text-[15px] text-[#423926] after:absolute after:inset-0 hover:underline">
               {post.title}

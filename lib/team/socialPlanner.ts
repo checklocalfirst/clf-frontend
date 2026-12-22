@@ -38,6 +38,10 @@ export interface SocialPost {
   posted_url: string | null;
   /** Its place in the grid among posts with the same day and time, or no day: highest first. */
   grid_order: number;
+  /** When it went up, for a post brought in from Instagram. */
+  instagram_posted_at: string | null;
+  /** That post's own picture, which it shows in place of listing photos. */
+  cover_url: string | null;
   /** Sent back with every change, so nobody overwrites or approves words they haven't seen. */
   version: number;
   created_by: string | null;
@@ -128,6 +132,22 @@ export function recordPastFeature(
   input: { business_id: number; post_date: string; format: PostFormat; posted_url: string | null }
 ): Promise<SocialPost> {
   return apiFetch<SocialPost>("/team/social/past-features", { method: "POST", token, body: JSON.stringify(input) });
+}
+
+/** Adds one post that's already on Instagram. False when the planner had it already. */
+export async function importPastPost(
+  token: string,
+  input: { posted_at: string; format: PostFormat; caption: string; business_id: number | null },
+  cover: File | null
+): Promise<boolean> {
+  const form = new FormData();
+  form.append("posted_at", input.posted_at);
+  form.append("format", input.format);
+  if (input.caption) form.append("caption", input.caption);
+  if (input.business_id) form.append("business_id", String(input.business_id));
+  if (cover) form.append("photo", cover, cover.name);
+  const { added } = await apiFetch<{ added: boolean }>("/team/social/past-posts", { method: "POST", token, body: form });
+  return added;
 }
 
 export function createPost(token: string, input: PostInput): Promise<SocialPost> {
@@ -302,6 +322,9 @@ export function gridPosts(posts: readonly SocialPost[]): SocialPost[] {
     .filter((post) => post.format !== "story" && post.platforms.includes("instagram"))
     .sort((a, b) => when(b).localeCompare(when(a)) || b.grid_order - a.grid_order);
 }
+
+/** The picture a post shows: Instagram's own for one brought in from there, or its first listing photo. */
+export const coverOf = (post: SocialPost): string | null => post.cover_url ?? post.photos[0]?.url ?? null;
 
 /** Why a post has to stay where it is on the grid; null when it can move. The API checks the same. */
 export function stuckBecause(post: SocialPost, today: string): string | null {

@@ -56,6 +56,8 @@ const saved: SocialPost = {
   review_note: null,
   posted_url: null,
   grid_order: 1,
+  instagram_posted_at: null,
+  cover_url: null,
   version: 3,
   created_by: "Caitlin",
 };
