@@ -24,7 +24,7 @@ export default function PlannerGrid({ month }: { month: string }) {
 
   return (
     <div className="flex flex-col gap-6 max-w-[1100px]">
-      <PlannerHeader month={month} onGrid newPostHref={`${PLANNER_PATH}?new=${today}&view=grid&month=${month}`}>
+      <PlannerHeader month={month} view="grid" newPostHref={`${PLANNER_PATH}?new=${today}&view=grid&month=${month}`}>
         How our Instagram page will look, newest on top. Drag a picture onto another and they trade places, days included. Or
         tap one, then the other. Nothing changes until you save.
       </PlannerHeader>

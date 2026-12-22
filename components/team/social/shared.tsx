@@ -6,8 +6,9 @@ import { skipsImageOptimiser } from "@/lib/photos/storageUrls";
 import { formatDay, STATUS_LABELS, todayInReno, type PostStatus, type SocialBusiness, type SocialPost } from "@/lib/team/socialPlanner";
 
 export const PLANNER_PATH = "/admin/team/social";
-/** The planner's front page: the calendar at a month, or the grid preview. */
-export const plannerHref = (month: string, onGrid = false) => `${PLANNER_PATH}?${onGrid ? "view=grid&" : ""}month=${month}`;
+export type PlannerTab = "calendar" | "grid" | "guide";
+/** One of the planner's tabs. The month is kept, for going back to the calendar. */
+export const plannerHref = (month: string, tab: PlannerTab = "calendar") => `${PLANNER_PATH}?${tab === "calendar" ? "" : `view=${tab}&`}month=${month}`;
 export const linkClass = "text-[#2c4a34] underline hover:text-[#253022]";
 export const primaryButton =
   "bg-[#2c4a34] rounded-[8px] px-5 py-[10px] font-display font-bold text-[13px] text-white uppercase hover:bg-[#253022] transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed";
@@ -52,11 +53,12 @@ export function LoadError({ message, retry }: { message: string; retry: () => vo
   );
 }
 
-/** The planner's title, its two views, and "Plan a post". */
-export function PlannerHeader({ month, onGrid, newPostHref, children }: { month: string; onGrid: boolean; newPostHref: string; children: ReactNode }) {
-  const views = [
-    { label: "Calendar", grid: false },
-    { label: "Grid preview", grid: true },
+/** The planner's title, its tabs, and "Plan a post". */
+export function PlannerHeader({ month, view, newPostHref, children }: { month: string; view: PlannerTab; newPostHref: string; children: ReactNode }) {
+  const tabs: { label: string; tab: PlannerTab }[] = [
+    { label: "Calendar", tab: "calendar" },
+    { label: "Grid preview", tab: "grid" },
+    { label: "Guide", tab: "guide" },
   ];
   return (
     <div className="flex flex-col gap-2">
@@ -70,13 +72,13 @@ export function PlannerHeader({ month, onGrid, newPostHref, children }: { month:
         </Link>
       </div>
       <nav aria-label="Planner views" className="flex gap-1 border-b border-[#dbe0d9]">
-        {views.map(({ label, grid }) => (
+        {tabs.map(({ label, tab }) => (
           <Link
             key={label}
-            href={plannerHref(month, grid)}
-            aria-current={grid === onGrid ? "page" : undefined}
+            href={plannerHref(month, tab)}
+            aria-current={tab === view ? "page" : undefined}
             className={`-mb-px border-b-2 px-4 py-2 font-display font-bold text-[14px] transition-colors ${
-              grid === onGrid ? "border-[#2c4a34] text-[#2c4a34]" : "border-transparent text-[#596155] hover:text-[#2c4a34]"
+              tab === view ? "border-[#2c4a34] text-[#2c4a34]" : "border-transparent text-[#596155] hover:text-[#2c4a34]"
             }`}
           >
             {label}
