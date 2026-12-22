@@ -19,7 +19,11 @@ const PARTS: Part[] = [
     about: "Every business and what its listing is waiting on: a main photo, an owner story, a review, or nothing at all.",
     href: "/admin/team/listings",
   },
-  { title: "Social media planner", about: "Plan posts and reels, keep up with two business features a week, and draft captions for Tessa to approve." },
+  {
+    title: "Social media planner",
+    about: "Plan posts and reels, line up a business feature for most days, and draft captions for Tessa to approve.",
+    href: "/admin/team/social",
+  },
   { title: "Money", about: "Members paying now, money in this month, and when each free Premium ends. Straight from Stripe.", adminsOnly: true },
   { title: "Tasks and how-tos", about: "Who's doing what, plus the training pack and step-by-step guides in one place." },
 ];
