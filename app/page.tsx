@@ -3,12 +3,14 @@ import Link from "next/link";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import SearchBar from "@/components/SearchBar";
+import FeedStrip from "@/components/feed/FeedStrip";
 import FollowCarousel from "@/components/FollowCarousel";
 import NeighborsCarousel from "@/components/NeighborsCarousel";
 import SaveBusinessesLink from "@/components/SaveBusinessesLink";
 import RoleAwareLink from "@/components/RoleAwareLink";
 import TextWithBreaks from "@/components/TextWithBreaks";
 import { getEnrichedBusinesses } from "@/lib/directory";
+import { getFeedPosts } from "@/lib/feed/posts";
 import { FOLLOW_PHOTOS, INSTAGRAM_URL } from "@/lib/site";
 import { placeLine } from "@/lib/listing/address";
 import { skipsImageOptimiser } from "@/lib/photos/storageUrls";
@@ -119,6 +121,11 @@ export default async function HomePage() {
   // If the API is down or cold-starting, render the page without listings rather than
   // failing the whole build or request; revalidate (above) fills them in within a minute.
   const businesses = await getEnrichedBusinesses().catch(() => []);
+
+  // Empty while the Local Feed is off: the page then shows "Follow the community" instead.
+  // eslint-disable-next-line react-hooks/purity -- a server component, rendered once per build
+  const now = Date.now();
+  const feedPosts = getFeedPosts(now);
 
   const carouselBusinesses = businesses.filter((b) => b.in_carousel);
   const neighborBusinesses = carouselBusinesses.length > 0 ? carouselBusinesses : businesses.slice(0, 4);
@@ -416,30 +423,36 @@ export default async function HomePage() {
           FOLLOW THE COMMUNITY
       ════════════════════════════════ */}
 
-      {/* Mobile */}
-      <section className="md:hidden bg-[#faf6e9] flex flex-col gap-5 pb-[56px]">
-        <div className="flex flex-col gap-2 items-center text-center px-7 pt-[56px]">
-          <h2 className="font-display font-bold text-[17px] text-[#253022] tracking-[0.5px] uppercase w-full">{COPY.followCommunity.mobileHeading}</h2>
-          <a href={INSTAGRAM_URL} target="_blank" rel="noopener noreferrer" className="font-body text-[11px] text-[#596155] w-full hover:underline">{COPY.followCommunity.handle}</a>
-        </div>
-        {/* Pictures for pointer users; the handle above is the same link for everyone else. */}
-        <div className="flex gap-[2px] h-[128px]">
-          {FOLLOW_PHOTOS.slice(0, 3).map(({ src, position }) => (
-            <a key={src} href={INSTAGRAM_URL} target="_blank" rel="noopener noreferrer" tabIndex={-1} aria-hidden="true" className="flex-1 relative overflow-hidden">
-              <Image src={src} alt="" fill sizes="33vw" className="object-cover" style={{ objectPosition: position }} />
-            </a>
-          ))}
-        </div>
-      </section>
+      {feedPosts.length > 0 ? (
+        <FeedStrip posts={feedPosts} now={now} />
+      ) : (
+        <>
+          {/* Mobile */}
+          <section className="md:hidden bg-[#faf6e9] flex flex-col gap-5 pb-[56px]">
+            <div className="flex flex-col gap-2 items-center text-center px-7 pt-[56px]">
+              <h2 className="font-display font-bold text-[17px] text-[#253022] tracking-[0.5px] uppercase w-full">{COPY.followCommunity.mobileHeading}</h2>
+              <a href={INSTAGRAM_URL} target="_blank" rel="noopener noreferrer" className="font-body text-[11px] text-[#596155] w-full hover:underline">{COPY.followCommunity.handle}</a>
+            </div>
+            {/* Pictures for pointer users; the handle above is the same link for everyone else. */}
+            <div className="flex gap-[2px] h-[128px]">
+              {FOLLOW_PHOTOS.slice(0, 3).map(({ src, position }) => (
+                <a key={src} href={INSTAGRAM_URL} target="_blank" rel="noopener noreferrer" tabIndex={-1} aria-hidden="true" className="flex-1 relative overflow-hidden">
+                  <Image src={src} alt="" fill sizes="33vw" className="object-cover" style={{ objectPosition: position }} />
+                </a>
+              ))}
+            </div>
+          </section>
 
-      {/* Desktop */}
-      <section className="hidden md:flex flex-col bg-[#faf6e9]">
-        <div className="px-20 pt-16">
-          <h2 className="font-display font-bold text-[64px] text-[#151814] uppercase">{COPY.followCommunity.desktopHeading}</h2>
-        </div>
-        <FollowCarousel />
-        <a href={INSTAGRAM_URL} target="_blank" rel="noopener noreferrer" className="font-body text-[20px] text-[#596155] text-center py-6 hover:underline">{COPY.followCommunity.handle}</a>
-      </section>
+          {/* Desktop */}
+          <section className="hidden md:flex flex-col bg-[#faf6e9]">
+            <div className="px-20 pt-16">
+              <h2 className="font-display font-bold text-[64px] text-[#151814] uppercase">{COPY.followCommunity.desktopHeading}</h2>
+            </div>
+            <FollowCarousel />
+            <a href={INSTAGRAM_URL} target="_blank" rel="noopener noreferrer" className="font-body text-[20px] text-[#596155] text-center py-6 hover:underline">{COPY.followCommunity.handle}</a>
+          </section>
+        </>
+      )}
 
       <Footer />
     </>
