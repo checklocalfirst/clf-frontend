@@ -4,8 +4,9 @@ import ListingSections from "@/app/businesses/[slug]/_components/ListingSections
 import { useBusiness } from "@/components/dashboard/BusinessContext";
 import ListingPreview from "@/components/listing/ListingPreview";
 import { OwnerPhotoPromptCard } from "@/components/listing/OwnerPhotoPrompt";
-import { getMyDiscounts, type Discount } from "@/lib/business-dashboard";
-import { getBusinessPhotos, type Photo } from "@/lib/directory";
+import { getMyDiscounts, getMyServices, type Discount } from "@/lib/business-dashboard";
+import { getBusinessPhotos, type Photo, type Service } from "@/lib/directory";
+import { offeringNames } from "@/lib/listing/offerings";
 import { notLiveNote, previewPhotos } from "@/lib/listing/preview";
 import { readOwnerListing } from "@/lib/listing/types";
 import type { OwnerPhoto } from "@/lib/photos/model";
@@ -37,6 +38,11 @@ export default function MyListingPreviewPage() {
     (token) => getMyDiscounts(token, business.slug),
     [business.slug]
   );
+  // Optional, like on the public page: the preview still shows without them.
+  const { data: services, loading: servicesLoading } = useApiResource<Service[]>(
+    (token) => getMyServices(token, business.slug).catch(() => []),
+    [business.slug]
+  );
   // A live listing's public photos: what customers see, full size, with stored size and
   // blur. Before it's live the public photo route has none to give.
   const live = business.status === "approved" && business.has_approved_photos !== false;
@@ -45,7 +51,7 @@ export default function MyListingPreviewPage() {
     [business.slug, live]
   );
   const loading =
-    (ownerPhotosLoading && !ownerPhotos) || (discountsLoading && !discounts) || (publicPhotosLoading && !publicPhotos);
+    (ownerPhotosLoading && !ownerPhotos) || (discountsLoading && !discounts) || (publicPhotosLoading && !publicPhotos) || (servicesLoading && !services);
 
   const photos = previewPhotos(publicPhotos ?? [], ownerPhotos ?? [], business.id);
   const inReview = (ownerPhotos ?? []).some((p) => p.status === "pending");
@@ -84,6 +90,7 @@ export default function MyListingPreviewPage() {
             <ListingSections
               listing={{ ...business, has_photos_in_review: inReview }}
               photos={photos}
+              offerings={offeringNames(services ?? [])}
               discount={offer}
               afterHero={
                 photos.length === 0 && (

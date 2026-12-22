@@ -9,6 +9,7 @@ import AboutSection from "./AboutSection";
 import DiscountBanner from "./DiscountBanner";
 import HeroPhoto from "./HeroPhoto";
 import ListingIntro, { IntroBeside } from "./ListingIntro";
+import Offerings from "./Offerings";
 import OwnerSection from "./OwnerSection";
 import TimelineSection, { type TimelineEntry } from "./TimelineSection";
 import { CarriedBrands, WhereToFindUs } from "./WhereToFindUs";
@@ -17,6 +18,8 @@ export interface ListingSectionsProps {
   listing: PublicListing;
   /** Approved photos in display order. */
   photos: Photo[];
+  /** Names of what the business offers (lib/listing/offerings.ts). */
+  offerings: readonly string[];
   /** The member offer shown across the top, if one is running. */
   discount: { id: number; description: string } | null;
   /** Shown under the hero: the public page's owner-only photo prompt, or the preview's. */
@@ -51,7 +54,7 @@ function milestone(year: string, description: string, photo: Photo | undefined):
  * drift apart. It shows only what the owner shows (publicDetails: phone, email, hours, the
  * street address) and only the photos it's given.
  */
-export default function ListingSections({ listing, photos, discount, afterHero }: ListingSectionsProps) {
+export default function ListingSections({ listing, photos, offerings, discount, afterHero }: ListingSectionsProps) {
   const details = publicDetails(listing);
   const mapsUrl = details.streetAddress ? mapsSearchUrl(details.streetAddress) : null;
   // The main photo leads the page (or the first gallery photo); the gallery doesn't repeat it.
@@ -84,6 +87,7 @@ export default function ListingSections({ listing, photos, discount, afterHero }
       {afterHero}
 
       <AboutSection description={listing.description} featurePhoto={featurePhoto ? toCardPhoto(featurePhoto) : null} businessName={listing.name} />
+      <Offerings names={offerings} />
 
       {/* The shops that carry this business, and (one line) the brands this shop carries (API 061). */}
       <WhereToFindUs businessName={listing.name} stockists={listing.stockists ?? []} hasStorefront={!!details.streetAddress} />

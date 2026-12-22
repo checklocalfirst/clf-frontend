@@ -258,7 +258,7 @@ export async function trackBusinessEvent(
 }
 
 export function getBusinessServices(slug: string): Promise<Service[]> {
-  return apiFetch<Service[]>(`/businesses/${encodeURIComponent(slug)}/services`);
+  return apiFetch<Service[]>(`/businesses/${encodeURIComponent(slug)}/services`, publicBusinessRead(slug));
 }
 
 // PUBLIC_READ only affects server rendering; the admin category pages call this from the

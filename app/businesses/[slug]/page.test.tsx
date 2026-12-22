@@ -5,11 +5,15 @@ import type { Photo } from "@/lib/directory";
 import type { PublicListing } from "@/lib/listing/public";
 import BusinessDetailPage, { generateMetadata } from "./page";
 
-const mocks = vi.hoisted(() => ({ getPublicListing: vi.fn(), getPublicDiscounts: vi.fn() }));
+const mocks = vi.hoisted(() => ({ getPublicListing: vi.fn(), getPublicDiscounts: vi.fn(), getBusinessServices: vi.fn() }));
 
 vi.mock("@/lib/listing/public", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/listing/public")>()),
   getPublicListing: mocks.getPublicListing,
+}));
+vi.mock("@/lib/directory", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/directory")>()),
+  getBusinessServices: mocks.getBusinessServices,
 }));
 vi.mock("@/lib/business-dashboard", () => ({ getPublicDiscounts: mocks.getPublicDiscounts }));
 // Page chrome that needs a browser session or router; not what these tests are about.
@@ -43,7 +47,8 @@ function listing(extra: Partial<PublicListing>): PublicListing {
   return { id: 9, name: "Juniper Lane", slug: "juniper-lane", business_tier: "basic", ...extra } as PublicListing;
 }
 
-async function renderPage(l: PublicListing) {
+async function renderPage(l: PublicListing, services: Array<{ id: number; name: string; description: string | null }> = []) {
+  mocks.getBusinessServices.mockResolvedValue(services);
   mocks.getPublicListing.mockResolvedValue(l);
   mocks.getPublicDiscounts.mockResolvedValue([]);
   render(await BusinessDetailPage({ params: Promise.resolve({ slug: l.slug }) }));
@@ -73,6 +78,24 @@ describe("listing page hero", () => {
   it("shows 'Photos coming soon' once when there are no photos at all", async () => {
     await renderPage(listing({ has_approved_photos: false, has_photos_in_review: false }));
     expect(screen.getAllByText("Photos coming soon")).toHaveLength(1);
+  });
+});
+
+describe("what they offer", () => {
+  it("lists the offerings in order, without their search keywords or lone keywords", async () => {
+    await renderPage(listing({}), [
+      { id: 2, name: "Pots & Planters", description: "terracotta, ceramic" },
+      { id: 1, name: "Houseplants", description: "pothos, fern" },
+      { id: 3, name: "plant shop near me", description: null },
+    ]);
+    const items = screen.getByRole("region", { name: "What they offer" }).querySelectorAll("li");
+    expect([...items].map((li) => li.textContent?.replace("·", ""))).toEqual(["Houseplants", "Pots & Planters"]);
+    expect(screen.queryByText(/terracotta/)).toBeNull();
+  });
+
+  it("leaves the section out when there are none", async () => {
+    await renderPage(listing({}), [{ id: 3, name: "plant shop near me", description: "" }]);
+    expect(screen.queryByText("What they offer")).toBeNull();
   });
 });
 
