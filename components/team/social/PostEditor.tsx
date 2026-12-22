@@ -35,6 +35,7 @@ import {
   type PostFormat,
   type PostInput,
   type PostKind,
+  type PostPhoto,
   type PostPlatform,
   type PostStatus,
   type SocialBusiness,
@@ -42,6 +43,8 @@ import {
 } from "@/lib/team/socialPlanner";
 import PostPreview from "./PostPreview";
 import { linkClass, PLANNER_PATH, plannerHref, primaryButton, secondaryButton, StatusPill, turnsSoFar } from "./shared";
+
+type PickablePhoto = PostPhoto & { thumb: string };
 
 export type NewPost = Pick<PostInput, "post_date" | "post_time" | "kind" | "format" | "business_id">;
 
@@ -107,6 +110,7 @@ export default function PostEditor({
   post,
   start,
   businesses,
+  generalPhotos = [],
   month,
   onGrid = false,
   onSaved,
@@ -114,6 +118,8 @@ export default function PostEditor({
   post: SocialPost | null;
   start?: NewPost;
   businesses: SocialBusiness[];
+  /** Our Reno and general photos, for a post that isn't about one business. */
+  generalPhotos?: PickablePhoto[];
   /** The month and view it was opened from, to go back to. */
   month: string;
   onGrid?: boolean;
@@ -139,7 +145,8 @@ export default function PostEditor({
   const locked = status === "posted";
   const dirty = JSON.stringify(values) !== JSON.stringify(initial);
   const business = businesses.find(({ id }) => id === values.business_id) ?? null;
-  const photoById = new Map(business?.photos.map((photo) => [photo.id, photo]));
+  const photos: PickablePhoto[] = business?.photos ?? generalPhotos;
+  const photoById = new Map(photos.map((photo) => [photo.id, photo]));
   const chosen = values.photo_ids.flatMap((id) => photoById.get(id) ?? post?.photos.find((photo) => photo.id === id) ?? []);
   const tips = locked ? [] : captionTips(values.caption, values, business);
   const collaborate = !!business && values.format !== "story" && values.platforms.includes("instagram");
@@ -330,16 +337,22 @@ export default function PostEditor({
 
           <section id="post-photo_ids" tabIndex={-1} aria-label="Photos" className="flex flex-col gap-2">
             <h3 className="font-body font-semibold text-[13px] text-[#423926]">{FIELDS.photo_ids}</h3>
-            {!business && <p className="font-body text-[13px] text-[#596155]">Choose a business to use the photos from its listing.</p>}
-            {business && business.photos.length === 0 && <p className="font-body text-[13px] text-[#596155]">This listing has no photos yet. Add a link to other photos below.</p>}
-            {business && business.photos.length > 0 && (
+            {!business && (
+              <p className="font-body text-[13px] text-[#596155]">
+                {photos.length > 0 ? "These are our Reno and general photos. Tap them in the order they should appear, or choose a business to use its photos." : "Choose a business to use its photos, or add Reno photos in the Photos tab."}
+              </p>
+            )}
+            {business && photos.length === 0 && <p className="font-body text-[13px] text-[#596155]">We have no photos of them yet. Add some in the Photos tab.</p>}
+            {photos.length > 0 && (
               <>
-                <p className="font-body text-[13px] text-[#596155]">
-                  Tap photos in the order they should appear. Some listing photos came from the owner&apos;s own website, so
-                  check they&apos;re happy for us to share them.
-                </p>
+                {business && (
+                  <p className="font-body text-[13px] text-[#596155]">
+                    Tap photos in the order they should appear. Some listing photos came from the owner&apos;s own website, so
+                    check they&apos;re happy for us to share them.
+                  </p>
+                )}
                 <ul className="grid grid-cols-4 sm:grid-cols-6 gap-2">
-                  {business.photos.map((photo, i) => {
+                  {photos.map((photo, i) => {
                     const place = values.photo_ids.indexOf(photo.id) + 1;
                     return (
                       <li key={photo.id}>
@@ -353,7 +366,7 @@ export default function PostEditor({
                           }}
                           className={`relative block w-full aspect-square rounded-[8px] overflow-hidden bg-[#d9d4cc] cursor-pointer ${place ? "ring-3 ring-[#2c4a34]" : "hover:opacity-80"}`}
                         >
-                          <Image src={photo.url} alt="" fill sizes="110px" unoptimized={skipsImageOptimiser(photo.url)} className="object-cover" />
+                          <Image src={photo.thumb} alt="" fill sizes="110px" unoptimized={skipsImageOptimiser(photo.thumb)} className="object-cover" />
                           {place > 0 && (
                             <span className="absolute top-1 left-1 w-6 h-6 rounded-full bg-[#2c4a34] text-white font-body font-bold text-[12px] flex items-center justify-center">{place}</span>
                           )}
@@ -374,7 +387,7 @@ export default function PostEditor({
             value={values.media_link}
             placeholder="https://"
             onChange={(e) => set({ media_link: e.target.value })}
-            hint="Optional. A Google Drive or Canva link, for photos that aren't on the listing."
+            hint="Optional. For a video, or anything that isn't in the Photos tab."
           />
 
           <div className="flex flex-col gap-2">

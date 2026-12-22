@@ -37,7 +37,7 @@ const shop: SocialBusiness = {
   premium: false,
   last_featured: null,
   features: 0,
-  photos: [11, 12].map((id) => ({ id, url: `/p${id}.webp`, type: "gallery" })),
+  photos: [11, 12].map((id) => ({ id, url: `/p${id}.webp`, thumb: `/p${id}.webp`, type: "gallery" })),
 };
 
 const saved: SocialPost = {
@@ -76,6 +76,14 @@ afterEach(() => {
 });
 
 describe("PostEditor", () => {
+  it("offers our Reno photos for a post about no business", async () => {
+    mocks.createPost.mockResolvedValue(saved);
+    render(<PostEditor post={null} start={{ post_date: null, post_time: null, kind: "reno", format: "photo", business_id: null }} businesses={[shop]} generalPhotos={[{ id: -2, url: "/t2.jpg", thumb: "/t2_thumb.jpg" }]} month="2026-12" />);
+    press("Photo 1");
+    press("Save draft");
+    await waitFor(() => expect(mocks.createPost).toHaveBeenCalledWith("token", expect.objectContaining({ business_id: null, photo_ids: [-2] })));
+  });
+
   it("writes a new post from the listing, with photos in the order tapped, and names it", async () => {
     mocks.createPost.mockResolvedValue({ ...saved, version: 1 });
     open(null);

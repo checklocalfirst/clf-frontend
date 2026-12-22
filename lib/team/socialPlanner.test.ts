@@ -107,7 +107,7 @@ describe("whose turn it is", () => {
   });
 
   it("starts a post with the listing's photos: the owner's for Meet the owner, none for a reel", () => {
-    const photos = ["listing", "timeline", "owner", "gallery"].map((type, i) => ({ id: i + 1, url: `/${i}.webp`, type }));
+    const photos = ["listing", "timeline", "owner", "gallery"].map((type, i) => ({ id: i + 1, url: `/${i}.webp`, thumb: `/${i}.webp`, type }));
     expect(photoStarter({ ...shop, photos }, "spotlight", "carousel")).toEqual([1, 3, 4]);
     expect(photoStarter({ ...shop, photos }, "meet_owner", "photo")).toEqual([3]);
     expect(photoStarter({ ...shop, photos }, "spotlight", "reel")).toEqual([]);

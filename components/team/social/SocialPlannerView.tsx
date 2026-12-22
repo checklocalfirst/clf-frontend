@@ -14,17 +14,21 @@ import {
   type PostFormat,
   type PostKind,
 } from "@/lib/team/socialPlanner";
+import { listTeamPhotos } from "@/lib/team/teamPhotos";
+import PlannerBrandKit from "./PlannerBrandKit";
 import PlannerCalendar from "./PlannerCalendar";
 import PlannerGrid from "./PlannerGrid";
 import PlannerGuide from "./PlannerGuide";
+import PlannerPhotos from "./PlannerPhotos";
+import PlannerStories from "./PlannerStories";
 import PostEditor, { type NewPost } from "./PostEditor";
 import { LoadError, plannerHref } from "./shared";
 
 /**
  * The social media planner. The address says what's open, so the Back button works and Tessa
  * can be sent a link to one post: `?month=2026-12` is the calendar, `?view=grid` the grid
- * preview, `?view=guide` the how-to guide, `?post=12` a post, and `?new=2026-12-29` (or `?new=idea`, for no date yet) a
- * blank one. A post opened from the grid keeps `view=grid`, to go back there.
+ * preview, `?view=photos&album=12` a business's photos, `?view=stories`, `brand` and `guide` the
+ * other tabs, `?post=12` a post, and `?new=2026-12-29` (or `?new=idea`, for no date yet) a blank one. A post opened from the grid keeps `view=grid`, to go back there.
  */
 export default function SocialPlannerView() {
   const params = useSearchParams();
@@ -37,11 +41,26 @@ export default function SocialPlannerView() {
   const editing = Number.isInteger(postId) && postId > 0;
   // Fetched again after each post, because planning one changes whose turn is next.
   const businesses = useApiResource(listSocialBusinesses, [postId, start]);
+  const open = editing || !!start;
+  const teamPhotos = useApiResource(async (token) => (open ? listTeamPhotos(token) : []), [open]);
+  const generalPhotos = teamPhotos.data?.filter(({ business_id }) => business_id === null);
 
-  if (!editing && !start) {
-    if (params.get("view") === "guide") return <PlannerGuide month={month} />;
-    if (onGrid) return <PlannerGrid month={month} />;
-    return <PlannerCalendar month={month} businesses={businesses.data} businessesError={businesses.error} reloadBusinesses={businesses.refetch} />;
+  if (!open) {
+    const shared = { month, businesses: businesses.data, businessesError: businesses.error, reloadBusinesses: businesses.refetch };
+    switch (params.get("view")) {
+      case "grid":
+        return <PlannerGrid month={month} />;
+      case "stories":
+        return <PlannerStories {...shared} />;
+      case "photos":
+        return <PlannerPhotos {...shared} album={params.get("album")} />;
+      case "brand":
+        return <PlannerBrandKit month={month} />;
+      case "guide":
+        return <PlannerGuide month={month} />;
+      default:
+        return <PlannerCalendar {...shared} />;
+    }
   }
 
   return (
@@ -54,20 +73,20 @@ export default function SocialPlannerView() {
       ) : !businesses.data ? (
         <p className="font-body text-[14px] text-[#596155]">Loading…</p>
       ) : editing ? (
-        <SavedPost key={postId} id={postId} businesses={businesses.data} month={month} onGrid={onGrid} />
+        <SavedPost key={postId} id={postId} businesses={businesses.data} generalPhotos={generalPhotos} month={month} onGrid={onGrid} />
       ) : (
-        <PostEditor key={params.toString()} post={null} start={newPostFrom(params)} businesses={businesses.data} month={month} onGrid={onGrid} />
+        <PostEditor key={params.toString()} post={null} start={newPostFrom(params)} businesses={businesses.data} generalPhotos={generalPhotos} month={month} onGrid={onGrid} />
       )}
     </div>
   );
 }
 
-function SavedPost({ id, businesses, month, onGrid }: { id: number; businesses: Parameters<typeof PostEditor>[0]["businesses"]; month: string; onGrid: boolean }) {
+function SavedPost({ id, ...shared }: { id: number } & Pick<Parameters<typeof PostEditor>[0], "businesses" | "generalPhotos" | "month" | "onGrid">) {
   const { data: post, error, refetch, setData } = useApiResource((token) => getPost(token, id), [id]);
   if (error && !post) return <LoadError message={error} retry={refetch} />;
   if (!post) return <p className="font-body text-[14px] text-[#596155]">Loading…</p>;
   // A new version (a save, or a step like Approve) starts the form again from what was saved.
-  return <PostEditor key={post.version} post={post} businesses={businesses} month={month} onGrid={onGrid} onSaved={setData} />;
+  return <PostEditor key={post.version} post={post} {...shared} onSaved={setData} />;
 }
 
 function newPostFrom(params: URLSearchParams): NewPost {

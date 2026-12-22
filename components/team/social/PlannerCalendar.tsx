@@ -38,9 +38,8 @@ import {
   type SocialBusiness,
   type SocialPost,
 } from "@/lib/team/socialPlanner";
-import { linkClass, LoadError, PLANNER_PATH, PlannerHeader, primaryButton, secondaryButton, STATUS_COLORS, Thumb, timeLabel, turnsSoFar } from "./shared";
+import { linkClass, LoadError, PLANNER_PATH, PlannerHeader, primaryButton, secondaryButton, sectionTitle, STATUS_COLORS, Thumb, timeLabel, turnsSoFar } from "./shared";
 
-const sectionTitle = "font-display font-bold text-[18px] text-[#423926]";
 const UP_NEXT_SHOWN = 6;
 
 /** The planner's front page: how the next two weeks look, what waits on Tessa, the month, and who to feature next. */
