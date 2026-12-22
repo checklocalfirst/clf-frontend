@@ -29,6 +29,7 @@ const post = (extra: Partial<SocialPost>): SocialPost => ({
   status: "draft",
   review_note: null,
   posted_url: null,
+  grid_order: 1,
   version: 1,
   created_by: null,
   ...extra,

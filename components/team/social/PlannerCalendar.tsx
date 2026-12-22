@@ -27,7 +27,7 @@ import {
   type SocialBusiness,
   type SocialPost,
 } from "@/lib/team/socialPlanner";
-import { linkClass, LoadError, PLANNER_PATH, primaryButton, STATUS_COLORS, Thumb, timeLabel } from "./shared";
+import { linkClass, LoadError, PLANNER_PATH, PlannerHeader, STATUS_COLORS, Thumb, timeLabel } from "./shared";
 
 const sectionTitle = "font-display font-bold text-[18px] text-[#423926]";
 const BUSINESSES_SHOWN = 6;
@@ -61,21 +61,10 @@ export default function PlannerCalendar({
 
   return (
     <div className="flex flex-col gap-8 max-w-[1100px]">
-      <div className="flex flex-col gap-2">
-        <Link href="/admin/team" className="font-body text-[13px] text-[#7a6a4d] hover:text-[#423926] transition-colors w-fit">
-          ← Back to Team home
-        </Link>
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="font-display font-bold text-[24px] text-[#423926]">Social media planner</h2>
-          <Link href={href(`new=${today}`)} className={primaryButton}>
-            Plan a post
-          </Link>
-        </div>
-        <p className="font-body text-[15px] text-[#596155]">
-          Draft posts here, and Tessa approves them before anything goes up. The planner doesn&apos;t post by itself yet:
-          once a post is approved, copy it into Instagram, Facebook or Planoly, then mark it posted.
-        </p>
-      </div>
+      <PlannerHeader month={month} onGrid={false} newPostHref={href(`new=${today}`)}>
+        Draft posts here, and Tessa approves them before anything goes up. The planner doesn&apos;t post by itself yet:
+        once a post is approved, copy it into Instagram, Facebook or Planoly, then mark it posted.
+      </PlannerHeader>
 
       {soon.error && !soon.data && <LoadError message={soon.error} retry={soon.refetch} />}
       {soon.data && (

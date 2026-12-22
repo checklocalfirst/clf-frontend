@@ -1,9 +1,13 @@
 import Image from "next/image";
+import Link from "next/link";
+import type { ReactNode } from "react";
 import { formatTime12h } from "@/lib/hours";
 import { skipsImageOptimiser } from "@/lib/photos/storageUrls";
 import { STATUS_LABELS, type PostStatus, type SocialPost } from "@/lib/team/socialPlanner";
 
 export const PLANNER_PATH = "/admin/team/social";
+/** The planner's front page: the calendar at a month, or the grid preview. */
+export const plannerHref = (month: string, onGrid = false) => `${PLANNER_PATH}?${onGrid ? "view=grid&" : ""}month=${month}`;
 export const linkClass = "text-[#2c4a34] underline hover:text-[#253022]";
 export const primaryButton =
   "bg-[#2c4a34] rounded-[8px] px-5 py-[10px] font-display font-bold text-[13px] text-white uppercase hover:bg-[#253022] transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed";
@@ -45,5 +49,41 @@ export function LoadError({ message, retry }: { message: string; retry: () => vo
         Try again
       </button>
     </p>
+  );
+}
+
+/** The planner's title, its two views, and "Plan a post". */
+export function PlannerHeader({ month, onGrid, newPostHref, children }: { month: string; onGrid: boolean; newPostHref: string; children: ReactNode }) {
+  const views = [
+    { label: "Calendar", grid: false },
+    { label: "Grid preview", grid: true },
+  ];
+  return (
+    <div className="flex flex-col gap-2">
+      <Link href="/admin/team" className="font-body text-[13px] text-[#7a6a4d] hover:text-[#423926] transition-colors w-fit">
+        ← Back to Team home
+      </Link>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 className="font-display font-bold text-[24px] text-[#423926]">Social media planner</h2>
+        <Link href={newPostHref} className={primaryButton}>
+          Plan a post
+        </Link>
+      </div>
+      <nav aria-label="Planner views" className="flex gap-1 border-b border-[#dbe0d9]">
+        {views.map(({ label, grid }) => (
+          <Link
+            key={label}
+            href={plannerHref(month, grid)}
+            aria-current={grid === onGrid ? "page" : undefined}
+            className={`-mb-px border-b-2 px-4 py-2 font-display font-bold text-[14px] transition-colors ${
+              grid === onGrid ? "border-[#2c4a34] text-[#2c4a34]" : "border-transparent text-[#596155] hover:text-[#2c4a34]"
+            }`}
+          >
+            {label}
+          </Link>
+        ))}
+      </nav>
+      <p className="pt-2 font-body text-[15px] text-[#596155]">{children}</p>
+    </div>
   );
 }
