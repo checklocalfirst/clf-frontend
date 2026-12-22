@@ -36,6 +36,7 @@ const shop: SocialBusiness = {
   instagram_url: null,
   premium: false,
   last_featured: null,
+  features: 0,
   photos: [11, 12].map((id) => ({ id, url: `/p${id}.webp`, type: "gallery" })),
 };
 
@@ -77,13 +78,41 @@ describe("PostEditor", () => {
     mocks.createPost.mockResolvedValue({ ...saved, version: 1 });
     open(null);
     fireEvent.change(screen.getByLabelText("Business"), { target: { value: "1" } });
-    press("Photo 2");
-    press("Photo 1");
-    press("Start from their listing");
+    // Choosing the business fills in its photos and words. Tapping puts photo 1 last.
     expect(caption().value).toContain("Second-hand books and a reading nook.");
+    press("Photo 1, number 1 in the post");
+    press("Photo 1");
     press("Save draft");
     await waitFor(() => expect(mocks.replace).toHaveBeenCalledWith("/admin/team/social?post=5&month=2026-12"));
     expect(mocks.createPost.mock.calls[0][1]).toMatchObject({ business_id: 1, photo_ids: [12, 11], title: "Elm Books: Business spotlight", post_date: null });
+  });
+
+  it("keeps a person's own words when the business or type changes", () => {
+    open(null);
+    fireEvent.change(caption(), { target: { value: "My words." } });
+    fireEvent.change(screen.getByLabelText("Business"), { target: { value: "1" } });
+    fireEvent.change(screen.getByLabelText("What it's about"), { target: { value: "welcome" } });
+    expect(caption().value).toBe("My words.");
+  });
+
+  it("taps hashtags in and out, up to Instagram's 5", () => {
+    open({ ...saved, caption: "Books.\n\n#checklocalfirst #one #two #three" });
+    press("#renonv");
+    expect(caption().value).toBe("Books.\n\n#checklocalfirst #one #two #three #renonv");
+    expect((screen.getByRole("button", { name: "#sparksnv" }) as HTMLButtonElement).disabled).toBe(true);
+    press("#renonv");
+    expect(caption().value).toBe("Books.\n\n#checklocalfirst #one #two #three");
+  });
+
+  it("says to add the business as a collaborator, not only tag it, except on Facebook alone or a story", () => {
+    open({ ...saved, status: "approved" });
+    expect(screen.getAllByText(/as a collaborator\./)).toHaveLength(2);
+    cleanup();
+    open({ ...saved, status: "approved", platforms: ["facebook"] });
+    expect(screen.queryByText(/as a collaborator/)).toBeNull();
+    cleanup();
+    open({ ...saved, format: "story" });
+    expect(screen.queryByText(/as a collaborator/)).toBeNull();
   });
 
   it("never offers the team an Approve button", () => {

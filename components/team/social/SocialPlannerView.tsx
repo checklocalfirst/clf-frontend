@@ -30,15 +30,16 @@ export default function SocialPlannerView() {
   const requestedMonth = params.get("month");
   const month = isMonth(requestedMonth) ? requestedMonth : todayInReno().slice(0, 7);
   const onGrid = params.get("view") === "grid";
-  const businesses = useApiResource(listSocialBusinesses);
 
   const postId = Number(params.get("post"));
   const start = params.get("new");
   const editing = Number.isInteger(postId) && postId > 0;
+  // Fetched again after each post, because planning one changes whose turn is next.
+  const businesses = useApiResource(listSocialBusinesses, [postId, start]);
 
   if (!editing && !start) {
     if (onGrid) return <PlannerGrid month={month} />;
-    return <PlannerCalendar month={month} businesses={businesses.data} businessesError={businesses.error} />;
+    return <PlannerCalendar month={month} businesses={businesses.data} businessesError={businesses.error} reloadBusinesses={businesses.refetch} />;
   }
 
   return (

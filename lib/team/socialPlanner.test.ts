@@ -4,12 +4,16 @@ import {
   captionStarter,
   captionTips,
   featuredIn,
+  hashtagsIn,
   instagramHandle,
   isDay,
   mondayOf,
   monthWeeks,
+  photoStarter,
   suggestedSlot,
   todayInReno,
+  toggleHashtag,
+  turnsAhead,
   type SocialBusiness,
   type SocialPost,
 } from "./socialPlanner";
@@ -47,6 +51,7 @@ const shop: SocialBusiness = {
   instagram_url: "https://www.instagram.com/elmbooks/",
   premium: false,
   last_featured: null,
+  features: 0,
   photos: [],
 };
 
@@ -87,6 +92,40 @@ describe("the week", () => {
     expect(suggestedSlot("2026-12-22", [post({ format: "story" })], "2026-12-22")).not.toBeNull();
     expect(suggestedSlot("2026-12-21", [], "2026-12-22")).toBeNull();
     expect(suggestedSlot("2026-12-26", [], "2026-12-22")).toBeNull();
+  });
+});
+
+describe("whose turn it is", () => {
+  it("gives open feature days to Premium in order, skipping anyone already planned", () => {
+    const due = (id: number, extra: Partial<SocialBusiness> = {}) => ({ ...shop, id, premium: true, ...extra });
+    const list = [due(1), due(2, { last_featured: "2026-12-29" }), due(3, { last_featured: "2026-12-01" }), due(4), due(5, { premium: false })];
+    const turns = turnsAhead([post({ post_date: "2026-12-29", business: { id: 2, name: "Shop 2", live: true } })], list, "2026-12-23", "2027-01-31");
+    // Wednesday, Thursday, then (Tuesday is taken) Wednesday.
+    expect([...turns].map(([day, { id }]) => [day, id])).toEqual([["2026-12-23", 1], ["2026-12-24", 3], ["2026-12-30", 4]]);
+  });
+
+  it("starts a post with the listing's photos: the owner's for Meet the owner, none for a reel", () => {
+    const photos = ["listing", "timeline", "owner", "gallery"].map((type, i) => ({ id: i + 1, url: `/${i}.webp`, type }));
+    expect(photoStarter({ ...shop, photos }, "spotlight", "carousel")).toEqual([1, 3, 4]);
+    expect(photoStarter({ ...shop, photos }, "meet_owner", "photo")).toEqual([3]);
+    expect(photoStarter({ ...shop, photos }, "spotlight", "reel")).toEqual([]);
+  });
+});
+
+describe("hashtags", () => {
+  it("adds to the line at the end, or starts one", () => {
+    expect(toggleHashtag("Hello.", "#reno")).toBe("Hello.\n\n#reno");
+    expect(toggleHashtag("Hello.\n\n#checklocalfirst", "#reno")).toBe("Hello.\n\n#checklocalfirst #reno");
+  });
+
+  it("takes out only that exact hashtag", () => {
+    expect(toggleHashtag("Hello.\n\n#reno #renonv #RenoLocal", "#reno")).toBe("Hello.\n\n#renonv #RenoLocal");
+    expect(hashtagsIn(toggleHashtag("#renonv #RenoLocal", "#renolocal"))).toEqual(["#renonv"]);
+  });
+
+  it("warns past Instagram's limit of 5", () => {
+    const tips = captionTips("A shop. #checklocalfirst #a #b #c #d #e #f", { kind: "info", format: "photo" }, null);
+    expect(tips).toEqual(["Instagram allows 5 hashtags at most. Take out 2."]);
   });
 });
 
