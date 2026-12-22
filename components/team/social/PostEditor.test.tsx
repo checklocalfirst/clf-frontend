@@ -54,12 +54,13 @@ const saved: SocialPost = {
   status: "draft",
   review_note: null,
   posted_url: null,
+  grid_order: 1,
   version: 3,
   created_by: "Caitlin",
 };
 
 const open = (post: SocialPost | null, onSaved = vi.fn()) => {
-  render(<PostEditor post={post} businesses={[shop]} calendarHref="/admin/team/social?month=2026-12" onSaved={post ? onSaved : undefined} />);
+  render(<PostEditor post={post} businesses={[shop]} month="2026-12" onSaved={post ? onSaved : undefined} />);
   return onSaved;
 };
 const press = (name: string) => fireEvent.click(screen.getByRole("button", { name }));

@@ -34,7 +34,7 @@ import {
   type SocialPost,
 } from "@/lib/team/socialPlanner";
 import PostPreview from "./PostPreview";
-import { linkClass, PLANNER_PATH, primaryButton, secondaryButton, StatusPill } from "./shared";
+import { linkClass, PLANNER_PATH, plannerHref, primaryButton, secondaryButton, StatusPill } from "./shared";
 
 export type NewPost = Pick<PostInput, "post_date" | "post_time" | "kind" | "format" | "business_id">;
 
@@ -89,17 +89,21 @@ export default function PostEditor({
   post,
   start,
   businesses,
-  calendarHref,
+  month,
+  onGrid = false,
   onSaved,
 }: {
   post: SocialPost | null;
   start?: NewPost;
   businesses: SocialBusiness[];
-  calendarHref: string;
+  /** The month and view it was opened from, to go back to. */
+  month: string;
+  onGrid?: boolean;
   onSaved?: (post: SocialPost) => void;
 }) {
   const { user } = useAuth();
   const isAdmin = user?.accountType === "admin";
+  const backHref = plannerHref(month, onGrid);
   const token = useToken();
   const router = useRouter();
   const toast = useToast();
@@ -143,7 +147,7 @@ export default function PostEditor({
   /** Shows the newest saved post: in place, or at its own address when it was just created. */
   function show(saved: SocialPost) {
     if (onSaved) onSaved(saved);
-    else router.replace(`${PLANNER_PATH}?post=${saved.id}&month=${(saved.post_date ?? calendarHref.slice(-7)).slice(0, 7)}`);
+    else router.replace(`${PLANNER_PATH}?post=${saved.id}&${onGrid ? "view=grid&" : ""}month=${(saved.post_date ?? month).slice(0, 7)}`);
   }
 
   function run(step: PostStatus | null, message: string, extra: { note?: string; posted_url?: string } = {}) {
@@ -190,7 +194,7 @@ export default function PostEditor({
         if (!token) return;
         await deletePost(token, post.id);
         toast.success("Post deleted.");
-        router.replace(calendarHref);
+        router.replace(backHref);
       },
     });
   }
@@ -494,8 +498,8 @@ export default function PostEditor({
         )}
 
         <div className="flex flex-wrap gap-5 font-body text-[13px]">
-          <Link href={calendarHref} className={linkClass}>
-            {dirty ? "Leave without saving" : "Back to the calendar"}
+          <Link href={backHref} className={linkClass}>
+            {dirty ? "Leave without saving" : `Back to the ${onGrid ? "grid" : "calendar"}`}
           </Link>
           {post && (isAdmin || status === "draft" || status === "ready") && (
             <button {...button} onClick={remove} className="text-red-700 underline cursor-pointer">

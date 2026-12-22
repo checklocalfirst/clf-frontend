@@ -36,6 +36,8 @@ export interface SocialPost {
   status: PostStatus;
   review_note: string | null;
   posted_url: string | null;
+  /** Its place in the grid among posts with the same day and time, or no day: highest first. */
+  grid_order: number;
   /** Sent back with every change, so nobody overwrites or approves words they haven't seen. */
   version: number;
   created_by: string | null;
@@ -131,6 +133,18 @@ export function setPostStatus(
   input: { status: PostStatus; version: number; note?: string; posted_url?: string }
 ): Promise<SocialPost> {
   return apiFetch<SocialPost>(`/team/social/posts/${id}/status`, { method: "PUT", token, body: JSON.stringify(input) });
+}
+
+/** A post that takes the day, time and place another one had. */
+export interface GridMove {
+  id: number;
+  version: number;
+  takes: number;
+}
+
+/** Saves the grid's new order: every move, or none of them. */
+export function moveOnGrid(token: string, moves: GridMove[]): Promise<void> {
+  return apiFetch<void>("/team/social/grid", { method: "PUT", token, body: JSON.stringify({ moves }) });
 }
 
 export function deletePost(token: string, id: number): Promise<void> {
@@ -238,6 +252,28 @@ export const STANDARD_WEEK: readonly (Slot | null)[] = [
 export function suggestedSlot(day: string, posts: readonly SocialPost[], today: string): Slot | null {
   if (day < today || posts.some((post) => post.post_date === day && post.format !== "story")) return null;
   return STANDARD_WEEK[(new Date(toUtc(day)).getUTCDay() + 6) % 7];
+}
+
+/* ── The grid ─────────────────────────────────────────────────────────── */
+
+/**
+ * The posts on our Instagram profile's grid, newest first the way Instagram shows them:
+ * ideas with no day yet on top, then the latest day down to the oldest. Stories and
+ * Facebook-only posts never show there.
+ */
+export function gridPosts(posts: readonly SocialPost[]): SocialPost[] {
+  const when = ({ post_date, post_time }: SocialPost) => (post_date ? `${post_date} ${post_time ?? ""}` : "9999");
+  return posts
+    .filter((post) => post.format !== "story" && post.platforms.includes("instagram"))
+    .sort((a, b) => when(b).localeCompare(when(a)) || b.grid_order - a.grid_order);
+}
+
+/** Why a post has to stay where it is on the grid; null when it can move. The API checks the same. */
+export function stuckBecause(post: SocialPost, today: string): string | null {
+  if (post.status === "posted") return "It's already up.";
+  if (post.status === "scheduled") return "It's already scheduled in Instagram or Planoly.";
+  if (post.post_date && post.post_date < today) return "Its day has passed. Open it to mark it posted or choose a new day.";
+  return null;
 }
 
 /* ── Captions ─────────────────────────────────────────────────────────── */
