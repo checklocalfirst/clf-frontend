@@ -492,8 +492,17 @@ export default function PostEditor({
             {values.format !== "story" && !locked && <HashtagPicker caption={values.caption} onChange={(caption) => set({ caption })} />}
             {collaborate && !locked && (
               <p className="rounded-[10px] bg-[#dfe8d8] p-3 font-body text-[13px] text-[#253022]">
-                <span className="font-semibold">Tag {collaborator} and add them as a collaborator.</span> They&apos;re two different
-                things: a tag only links to their page. A collaborator&apos;s page shows the post too, once they accept.
+                {posting !== "off" && handle && canAutoPost(values) ? (
+                  <>
+                    <span className="font-semibold">Tag {collaborator} in the caption.</span> When the post goes up by itself, they&apos;re also invited as a
+                    collaborator, so it shows on their page too once they accept.
+                  </>
+                ) : (
+                  <>
+                    <span className="font-semibold">Tag {collaborator} and add them as a collaborator.</span> They&apos;re two different things: a tag only
+                    links to their page. A collaborator&apos;s page shows the post too, once they accept.
+                  </>
+                )}
               </p>
             )}
             {tips.length > 0 && (
@@ -595,7 +604,7 @@ export default function PostEditor({
 
         {status === "posted" && (
           <div className="flex flex-wrap items-center gap-4">
-            <p className="font-body text-[14px] text-[#423926]">This one is up.</p>
+            <p className="font-body text-[14px] text-[#423926]">{post?.publish_note?.startsWith("This was practice") ? "Practice post done." : "This one is up."}</p>
             {post?.publish_note && <p className="w-full rounded-[10px] bg-[#f9dca4] p-3 font-body text-[14px] text-[#423926]">{post.publish_note}</p>}
             {post?.posted_url && (
               <a href={post.posted_url} target="_blank" rel="noopener noreferrer" className={`${linkClass} font-body text-[14px]`}>

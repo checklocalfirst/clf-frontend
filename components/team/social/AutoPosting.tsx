@@ -36,6 +36,7 @@ export default function AutoPosting({
           ? "If the post is already up, trying again puts it up twice. If it is up, choose Post it by hand instead and mark it posted."
           : "Everyone who follows us can see it right away.",
       confirmLabel: maybeUp ? "It's not up, try again" : "Post it now",
+      danger: !!maybeUp && !practice,
       onConfirm: () => onStep("scheduled", "It's on its way.", { auto: "now" }),
     });
   }
