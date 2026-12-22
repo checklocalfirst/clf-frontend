@@ -14,7 +14,7 @@ const state = vi.hoisted(() => ({
 
 vi.mock("@/components/dashboard/BusinessContext", () => ({ useBusiness: () => ({ business: state.business }) }));
 vi.mock("@/lib/photos/ownerPhotos", () => ({ listOwnerPhotos: async () => state.ownerPhotos }));
-vi.mock("@/lib/business-dashboard", () => ({ getMyDiscounts: async () => [] }));
+vi.mock("@/lib/business-dashboard", () => ({ getMyDiscounts: async () => [], getMyServices: async () => [{ id: 1, name: "Houseplants", description: "pothos, fern" }] }));
 vi.mock("@/lib/directory", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/directory")>()),
   getBusinessPhotos: async () => state.publicPhotos,
@@ -161,5 +161,11 @@ describe("/dashboard/me, the owner's preview", () => {
     render(<MyListingPreviewPage />);
     const hero = await screen.findByAltText("Photo of Juniper Lane");
     expect(decodeURIComponent(hero.getAttribute("src") ?? "")).toContain(`${STORAGE}/3.jpg`);
+  });
+
+  it("shows the offerings, as the public page does", async () => {
+    state.business = business();
+    render(<MyListingPreviewPage />);
+    expect(await screen.findByText("Houseplants")).toBeTruthy();
   });
 });

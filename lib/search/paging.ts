@@ -55,8 +55,17 @@ export interface SearchParamsInput {
   page?: number;
 }
 
-/** A /search URL with only the filters that are set; page 1 is left out. */
+/** A category's own page (app/categories/[slug]). */
+export function categoryHref(slug: string): string {
+  return `/categories/${encodeURIComponent(slug)}`;
+}
+
+/**
+ * A /search URL with only the filters that are set; page 1 is left out. A category with
+ * nothing else has its own page, which lists every business in it.
+ */
 export function searchHref({ q, category, nearby, page }: SearchParamsInput): string {
+  if (category && !q && !nearby) return categoryHref(category);
   const params = new URLSearchParams();
   if (q) params.set("q", q);
   if (category) params.set("category", category);

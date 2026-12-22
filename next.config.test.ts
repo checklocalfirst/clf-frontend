@@ -19,6 +19,13 @@ describe("next.config.ts", () => {
     await expect(import("./next.config")).rejects.toThrow(/NEXT_PUBLIC_SUPABASE_URL/);
   });
 
+  it("moves a category on its own to its page, but not a search or a location within one", async () => {
+    const { default: config } = await import("./next.config");
+    const [rule] = await config.redirects!();
+    expect(rule).toMatchObject({ source: "/search", destination: "/categories/:category", permanent: true });
+    expect(rule.missing?.map((m) => ("key" in m ? m.key : null))).toEqual(["q", "near", "lat"]);
+  });
+
   it("sends the security headers with every page and file", async () => {
     const { default: config } = await import("./next.config");
     const rules = await config.headers!();
