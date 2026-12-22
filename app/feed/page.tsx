@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import Footer from "@/components/Footer";
 import Header from "@/components/Header";
 import LocalFeed from "@/components/feed/LocalFeed";
-import { FEED_PATH, getFeedPosts, LOCAL_FEED_ON } from "@/lib/feed/posts";
+import { FEED_PATH, getFeed, LOCAL_FEED_ON } from "@/lib/feed/posts";
 import { DEFAULT_OG_IMAGE } from "@/lib/site";
 
 const TITLE = "Local Feed";
@@ -28,10 +28,11 @@ export default async function FeedPage() {
   // browser. The page is rebuilt every minute, so it stays right.
   // eslint-disable-next-line react-hooks/purity -- a server component, rendered once per build
   const now = Date.now();
+  const { posts, hasMore } = await getFeed(now);
   return (
     <>
       <Header />
-      <LocalFeed posts={getFeedPosts(now)} now={now} />
+      <LocalFeed posts={posts} hasMore={hasMore} now={now} />
       <Footer />
     </>
   );

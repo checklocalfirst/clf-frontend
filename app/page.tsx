@@ -10,7 +10,7 @@ import SaveBusinessesLink from "@/components/SaveBusinessesLink";
 import RoleAwareLink from "@/components/RoleAwareLink";
 import TextWithBreaks from "@/components/TextWithBreaks";
 import { getEnrichedBusinesses } from "@/lib/directory";
-import { getFeedPosts } from "@/lib/feed/posts";
+import { getFeed } from "@/lib/feed/posts";
 import { FOLLOW_PHOTOS, INSTAGRAM_URL } from "@/lib/site";
 import { placeLine } from "@/lib/listing/address";
 import { skipsImageOptimiser } from "@/lib/photos/storageUrls";
@@ -125,7 +125,7 @@ export default async function HomePage() {
   // Empty while the Local Feed is off: the page then shows "Follow the community" instead.
   // eslint-disable-next-line react-hooks/purity -- a server component, rendered once per build
   const now = Date.now();
-  const feedPosts = getFeedPosts(now);
+  const { posts: feedPosts } = await getFeed(now);
 
   const carouselBusinesses = businesses.filter((b) => b.in_carousel);
   const neighborBusinesses = carouselBusinesses.length > 0 ? carouselBusinesses : businesses.slice(0, 4);

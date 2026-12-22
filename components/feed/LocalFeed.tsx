@@ -12,9 +12,10 @@ const COPY = {
   heading: "Local Feed",
   intro: "See what local businesses are sharing. Newest first, no ads, and you don't need an account.",
   sampleNotice:
-    "This is a preview. The photos come from real listings, but the captions and times are made up. The owners didn't write these posts.",
+    "This is a preview. Posts marked Sample use photos from real listings, but the captions and times are made up. The owners didn't write them.",
   end: "You're all caught up",
   endBody: "That's every post, from newest to oldest.",
+  endBodyMore: "Those are the newest posts. Check back soon for more.",
 };
 
 type View = "posts" | "grid";
@@ -40,7 +41,7 @@ function CategoryCircle({ label, slug, pressed, onClick }: { label: string; slug
 }
 
 /** The feed itself: category circles, a one-at-a-time or grid view, and the posts. */
-export default function LocalFeed({ posts, now }: { posts: FeedPost[]; now: number }) {
+export default function LocalFeed({ posts, hasMore = false, now }: { posts: FeedPost[]; hasMore?: boolean; now: number }) {
   const [category, setCategory] = useState<string | null>(null);
   const [view, setView] = useState<View>("posts");
   // The post tapped in the grid, to scroll to once the one-at-a-time view is on the page.
@@ -132,7 +133,7 @@ export default function LocalFeed({ posts, now }: { posts: FeedPost[]; now: numb
 
         <div className="text-center px-5 pt-10">
           <p className="font-display font-bold text-[18px] text-[#253022] uppercase">{COPY.end}</p>
-          <p className="font-body text-[14px] text-[#596155] mt-1">{COPY.endBody}</p>
+          <p className="font-body text-[14px] text-[#596155] mt-1">{hasMore ? COPY.endBodyMore : COPY.endBody}</p>
         </div>
       </div>
     </div>
