@@ -34,7 +34,7 @@ const shop: SocialBusiness = {
   description: "Second-hand books and a reading nook.",
   about_owner: null,
   instagram_url: null,
-  premium: false,
+  premium: true,
   last_featured: null,
   features: 0,
   photos: [11, 12].map((id) => ({ id, url: `/p${id}.webp`, thumb: `/p${id}.webp`, type: "gallery" })),
@@ -103,6 +103,20 @@ describe("PostEditor", () => {
     fireEvent.change(screen.getByLabelText("Business"), { target: { value: "1" } });
     fireEvent.change(screen.getByLabelText("What it's about"), { target: { value: "welcome" } });
     expect(caption().value).toBe("My words.");
+  });
+
+  it("offers Premium members only, and says so when a planned post's business moved to Basic", () => {
+    const basic = { ...shop, id: 2, name: "Quiet Desk", premium: false };
+    const view = render(<PostEditor post={null} start={{ post_date: null, post_time: null, kind: "spotlight", format: "carousel", business_id: 2 }} businesses={[shop, basic]} month="2026-12" />);
+    const picker = screen.getByLabelText("Business") as HTMLSelectElement;
+    expect([...picker.options].map(({ text }) => text)).toEqual(["Choose a business", "Elm Books"]);
+    expect(picker.value).toBe("");
+    expect(caption().value).toBe("");
+    view.unmount();
+
+    render(<PostEditor post={saved} businesses={[{ ...shop, premium: false }]} month="2026-12" onSaved={vi.fn()} />);
+    expect(screen.getByText(/Elm Books is on Basic now/)).toBeTruthy();
+    expect(screen.getByRole("option", { name: "Elm Books (on Basic)" })).toBeTruthy();
   });
 
   it("taps hashtags in and out, up to Instagram's 5", () => {
