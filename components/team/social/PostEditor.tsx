@@ -83,14 +83,16 @@ const startFrom = (business: SocialBusiness | undefined, kind: PostKind, format:
 });
 
 function initialValues(post: SocialPost | null, start: NewPost | undefined, businesses: SocialBusiness[]): Values {
+  // A link can name a business that has moved to Basic since. Posts are for Premium members only.
+  const asked = businesses.find(({ id, premium }) => premium && id === start?.business_id);
   const fresh = startFrom(
-    businesses.find(({ id }) => id === start?.business_id),
+    asked,
     start?.kind ?? "spotlight",
     start?.format ?? "carousel"
   );
   return {
     kind: post?.kind ?? start?.kind ?? "spotlight",
-    business_id: post ? (post.business?.id ?? null) : (start?.business_id ?? null),
+    business_id: post ? (post.business?.id ?? null) : (asked?.id ?? null),
     format: post?.format ?? start?.format ?? "carousel",
     platforms: post?.platforms ?? ["instagram", "facebook"],
     post_date: post?.post_date ?? start?.post_date ?? "",
@@ -145,6 +147,7 @@ export default function PostEditor({
   const locked = status === "posted";
   const dirty = JSON.stringify(values) !== JSON.stringify(initial);
   const business = businesses.find(({ id }) => id === values.business_id) ?? null;
+  const onBasic = business !== null && !business.premium;
   const photos: PickablePhoto[] = business?.photos ?? generalPhotos;
   const photoById = new Map(photos.map((photo) => [photo.id, photo]));
   const chosen = values.photo_ids.flatMap((id) => photoById.get(id) ?? post?.photos.find((photo) => photo.id === id) ?? []);
@@ -273,6 +276,12 @@ export default function PostEditor({
         </p>
       )}
 
+      {onBasic && !locked && (
+        <p className="rounded-[12px] bg-[#f9dca4] p-4 font-body text-[14px] text-[#423926]">
+          {business.name} is on Basic now, and posts are for Premium members only. Choose a Premium member, or delete this post.
+        </p>
+      )}
+
       <ErrorSummary {...form.summary} />
 
       <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_340px] gap-8 items-start">
@@ -296,7 +305,9 @@ export default function PostEditor({
             >
               <option value="">{BUSINESS_KINDS.has(values.kind) ? "Choose a business" : "None"}</option>
               {post?.business && !businesses.some(({ id }) => id === post.business?.id) && <option value={post.business.id}>{post.business.name} (not live)</option>}
-              {[...businesses]
+              {onBasic && <option value={business.id}>{business.name} (on Basic)</option>}
+              {businesses
+                .filter(({ premium }) => premium)
                 .sort((a, b) => a.name.localeCompare(b.name))
                 .map(({ id, name }) => (
                   <option key={id} value={id}>
