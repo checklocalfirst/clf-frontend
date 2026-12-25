@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import TeamToday from "@/components/team/home/TeamToday";
 import { useAuth } from "@/lib/auth";
 
 interface Part {
@@ -25,12 +26,12 @@ const PARTS: Part[] = [
     href: "/admin/team/social",
   },
   { title: "Money", about: "Members paying now, money in this month, and when each free Premium ends. Straight from Stripe.", adminsOnly: true },
-  { title: "Tasks and how-tos", about: "Who's doing what, plus the training pack and step-by-step guides in one place." },
+  { title: "How-tos", about: "The training pack and step-by-step guides in one place." },
 ];
 
 /**
  * Team home: where team accounts (staff and interns) land, and where admins see what the team
- * sees. Each part becomes a link here once it's built.
+ * sees. Messages to tick and to-do lists come first, then a link to each part that's built.
  */
 export default function TeamHomePage() {
   const { user } = useAuth();
@@ -42,9 +43,11 @@ export default function TeamHomePage() {
       <div className="flex flex-col gap-2">
         <h2 className="font-display font-bold text-[24px] text-[#423926]">Team home</h2>
         <p className="font-body text-[15px] text-[#596155]">
-          This is where the Check Local First team starts its day. Each part below opens up here as it&apos;s built.
+          This is where the Check Local First team starts its day. Read what&apos;s new, then get going.
         </p>
       </div>
+
+      <TeamToday />
 
       <ul className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {parts.map((part) => (

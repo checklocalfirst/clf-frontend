@@ -1,0 +1,108 @@
+// @vitest-environment jsdom
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { ApiError } from "@/lib/api";
+import type { BoardUpdate, MessageBoard, TodoLists } from "@/lib/team/messageBoard";
+import TeamToday from "./TeamToday";
+
+const mocks = vi.hoisted(() => ({ apiFetch: vi.fn(), success: vi.fn(), error: vi.fn() }));
+vi.mock("@/lib/auth", () => ({ useToken: () => "token", useAuth: () => ({ user: { user_id: "u1", access_token: "token" } }) }));
+vi.mock("@/components/dashboard/ToastProvider", () => ({ useToast: () => ({ success: mocks.success, error: mocks.error }) }));
+vi.mock("@/lib/api", async (original) => ({ ...(await original<object>()), apiFetch: mocks.apiFetch }));
+
+const update = (id: number, title: string, extra: Partial<BoardUpdate> = {}): BoardUpdate => ({
+  id, title, body: `About ${title}`, source: "person", by: "Tessa", posted_at: "2026-12-22T20:00:00Z", edited_at: null, can_edit: false, ticked: false, replies: [], readers: null, ...extra,
+});
+let board: MessageBoard;
+let todos: TodoLists;
+let fail: Error | null;
+/** What was sent, as [method, path, body]. */
+let sent: [string, string, unknown][];
+
+beforeEach(() => {
+  board = { to_read: [], earlier: [], last_checked_in: null, drafts: [], people: [] };
+  todos = { locked: false, open_count: 0, mine: [], others: [] };
+  sent = [];
+  fail = null;
+  mocks.apiFetch.mockImplementation(async (path: string, options: { method?: string; body?: string }) => {
+    if (!options.method) return path === "/team/todos" ? todos : board;
+    if (fail) throw fail;
+    sent.push([options.method, path, options.body && JSON.parse(options.body)]);
+  });
+});
+afterEach(() => {
+  cleanup();
+  vi.resetAllMocks();
+});
+
+const open = async () => {
+  render(<TeamToday />);
+  await screen.findByText("Messages and updates");
+};
+
+describe("TeamToday", () => {
+  it("opens the to-do list once the last message is ticked", async () => {
+    board.to_read = [update(7, "New planner", { replies: [{ id: 31, by: "Bella", body: "Nice", at: "2026-12-22T21:00:00Z", can_remove: false }] })];
+    todos = { locked: true, open_count: 2, mine: [], others: [] };
+    await open();
+    expect(screen.getByText(/Read and tick the message above and your list opens\. 2 things are waiting on it\./)).toBeTruthy();
+    expect(screen.queryByRole("form", { name: "Add to your list" })).toBeNull();
+
+    board = { ...board, to_read: [], earlier: [update(7, "New planner", { ticked: true })] };
+    todos = { locked: false, open_count: 1, mine: [{ id: 3, title: "Film a reel", due_date: null, done_at: null, from: "Tessa", can_remove: false }], others: [] };
+    fireEvent.click(screen.getByRole("checkbox", { name: "I've read this: New planner" }));
+    fireEvent.click(await screen.findByRole("checkbox", { name: /Film a reel/ }));
+    expect(screen.getByText("You're all caught up.")).toBeTruthy();
+    await waitFor(() => expect(sent).toEqual([["PUT", "/team/updates/7/read", { last_reply_id: 31 }], ["PUT", "/team/todos/3/done", { done: true }]]));
+  });
+
+  it("leaves a message unticked and says why when ticking fails", async () => {
+    board.to_read = [update(7, "New planner")];
+    await open();
+    fail = new ApiError(404, "That message isn't here anymore. Refresh the page.");
+    const box = screen.getByRole<HTMLInputElement>("checkbox", { name: /New planner/ });
+    fireEvent.click(box);
+    await waitFor(() => expect(mocks.error).toHaveBeenCalledWith("That message isn't here anymore. Refresh the page."));
+    expect(box.checked).toBe(false);
+  });
+
+  it("lets an admin reword a write-up before sharing it, and points out private details", async () => {
+    board.drafts = [{ id: 9, title: "Pricing", body: "Members pay $50.", created_at: "2026-12-22T20:00:00Z" }];
+    await open();
+    expect(screen.getByText(/This has a dollar amount in it/)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Change the words" }));
+    const form = screen.getByRole("form", { name: "Change: Pricing" });
+    fireEvent.change(within(form).getByLabelText("Message"), { target: { value: "Prices are settled." } });
+    expect(screen.queryByText(/dollar amount/)).toBeNull();
+    fireEvent.click(within(form).getByRole("button", { name: "Share with the team" }));
+    await waitFor(() => expect(sent).toEqual([["POST", "/team/updates/9/share", { title: "Pricing", body: "Prices are settled." }]]));
+  });
+
+  it("shows an admin who has read what, and hands someone a to-do", async () => {
+    board.earlier = [update(7, "New planner", { can_edit: true, readers: { read: ["Bella"], waiting: ["Caitlyn", "Justyce"] } })];
+    board.people = [{ name: "Caitlyn", to_read: 1, last_checked_in: null }];
+    todos.others = [{ user_id: "c1", name: "Caitlyn", todos: [] }];
+    await open();
+    expect(screen.getByText("Read by Bella. Still to read it: Caitlyn and Justyce.")).toBeTruthy();
+    expect(screen.getByText("1 left to read")).toBeTruthy();
+    const form = screen.getByRole("form", { name: "Add to Caitlyn's list", hidden: true });
+    fireEvent.change(within(form).getByLabelText("Add to Caitlyn's list"), { target: { value: "Pick photos" } });
+    fireEvent.submit(form);
+    await waitFor(() => expect(sent).toEqual([["POST", "/team/todos", { title: "Pick photos", assigned_to: "c1" }]]));
+  });
+
+  it("posts a message and a reply", async () => {
+    board.earlier = [update(7, "New planner", { ticked: true })];
+    await open();
+    fireEvent.click(screen.getByRole("button", { name: "Write a message" }));
+    fireEvent.change(screen.getByLabelText("Title"), { target: { value: "Out Friday" } });
+    fireEvent.change(screen.getByLabelText("Message"), { target: { value: "Back Monday." } });
+    fireEvent.click(screen.getByRole("button", { name: "Post to the team" }));
+    await waitFor(() => expect(screen.queryByLabelText("Title")).toBeNull());
+
+    fireEvent.click(screen.getByRole("button", { name: "Reply", hidden: true }));
+    fireEvent.change(screen.getByLabelText("Your reply"), { target: { value: "Got it" } });
+    fireEvent.click(screen.getByRole("button", { name: "Post reply", hidden: true }));
+    await waitFor(() => expect(sent).toEqual([["POST", "/team/updates", { title: "Out Friday", body: "Back Monday." }], ["POST", "/team/updates/7/replies", { body: "Got it" }]]));
+  });
+});
