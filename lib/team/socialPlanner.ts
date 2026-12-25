@@ -7,6 +7,7 @@
  * touches the viewer's time zone. The rules (two business features a week, the standard
  * week, caption advice) come from the CLF social media guide.
  */
+import type { ReelVideo } from "./socialVideo";
 import { apiFetch } from "../api";
 import { BUSINESS_TIME_ZONE } from "../hours";
 
@@ -43,6 +44,8 @@ export interface SocialPost {
   instagram_posted_at: string | null;
   /** That post's own picture, which it shows in place of listing photos. */
   cover_url: string | null;
+  /** A reel's uploaded video. Cleared away a day after it's up. */
+  video: ReelVideo | null;
   /** While scheduled: it goes up by itself at its time, instead of by hand. */
   auto_post: boolean;
   /** It's going up right now. */
@@ -88,6 +91,8 @@ export interface PostInput {
   caption: string | null;
   photo_ids: number[];
   media_link: string | null;
+  video_path: string | null;
+  video_seconds: number | null;
 }
 
 /* ── Labels ───────────────────────────────────────────────────────────── */
@@ -135,8 +140,8 @@ export async function getPostingMode(token: string): Promise<PostingMode> {
   return (await apiFetch<{ mode: PostingMode }>("/team/social/posting", { token })).mode;
 }
 
-/** Formats that can go up by themselves. Reels and stories are posted by hand. */
-export const canAutoPost = ({ format }: Pick<SocialPost, "format">): boolean => format === "photo" || format === "carousel";
+/** Formats that can go up by themselves. Stories are posted by hand. */
+export const canAutoPost = ({ format }: Pick<SocialPost, "format">): boolean => format !== "story";
 
 /** True once a post set to go up by itself should be on its way. */
 export function isGoingUp(post: SocialPost, clock: string): boolean {

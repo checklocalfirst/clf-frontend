@@ -29,6 +29,7 @@ const post = (id: number, extra: Partial<SocialPost> = {}): SocialPost => ({
   grid_order: id,
   instagram_posted_at: null,
   cover_url: null,
+  video: null,
   auto_post: false,
   publishing: false,
   publish_problem: null,
