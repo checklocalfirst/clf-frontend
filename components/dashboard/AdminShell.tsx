@@ -7,6 +7,7 @@ import SidebarNav, { type NavLink } from "@/components/dashboard/SidebarNav";
 import { NeedsAttentionProvider, useAdminNavCounts } from "@/components/admin/NeedsAttentionProvider";
 import { useAuth } from "@/lib/auth";
 import { TEAM_HOME } from "@/lib/accountAreas";
+import { LOCAL_FEED_ON } from "@/lib/feed/posts";
 
 const LINKS: NavLink[] = [
   { label: "Overview", href: "/admin" },
@@ -14,6 +15,7 @@ const LINKS: NavLink[] = [
   { label: "Listings board", href: `${TEAM_HOME}/listings` },
   { label: "Social media planner", href: `${TEAM_HOME}/social` },
   { label: "Businesses", href: "/admin/businesses" },
+  ...(LOCAL_FEED_ON ? [{ label: "Local Feed", href: "/admin/feed" }] : []),
   { label: "Discounts", href: "/admin/discounts" },
   { label: "Analytics", href: "/admin/analytics" },
   { label: "Users", href: "/admin/users" },

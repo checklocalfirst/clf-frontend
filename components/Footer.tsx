@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useId, useState } from "react";
 import { apiFetch, ApiError } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
+import { FEED_PATH, LOCAL_FEED_ON } from "@/lib/feed/posts";
 import { footerBusinessLinks } from "@/lib/join-now";
 import { INSTAGRAM_URL } from "@/lib/site";
 
@@ -13,6 +14,7 @@ const NEWSLETTER_ID = "newsletter";
 const EXPLORE = [
   { label: "Home", href: "/" },
   { label: "Search", href: "/search" },
+  ...(LOCAL_FEED_ON ? [{ label: "Local Feed", href: FEED_PATH }] : []),
   { label: "About", href: "/about" },
 ];
 

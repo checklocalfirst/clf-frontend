@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import { useState, useEffect, useId, useRef } from "react";
 import { useDropdownDismiss } from "@/lib/a11y/useDropdownDismiss";
 import { useModalFocus } from "@/lib/a11y/useModalFocus";
+import { FEED_PATH, LOCAL_FEED_ON } from "@/lib/feed/posts";
 import { useAuth, accountHomeFor, accountLinks, type AccountType } from "@/lib/auth";
 
 // Rendered before the Membership dropdown, which always comes last.
@@ -13,6 +14,7 @@ const NAV_LINKS = [
   { label: "Home", href: "/" },
   { label: "About", href: "/about" },
   { label: "Search", href: "/search" },
+  ...(LOCAL_FEED_ON ? [{ label: "Local Feed", href: FEED_PATH }] : []),
 ];
 
 const MEMBERSHIP_LINKS = [
@@ -125,18 +127,18 @@ export default function Header() {
       </a>
       <header className="sticky top-0 z-50 md:relative">
         {/* ── Desktop (md+) ── */}
-        <div className="hidden md:flex items-center justify-between h-24 pl-16 pr-10 bg-[#faf6e9] border-b border-[#dbe0d9]">
+        <div className="hidden md:flex items-center justify-between h-24 pl-8 lg:pl-16 pr-6 lg:pr-10 bg-[#faf6e9] border-b border-[#dbe0d9]">
           <Link href="/" className="flex-shrink-0 w-[62px] h-[70px]">
             <Image src="/clfblacklogo.png" alt="Check Local First" width={62} height={70} priority className="w-full h-full object-contain" />
           </Link>
 
-          <div className="flex items-center gap-6">
-            <nav className="flex items-center gap-5">
+          <div className="flex items-center gap-4 lg:gap-6">
+            <nav className="flex items-center gap-4 lg:gap-5">
               {NAV_LINKS.map(({ label, href }) => (
                 <Link
                   key={href}
                   href={href}
-                  className={`font-display font-bold text-[20px] uppercase whitespace-nowrap transition-colors ${
+                  className={`font-display font-bold text-[15px] lg:text-[20px] uppercase whitespace-nowrap transition-colors ${
                     pathname === href ? "text-[#253022]" : "text-[#596155] hover:text-[#253022]"
                   }`}
                 >
@@ -151,7 +153,7 @@ export default function Header() {
                   onClick={() => setMembershipMenuOpen((o) => !o)}
                   aria-expanded={membershipMenuOpen}
                   aria-controls={ids.membership}
-                  className={`font-display font-bold text-[20px] uppercase whitespace-nowrap transition-colors flex items-center gap-1 cursor-pointer ${
+                  className={`font-display font-bold text-[15px] lg:text-[20px] uppercase whitespace-nowrap transition-colors flex items-center gap-1 cursor-pointer ${
                     membershipActive ? "text-[#253022]" : "text-[#596155] hover:text-[#253022]"
                   }`}
                 >
@@ -182,7 +184,7 @@ export default function Header() {
                 <div className="flex items-center gap-5 flex-shrink-0">
                   <Link
                     href={accountHomeFor(user.accountType)}
-                    className={`font-display font-bold text-[20px] uppercase whitespace-nowrap transition-colors ${
+                    className={`font-display font-bold text-[15px] lg:text-[20px] uppercase whitespace-nowrap transition-colors ${
                       pathname.startsWith(accountHomeFor(user.accountType))
                         ? "text-[#253022]"
                         : "text-[#596155] hover:text-[#253022]"
@@ -234,13 +236,13 @@ export default function Header() {
                 <div className="flex items-center gap-3 flex-shrink-0">
                   <Link
                     href="/signup"
-                    className="border-2 border-[#2c4a34] text-[#2c4a34] font-display font-bold text-[20px] uppercase px-6 py-[8px] rounded-[6px] whitespace-nowrap hover:bg-[#2c4a34] hover:text-white transition-colors"
+                    className="border-2 border-[#2c4a34] text-[#2c4a34] font-display font-bold text-[15px] lg:text-[20px] uppercase px-4 lg:px-6 py-[8px] rounded-[6px] whitespace-nowrap hover:bg-[#2c4a34] hover:text-white transition-colors"
                   >
                     Sign Up
                   </Link>
                   <Link
                     href="/login"
-                    className="bg-[#2c4a34] text-white font-display font-bold text-[20px] uppercase px-6 py-[10px] rounded-[6px] whitespace-nowrap hover:bg-[#253022] transition-colors"
+                    className="bg-[#2c4a34] text-white font-display font-bold text-[15px] lg:text-[20px] uppercase px-4 lg:px-6 py-[10px] rounded-[6px] whitespace-nowrap hover:bg-[#253022] transition-colors"
                   >
                     Log In
                   </Link>
