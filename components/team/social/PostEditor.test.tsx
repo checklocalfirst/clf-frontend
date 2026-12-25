@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { ApiError } from "@/lib/api";
 import type { PostingMode, SocialBusiness, SocialPost } from "@/lib/team/socialPlanner";
+import { VideoError } from "@/lib/team/socialVideo";
 import PostEditor from "./PostEditor";
 
 const mocks = vi.hoisted(() => ({
@@ -13,10 +14,15 @@ const mocks = vi.hoisted(() => ({
   createPost: vi.fn(),
   updatePost: vi.fn(),
   setPostStatus: vi.fn(),
+  uploadReelVideo: vi.fn(),
 }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ replace: mocks.replace }) }));
 vi.mock("@/lib/auth", () => ({ useToken: () => "token", useAuth: () => ({ user: { accountType: mocks.accountType } }) }));
 vi.mock("@/components/dashboard/ToastProvider", () => ({ useToast: () => ({ success: mocks.success, error: mocks.error }) }));
+vi.mock("@/lib/team/socialVideo", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/team/socialVideo")>()),
+  uploadReelVideo: mocks.uploadReelVideo,
+}));
 vi.mock("@/lib/team/socialPlanner", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/team/socialPlanner")>()),
   createPost: mocks.createPost,
@@ -58,6 +64,7 @@ const saved: SocialPost = {
   grid_order: 1,
   instagram_posted_at: null,
   cover_url: null,
+  video: null,
   auto_post: false,
   publishing: false,
   publish_problem: null,
@@ -195,11 +202,11 @@ describe("PostEditor", () => {
     const planned: SocialPost = { ...saved, status: "approved", post_date: "2099-12-29" };
     const auto = (post: SocialPost, posting: PostingMode = "live") => open(post, vi.fn(), posting);
 
-    it("isn't offered until it's connected, or for a reel", () => {
+    it("isn't offered until it's connected, or for a story", () => {
       auto(planned, "off");
       expect(screen.queryByRole("button", { name: "Schedule it" })).toBeNull();
       cleanup();
-      auto({ ...planned, format: "reel" });
+      auto({ ...planned, format: "story" });
       expect(screen.queryByRole("button", { name: "Schedule it" })).toBeNull();
       expect(screen.getByRole("button", { name: "Mark as posted" })).toBeTruthy();
     });
@@ -253,6 +260,32 @@ describe("PostEditor", () => {
       cleanup();
       auto(planned, "practice");
       expect(screen.getByText("Practice mode.")).toBeTruthy();
+    });
+
+    it("uploads a reel's video, saves it with the post, and schedules it", async () => {
+      const video = { path: "a.mp4", url: "blob:a", seconds: 31.2 };
+      const upload = Promise.withResolvers<typeof video>();
+      mocks.uploadReelVideo.mockReturnValue(upload.promise);
+      mocks.updatePost.mockResolvedValue({ ...planned, format: "reel", video, version: 4 });
+      const reel: SocialPost = { ...planned, status: "draft", format: "reel", photos: [] };
+      auto(reel);
+      fireEvent.change(screen.getByLabelText("Choose a video"), { target: { files: [new File(["x"], "reel.mp4", { type: "video/mp4" })] } });
+      expect(screen.getByRole("status").textContent).toContain("Uploading");
+      expect((screen.getByRole("button", { name: "Send to Tessa" }) as HTMLButtonElement).disabled).toBe(true);
+      upload.resolve(video);
+      expect(await screen.findByText("31 seconds long")).toBeTruthy();
+      press("Save draft");
+      await waitFor(() => expect(mocks.updatePost).toHaveBeenCalledWith("token", 5, 3, expect.objectContaining({ video_path: "a.mp4", video_seconds: 31.2 })));
+      cleanup();
+      auto({ ...reel, status: "approved", video });
+      expect(screen.getByRole("button", { name: "Schedule it" })).toBeTruthy();
+    });
+
+    it("says why a video can't be used", async () => {
+      mocks.uploadReelVideo.mockRejectedValue(new VideoError("This video is 80 MB."));
+      auto({ ...planned, format: "reel" });
+      fireEvent.change(screen.getByLabelText("Choose a video"), { target: { files: [new File(["x"], "reel.mp4", { type: "video/mp4" })] } });
+      expect((await screen.findByRole("alert")).textContent).toBe("This video is 80 MB.");
     });
   });
 });

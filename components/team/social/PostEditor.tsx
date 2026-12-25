@@ -11,6 +11,7 @@ import { useToast } from "@/components/dashboard/ToastProvider";
 import { ApiError } from "@/lib/api";
 import { useAuth, useToken } from "@/lib/auth";
 import { skipsImageOptimiser } from "@/lib/photos/storageUrls";
+import type { ReelVideo } from "@/lib/team/socialVideo";
 import { useFormSubmit } from "@/lib/useFormSubmit";
 import {
   BUSINESS_KINDS,
@@ -46,6 +47,7 @@ import {
 } from "@/lib/team/socialPlanner";
 import AutoPosting from "./AutoPosting";
 import PostPreview from "./PostPreview";
+import ReelVideoPicker from "./ReelVideoPicker";
 import { linkClass, PLANNER_PATH, plannerHref, primaryButton, secondaryButton, StatusPill, turnsSoFar } from "./shared";
 
 type PickablePhoto = PostPhoto & { thumb: string };
@@ -60,6 +62,7 @@ const FIELDS = {
   post_date: "Day",
   post_time: "Time",
   photo_ids: "Photos",
+  video_path: "Video",
   media_link: "Link to other photos or the video",
   caption: "Caption",
   title: "Name on the calendar",
@@ -76,6 +79,7 @@ interface Values {
   post_time: string;
   photo_ids: number[];
   media_link: string;
+  video: ReelVideo | null;
   caption: string;
   title: string;
 }
@@ -103,6 +107,7 @@ function initialValues(post: SocialPost | null, start: NewPost | undefined, busi
     post_time: post?.post_time ?? start?.post_time ?? "",
     photo_ids: post?.photos.map(({ id }) => id) ?? fresh.photo_ids,
     media_link: post?.media_link ?? "",
+    video: post?.video ?? null,
     caption: post ? (post.caption ?? "") : fresh.caption,
     title: post?.title ?? "",
   };
@@ -143,6 +148,7 @@ export default function PostEditor({
   const form = useFormSubmit({ idPrefix: "post-", fields: FIELDS });
   const [initial] = useState(() => initialValues(post, start, businesses));
   const [values, setValues] = useState(initial);
+  const [uploading, setUploading] = useState(false);
   const [note, setNote] = useState("");
   const [postedUrl, setPostedUrl] = useState("");
   const set = (changes: Partial<Values>) => setValues((v) => ({ ...v, ...changes }));
@@ -161,19 +167,23 @@ export default function PostEditor({
   const collaborate = !!business && values.format !== "story" && values.platforms.includes("instagram");
   const handle = business && instagramHandle(business.instagram_url);
   const collaborator = handle ? `@${handle}` : "the business";
+  const reel = values.format === "reel";
   const autoTitle = defaultTitle(values.kind, business?.name ?? null);
 
   // Closing the tab or reloading with unsaved words asks first.
   useEffect(() => {
-    if (!dirty) return;
+    if (!dirty && !uploading) return;
     const warn = (event: BeforeUnloadEvent) => event.preventDefault();
     window.addEventListener("beforeunload", warn);
     return () => window.removeEventListener("beforeunload", warn);
-  }, [dirty]);
+  }, [dirty, uploading]);
 
   function save(signedIn: string): Promise<SocialPost> {
+    const { video, ...rest } = values;
     const input: PostInput = {
-      ...values,
+      ...rest,
+      video_path: reel ? (video?.path ?? null) : null,
+      video_seconds: reel ? (video?.seconds ?? null) : null,
       title: values.title.trim() || autoTitle,
       post_date: values.post_date || null,
       post_time: values.post_time || null,
@@ -265,7 +275,7 @@ export default function PostEditor({
     }
   }
 
-  const button = { type: "button" as const, disabled: form.submitting };
+  const button = { type: "button" as const, disabled: form.submitting || uploading };
 
   const automatic = !!post && posting !== "off" && canAutoPost(post);
   const byHand = (
@@ -284,6 +294,14 @@ export default function PostEditor({
                 Photo {i + 1}
               </a>
             ))}
+          </li>
+        )}
+        {post?.video && (
+          <li>
+            <a href={post.video.url} target="_blank" rel="noopener noreferrer" className={linkClass}>
+              Open the video
+            </a>{" "}
+            and save it.
           </li>
         )}
         {post?.media_link && (
@@ -415,8 +433,21 @@ export default function PostEditor({
             <FormField label={FIELDS.post_time} type="time" {...form.field("post_time")} value={values.post_time} onChange={(e) => set({ post_time: e.target.value })} hint="Reno time. Mornings around 9 and evenings around 6 do best." />
           </div>
 
-          <section id="post-photo_ids" tabIndex={-1} aria-label="Photos" className="flex flex-col gap-2">
-            <h3 className="font-body font-semibold text-[13px] text-[#423926]">{FIELDS.photo_ids}</h3>
+          {reel && !(locked && !values.video) && (
+            <ReelVideoPicker
+              video={values.video}
+              error={form.errors.fields.video_path}
+              onUploading={setUploading}
+              onChange={(video) => {
+                form.clearFieldError("video_path");
+                set({ video });
+              }}
+            />
+          )}
+
+          <section id="post-photo_ids" tabIndex={-1} aria-label={reel ? "Cover photo" : "Photos"} className="flex flex-col gap-2">
+            <h3 className="font-body font-semibold text-[13px] text-[#423926]">{reel ? "Cover photo (optional)" : FIELDS.photo_ids}</h3>
+            {reel && <p className="font-body text-[13px] text-[#596155]">The first photo you tap is the reel&apos;s cover on Instagram. Without one, it shows the video&apos;s first moment.</p>}
             {!business && (
               <p className="font-body text-[13px] text-[#596155]">
                 {photos.length > 0 ? "These are our Reno and general photos. Tap them in the order they should appear, or choose a business to use its photos." : "Choose a business to use its photos, or add Reno photos in the Photos tab."}
@@ -425,7 +456,7 @@ export default function PostEditor({
             {business && photos.length === 0 && <p className="font-body text-[13px] text-[#596155]">We have no photos of them yet. Add some in the Photos tab.</p>}
             {photos.length > 0 && (
               <>
-                {business && (
+                {business && !reel && (
                   <p className="font-body text-[13px] text-[#596155]">
                     Tap photos in the order they should appear. Some listing photos came from the owner&apos;s own website, so
                     check they&apos;re happy for us to share them.
@@ -467,7 +498,7 @@ export default function PostEditor({
             value={values.media_link}
             placeholder="https://"
             onChange={(e) => set({ media_link: e.target.value })}
-            hint="Optional. For a video, or anything that isn't in the Photos tab."
+            hint={reel ? "Optional. Only the video uploaded above can go up by itself." : "Optional. For anything that isn't in the Photos tab."}
           />
 
           <div className="flex flex-col gap-2">
@@ -528,14 +559,15 @@ export default function PostEditor({
           />
         </fieldset>
 
-        <PostPreview caption={values.caption} photos={post?.cover_url ? [{ id: 0, url: post.cover_url }] : chosen} format={values.format} place={business?.city?.trim() || "Reno, Nevada"} />
+        <PostPreview caption={values.caption} photos={post?.cover_url ? [{ id: 0, url: post.cover_url }] : reel ? chosen.slice(0, 1) : chosen}
+          video={reel ? values.video?.url : undefined} format={values.format} place={business?.city?.trim() || "Reno, Nevada"} />
       </div>
 
       <section aria-label="Next step" className="bg-white border border-[#dbe0d9] rounded-[16px] p-5 flex flex-col gap-4">
         {(status === "draft" || status === "ready") && (
           <>
             <div className="flex flex-wrap gap-3">
-              {isAdmin && posting !== "off" && canAutoPost(values) && values.post_date && values.post_time && (
+              {isAdmin && posting !== "off" && canAutoPost(values) && (!reel || values.video) && values.post_date && values.post_time && (
                 <button {...button} onClick={() => run("scheduled", "Approved and scheduled.", { auto: "at_time" })} className={primaryButton}>
                   Approve and schedule
                 </button>
@@ -550,7 +582,7 @@ export default function PostEditor({
                   Send to Tessa
                 </button>
               )}
-              <button {...button} onClick={() => run(null, "Saved.")} disabled={form.submitting || (!!post && !dirty)} className={secondaryButton}>
+              <button {...button} onClick={() => run(null, "Saved.")} disabled={button.disabled || (!!post && !dirty)} className={secondaryButton}>
                 {status === "ready" ? "Save changes" : "Save draft"}
               </button>
             </div>
@@ -584,9 +616,9 @@ export default function PostEditor({
             ) : (
               <>
                 {post && automatic && (
-                  <AutoPosting post={post} posting={posting} collaborator={collaborate && handle ? `@${handle}` : null} disabled={form.submitting} onStep={run} />
+                  <AutoPosting post={post} posting={posting} collaborator={collaborate && handle ? `@${handle}` : null} disabled={button.disabled} onStep={run} />
                 )}
-                {post && posting !== "off" && !canAutoPost(post) && <p className="font-body text-[14px] text-[#596155]">Reels and stories still go up by hand:</p>}
+                {post && posting !== "off" && !canAutoPost(post) && <p className="font-body text-[14px] text-[#596155]">Stories still go up by hand:</p>}
                 {automatic ? (
                   !post?.publishing && (
                     <details>

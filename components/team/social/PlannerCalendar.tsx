@@ -84,7 +84,7 @@ export default function PlannerCalendar({
         Draft posts here, and Tessa approves them before anything goes up.{" "}
         {posting === "off"
           ? "The planner doesn't post by itself yet: once a post is approved, copy it into Instagram, Facebook or Planoly, then mark it posted."
-          : "Once a post is approved, schedule it and it goes up by itself. Reels and stories still go up by hand."}
+          : "Once a post is approved, schedule it and it goes up by itself. Stories still go up by hand."}
         {posting === "practice" && " This is practice mode: nothing really goes to Instagram or Facebook."}
       </PlannerHeader>
 
