@@ -1,11 +1,11 @@
 import Link from "next/link";
 import BusinessHoursButton from "@/components/BusinessHoursButton";
 import FavoriteButton from "@/components/FavoriteButton";
-import StoredPhoto from "@/components/photos/StoredPhoto";
 import TrackedLink from "@/components/TrackedLink";
 import type { CardPhoto } from "@/lib/directory";
 import type { PublicDetails, PublicListing } from "@/lib/listing/public";
 import FindUsAt from "./FindUsAt";
+import ListingLogo from "./ListingLogo";
 import SocialLinks from "./SocialLinks";
 
 const backCls = "font-body text-[20px] text-[rgba(66,57,38,0.8)] hover:opacity-70 transition-opacity";
@@ -135,26 +135,15 @@ export function IntroBeside(props: IntroProps) {
 }
 
 /**
- * The business's logo in a white circle beside its name. Shown whole with room around it,
- * so square, wide and round logos all fit. The name is right next to it, so it has no alt text.
- */
-function Logo({ logo, className }: { logo: CardPhoto; className: string }) {
-  return (
-    <span data-listing-logo="" className={`flex flex-shrink-0 items-center justify-center overflow-hidden rounded-full border border-[#423926]/20 bg-white ${className}`}>
-      <span className="relative block h-[82%] w-[82%]">
-        <StoredPhoto photo={{ ...logo, blur_data_url: null }} alt="" sizes="112px" className="object-contain" focus={false} />
-      </span>
-    </span>
-  );
-}
-
-/**
  * The top of the listing: name, where to find it, and the ways to get in touch. Phones get
  * a stacked layout and desktops a row; both are rendered and CSS shows one, as before.
  * Call Now and Email only appear when the owner shows their phone and email.
  *
  * `beside`: the hero photo is tall, so on a computer only the name is here and the rest
  * goes beside the photo (IntroBeside).
+ *
+ * `logo`: on a computer the logo and name get the full width and everything else goes on a
+ * row below. Sharing one row, the logo squeezed longer names under the buttons.
  */
 export default function ListingIntro({ beside = false, logo = null, ...props }: IntroProps & { beside?: boolean; logo?: CardPhoto | null }) {
   const { listing } = props;
@@ -167,12 +156,27 @@ export default function ListingIntro({ beside = false, logo = null, ...props }: 
         ← All Businesses
       </Link>
       <div className="flex items-center gap-[24px]">
-        {logo && <Logo logo={logo} className="h-[112px] w-[112px]" />}
+        {logo && <ListingLogo logo={logo} className="h-[112px] w-[112px]" />}
         <h1 className="min-w-0 font-display font-bold text-[64px] text-[#423926] tracking-[-0.32px] leading-none">
           {listing.name.toUpperCase()}
         </h1>
       </div>
     </>
+  );
+  const place = (
+    <>
+      <PlaceInfo {...props} />
+      <FindUsAt stockists={listing.stockists ?? []} hasStorefront={!!details.streetAddress} className="mt-[12px]" />
+    </>
+  );
+  const contact = (
+    <div className={`flex items-center gap-[16px] ${logo ? "flex-wrap" : "flex-shrink-0"}`}>
+      <DesktopContact {...props} stacked={false} />
+      <div className="flex items-center gap-[12px]">
+        <FavoriteButton businessId={listing.id} slug={listing.slug} className={favoriteCls} />
+        <SocialLinks slug={listing.slug} urls={socialUrls(listing)} />
+      </div>
+    </div>
   );
 
   return (
@@ -181,19 +185,21 @@ export default function ListingIntro({ beside = false, logo = null, ...props }: 
       {beside ? (
         <div className="hidden md:flex flex-col gap-[10px] bg-[#faf6e9] px-[64px] pt-[48px] pb-[32px]">{name}</div>
       ) : (
-        <div className="hidden md:flex items-center justify-between bg-[#faf6e9] min-h-[275px] px-[64px] pt-[48px] pb-[32px] gap-[32px]">
+        <div
+          className={`hidden md:flex justify-between bg-[#faf6e9] px-[64px] pt-[48px] pb-[32px] ${logo ? "flex-col gap-[24px]" : "items-center min-h-[275px] gap-[32px]"}`}
+        >
           <div className="flex flex-col gap-[10px] min-w-0">
             {name}
-            <PlaceInfo {...props} />
-            <FindUsAt stockists={listing.stockists ?? []} hasStorefront={!!details.streetAddress} className="mt-[12px]" />
+            {!logo && place}
           </div>
-          <div className="flex items-center gap-[16px] flex-shrink-0">
-            <DesktopContact {...props} stacked={false} />
-            <div className="flex items-center gap-[12px]">
-              <FavoriteButton businessId={listing.id} slug={listing.slug} className={favoriteCls} />
-              <SocialLinks slug={listing.slug} urls={socialUrls(listing)} />
+          {logo ? (
+            <div className="flex flex-wrap items-center justify-between gap-x-[32px] gap-y-[20px]">
+              <div className="flex flex-col">{place}</div>
+              {contact}
             </div>
-          </div>
+          ) : (
+            contact
+          )}
         </div>
       )}
 
@@ -206,7 +212,7 @@ export default function ListingIntro({ beside = false, logo = null, ...props }: 
           <FavoriteButton businessId={listing.id} slug={listing.slug} className={favoriteCls} />
         </div>
         <div className="mt-[12px] flex items-center gap-[12px]">
-          {logo && <Logo logo={logo} className="h-[72px] w-[72px]" />}
+          {logo && <ListingLogo logo={logo} className="h-[72px] w-[72px]" />}
           <h1 className="min-w-0 font-display font-bold text-[30px] text-[#423926] tracking-[-0.15px] leading-tight">
             {listing.name.toUpperCase()}
           </h1>
