@@ -38,7 +38,8 @@ describe("PlannerStories", () => {
     expect(screen.getByRole("status").textContent).toContain("0 stories today");
     expect(screen.getByRole("link", { name: "@shop1" }).getAttribute("href")).toBe("https://www.instagram.com/shop1/");
     expect(screen.getByText(/No Instagram link on their listing: Fig Cafe\./)).toBeTruthy();
-    expect(screen.getByText("Need more? Basic members (1)")).toBeTruthy();
+    // On Basic: never reshared, and not a place to make a story about.
+    expect(screen.queryByText("Oak Yoga")).toBeNull();
 
     mocks.listStories.mockResolvedValue([{ id: 9, story_date: today, kind: "reshare", business_id: 1, post_id: null }]);
     fireEvent.click(screen.getByRole("checkbox", { name: "Elm Books: on our story today" }));
@@ -57,12 +58,12 @@ describe("PlannerStories", () => {
     await waitFor(() => expect(mocks.logStory).toHaveBeenCalledWith("token", { kind: "own_post", post_id: 5 }));
     expect(screen.queryByText("An idea")).toBeNull();
 
-    mocks.listStories.mockResolvedValue([{ id: 10, story_date: today, kind: "out_and_about", business_id: 3, post_id: null }]);
-    fireEvent.change(screen.getByLabelText("Where were you?"), { target: { value: "3" } });
+    mocks.listStories.mockResolvedValue([{ id: 10, story_date: today, kind: "out_and_about", business_id: 1, post_id: null }]);
+    fireEvent.change(screen.getByLabelText("Where were you?"), { target: { value: "1" } });
     await waitFor(() => expect(screen.getByRole<HTMLButtonElement>("button", { name: "Count this story" }).disabled).toBe(false));
     fireEvent.click(screen.getByRole("button", { name: "Count this story" }));
-    await waitFor(() => expect(mocks.logStory).toHaveBeenCalledWith("token", { kind: "out_and_about", business_id: 3 }));
-    expect(within(screen.getByRole("region", { name: "3. Out and about" })).getByRole("button", { name: "Remove the story from Oak Yoga" })).toBeTruthy();
+    await waitFor(() => expect(mocks.logStory).toHaveBeenCalledWith("token", { kind: "out_and_about", business_id: 1 }));
+    expect(within(screen.getByRole("region", { name: "3. Out and about" })).getByRole("button", { name: "Remove the story from Elm Books" })).toBeTruthy();
   });
 
   it("says so when a tick doesn't save", async () => {

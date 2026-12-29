@@ -190,9 +190,13 @@ function Album({
     <>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h3 className="font-display font-bold text-[20px] text-[#2c4a34]">{name}</h3>
-        <Link href={`${PLANNER_PATH}?new=idea&${business ? `business=${business.id}` : "kind=reno"}&month=${month}`} className={secondaryButton}>
-          {business ? "Plan a post about them" : "Plan a Reno post"}
-        </Link>
+        {business && !business.premium ? (
+          <p className="font-body text-[14px] text-[#596155]">On Basic: these photos are for their listing, not for posts or stories.</p>
+        ) : (
+          <Link href={`${PLANNER_PATH}?new=idea&${business ? `business=${business.id}` : "kind=reno"}&month=${month}`} className={secondaryButton}>
+            {business ? "Plan a post about them" : "Plan a Reno post"}
+          </Link>
+        )}
       </div>
 
       <section aria-labelledby="photos-ours" className="flex flex-col gap-3">
