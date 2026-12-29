@@ -1,6 +1,6 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import SidebarNav, { type NavLink } from "@/components/dashboard/SidebarNav";
@@ -8,6 +8,8 @@ import { NeedsAttentionProvider, useAdminNavCounts } from "@/components/admin/Ne
 import { useAuth } from "@/lib/auth";
 import { TEAM_HOME } from "@/lib/accountAreas";
 import { LOCAL_FEED_ON } from "@/lib/feed/posts";
+import { getBoardCounts, onBoardChanged } from "@/lib/team/messageBoard";
+import { useApiResource } from "@/lib/useApiResource";
 
 const LINKS: NavLink[] = [
   { label: "Overview", href: "/admin" },
@@ -69,6 +71,11 @@ function AdminFrame({ children }: { children: ReactNode }) {
 }
 
 function Frame({ title, links, children }: { title: string; links: NavLink[]; children: ReactNode }) {
+  // Messages to tick, and for admins write-ups to OK. No badge if the count can't load.
+  const { data: counts, refetch } = useApiResource(getBoardCounts);
+  useEffect(() => onBoardChanged(refetch), [refetch]);
+  const withCount = links.map((link) => (link.href === TEAM_HOME && counts ? { ...link, badge: counts.to_read + counts.drafts, badgeLabel: "to read" } : link));
+
   return (
     <>
       <Header />
@@ -78,7 +85,7 @@ function Frame({ title, links, children }: { title: string; links: NavLink[]; ch
             <h1 className="font-display font-bold text-[13px] text-[#b7a78c] uppercase tracking-widest mb-4 px-4 md:px-0">
               {title}
             </h1>
-            <SidebarNav links={links} />
+            <SidebarNav links={withCount} />
           </aside>
           <div className="flex-1 min-w-0">{children}</div>
         </div>
