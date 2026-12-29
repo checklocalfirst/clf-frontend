@@ -25,10 +25,13 @@ import AdminPhotoBoard, { arrangeAdminPhotos } from "@/components/admin/AdminPho
 import { useConfirm } from "@/components/dashboard/ConfirmDialog";
 import { useToast } from "@/components/dashboard/ToastProvider";
 import { ApiError } from "@/lib/api";
-import { describePhoto } from "@/lib/compressImage";
+import { compressImageIfNeeded, describePhoto, MAX_UPLOAD_BYTES } from "@/lib/compressImage";
 import { focalColumns, type FocalPoint } from "@/lib/photos/focus";
 import { photoTypeOfSpot, spotLabel, type PhotoSpot } from "@/lib/photos/model";
 import { reviewsHref } from "@/lib/admin/reviews";
+
+/** What the API accepts (as the upload form). */
+const DROPPABLE_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif"];
 
 export default function AdminBusinessPhotosPage() {
   const token = useToken();
@@ -77,6 +80,57 @@ export default function AdminBusinessPhotosPage() {
     } catch (err) {
       toast.error(err instanceof ApiError ? err.message : "Upload failed.");
       return false;
+    } finally {
+      setUploading(false);
+    }
+  }
+
+  /**
+   * Photo files dragged in from the computer onto the board: uploaded into the spot they
+   * were dropped on (one photo; a spot holds one), or into the gallery where they were
+   * dropped. Large photos are shrunk first, as the upload form does.
+   */
+  async function handleDroppedFiles(files: File[], spot: PhotoSpot, beforeIndex?: number) {
+    if (!token) return;
+    const images = files.filter((file) => DROPPABLE_TYPES.includes(file.type));
+    if (images.length === 0) {
+      toast.error("That isn't a photo this page can use. Drop a JPEG, PNG, WebP or GIF image.");
+      return;
+    }
+    const single = spot.placement !== "gallery";
+    if (single && images.length > 1) toast.error(`A ${spotLabel(spot).toLowerCase()} holds one photo, so only the first one was added.`);
+    const { photo_type, timeline_slot } = photoTypeOfSpot(spot);
+
+    setUploading(true);
+    const added: number[] = [];
+    try {
+      for (const original of single ? images.slice(0, 1) : images) {
+        try {
+          const file = original.size > MAX_UPLOAD_BYTES ? await compressImageIfNeeded(original) : original;
+          const details = await describePhoto(file);
+          const order = photo_type === "gallery" ? nextGalleryOrder() + added.length : undefined;
+          const photo = await uploadPhoto(token, business.id, file, photo_type, order, timeline_slot ?? undefined, details);
+          added.push(photo.id);
+          setPhotos((prev) => [...(prev ?? []), photo]);
+        } catch (err) {
+          toast.error(`${original.name}: ${err instanceof ApiError || err instanceof Error ? err.message : "upload failed."}`);
+        }
+      }
+      if (added.length === 0) return;
+      // Dropped between gallery photos: put the new ones there, not at the end.
+      if (!single && beforeIndex !== undefined) {
+        const galleryIds = arrangeAdminPhotos(photos ?? []).gallery.map((p) => p.id);
+        if (beforeIndex < galleryIds.length) {
+          const order = [...galleryIds.slice(0, beforeIndex), ...added, ...galleryIds.slice(beforeIndex)];
+          setPhotos(await reorderAdminPhotos(token, business.id, order));
+        }
+      }
+      // A photo already in that spot moved to the gallery (API migration 052): show where it is now.
+      refetchPhotos();
+      toast.success(added.length === 1 ? "Photo added." : `${added.length} photos added.`);
+    } catch (err) {
+      toast.error(err instanceof ApiError ? err.message : "Couldn't finish adding the photos. Reload the page to see what was saved.");
+      refetchPhotos();
     } finally {
       setUploading(false);
     }
@@ -236,6 +290,7 @@ export default function AdminBusinessPhotosPage() {
           onFocus={handleFocus}
           onApproveToggle={handleApproveToggle}
           onDelete={handleDelete}
+          onFiles={uploading ? undefined : handleDroppedFiles}
         />
       )}
 

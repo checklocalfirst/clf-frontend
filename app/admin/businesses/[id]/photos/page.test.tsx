@@ -178,6 +178,43 @@ describe("AdminBusinessPhotosPage", () => {
     expect(api.updatePhoto).toHaveBeenCalledWith("admin-token", 6, { focal_x: 50, focal_y: 60, focal_zoom: 200 });
   });
 
+  it("uploads a photo file dragged from the computer into the spot it's dropped on", async () => {
+    api.uploadPhoto.mockResolvedValue(photo({ id: 20, photo_type: "owner" }));
+    const file = new File([new Uint8Array(10)], "me.jpg", { type: "image/jpeg" });
+    const ownerSpot = document.querySelector('[data-spot="portrait"]')!;
+    const dataTransfer = { types: ["Files"], files: [file], getData: () => "" };
+    await act(async () => {
+      fireEvent.dragOver(ownerSpot, { dataTransfer });
+      fireEvent.drop(ownerSpot, { dataTransfer });
+    });
+    expect(api.uploadPhoto).toHaveBeenCalledWith("admin-token", 12, file, "owner", undefined, undefined, null);
+  });
+
+  it("uploads files dropped between gallery photos, and puts them there", async () => {
+    api.uploadPhoto.mockResolvedValue(photo({ id: 21 }));
+    api.reorderAdminPhotos.mockResolvedValue(PHOTOS);
+    const file = new File([new Uint8Array(10)], "shelf.png", { type: "image/png" });
+    const second = screen.getByRole("list", { name: "Gallery, in listing order" }).querySelector('[data-photo-id="5"]')!;
+    const dataTransfer = { types: ["Files"], files: [file], getData: () => "" };
+    await act(async () => {
+      fireEvent.dragOver(second, { dataTransfer });
+      fireEvent.drop(second, { dataTransfer });
+    });
+    // New gallery photos are numbered after the last one (order 3), then moved where they were dropped.
+    expect(api.uploadPhoto).toHaveBeenCalledWith("admin-token", 12, file, "gallery", 3, undefined, null);
+    expect(api.reorderAdminPhotos).toHaveBeenCalledWith("admin-token", 12, [6, 21, 5, 7]);
+  });
+
+  it("says what to do with a dropped file that isn't a photo, and uploads nothing", async () => {
+    const file = new File(["hi"], "notes.pdf", { type: "application/pdf" });
+    const mainSpot = document.querySelector('[data-spot="main"]')!;
+    await act(async () => {
+      fireEvent.drop(mainSpot, { dataTransfer: { types: ["Files"], files: [file], getData: () => "" } });
+    });
+    expect(api.uploadPhoto).not.toHaveBeenCalled();
+    expect(screen.getByText("That isn't a photo this page can use. Drop a JPEG, PNG, WebP or GIF image.")).toBeTruthy();
+  });
+
   it("asks before hiding a live photo, and only hides it once confirmed", async () => {
     api.approvePhoto.mockResolvedValue(photo({ id: 1, approved: false, status: "rejected" }));
     const toggle = within(tile("Main photo")).getByRole("switch");
