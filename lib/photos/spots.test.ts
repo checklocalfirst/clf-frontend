@@ -46,9 +46,9 @@ const basic = singleSpotsFor(false);
 const premium = singleSpotsFor(true);
 
 describe("spots", () => {
-  it("are the main photo, feature photo, portrait and logo, plus three milestones on Premium", () => {
-    expect(basic.map(spotKey)).toEqual(["main", "feature", "portrait", "logo"]);
-    expect(premium.map(spotKey)).toEqual(["main", "feature", "portrait", "logo", "timeline-1", "timeline-2", "timeline-3"]);
+  it("run from the top of the listing down: logo, main photo, feature photo, portrait, plus three milestones on Premium", () => {
+    expect(basic.map(spotKey)).toEqual(["logo", "main", "feature", "portrait"]);
+    expect(premium.map(spotKey)).toEqual(["logo", "main", "feature", "portrait", "timeline-1", "timeline-2", "timeline-3"]);
   });
 
   it("round-trip through their keys, and refuse anything else", () => {
@@ -59,7 +59,7 @@ describe("spots", () => {
   });
 
   it("have owner-facing names and move wording", () => {
-    expect(premium.map(spotLabel)).toEqual(["Main photo", "Feature photo", "Owner portrait", "Logo", "Milestone 1 photo", "Milestone 2 photo", "Milestone 3 photo"]);
+    expect(premium.map(spotLabel)).toEqual(["Logo", "Main photo", "Feature photo", "Owner portrait", "Milestone 1 photo", "Milestone 2 photo", "Milestone 3 photo"]);
     expect(moveLabel(MAIN_SPOT)).toBe("Use as main photo");
     expect(moveLabel(milestoneSpot(2))).toBe("Use for milestone 2");
     expect(moveLabel(GALLERY_SPOT)).toBe("Move to gallery");
@@ -69,10 +69,10 @@ describe("spots", () => {
 
   it("name their file buttons without saying photo twice", () => {
     expect(premium.map(choosePhotoLabel)).toEqual([
+      "Choose your logo",
       "Choose a main photo",
       "Choose a feature photo",
       "Choose an owner portrait",
-      "Choose your logo",
       "Choose a photo for milestone 1",
       "Choose a photo for milestone 2",
       "Choose a photo for milestone 3",
@@ -134,7 +134,7 @@ describe("photoNames", () => {
 
 describe("spots as stored (photo_type + timeline_slot)", () => {
   it("list every spot for admins, milestones included", () => {
-    expect(allSpots().map(spotLabel)).toEqual(["Main photo", "Feature photo", "Owner portrait", "Logo", "Gallery", "Milestone 1 photo", "Milestone 2 photo", "Milestone 3 photo"]);
+    expect(allSpots().map(spotLabel)).toEqual(["Logo", "Main photo", "Feature photo", "Gallery", "Owner portrait", "Milestone 1 photo", "Milestone 2 photo", "Milestone 3 photo"]);
   });
 
   it("round-trip through the columns the API stores", () => {
@@ -163,10 +163,10 @@ describe("arrangePhotos", () => {
     const { spots, gallery, inReview, notApproved } = arrangePhotos(photos, basic);
 
     expect(spots.map((s) => [spotKey(s.spot), s.photo?.id ?? null, s.request?.id ?? null])).toEqual([
+      ["logo", null, null],
       ["main", 1, 3],
       ["feature", null, null],
       ["portrait", null, 5],
-      ["logo", null, null],
     ]);
     expect(gallery.map((p) => p.id)).toEqual([2]);
     expect(inReview.map((p) => p.id)).toEqual([4, 6]);
@@ -175,7 +175,7 @@ describe("arrangePhotos", () => {
 
   it("prefers a photo in review over a declined one for an empty spot", () => {
     const { spots, notApproved } = arrangePhotos([photo(1, "rejected", "portrait", null, 50), photo(2, "pending", "portrait")], basic);
-    expect(spots[2].request?.id).toBe(2);
+    expect(spots[3].request?.id).toBe(2);
     expect(notApproved.map((p) => p.id)).toEqual([1]);
   });
 
@@ -196,15 +196,15 @@ describe("arrangePhotos", () => {
 describe("moving", () => {
   it("offers every other spot for an approved photo, and nothing for one in review or not approved", () => {
     expect(moveTargets(photo(1, "approved", "gallery"), premium).map(spotKey)).toEqual([
+      "logo",
       "main",
       "feature",
       "portrait",
-      "logo",
       "timeline-1",
       "timeline-2",
       "timeline-3",
     ]);
-    expect(moveTargets(photo(1, "approved", "main"), basic).map(spotKey)).toEqual(["feature", "portrait", "logo", "gallery"]);
+    expect(moveTargets(photo(1, "approved", "main"), basic).map(spotKey)).toEqual(["logo", "feature", "portrait", "gallery"]);
     expect(moveTargets(photo(1, "pending", "gallery"), basic)).toEqual([]);
     expect(moveTargets(photo(1, "rejected", "gallery"), basic)).toEqual([]);
   });

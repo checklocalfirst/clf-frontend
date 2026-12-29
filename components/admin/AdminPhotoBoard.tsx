@@ -207,8 +207,8 @@ function SectionHeading({ title, help }: { title: string; help: string }) {
 }
 
 /**
- * Every photo of a business laid out the way its listing shows them: the main photo across
- * the top, the gallery in order, the owner photo, then the timeline. Drag a photo onto a
+ * Every photo of a business laid out the way its listing shows them: the logo, the main
+ * photo across the top, the gallery in order, the owner photo, then the timeline. Drag a photo onto a
  * spot to put it there, or between gallery photos to set the order; "Adjust" chooses which
  * part of it its frame shows. Hidden and declined photos are listed last.
  */
@@ -253,42 +253,51 @@ export default function AdminPhotoBoard({ photos, onMoveToSpot, onReorder, onFoc
   };
 
   return (
-    <div className="flex flex-col gap-8">
+    <div className="flex max-w-[720px] flex-col gap-8">
       <p className="font-body text-[13px] text-[#596155]">
-        Laid out like the listing. Drag a photo to where you want it, or drag one in from your computer, and use Adjust to choose what shows in its frame.
+        In the order they show on the listing. Drag photos to move them, or drag new ones in from your computer.
       </p>
 
+      <section className="flex flex-col gap-2" aria-label="Logo">
+        <SectionHeading title="Logo" help="Beside the business name. Optional." />
+        <div className="max-w-[240px]">
+          <SingleSpotBox spot={LOGO_SPOT} photo={logo} shape="square" onDropPhoto={dropOnSpot(LOGO_SPOT)} onFiles={onFiles && ((files) => onFiles(files, LOGO_SPOT))} help="Drag the logo here.">
+            {logo && tile(logo, "square")}
+          </SingleSpotBox>
+        </div>
+      </section>
+
       <section className="flex flex-col gap-2" aria-label="Main photo">
-        <SectionHeading title="Main photo" help="The big photo across the top of the listing. Always a photo, never a logo." />
+        <SectionHeading title="Main photo" help="The big photo at the top. Never a logo." />
         <SingleSpotBox
           spot={MAIN_SPOT}
           photo={main}
           shape="wide"
           onDropPhoto={dropOnSpot(MAIN_SPOT)}
           onFiles={onFiles && ((files) => onFiles(files, MAIN_SPOT))}
-          help={gallery.length > 0 ? "Drag a photo here, from this page or your computer, to make it the main photo. Until then, the first gallery photo shows here." : "Drag a photo here, from this page or your computer, to make it the main photo."}
+          help={gallery.length > 0 ? "Drag the main photo here. Until then, the first gallery photo shows." : "Drag the main photo here."}
         >
           {main && tile(main, "wide")}
         </SingleSpotBox>
       </section>
 
       <section className="flex flex-col gap-2" aria-label="Feature photo">
-        <SectionHeading title="Feature photo" help="Beside About on a computer, and first in the photo row on a phone. Usually the outside of the shop." />
+        <SectionHeading title="Feature photo" help="Next to About. Usually the outside of the shop." />
         <div className="max-w-[240px]">
-          <SingleSpotBox spot={FEATURE_SPOT} photo={feature} shape="square" onDropPhoto={dropOnSpot(FEATURE_SPOT)} onFiles={onFiles && ((files) => onFiles(files, FEATURE_SPOT))} help={gallery.length > 0 ? "Drag the outside of the shop, or another photo to show off, here. Until then, the first gallery photo shows beside About." : "Drag the outside of the shop, or another photo to show off, here."}>
+          <SingleSpotBox spot={FEATURE_SPOT} photo={feature} shape="square" onDropPhoto={dropOnSpot(FEATURE_SPOT)} onFiles={onFiles && ((files) => onFiles(files, FEATURE_SPOT))} help={gallery.length > 0 ? "Drag a photo here. Until then, the first gallery photo shows." : "Drag a photo here."}>
             {feature && tile(feature, "square")}
           </SingleSpotBox>
         </div>
       </section>
 
       <section className="flex flex-col gap-2" aria-label="Gallery">
-        <SectionHeading title={`Gallery (${gallery.length})`} help="The row of square photos under the main photo, in this order. Drag photos to reorder them." />
+        <SectionHeading title={`Gallery (${gallery.length})`} help="The scrolling row of photos. Drag to reorder." />
         <SortablePhotoGrid
           items={gallery}
           label="Gallery, in listing order"
           onDrop={dropInGallery}
           onFiles={onFiles && ((files, beforeIndex) => onFiles(files, GALLERY_SPOT, beforeIndex))}
-          empty={<p className="font-body text-[13px] text-[#596155]">No gallery photos yet. Drag a photo here, from this page or your computer, to add it to the gallery.</p>}
+          empty={<p className="font-body text-[13px] text-[#596155]">No gallery photos yet. Drag some here.</p>}
           renderItem={(photo, index) =>
             tile(
               photo,
@@ -307,7 +316,7 @@ export default function AdminPhotoBoard({ photos, onMoveToSpot, onReorder, onFoc
       </section>
 
       <section className="flex flex-col gap-2" aria-label="Owner photo">
-        <SectionHeading title="Owner photo" help="Shown with Meet the Owner." />
+        <SectionHeading title="Owner photo" help="Next to Meet the Owner." />
         <div className="max-w-[240px]">
           <SingleSpotBox spot={PORTRAIT_SPOT} photo={portrait} shape="square" onDropPhoto={dropOnSpot(PORTRAIT_SPOT)} onFiles={onFiles && ((files) => onFiles(files, PORTRAIT_SPOT))} help="Drag a photo of the owner here.">
             {portrait && tile(portrait, "square")}
@@ -315,17 +324,8 @@ export default function AdminPhotoBoard({ photos, onMoveToSpot, onReorder, onFoc
         </div>
       </section>
 
-      <section className="flex flex-col gap-2" aria-label="Logo">
-        <SectionHeading title="Logo" help="Optional. Shown small and round beside the business name." />
-        <div className="max-w-[240px]">
-          <SingleSpotBox spot={LOGO_SPOT} photo={logo} shape="square" onDropPhoto={dropOnSpot(LOGO_SPOT)} onFiles={onFiles && ((files) => onFiles(files, LOGO_SPOT))} help="Drag their logo here, if they have one.">
-            {logo && tile(logo, "square")}
-          </SingleSpotBox>
-        </div>
-      </section>
-
       <section className="flex flex-col gap-2" aria-label="Timeline">
-        <SectionHeading title="Timeline" help="One photo for each milestone. Shown on Premium listings." />
+        <SectionHeading title="Timeline" help="One photo per milestone. Premium only." />
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
           {milestones.map(({ spot, photo }) => (
             <div key={spotKey(spot)} className="flex flex-col gap-1">
@@ -340,7 +340,7 @@ export default function AdminPhotoBoard({ photos, onMoveToSpot, onReorder, onFoc
 
       {others.length > 0 && (
         <section className="flex flex-col gap-2" aria-label="Not on the listing">
-          <SectionHeading title={`Not on the listing (${others.length})`} help="Hidden or declined photos. Turn one back on to show it on the listing again." />
+          <SectionHeading title={`Not on the listing (${others.length})`} help="Hidden or declined. Turn one on to show it again." />
           <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
             {others.map((photo) => (
               <div key={photo.id}>{tile(photo, "square")}</div>

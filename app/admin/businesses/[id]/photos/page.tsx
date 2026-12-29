@@ -17,7 +17,11 @@ import {
   type AdminPhoto,
   type QueuedPhoto,
 } from "@/lib/admin/photos";
-import type { PhotoType } from "@/lib/directory";
+import { listBusinessDiscounts } from "@/lib/admin/discounts";
+import { isDiscountRunning, type Discount } from "@/lib/business-dashboard";
+import { offeringNames } from "@/lib/listing/offerings";
+import { withDrafts } from "@/lib/listing/photoPreview";
+import ListingPhotoPreview from "@/components/listing/ListingPhotoPreview";
 import FileUpload from "@/components/dashboard/FileUpload";
 import PhotoReviewQueue from "@/components/admin/PhotoReviewQueue";
 import PhotosFromWebsite from "@/components/admin/PhotosFromWebsite";
@@ -27,7 +31,7 @@ import { useToast } from "@/components/dashboard/ToastProvider";
 import { ApiError } from "@/lib/api";
 import { compressImageIfNeeded, describePhoto, MAX_UPLOAD_BYTES } from "@/lib/compressImage";
 import { focalColumns, type FocalPoint } from "@/lib/photos/focus";
-import { photoTypeOfSpot, spotLabel, type PhotoSpot } from "@/lib/photos/model";
+import { photoTypeOfSpot, sameSpot, spotLabel, spotOfPhotoType, type PhotoSpot } from "@/lib/photos/model";
 import { reviewsHref } from "@/lib/admin/reviews";
 
 /** What the API accepts (as the upload form). */
@@ -60,42 +64,27 @@ export default function AdminBusinessPhotosPage() {
     refetchPhotos(); // approved photos now have a public URL and a placement
   }
 
+  // What the listing shows now, in order.
+  const live = (photos ?? [])
+    .filter((photo): photo is AdminPhoto & { photo_url: string } => adminPhotoStatus(photo) === "approved" && Boolean(photo.photo_url))
+    .sort((a, b) => (a.display_order ?? 0) - (b.display_order ?? 0) || a.id - b.id);
+  // The offer across the top of the listing, for the preview. It does without if this fails.
+  const { data: discounts } = useApiResource<Discount[]>((t) => listBusinessDiscounts(t, business.id).catch(() => []), [business.id]);
+
   const [uploading, setUploading] = useState(false);
 
-  /** True once the photo is saved, so the form empties itself (no duplicate on a second click). */
-  async function handleUpload(file: File, photoType: PhotoType, displayOrder?: number, timelineSlot?: 1 | 2 | 3): Promise<boolean> {
-    if (!token) return false;
-    setUploading(true);
-    try {
-      // Size, thumbnail and blur preview (null if this browser can't make them).
-      const details = await describePhoto(file);
-      // A new gallery photo goes at the end of the gallery; drag it elsewhere afterwards.
-      const order = displayOrder ?? (photoType === "gallery" ? nextGalleryOrder() : undefined);
-      const photo = await uploadPhoto(token, business.id, file, photoType, order, timelineSlot, details);
-      setPhotos((prev) => [...(prev ?? []), photo]);
-      // A photo already in that spot moved to the gallery (API migration 052): show where it is now.
-      refetchPhotos();
-      toast.success("Photo uploaded.");
-      return true;
-    } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "Upload failed.");
-      return false;
-    } finally {
-      setUploading(false);
-    }
-  }
-
   /**
-   * Photo files dragged in from the computer onto the board: uploaded into the spot they
-   * were dropped on (one photo; a spot holds one), or into the gallery where they were
-   * dropped. Large photos are shrunk first, as the upload form does.
+   * Photo files from the upload form, or dragged in from the computer onto the board:
+   * uploaded into the spot chosen (one photo; a spot holds one), or into the gallery, at the
+   * end or where they were dropped. Large photos are shrunk first. Returns the files that
+   * weren't saved, so the form can keep them to try again.
    */
-  async function handleDroppedFiles(files: File[], spot: PhotoSpot, beforeIndex?: number) {
-    if (!token) return;
+  async function addFiles(files: File[], spot: PhotoSpot, beforeIndex?: number): Promise<File[]> {
+    if (!token) return files;
     const images = files.filter((file) => DROPPABLE_TYPES.includes(file.type));
     if (images.length === 0) {
       toast.error("That isn't a photo this page can use. Drop a JPEG, PNG, WebP or GIF image.");
-      return;
+      return files;
     }
     const single = spot.placement !== "gallery";
     if (single && images.length > 1) toast.error(`A ${spotLabel(spot).toLowerCase()} holds one photo, so only the first one was added.`);
@@ -103,6 +92,7 @@ export default function AdminBusinessPhotosPage() {
 
     setUploading(true);
     const added: number[] = [];
+    const failed: File[] = [];
     try {
       for (const original of single ? images.slice(0, 1) : images) {
         try {
@@ -113,10 +103,11 @@ export default function AdminBusinessPhotosPage() {
           added.push(photo.id);
           setPhotos((prev) => [...(prev ?? []), photo]);
         } catch (err) {
+          failed.push(original);
           toast.error(`${original.name}: ${err instanceof ApiError || err instanceof Error ? err.message : "upload failed."}`);
         }
       }
-      if (added.length === 0) return;
+      if (added.length === 0) return failed;
       // Dropped between gallery photos: put the new ones there, not at the end.
       if (!single && beforeIndex !== undefined) {
         const galleryIds = arrangeAdminPhotos(photos ?? []).gallery.map((p) => p.id);
@@ -134,6 +125,7 @@ export default function AdminBusinessPhotosPage() {
     } finally {
       setUploading(false);
     }
+    return failed;
   }
 
   /** One past the last gallery photo's order number. */
@@ -233,7 +225,7 @@ export default function AdminBusinessPhotosPage() {
   }
 
   return (
-    <div className="flex flex-col gap-6 max-w-[720px]">
+    <div className="flex flex-col gap-6">
       <h3 className="font-display font-bold text-[18px] text-[#423926]">Photos</h3>
 
       {(inReview.length > 0 || reviewedHere) && (
@@ -260,10 +252,27 @@ export default function AdminBusinessPhotosPage() {
         <p className="font-body text-[13px] text-amber-800">Couldn&apos;t load photos waiting for review: {queueError}</p>
       )}
 
+      <FileUpload
+        onUpload={addFiles}
+        uploading={uploading}
+        existingPhotos={live}
+        renderPreview={(spot, drafts) => (
+          <ListingPhotoPreview
+            listing={business}
+            photos={withDrafts(live, spot, drafts, business.id)}
+            offerings={offeringNames(business.services)}
+            discount={discounts?.find((d) => isDiscountRunning(d)) ?? null}
+            spot={spot}
+            showing={drafts[0]?.url ?? live.find((p) => sameSpot(spotOfPhotoType(p.photo_type, p.timeline_slot), spot))?.photo_url ?? null}
+            adding={drafts.length > 0}
+          />
+        )}
+      />
+
       <PhotosFromWebsite
         token={token}
         businessId={business.id}
-        existingPhotos={(photos ?? []).filter((photo) => adminPhotoStatus(photo) === "approved")}
+        existingPhotos={live}
         onAdded={(photo) => setPhotos((prev) => [...(prev ?? []), photo])}
         onDone={({ added, failed }) => {
           // A photo that took a main or owner spot moved the old one to the gallery (API migration 052).
@@ -271,12 +280,6 @@ export default function AdminBusinessPhotosPage() {
           if (added > 0) toast.success(added === 1 ? "1 photo added." : `${added} photos added.`);
           if (failed > 0 && added === 0) toast.error("No photos were added. See why under Add photos from a website.");
         }}
-      />
-
-      <FileUpload
-        onUpload={handleUpload}
-        uploading={uploading}
-        existingPhotos={(photos ?? []).filter((photo) => adminPhotoStatus(photo) === "approved")}
       />
 
       {loading && <p className="font-body text-[14px] text-[#596155]">Loading photos…</p>}
@@ -290,7 +293,7 @@ export default function AdminBusinessPhotosPage() {
           onFocus={handleFocus}
           onApproveToggle={handleApproveToggle}
           onDelete={handleDelete}
-          onFiles={uploading ? undefined : handleDroppedFiles}
+          onFiles={uploading ? undefined : (files, spot, beforeIndex) => void addFiles(files, spot, beforeIndex)}
         />
       )}
 

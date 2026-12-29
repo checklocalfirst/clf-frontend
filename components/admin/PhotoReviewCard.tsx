@@ -38,7 +38,7 @@ const QUICK_NOTES = [
   { label: "Photo guide", text: "We'd love a photo here that matches our photo guide. You can add one any time, or we can come take some for you." },
   { label: "Without text", text: "We'd love a photo here without words or graphics on it, so your business is what people see first." },
   { label: "Show the business", text: "We'd love a photo here of your space, your products, or you at work." },
-  { label: "Logo spot", text: "Your logo has its own spot now, beside your business name. We'd love a photo of your business here." },
+  { label: "Logo", text: "Your logo has its own place now, beside your business name. We'd love a photo of your business here." },
 ];
 
 const DECISIONS: { value: DecisionDraft["decision"]; label: string; on: string }[] = [

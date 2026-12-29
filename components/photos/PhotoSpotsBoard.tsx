@@ -51,7 +51,7 @@ function Gallery({ headingLevel }: { headingLevel: 2 | 3 }) {
             Gallery ({gallery.length})
           </Heading>
           <p className="font-body text-[13px] text-[#596155]">
-            {spotHelp(GALLERY_SPOT)} They show in this order: drag a photo to move it.
+            {spotHelp(GALLERY_SPOT)} Drag to reorder.
           </p>
         </div>
         <OwnerPhotoUploader />
@@ -111,12 +111,12 @@ export default function PhotoSpotsBoard({ headingLevel }: { headingLevel: 2 | 3 
         <>
           <section aria-labelledby="photo-spots" className="flex flex-col gap-3">
             <Heading id="photo-spots" className="font-display text-[18px] font-bold text-[#423926]">
-              Photo spots
+              Where your photos go
             </Heading>
             <p className="-mt-2 font-body text-[13px] text-[#596155]">
               {skipsReview
-                ? "Choose where each photo goes. New photos go on your listing straight away, and you can move them at any time."
-                : "Choose where each photo goes. New photos are reviewed first; approved ones move straight away."}
+                ? "In the order they show on your listing. New photos go live straight away."
+                : "In the order they show on your listing. We review new photos before they go live."}
             </p>
             <div className="grid gap-4 md:grid-cols-2">
               {spots.map((spot) => (

@@ -93,7 +93,7 @@ export function usePhotoSpots(): PhotoSpotsValue {
 /** What a move did, including the spot it emptied, so taking a photo from one spot for another is never silent. */
 export function moveMessage(photo: OwnerPhoto, to: PhotoSpot, replaced: boolean): string {
   const from = spotOf(photo);
-  const emptied = from && isSingleSpot(from) && !sameSpot(from, to) ? ` The ${spotLabel(from).toLowerCase()} spot is empty now.` : "";
+  const emptied = from && isSingleSpot(from) && !sameSpot(from, to) ? ` The ${spotLabel(from).toLowerCase()} location is empty now.` : "";
   if (!isSingleSpot(to)) return `Moved to the gallery.${emptied}`;
   const now = `Now your ${spotLabel(to).toLowerCase()}.`;
   return `${now}${replaced ? " The photo that was there is now in the gallery." : ""}${emptied}`;

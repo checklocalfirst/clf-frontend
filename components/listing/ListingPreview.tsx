@@ -17,6 +17,11 @@ export function useIsListingPreview(): boolean {
   return useContext(ListingPreviewContext);
 }
 
+/** Marks everything inside as a preview (useIsListingPreview). */
+export function ListingPreviewProvider({ children }: { children: ReactNode }) {
+  return <ListingPreviewContext.Provider value={true}>{children}</ListingPreviewContext.Provider>;
+}
+
 /**
  * The owner's preview of their listing (/dashboard/me): the public page's sections, marked
  * as a preview (useIsListingPreview). From the md breakpoint up the page is laid out as a

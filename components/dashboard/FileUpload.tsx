@@ -1,14 +1,16 @@
 "use client";
 
-import { useRef, useState, type ChangeEvent, type FormEvent } from "react";
-import type { Photo, PhotoType } from "@/lib/directory";
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import type { Photo } from "@/lib/directory";
 import FormField from "@/components/FormField";
-import { compressImageIfNeeded, MAX_UPLOAD_BYTES } from "@/lib/compressImage";
+import { ChoosePhotoButton } from "@/components/photos/PhotoDropzone";
+import { compressImageIfNeeded, describePhoto, MAX_UPLOAD_BYTES } from "@/lib/compressImage";
+import type { DraftPhoto } from "@/lib/listing/photoPreview";
 import {
   allSpots,
+  countLabel,
   GALLERY_SPOT,
   isSingleSpot,
-  photoTypeOfSpot,
   sameSpot,
   spotFromKey,
   spotKey,
@@ -16,153 +18,166 @@ import {
   spotOfPhotoType,
   type PhotoSpot,
 } from "@/lib/photos/model";
+import { usePhotoDrop } from "@/lib/photos/usePhotoDrop";
 
 // Must match the backend's multer fileFilter allowlist (api/middleware/upload.js)
 const ALLOWED_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif"];
 
+interface Picked extends DraftPhoto {
+  /** As chosen, to tell which ones weren't saved. */
+  file: File;
+}
+
+/** Reads a chosen file: shrunk if it's too big to upload, with its size for the preview. */
+async function readPicked(original: File): Promise<Picked> {
+  const file = original.size > MAX_UPLOAD_BYTES ? await compressImageIfNeeded(original) : original;
+  const details = await describePhoto(file);
+  return { file, url: URL.createObjectURL(file), width: details?.width ?? null, height: details?.height ?? null };
+}
+
 /**
- * The admin's photo upload form (a business's Photos tab): a file, the spot it goes in
- * (named as on the Reviews page), and an order for gallery photos. It empties itself once
- * the page says the photo was saved, so a second click can't upload it twice.
+ * The admin's photo upload box (a business's Photos tab): choose or drop photos, choose
+ * their location on the listing, and see them there before adding them. Photos that were
+ * saved leave the box, so a second click can't upload them twice.
  */
 export default function FileUpload({
   onUpload,
   uploading,
   existingPhotos,
+  renderPreview,
 }: {
-  /** Resolves true once the photo is saved: the form then starts over. */
-  onUpload: (file: File, photoType: PhotoType, displayOrder?: number, timelineSlot?: 1 | 2 | 3) => Promise<boolean> | boolean | void;
+  /** Uploads the photos, and resolves with the ones that weren't saved. */
+  onUpload: (files: File[], spot: PhotoSpot) => Promise<File[]>;
   uploading: boolean;
   /**
-   * The business's approved photos, to say when the chosen spot already has one (it then
-   * moves to the gallery). Only `photo_type` and `timeline_slot` are read.
+   * The business's approved photos, to say what happens when the chosen location already has
+   * one. Only `photo_type` and `timeline_slot` are read.
    */
   existingPhotos?: Pick<Photo, "photo_type" | "timeline_slot">[];
+  /** Draws the listing with the chosen photos in place. */
+  renderPreview?: (spot: PhotoSpot, drafts: DraftPhoto[]) => ReactNode;
 }) {
-  const [file, setFile] = useState<File | null>(null);
-  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const [picked, setPicked] = useState<Picked[]>([]);
   const [spot, setSpot] = useState<PhotoSpot>(GALLERY_SPOT);
-  const [fileError, setFileError] = useState<string | null>(null);
-  const [compressing, setCompressing] = useState(false);
-  const [wasCompressed, setWasCompressed] = useState(false);
-  const fileInput = useRef<HTMLInputElement>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [reading, setReading] = useState(false);
+  // Every object URL made here, freed when the photo goes or the page closes.
+  const urls = useRef(new Set<string>());
+  useEffect(() => {
+    const made = urls.current;
+    return () => made.forEach((url) => URL.revokeObjectURL(url));
+  }, []);
 
-  const occupied =
-    isSingleSpot(spot) && (existingPhotos ?? []).some((photo) => sameSpot(spotOfPhotoType(photo.photo_type, photo.timeline_slot), spot));
+  const single = isSingleSpot(spot);
+  const chosen = single ? picked.slice(0, 1) : picked;
+  const name = spotLabel(spot).toLowerCase();
+  const occupied = single && (existingPhotos ?? []).some((photo) => sameSpot(spotOfPhotoType(photo.photo_type, photo.timeline_slot), spot));
+  const busy = uploading || reading;
 
-  function showFile(next: File | null) {
-    if (previewUrl) URL.revokeObjectURL(previewUrl);
-    setFile(next);
-    setPreviewUrl(next ? URL.createObjectURL(next) : null);
+  function keepOnly(next: Picked[]) {
+    for (const { url } of picked) {
+      if (next.some((p) => p.url === url)) continue;
+      URL.revokeObjectURL(url);
+      urls.current.delete(url);
+    }
+    setPicked(next);
   }
 
-  async function handleFileChange(e: ChangeEvent<HTMLInputElement>) {
-    const f = e.target.files?.[0] ?? null;
-    setFileError(null);
-    setWasCompressed(false);
-
-    if (!f) {
-      showFile(null);
-      return;
+  async function addFiles(files: File[]) {
+    const photos = files.filter((file) => ALLOWED_TYPES.includes(file.type));
+    setError(photos.length < files.length ? "Only JPEG, PNG, WebP or GIF photos work here." : null);
+    if (photos.length === 0) return;
+    setReading(true);
+    const read: Picked[] = [];
+    for (const file of photos) {
+      try {
+        const next = await readPicked(file);
+        urls.current.add(next.url);
+        read.push(next);
+      } catch (err) {
+        setError(err instanceof Error ? err.message : "Couldn't read this photo.");
+      }
     }
-
-    if (!ALLOWED_TYPES.includes(f.type)) {
-      showFile(null);
-      setFileError("Unsupported file type. Please choose a JPEG, PNG, WebP, or GIF image.");
-      e.target.value = "";
-      return;
-    }
-
-    if (f.size <= MAX_UPLOAD_BYTES) {
-      showFile(f);
-      return;
-    }
-
-    setCompressing(true);
-    try {
-      showFile(await compressImageIfNeeded(f));
-      setWasCompressed(true);
-    } catch (err) {
-      showFile(null);
-      setFileError(err instanceof Error ? err.message : "Couldn't compress this image.");
-      e.target.value = "";
-    } finally {
-      setCompressing(false);
-    }
+    // A location that holds one photo: the newest choice replaces the last one.
+    if (read.length > 0) keepOnly(single ? read : [...picked, ...read]);
+    setReading(false);
   }
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
-    if (!file) return;
-    const { photo_type, timeline_slot } = photoTypeOfSpot(spot);
-    // No order to choose here: a new gallery photo goes last, and the photo page's gallery
-    // is dragged into order.
-    const saved = await onUpload(file, photo_type, undefined, timeline_slot ?? undefined);
-    if (saved !== true) return;
-    showFile(null);
-    setWasCompressed(false);
-    if (fileInput.current) fileInput.current.value = "";
+    if (chosen.length === 0) return;
+    const failed = await onUpload(chosen.map((p) => p.file), spot);
+    keepOnly(picked.filter((p) => failed.includes(p.file) || !chosen.includes(p)));
   }
 
+  const { dragging, dropProps } = usePhotoDrop({ onFiles: (files) => void addFiles(files), disabled: busy });
+
   return (
-    <form onSubmit={handleSubmit} className="flex flex-col gap-4 bg-white border border-[#dbe0d9] rounded-[16px] p-6">
-      <div className="flex flex-col gap-2">
-        <label htmlFor="photo_file" className="font-body font-semibold text-[13px] text-[#423926]">
-          Photo
-        </label>
-        <input
-          ref={fileInput}
-          id="photo_file"
-          type="file"
-          accept="image/jpeg,image/png,image/webp,image/gif"
-          onChange={handleFileChange}
-          className="font-body text-[13px] file:mr-3 file:cursor-pointer file:rounded-[6px] file:border file:border-[#dbe0d9] file:bg-white file:px-3 file:py-[6px] file:font-display file:font-bold file:text-[12px] file:text-[#423926] file:uppercase hover:file:border-[#b7a78c] file:transition-colors"
-        />
-        <p className="font-body text-[12px] text-[#b7a78c]">JPEG, PNG, WebP, or GIF only.</p>
-        {compressing && (
-          <p className="font-body text-[12px] text-[#596155]">Compressing image to fit the 5MB limit…</p>
-        )}
-        {wasCompressed && !compressing && (
-          <p className="font-body text-[12px] text-[#2c4a34]">
-            Image was over 5MB, so it was automatically compressed.
-          </p>
-        )}
-        {fileError && <p className="font-body text-[12px] text-red-600">{fileError}</p>}
-      </div>
-      {previewUrl && (
-        <div className="w-32 h-32 rounded-[8px] overflow-hidden bg-[#b7a78c]">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={previewUrl} alt="Preview" className="w-full h-full object-cover" />
+    <form onSubmit={handleSubmit} className="rounded-[16px] border border-[#dbe0d9] bg-white p-6">
+      <div className={renderPreview ? "grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,5fr)]" : ""}>
+        <div className="flex flex-col gap-4">
+          <h4 className="font-display text-[16px] font-bold text-[#423926]">Upload photos</h4>
+          <div
+            {...dropProps}
+            className={`flex flex-col items-center gap-3 rounded-[12px] border-2 border-dashed px-4 py-6 text-center transition-colors ${dragging ? "border-[#2c4a34] bg-[#f0f5ee]" : "border-[#dbe0d9]"}`}
+          >
+            <ChoosePhotoButton onFiles={(files) => void addFiles(files)} multiple={!single} disabled={busy} accept={ALLOWED_TYPES.join(",")}>
+              {single ? `Choose ${spot.placement === "logo" ? "a logo" : "a photo"}` : "Choose photos"}
+            </ChoosePhotoButton>
+            <p className="font-body text-[12px] text-[#596155]">{reading ? "Getting it ready…" : single ? "or drag it here" : "or drag them here"}</p>
+          </div>
+          {error && (
+            <p role="alert" className="font-body text-[12px] text-red-700">
+              {error}
+            </p>
+          )}
+
+          {chosen.length > 0 && (
+            <ul aria-label="Chosen photos" className="flex flex-wrap gap-2">
+              {chosen.map((photo) => (
+                <li key={photo.url} className="relative h-16 w-16 overflow-hidden rounded-[8px] bg-[#efe9dc]">
+                  {/* eslint-disable-next-line @next/next/no-img-element -- a file from this computer */}
+                  <img src={photo.url} alt={photo.file.name} className={`h-full w-full ${spot.placement === "logo" ? "object-contain" : "object-cover"}`} />
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => keepOnly(picked.filter((p) => p !== photo))}
+                    aria-label={`Remove ${photo.file.name}`}
+                    className="absolute right-1 top-1 flex h-5 w-5 items-center justify-center rounded-full bg-[#253022]/80 text-[12px] leading-none text-white hover:bg-[#253022] cursor-pointer"
+                  >
+                    ×
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+
+          <FormField label="Location" id="photo_spot" as="select" value={spotKey(spot)} onChange={(e) => setSpot(spotFromKey(e.target.value) ?? spot)}>
+            {allSpots().map((option) => (
+              <option key={spotKey(option)} value={spotKey(option)}>
+                {spotLabel(option)}
+              </option>
+            ))}
+          </FormField>
+
+          {single && picked.length > 1 && (
+            <p className="font-body text-[12px] text-amber-800">Only one photo fits here, so just the first will be added.</p>
+          )}
+          {occupied && (
+            <p className="font-body text-[12px] text-amber-800">
+              {spot.placement === "logo" ? "This replaces the logo they have now." : `This replaces the ${name} they have now, which moves to the gallery.`}
+            </p>
+          )}
+          <button
+            type="submit"
+            disabled={chosen.length === 0 || busy}
+            className="self-start rounded-[8px] bg-[#2c4a34] px-6 py-[10px] font-display text-[13px] font-bold uppercase text-white transition-colors hover:bg-[#253022] cursor-pointer disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            {uploading ? "Adding…" : chosen.length > 1 ? `Add ${countLabel(chosen.length, "photo", "photos")} to listing` : "Add to listing"}
+          </button>
         </div>
-      )}
-      <div className="flex gap-3">
-        <FormField
-          label="Spot"
-          id="photo_spot"
-          as="select"
-          value={spotKey(spot)}
-          onChange={(e) => setSpot(spotFromKey(e.target.value) ?? spot)}
-          className="flex-1"
-        >
-          {allSpots().map((option) => (
-            <option key={spotKey(option)} value={spotKey(option)}>
-              {spotLabel(option)}
-            </option>
-          ))}
-        </FormField>
+        {renderPreview?.(spot, chosen)}
       </div>
-      {occupied && (
-        <p className="font-body text-[12px] text-amber-800">
-          This business already has a {spotLabel(spot).toLowerCase()}. Uploading moves that one to the gallery.
-        </p>
-      )}
-      <button
-        type="submit"
-        disabled={!file || uploading || compressing}
-        className="self-start bg-[#2c4a34] rounded-[8px] px-6 py-[10px] font-display font-bold text-[13px] text-white uppercase hover:bg-[#253022] transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
-      >
-        {compressing ? "Compressing..." : uploading ? "Uploading..." : "Upload Photo"}
-      </button>
     </form>
   );
 }
