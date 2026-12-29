@@ -63,7 +63,7 @@ function ApprovedPhotoPicker({ spot, photos }: { spot: SingleSpot; photos: Owner
       {open && (
         <div id={listId} className="flex flex-col gap-2">
           <p id={hintId} className="font-body text-[12px] text-[#596155]">
-            Choosing a photo moves it here.{takesFromASpot && " A photo from another spot leaves that spot empty."}
+            Choosing a photo moves it here.{takesFromASpot && " A photo used somewhere else leaves that location empty."}
           </p>
           <ul aria-label={`Approved photos for the ${spotLabel(spot).toLowerCase()}`} className="grid grid-cols-3 gap-2 sm:grid-cols-4">
             {photos.map((photo) => {
@@ -185,7 +185,7 @@ export default function PhotoSpot({
       {...dropProps}
       className={`flex scroll-mt-28 flex-col gap-3 rounded-[12px] border p-4 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#2c4a34] ${
         dragging ? "border-[#2c4a34] bg-[#f0f5ee]" : "border-[#dbe0d9] bg-white"
-      } ${className}`}
+      } ${/* Room for the preview of the listing. */ uploads.drafts.length > 0 ? "md:col-span-2" : ""} ${className}`}
     >
       <div>
         <Heading id={headingId} className="font-display text-[16px] font-bold text-[#423926]">

@@ -186,6 +186,8 @@ Owner sees: In review · Approved (in its spot) · Not approved ("We've emailed 
 | Milestone 1–3 photo | one each, Premium only | `timeline` + `timeline_slot` |
 | Gallery | any number; a plain upload goes here | `gallery` |
 
+- **Live preview.** Picking a photo shows the real listing with it in place before it's sent (`ListingPhotoPreview`, on the owner's pages through `OwnerDraftPreview` and in the admin upload box). `ListingFrame` draws the public page's own `ListingSections` through a portal into a blank `<iframe>` 1280 or 390 px wide, scaled to fit, because the page's styles follow the window's width. `withDrafts` in `lib/listing/photoPreview.ts` places the photos as saving would.
+- People see "location", never "spot"; the code still says spot. `allSpots` and `singleSpotsFor` run from the top of the listing down, logo first.
 - `components/photos/PhotoGuide.tsx` is the photo guide above the spots, on `/dashboard/photos` and in the wizard. Tessa approved its wording.
 - `components/photos/PhotoSpot.tsx` is one spot: its name and one line about it, the approved photo (Move, Replace photo, Delete) or a place to add one, and the newest photo sent for it while it's in review (or why it wasn't approved). `PhotoSpotsBoard` is every spot, then the gallery, then other photos in review and not approved; it's the photos page and the wizard's photos step. The wizard's "Meet the owner" and timeline steps show single spots.
 - They all read `PhotoSpotsProvider`, which loads the owner's photos once and does uploads, moves and deletes. Which photo shows where is `arrangePhotos` in `lib/photos/spots.ts` (pure and tested): each photo shows exactly once.

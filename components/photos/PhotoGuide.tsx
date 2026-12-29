@@ -1,19 +1,18 @@
 import Image from "next/image";
 import SupportLink from "@/components/listing/SupportLink";
 
+/** Short, and in the order they show on the listing (Tessa, Dec 2026). */
 const NEEDS = [
-  { title: "A main photo.", text: "Your shop, your work, or you doing what you do. Wide photos look best here." },
-  { title: "A photo of you.", text: "People like to know who they're supporting. You with your team is great too." },
-  {
-    title: "At least 5 gallery photos. 10 or more is ideal, and even more is best.",
-    text: "This is your chance to showcase what you do: your space, your products, your work in progress. They scroll across your listing.",
-  },
-  { title: "Your logo, if you have one.", text: "It gets its own spot beside your business name." },
+  { title: "Your logo, if you have one.", text: "" },
+  { title: "A main photo.", text: "Your shop, your work, or you doing what you do." },
+  { title: "At least 5 gallery photos.", text: "10 or more is ideal, and even more is best. Showcase what you do!" },
+  { title: "A photo of you.", text: "People like to know who they're supporting." },
 ];
 
 const WORKS_WELL = [
   "Photos taken by a photographer, or ones that look like they were",
   "Sharp and well lit, with your business as the main thing in the picture",
+  "A wide photo for your main photo",
   "The full-size original file",
   "Real photos of your own business",
 ];
@@ -60,7 +59,7 @@ export default function PhotoGuide({ headingLevel }: { headingLevel: 2 | 3 }) {
           Photos for your listing
         </Heading>
         <p className="mt-1 font-body text-[14px] leading-[1.5] text-[#423926]">
-          Photos are the first thing people notice, so every listing on Check Local First uses high-quality, professional photos. Here&apos;s what yours needs:
+          Every listing uses high-quality, professional photos. Here&apos;s what yours needs:
         </p>
       </div>
 
@@ -80,14 +79,21 @@ export default function PhotoGuide({ headingLevel }: { headingLevel: 2 | 3 }) {
         ))}
       </div>
 
-      <div className="grid gap-5 md:grid-cols-2">
-        <GuideList title="What works well:" items={WORKS_WELL} />
-        <GuideList title="Please leave out:" items={LEAVE_OUT} />
-      </div>
+      {/* Closed to start with: a busy owner sees what's needed and gets going (Tessa, Dec 2026). */}
+      <details className="group">
+        <summary className="cursor-pointer font-body text-[14px] font-semibold text-[#2c4a34] underline">Photo tips: what works well and what to leave out</summary>
+        <div className="mt-4 flex flex-col gap-5">
+          <div className="grid gap-5 md:grid-cols-2">
+            <GuideList title="What works well:" items={WORKS_WELL} />
+            <GuideList title="Please leave out:" items={LEAVE_OUT} />
+          </div>
+    
+          <p className="font-body text-[14px] leading-[1.5] text-[#423926]">
+            No storefront? Show your booth, your tools, or a finished job. Photos from your own website or Instagram are fine, as long as they&apos;re yours to use.
+          </p>
+        </div>
+      </details>
 
-      <p className="font-body text-[14px] leading-[1.5] text-[#423926]">
-        No storefront? Show your booth, your tools, or a finished job. Photos from your own website or Instagram are fine, as long as they&apos;re yours to use.
-      </p>
       <p className="font-body text-[14px] leading-[1.5] text-[#423926]">
         Don&apos;t have professional photos yet? We can come take them for you.{" "}
         <SupportLink subject="Photos for my listing">Email us to set it up</SupportLink>.

@@ -1,52 +1,89 @@
 // @vitest-environment jsdom
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import FileUpload from "./FileUpload";
 
+vi.mock("@/lib/compressImage", async (importOriginal) => ({ ...(await importOriginal<object>()), describePhoto: vi.fn().mockResolvedValue(null) }));
+
+let made = 0;
+beforeEach(() => {
+  made = 0;
+  vi.spyOn(URL, "createObjectURL").mockImplementation(() => `blob:${++made}`);
+  vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => {});
+});
 afterEach(cleanup);
 
-const file = () => new File(["x"], "shop.jpg", { type: "image/jpeg" });
+const file = (name = "shop.jpg", type = "image/jpeg") => new File(["x"], name, { type });
 
-async function choose(input: HTMLElement) {
+async function choose(label: string, ...files: File[]) {
   await act(async () => {
-    fireEvent.change(input, { target: { files: [file()] } });
+    fireEvent.change(screen.getByLabelText(label), { target: { files } });
   });
 }
-
-async function submit() {
+async function submit(name = "Add to listing") {
   await act(async () => {
-    fireEvent.click(screen.getByRole("button", { name: "Upload Photo" }));
+    fireEvent.click(screen.getByRole("button", { name }));
   });
 }
+const setLocation = (value: string) => fireEvent.change(screen.getByLabelText("Location"), { target: { value } });
 
 describe("FileUpload", () => {
-  it("sends the chosen spot, then empties itself once the photo is saved", async () => {
-    const onUpload = vi.fn().mockResolvedValue(true);
+  it("sends the photo to the chosen location, then empties itself once it's saved", async () => {
+    const onUpload = vi.fn().mockResolvedValue([]);
     render(<FileUpload onUpload={onUpload} uploading={false} />);
-    await choose(screen.getByLabelText("Photo"));
-    fireEvent.change(screen.getByLabelText("Spot"), { target: { value: "timeline-2" } });
+    setLocation("timeline-2");
+    const photo = file();
+    await choose("Choose a photo", photo);
+    expect(screen.getByAltText("shop.jpg")).toBeTruthy();
     await submit();
 
-    expect(onUpload).toHaveBeenCalledWith(expect.any(File), "timeline", undefined, 2);
+    expect(onUpload).toHaveBeenCalledWith([photo], { placement: "timeline", slot: 2 });
     // Nothing left to send twice.
-    expect(screen.getByRole("button", { name: "Upload Photo" })).toHaveProperty("disabled", true);
-    expect(screen.queryByAltText("Preview")).toBeNull();
-    expect(screen.getByLabelText("Photo")).toHaveProperty("value", "");
+    expect(screen.getByRole("button", { name: "Add to listing" })).toHaveProperty("disabled", true);
+    expect(screen.queryByAltText("shop.jpg")).toBeNull();
   });
 
-  it("keeps the photo when the upload failed, to try again", async () => {
-    const onUpload = vi.fn().mockResolvedValue(false);
-    render(<FileUpload onUpload={onUpload} uploading={false} />);
-    await choose(screen.getByLabelText("Photo"));
-    await submit();
-    expect(onUpload).toHaveBeenCalledWith(expect.any(File), "gallery", undefined, undefined);
-    expect(screen.getByRole("button", { name: "Upload Photo" })).toHaveProperty("disabled", false);
+  it("keeps only the photos that weren't saved, to try again", async () => {
+    const [a, b] = [file("a.jpg"), file("b.jpg")];
+    render(<FileUpload onUpload={vi.fn().mockResolvedValue([b])} uploading={false} />);
+    await choose("Choose photos", a, b);
+    await submit("Add 2 photos to listing");
+    expect(screen.queryByAltText("a.jpg")).toBeNull();
+    expect(screen.getByAltText("b.jpg")).toBeTruthy();
   });
 
-  it("says when the chosen spot already has a photo, which then moves to the gallery", () => {
-    render(<FileUpload onUpload={vi.fn()} uploading={false} existingPhotos={[{ photo_type: "listing", timeline_slot: null }]} />);
-    expect(screen.queryByText(/already has a/)).toBeNull();
-    fireEvent.change(screen.getByLabelText("Spot"), { target: { value: "main" } });
-    expect(screen.getByText("This business already has a main photo. Uploading moves that one to the gallery.")).toBeTruthy();
+  it("previews the chosen photos in their location, with the logo first in the list", async () => {
+    const renderPreview = vi.fn(() => null);
+    render(<FileUpload onUpload={vi.fn()} uploading={false} renderPreview={renderPreview} />);
+    expect(screen.getByLabelText("Location").querySelector("option")?.textContent).toBe("Logo");
+    await choose("Choose photos", file("a.jpg"), file("b.jpg"));
+    expect(renderPreview).toHaveBeenLastCalledWith({ placement: "gallery" }, [expect.objectContaining({ url: "blob:1" }), expect.objectContaining({ url: "blob:2" })]);
+    setLocation("main");
+    expect(renderPreview).toHaveBeenLastCalledWith({ placement: "main" }, [expect.objectContaining({ url: "blob:1" })]);
+    expect(screen.getByText("Only one photo fits here, so just the first will be added.")).toBeTruthy();
+  });
+
+  it("says what happens to the photo or logo already there", () => {
+    render(
+      <FileUpload
+        onUpload={vi.fn()}
+        uploading={false}
+        existingPhotos={[
+          { photo_type: "listing", timeline_slot: null },
+          { photo_type: "logo", timeline_slot: null },
+        ]}
+      />
+    );
+    expect(screen.queryByText(/This replaces/)).toBeNull();
+    setLocation("main");
+    expect(screen.getByText("This replaces the main photo they have now, which moves to the gallery.")).toBeTruthy();
+    setLocation("logo");
+    expect(screen.getByText("This replaces the logo they have now.")).toBeTruthy();
+  });
+
+  it("says which files work when one doesn't", async () => {
+    render(<FileUpload onUpload={vi.fn()} uploading={false} />);
+    await choose("Choose photos", file("notes.pdf", "application/pdf"));
+    expect(screen.getByRole("alert").textContent).toBe("Only JPEG, PNG, WebP or GIF photos work here.");
   });
 });

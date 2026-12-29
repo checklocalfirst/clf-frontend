@@ -1,9 +1,10 @@
 "use client";
 
 import { useRef, useState, type KeyboardEvent } from "react";
-import { countLabel, uploadResultMessage, type SingleSpot } from "@/lib/photos/model";
+import { countLabel, GALLERY_SPOT, uploadResultMessage, type SingleSpot } from "@/lib/photos/model";
 import { MAX_PENDING_PHOTOS } from "@/lib/photos/ownerPhotos";
 import { useUploadQueue } from "@/lib/photos/useUploadQueue";
+import OwnerDraftPreview from "./OwnerDraftPreview";
 import PhotoDropzone from "./PhotoDropzone";
 import { usePhotoSpots } from "./PhotoSpotsProvider";
 import UploadQueueItem from "./UploadQueueItem";
@@ -44,7 +45,15 @@ export function useOwnerUploads(spot?: SingleSpot) {
     announce(text);
   }
 
+  // Full size for the one big photo; the gallery's small copies are plenty, and lighter.
+  const drafts = queue.items.flatMap((item) => {
+    const url = spot ? item.fullUrl : item.previewUrl;
+    return url && item.state !== "blocked" ? [{ url, width: item.details?.width ?? null, height: item.details?.height ?? null }] : [];
+  });
+
   return {
+    spot: spot ?? GALLERY_SPOT,
+    drafts,
     queue,
     message,
     publishes,
@@ -89,6 +98,7 @@ export function UploadQueuePanel({ uploads, listLabel }: { uploads: OwnerUploads
             <UploadQueueItem
               key={item.key}
               item={item}
+              logo={uploads.spot.placement === "logo"}
               busy={queue.uploading}
               onCaptionChange={(caption) => queue.setCaption(item.key, caption)}
               onRemove={() => queue.remove(item.key)}
@@ -97,6 +107,8 @@ export function UploadQueuePanel({ uploads, listLabel }: { uploads: OwnerUploads
           ))}
         </ul>
       )}
+
+      {uploads.drafts.length > 0 && <OwnerDraftPreview spot={uploads.spot} drafts={uploads.drafts} />}
 
       {overLimit && (
         <p className="font-body text-[13px] text-amber-800">

@@ -20,6 +20,7 @@ export function ChoosePhotoButton({
   accessibleLabel,
   describedBy,
   className = primaryLabelCls,
+  accept = PHOTO_ACCEPT,
 }: {
   children: string;
   onFiles: (files: File[]) => void;
@@ -29,6 +30,7 @@ export function ChoosePhotoButton({
   accessibleLabel?: string;
   describedBy?: string;
   className?: string;
+  accept?: string;
 }) {
   const inputId = useId();
   return (
@@ -36,7 +38,7 @@ export function ChoosePhotoButton({
       <input
         id={inputId}
         type="file"
-        accept={PHOTO_ACCEPT}
+        accept={accept}
         multiple={multiple}
         disabled={disabled}
         aria-label={accessibleLabel}

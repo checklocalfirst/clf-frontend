@@ -22,9 +22,16 @@ vi.mock("@/lib/auth", () => ({
   // useApiResource follows who is signed in.
   useAuth: () => ({ user: { user_id: "admin-1", access_token: "admin-token" } }),
 }));
-vi.mock("@/components/dashboard/AdminBusinessContext", () => ({ useAdminBusiness: () => ({ business: { id: 12, name: "Juniper Lane" } }) }));
+vi.mock("@/components/dashboard/AdminBusinessContext", () => ({ useAdminBusiness: () => ({ business: { id: 12, name: "Juniper Lane", services: [] } }) }));
 vi.mock("@/lib/compressImage", async (importOriginal) => ({ ...(await importOriginal<object>()), describePhoto: vi.fn().mockResolvedValue(null) }));
 vi.mock("@/lib/admin/photos", async (importOriginal) => ({ ...(await importOriginal<typeof import("@/lib/admin/photos")>()), ...api }));
+vi.mock("@/lib/admin/discounts", () => ({ listBusinessDiscounts: vi.fn().mockResolvedValue([]) }));
+// Draws the whole listing; it has its own tests. Here: the photos it's given, in order.
+vi.mock("@/components/listing/ListingPhotoPreview", () => ({
+  default: ({ photos, adding }: { photos: { photo_url: string; photo_type: string }[]; adding: boolean }) => (
+    <p data-testid="preview">{`${adding ? "adding" : "now"}: ${photos.map((p) => `${p.photo_type} ${p.photo_url}`).join(", ")}`}</p>
+  ),
+}));
 
 function photo(overrides: Partial<AdminPhoto>): AdminPhoto {
   return {
@@ -86,8 +93,8 @@ function dragData(id: number) {
 }
 
 describe("AdminBusinessPhotosPage", () => {
-  it("lays the photos out like the listing: main photo, gallery in order, owner photo, timeline", () => {
-    const board = ["Main photo", "Gallery (3)", "Owner photo", "Timeline", "Not on the listing (2)"];
+  it("lays the photos out like the listing: logo, main photo, gallery in order, owner photo, timeline", () => {
+    const board = ["Logo", "Main photo", "Gallery (3)", "Owner photo", "Timeline", "Not on the listing (2)"];
     const headings = screen.getAllByRole("heading", { level: 4 }).map((h) => h.textContent ?? "");
     expect(headings.filter((heading) => board.includes(heading))).toEqual(board);
     expect(screen.getByRole("img", { name: "Main photo" })).toBeTruthy();
@@ -213,6 +220,29 @@ describe("AdminBusinessPhotosPage", () => {
     });
     expect(api.uploadPhoto).not.toHaveBeenCalled();
     expect(screen.getByText("That isn't a photo this page can use. Drop a JPEG, PNG, WebP or GIF image.")).toBeTruthy();
+  });
+
+  it("shows several chosen photos on the listing before adding them, then adds them all", async () => {
+    vi.spyOn(URL, "createObjectURL").mockReturnValueOnce("blob:a").mockReturnValueOnce("blob:b");
+    vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => {});
+    api.uploadPhoto.mockResolvedValueOnce(photo({ id: 30 })).mockResolvedValueOnce(photo({ id: 31 }));
+    expect(screen.getByTestId("preview").textContent).toMatch(/^now: listing/);
+
+    const files = ["a.jpg", "b.jpg"].map((name) => new File([new Uint8Array(10)], name, { type: "image/jpeg" }));
+    await act(async () => {
+      fireEvent.change(screen.getByLabelText("Choose photos"), { target: { files } });
+    });
+    expect(api.uploadPhoto).not.toHaveBeenCalled();
+    expect(screen.getByTestId("preview").textContent).toMatch(/^adding: .*gallery blob:a, gallery blob:b$/);
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Add 2 photos to listing" }));
+    });
+    expect(api.uploadPhoto.mock.calls.map((call) => [(call[2] as File).name, call[3], call[4]])).toEqual([
+      ["a.jpg", "gallery", 3],
+      ["b.jpg", "gallery", 4],
+    ]);
+    expect(screen.getByTestId("preview").textContent).toMatch(/^now:/);
   });
 
   it("asks before hiding a live photo, and only hides it once confirmed", async () => {

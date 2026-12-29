@@ -39,6 +39,9 @@ vi.mock("@/lib/compressImage", async (importOriginal) => ({
   preparePhotoForUpload: mocks.preparePhotoForUpload,
 }));
 
+// The live preview draws the whole listing; it has its own tests.
+vi.mock("./OwnerDraftPreview", () => ({ default: ({ spot, drafts }: { spot: { placement: string }; drafts: unknown[] }) => <p>{`Preview of ${drafts.length} in ${spot.placement}`}</p> }));
+
 function file(name: string): File {
   return new File([new Uint8Array(10)], name, { type: "image/jpeg" });
 }
@@ -166,13 +169,13 @@ describe("OwnerPhotosManager", () => {
 describe("photo spots", () => {
   it("shows the main photo and owner portrait with a line about each, and the milestones only on Premium", async () => {
     await renderPage();
-    expect(spot("Main photo").getByText("The first photo people see: on your card in search and at the top of your listing.")).toBeTruthy();
-    expect(spot("Owner portrait").getByText('A photo of you, shown next to "Meet the owner".')).toBeTruthy();
+    expect(spot("Main photo").getByText("The big photo at the top of your listing, and on your card in search.")).toBeTruthy();
+    expect(spot("Owner portrait").getByText('You, next to your story.')).toBeTruthy();
     expect(screen.queryByRole("region", { name: "Milestone 1 photo" })).toBeNull();
     cleanup();
 
     await renderPage({ premium: true });
-    for (const n of [1, 2, 3]) expect(spot(`Milestone ${n} photo`).getByText(`Shown with milestone ${n} of your story.`)).toBeTruthy();
+    for (const n of [1, 2, 3]) expect(spot(`Milestone ${n} photo`).getByText(`With milestone ${n} of your story.`)).toBeTruthy();
   });
 
   it("shows each photo once: in its spot, as the spot's photo in review, in the gallery or in a list", async () => {
@@ -380,12 +383,12 @@ describe("moving approved photos", () => {
     expect(fromMilestone.getAttribute("aria-describedby")).toBeTruthy();
     expect(within(fromMilestone).getByText("Now: Milestone 1")).toBeTruthy();
     expect(within(screen.getByRole("button", { name: "Use as owner portrait: Patio" })).getByText("Now: Gallery")).toBeTruthy();
-    expect(screen.getByText("Choosing a photo moves it here. A photo from another spot leaves that spot empty.")).toBeTruthy();
+    expect(screen.getByText("Choosing a photo moves it here. A photo used somewhere else leaves that location empty.")).toBeTruthy();
 
     await act(async () => {
       fireEvent.click(fromMilestone);
     });
-    expect(screen.getByRole("status").textContent).toBe("Now your owner portrait. The milestone 1 photo spot is empty now.");
+    expect(screen.getByRole("status").textContent).toBe("Now your owner portrait. The milestone 1 photo location is empty now.");
     expect(spot("Milestone 1 photo").getByLabelText("Choose a photo for milestone 1")).toBeTruthy();
   });
 

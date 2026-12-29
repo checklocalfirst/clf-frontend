@@ -29,12 +29,15 @@ function ProgressBar({ value, label }: { value: number; label: string }) {
 /** One picked photo: its thumbnail, what's happening to it, and what the owner can do. */
 export default function UploadQueueItem({
   item,
+  logo = false,
   busy,
   onCaptionChange,
   onRemove,
   onRetry,
 }: {
   item: UploadItem;
+  /** A logo is shown whole, and needs no caption. */
+  logo?: boolean;
   /** A batch is uploading: editing and removing wait until it's done. */
   busy: boolean;
   onCaptionChange: (caption: string) => void;
@@ -48,7 +51,8 @@ export default function UploadQueueItem({
         src={item.previewUrl}
         alt={`Preview of ${item.name}`}
         sizes="96px"
-        className="aspect-square w-24 flex-shrink-0 rounded-[8px]"
+        className="aspect-square w-24 flex-shrink-0 self-start rounded-[8px]"
+        fit={logo ? "contain" : "cover"}
       />
       <div className="flex min-w-0 flex-1 flex-col gap-2">
         <p className="truncate font-body text-[13px] font-semibold text-[#423926]" title={item.name}>
@@ -69,7 +73,7 @@ export default function UploadQueueItem({
           </p>
         ))}
 
-        {(state === "ready" || state === "failed") && (
+        {!logo && (state === "ready" || state === "failed") && (
           <FormField
             label="Caption (optional)"
             id={`${item.key}-caption`}

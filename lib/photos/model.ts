@@ -127,11 +127,11 @@ export function milestoneSpot(slot: TimelineSlot): SingleSpot {
 }
 
 /**
- * Every spot, in the order admin pages list them. Admins can use the milestones on any
+ * Every spot, from the top of the listing down, as admin pages list them. Admins can use the milestones on any
  * listing (owners only on Premium).
  */
 export function allSpots(): PhotoSpot[] {
-  return [MAIN_SPOT, FEATURE_SPOT, PORTRAIT_SPOT, LOGO_SPOT, GALLERY_SPOT, ...TIMELINE_SLOTS.map(milestoneSpot)];
+  return [LOGO_SPOT, MAIN_SPOT, FEATURE_SPOT, GALLERY_SPOT, PORTRAIT_SPOT, ...TIMELINE_SLOTS.map(milestoneSpot)];
 }
 
 const PHOTO_TYPE_BY_PLACEMENT: Record<PhotoPlacement, PhotoType> = { main: "listing", portrait: "owner", feature: "feature", logo: "logo", gallery: "gallery", timeline: "timeline" };
@@ -146,9 +146,9 @@ export function spotOfPhotoType(type: PhotoType, slot: number | null | undefined
   return spotOf({ placement: placementFromPhotoType(type), timeline_slot: isTimelineSlot(slot) ? slot : null });
 }
 
-/** The single spots a listing has, in page order: main photo, feature photo, owner portrait, logo, then the milestones (Premium). */
+/** The single spots a listing has, from the top of the listing down: logo, main photo, feature photo, owner portrait, then the milestones (Premium). */
 export function singleSpotsFor(premium: boolean): SingleSpot[] {
-  return [MAIN_SPOT, FEATURE_SPOT, PORTRAIT_SPOT, LOGO_SPOT, ...(premium ? TIMELINE_SLOTS.map(milestoneSpot) : [])];
+  return [LOGO_SPOT, MAIN_SPOT, FEATURE_SPOT, PORTRAIT_SPOT, ...(premium ? TIMELINE_SLOTS.map(milestoneSpot) : [])];
 }
 
 export function isSingleSpot(spot: PhotoSpot): spot is SingleSpot {
@@ -208,17 +208,17 @@ export function replacePhotoLabel(spot: SingleSpot): string {
 export function spotHelp(spot: PhotoSpot): string {
   switch (spot.placement) {
     case "main":
-      return "The first photo people see: on your card in search and at the top of your listing.";
+      return "The big photo at the top of your listing, and on your card in search.";
     case "portrait":
-      return 'A photo of you, shown next to "Meet the owner".';
+      return "You, next to your story.";
     case "feature":
-      return 'Shown next to "About": the outside of your shop, or anything else you want to show off. Until you choose one, your first gallery photo shows there.';
+      return "Next to About. The outside of your shop works well.";
     case "logo":
-      return "Optional. If you have a logo, it shows in a small circle beside your business name.";
+      return "Beside your business name. Optional.";
     case "timeline":
-      return `Shown with milestone ${spot.slot} of your story.`;
+      return `With milestone ${spot.slot} of your story.`;
     case "gallery":
-      return "At least 5 photos of your space, your products and your work. 10 or more is ideal.";
+      return "Your space, products and work. At least 5; 10 or more is ideal.";
   }
 }
 
