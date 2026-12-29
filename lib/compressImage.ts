@@ -42,6 +42,12 @@ export const PHOTO_SIZE_RULES = {
 } as const;
 
 /**
+ * A logo shows about 110 px wide, so much smaller files than photos are fine (many owners
+ * only have a small one), and there's no "quite small" warning above the minimum.
+ */
+export const LOGO_SIZE_RULES = { minLongSide: 200, recommendedLongSide: 200, maxLongSide: MAX_IMAGE_DIMENSION } as const;
+
+/**
  * The file input's accept list for listing photos. Leaving HEIC out on purpose makes
  * iPhones hand the page a JPEG copy when a photo is picked from the library.
  */
@@ -53,8 +59,8 @@ export const IMAGE_MESSAGES = {
   unreadable: "We couldn't open this photo. Save it as a JPEG and try again.",
   noCanvas: "This browser can't prepare photos for upload. Try another browser, or upload from your phone.",
   stillTooLarge: "This image is still too large after compression. Please choose a smaller file.",
-  tooSmall: (w: number, h: number) =>
-    `This photo is too small (${w} × ${h} px). Choose one at least ${PHOTO_SIZE_RULES.minLongSide} px on its longest side.`,
+  tooSmall: (w: number, h: number, min: number = PHOTO_SIZE_RULES.minLongSide) =>
+    `This photo is too small (${w} × ${h} px). Choose one at least ${min} px on its longest side.`,
   small: (w: number, h: number) =>
     `This photo is quite small (${w} × ${h} px), so it may look blurry on big screens. Photos ${PHOTO_SIZE_RULES.recommendedLongSide} px or larger look best.`,
 } as const;
@@ -274,7 +280,11 @@ export interface PreparedPhoto {
  * Checks and prepares one listing photo. Throws ImageCheckError, with a message for the
  * person, when the photo can't be used (wrong type, HEIC this browser can't read, too small).
  */
-export async function preparePhotoForUpload(file: File, maxBytes = MAX_UPLOAD_BYTES): Promise<PreparedPhoto> {
+export async function preparePhotoForUpload(
+  file: File,
+  maxBytes = MAX_UPLOAD_BYTES,
+  rules: typeof PHOTO_SIZE_RULES | typeof LOGO_SIZE_RULES = PHOTO_SIZE_RULES
+): Promise<PreparedPhoto> {
   const heic = isHeic(file);
   if (!heic && !isAcceptedPhotoType(file)) throw new ImageCheckError(IMAGE_MESSAGES.wrongType);
   // Only createImageBitmap can read HEIC, and only in Safari; elsewhere ask for a JPEG.
@@ -290,16 +300,16 @@ export async function preparePhotoForUpload(file: File, maxBytes = MAX_UPLOAD_BY
   try {
     const { width, height } = image;
     const longSide = Math.max(width, height);
-    if (longSide < PHOTO_SIZE_RULES.minLongSide) throw new ImageCheckError(IMAGE_MESSAGES.tooSmall(width, height));
-    const warning = longSide < PHOTO_SIZE_RULES.recommendedLongSide ? IMAGE_MESSAGES.small(width, height) : null;
-    const resized = longSide > PHOTO_SIZE_RULES.maxLongSide;
+    if (longSide < rules.minLongSide) throw new ImageCheckError(IMAGE_MESSAGES.tooSmall(width, height, rules.minLongSide));
+    const warning = longSide < rules.recommendedLongSide ? IMAGE_MESSAGES.small(width, height) : null;
+    const resized = longSide > rules.maxLongSide;
 
     if (!heic && !resized && file.size <= maxBytes) {
       const details = await detailsOf(image, file.name, width, height);
       return { file, width, height, warning, converted: false, resized: false, details };
     }
 
-    const target = scaleToFit(width, height, PHOTO_SIZE_RULES.maxLongSide);
+    const target = scaleToFit(width, height, rules.maxLongSide);
     const encoded = await encodeJpeg(image, target.width, target.height, maxBytes);
     return {
       file: asJpegFile(encoded.blob, file.name),

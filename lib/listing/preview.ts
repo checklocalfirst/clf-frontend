@@ -11,6 +11,7 @@ const PHOTO_TYPE_BY_PLACEMENT: Record<PhotoPlacement, PhotoType> = {
   main: "listing",
   portrait: "owner",
   feature: "feature",
+  logo: "logo",
   gallery: "gallery",
   timeline: "timeline",
 };

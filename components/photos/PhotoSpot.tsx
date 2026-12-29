@@ -97,16 +97,17 @@ function SpotRequest({ request, filled }: { request: OwnerPhoto; filled: boolean
   const { remove, nameOf } = usePhotoSpots();
   const name = nameOf(request);
   const pending = request.status === "pending";
+  const what = request.placement === "logo" ? "logo" : "photo";
   return (
     <div className="flex gap-3 rounded-[10px] bg-[#faf6e9] p-3">
-      <PhotoThumb src={request.preview_url} alt={name} sizes="80px" className="aspect-square w-16 flex-shrink-0 rounded-[6px]" />
+      <PhotoThumb src={request.preview_url} alt={name} sizes="80px" className="aspect-square w-16 flex-shrink-0 rounded-[6px]" fit={request.placement === "logo" ? "contain" : "cover"} />
       <div className="flex min-w-0 flex-col gap-1">
         <PhotoStatusBadge status={request.status} />
         <p className="font-body text-[13px] text-[#423926]">
           {pending
             ? filled
-              ? "Your new photo replaces this one once it's approved."
-              : "Your photo goes here once it's approved."
+              ? `Your new ${what} replaces this one once it's approved.`
+              : `Your ${what} goes here once it's approved.`
             : notApprovedHelp(request)}
         </p>
         <button type="button" onClick={() => remove(request)} aria-label={`Delete ${name}`} className={`${photoActionCls} self-start hover:text-red-700`}>
@@ -140,6 +141,7 @@ export default function PhotoSpot({
   const uploads = useOwnerUploads(spot);
   const key = spotKey(spot);
   const label = spotLabel(spot);
+  const isLogo = spot.placement === "logo";
   const headingId = `photo-spot-${key}`;
   const state = arrangement?.spots.find((s) => sameSpot(s.spot, spot));
   const photo = state?.photo ?? null;
@@ -197,14 +199,15 @@ export default function PhotoSpot({
       ) : photo ? (
         <div className="flex gap-3">
           <div {...photoDragProps(photo.id)} className="cursor-grab active:cursor-grabbing">
-            <PhotoThumb src={photo.preview_url} alt={nameOf(photo)} sizes="(min-width: 640px) 144px, 112px" className={thumbCls} framing={focusStyle(photo)} />
+            <PhotoThumb src={photo.preview_url} alt={nameOf(photo)} sizes="(min-width: 640px) 144px, 112px" className={thumbCls} framing={focusStyle(photo)} fit={isLogo ? "contain" : "cover"} />
           </div>
           <div className="flex min-w-0 flex-col gap-2">
             <PhotoStatusBadge status="approved" />
             {photo.caption && <p className="font-body text-[13px] text-[#423926]">{photo.caption}</p>}
-            <button type="button" onClick={() => adjust(photo)} aria-label={`Adjust ${nameOf(photo)}`} className="self-start rounded-[6px] border border-[#2c4a34] px-2 py-[3px] font-display font-bold text-[11px] uppercase text-[#2c4a34] hover:bg-[#f0f5ee] transition-colors cursor-pointer">
+            {/* A logo is always shown whole, so there's nothing to adjust. */}
+            {!isLogo && <button type="button" onClick={() => adjust(photo)} aria-label={`Adjust ${nameOf(photo)}`} className="self-start rounded-[6px] border border-[#2c4a34] px-2 py-[3px] font-display font-bold text-[11px] uppercase text-[#2c4a34] hover:bg-[#f0f5ee] transition-colors cursor-pointer">
               Adjust: zoom and move
-            </button>
+            </button>}
             <PhotoMoveMenu photo={photo} photoName={nameOf(photo)} />
             <ChoosePhotoButton
               onFiles={uploads.addFiles}
@@ -212,7 +215,7 @@ export default function PhotoSpot({
               accessibleLabel={replacePhotoLabel(spot)}
               className={`${photoActionCls} self-start`}
             >
-              Replace photo
+              {isLogo ? "Replace logo" : "Replace photo"}
             </ChoosePhotoButton>
             <button
               type="button"
@@ -228,7 +231,7 @@ export default function PhotoSpot({
         <div className="flex flex-col gap-2">
           {/* One photo waits for review at a time here; delete it to send a different one. */}
           {request?.status !== "pending" && (
-            <PhotoDropzone single={{ chooseLabel: choosePhotoLabel(spot) }} onFiles={uploads.addFiles} disabled={uploads.queue.uploading} />
+            <PhotoDropzone single={{ chooseLabel: choosePhotoLabel(spot), what: isLogo ? "logo" : "photo" }} onFiles={uploads.addFiles} disabled={uploads.queue.uploading} />
           )}
           {candidates.length > 0 && <ApprovedPhotoPicker spot={spot} photos={candidates} />}
         </div>

@@ -24,6 +24,7 @@ export function useOwnerUploads(spot?: SingleSpot) {
   const published = useRef(0);
   const queue = useUploadQueue({
     upload: uploaderFor(spot),
+    logo: spot?.placement === "logo",
     onUploaded: (photo) => {
       if (photo.status === "approved") published.current += 1;
       added(photo);

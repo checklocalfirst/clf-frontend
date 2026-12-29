@@ -93,13 +93,15 @@ export function moveTargets(photo: OwnerPhoto, spots: readonly SingleSpot[]): Ph
 
 /**
  * The photo list after the API moved `photoId` to `to`. Mirrors the database's rule
- * (migration 052): the approved photo that held a single spot moves to the gallery.
+ * (migration 052): the approved photo that held a single spot moves to the gallery. A
+ * replaced logo is taken down instead, without an email (074).
  */
 export function applyMove(photos: readonly OwnerPhoto[], photoId: number, to: PhotoSpot): OwnerPhoto[] {
   const columns = to.placement === "timeline" ? { placement: to.placement, timeline_slot: to.slot } : { placement: to.placement, timeline_slot: null };
   return photos.map((p) => {
     if (p.id === photoId) return { ...p, ...columns };
     if (isSingleSpot(to) && p.status === "approved" && sameSpot(spotOf(p), to)) {
+      if (to.placement === "logo") return { ...p, status: "rejected", review_emailed: false };
       return { ...p, placement: "gallery", timeline_slot: null };
     }
     return p;

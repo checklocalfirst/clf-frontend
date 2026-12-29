@@ -32,12 +32,13 @@ export function draftToDecision(photoId: number, draft: DecisionDraft): ReviewDe
     : { photo_id: photoId, decision: "approve", placement: spot.placement };
 }
 
-// Common reasons, worded for the owner (they're emailed as written; PLAN §10.3a copy rules).
+// Ready-made notes, emailed to the owner as written. They invite another photo and never
+// say what was wrong with this one (Tessa, Dec 2026).
 const QUICK_NOTES = [
-  { label: "Blurry", text: "The photo is blurry. Please try a sharper one." },
-  { label: "Too dark", text: "The photo is too dark. One taken in daylight or bright light will look much better." },
-  { label: "Text or logo", text: "Please use a photo without added text, logos, borders or filters." },
-  { label: "Off topic", text: "This photo doesn't show your business. Try your space, your products, or you at work." },
+  { label: "Photo guide", text: "We'd love a photo here that matches our photo guide. You can add one any time, or we can come take some for you." },
+  { label: "Without text", text: "We'd love a photo here without words or graphics on it, so your business is what people see first." },
+  { label: "Show the business", text: "We'd love a photo here of your space, your products, or you at work." },
+  { label: "Logo spot", text: "Your logo has its own spot now, beside your business name. We'd love a photo of your business here." },
 ];
 
 const DECISIONS: { value: DecisionDraft["decision"]; label: string; on: string }[] = [
@@ -143,6 +144,7 @@ export default function PhotoReviewCard({
             id={`placement-${photo.id}`}
             // The select starts on the owner's choice; this says which one it was.
             aria-describedby={`requested-${photo.id}`}
+            hint={draft.spot.placement === "main" ? "If this is a logo, choose Logo instead. The main photo is always a photo." : undefined}
             value={spotKey(draft.spot)}
             onChange={(e) => onChange({ ...draft, spot: spotFromKey(e.target.value) ?? draft.spot })}
           >
@@ -161,7 +163,7 @@ export default function PhotoReviewCard({
               label="Note to the owner (required)"
               id={noteField.id}
               error={noteField.error}
-              hint="Emailed to the owner. Say what to change."
+              hint="Emailed to the owner. Say what we'd love to see, not what was wrong."
               value={draft.note}
               maxLength={500}
               onChange={(e) => onChange({ ...draft, note: e.target.value })}

@@ -219,6 +219,6 @@ export function requestedSpot(photo: Pick<QueuedPhoto, "placement" | "timeline_s
  */
 export function reviewSpotsFor(photo: QueuedPhoto): PhotoSpot[] {
   const premium = photo.business.business_tier === "premium" || photo.placement === "timeline";
-  const [main, feature, portrait, ...milestones] = singleSpotsFor(premium);
-  return [main, feature, portrait, GALLERY_SPOT, ...milestones];
+  const [main, feature, portrait, logo, ...milestones] = singleSpotsFor(premium);
+  return [main, feature, portrait, logo, GALLERY_SPOT, ...milestones];
 }

@@ -19,6 +19,7 @@ import {
   spotLabel,
   GALLERY_SPOT,
   FEATURE_SPOT,
+  LOGO_SPOT,
   MAIN_SPOT,
   PORTRAIT_SPOT,
   type OwnerPhoto,
@@ -45,9 +46,9 @@ const basic = singleSpotsFor(false);
 const premium = singleSpotsFor(true);
 
 describe("spots", () => {
-  it("are the main photo, feature photo and portrait, plus three milestones on Premium", () => {
-    expect(basic.map(spotKey)).toEqual(["main", "feature", "portrait"]);
-    expect(premium.map(spotKey)).toEqual(["main", "feature", "portrait", "timeline-1", "timeline-2", "timeline-3"]);
+  it("are the main photo, feature photo, portrait and logo, plus three milestones on Premium", () => {
+    expect(basic.map(spotKey)).toEqual(["main", "feature", "portrait", "logo"]);
+    expect(premium.map(spotKey)).toEqual(["main", "feature", "portrait", "logo", "timeline-1", "timeline-2", "timeline-3"]);
   });
 
   it("round-trip through their keys, and refuse anything else", () => {
@@ -58,7 +59,7 @@ describe("spots", () => {
   });
 
   it("have owner-facing names and move wording", () => {
-    expect(premium.map(spotLabel)).toEqual(["Main photo", "Feature photo", "Owner portrait", "Milestone 1 photo", "Milestone 2 photo", "Milestone 3 photo"]);
+    expect(premium.map(spotLabel)).toEqual(["Main photo", "Feature photo", "Owner portrait", "Logo", "Milestone 1 photo", "Milestone 2 photo", "Milestone 3 photo"]);
     expect(moveLabel(MAIN_SPOT)).toBe("Use as main photo");
     expect(moveLabel(milestoneSpot(2))).toBe("Use for milestone 2");
     expect(moveLabel(GALLERY_SPOT)).toBe("Move to gallery");
@@ -71,6 +72,7 @@ describe("spots", () => {
       "Choose a main photo",
       "Choose a feature photo",
       "Choose an owner portrait",
+      "Choose your logo",
       "Choose a photo for milestone 1",
       "Choose a photo for milestone 2",
       "Choose a photo for milestone 3",
@@ -132,7 +134,7 @@ describe("photoNames", () => {
 
 describe("spots as stored (photo_type + timeline_slot)", () => {
   it("list every spot for admins, milestones included", () => {
-    expect(allSpots().map(spotLabel)).toEqual(["Main photo", "Feature photo", "Owner portrait", "Gallery", "Milestone 1 photo", "Milestone 2 photo", "Milestone 3 photo"]);
+    expect(allSpots().map(spotLabel)).toEqual(["Main photo", "Feature photo", "Owner portrait", "Logo", "Gallery", "Milestone 1 photo", "Milestone 2 photo", "Milestone 3 photo"]);
   });
 
   it("round-trip through the columns the API stores", () => {
@@ -164,6 +166,7 @@ describe("arrangePhotos", () => {
       ["main", 1, 3],
       ["feature", null, null],
       ["portrait", null, 5],
+      ["logo", null, null],
     ]);
     expect(gallery.map((p) => p.id)).toEqual([2]);
     expect(inReview.map((p) => p.id)).toEqual([4, 6]);
@@ -179,7 +182,7 @@ describe("arrangePhotos", () => {
   it("puts each milestone's photo in its own spot on Premium, and in the gallery list otherwise", () => {
     const photos = [photo(1, "approved", "timeline", 1), photo(2, "approved", "timeline", 2), photo(3, "pending", "timeline", 3)];
     const onPremium = arrangePhotos(photos, premium);
-    expect(onPremium.spots.slice(3).map((s) => [s.photo?.id ?? null, s.request?.id ?? null])).toEqual([
+    expect(onPremium.spots.slice(4).map((s) => [s.photo?.id ?? null, s.request?.id ?? null])).toEqual([
       [1, null],
       [2, null],
       [null, 3],
@@ -196,11 +199,12 @@ describe("moving", () => {
       "main",
       "feature",
       "portrait",
+      "logo",
       "timeline-1",
       "timeline-2",
       "timeline-3",
     ]);
-    expect(moveTargets(photo(1, "approved", "main"), basic).map(spotKey)).toEqual(["feature", "portrait", "gallery"]);
+    expect(moveTargets(photo(1, "approved", "main"), basic).map(spotKey)).toEqual(["feature", "portrait", "logo", "gallery"]);
     expect(moveTargets(photo(1, "pending", "gallery"), basic)).toEqual([]);
     expect(moveTargets(photo(1, "rejected", "gallery"), basic)).toEqual([]);
   });
@@ -213,6 +217,15 @@ describe("moving", () => {
       [2, "main"],
       [3, "main"], // a request isn't in the spot, so it's untouched
     ]);
+  });
+
+  it("takes a replaced logo down instead of putting it in the gallery (API 074)", () => {
+    const after = applyMove([photo(1, "approved", "logo"), photo(2, "approved", "main")], 2, LOGO_SPOT);
+    expect(after.map((p) => [p.id, p.placement, p.status])).toEqual([
+      [1, "logo", "rejected"],
+      [2, "logo", "approved"],
+    ]);
+    expect(notApprovedHelp(after[0])).toBe("Not shown on your listing.");
   });
 
   it("moves between milestones, and to the gallery without touching anything else", () => {
