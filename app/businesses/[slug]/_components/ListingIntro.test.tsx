@@ -51,6 +51,22 @@ function renderIntro(listing: PublicListing) {
   return details;
 }
 
+describe("logo", () => {
+  const logos = () => document.querySelectorAll("[data-listing-logo]");
+
+  it("shows beside the name on phones and desktops, without repeating the name to screen readers", () => {
+    const logo = { url: "https://cdn.example/logo.png", width: 400, height: 400, blur_data_url: null };
+    render(<ListingIntro listing={base} details={publicDetails(base)} mapsUrl={null} logo={logo} />);
+    expect(logos()).toHaveLength(2);
+    for (const img of document.querySelectorAll("[data-listing-logo] img")) expect(img.getAttribute("alt")).toBe("");
+  });
+
+  it("leaves no gap when there isn't one", () => {
+    renderIntro(base);
+    expect(logos()).toHaveLength(0);
+  });
+});
+
 describe("public listing details", () => {
   it("shows phone, hours and the street address when the owner shows them", () => {
     renderIntro(base);

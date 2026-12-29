@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ApiError, ERROR_MESSAGES } from "../api";
-import { IMAGE_MESSAGES, ImageCheckError, preparePhotoForUpload, type PhotoDetails, type PreparedPhoto } from "../compressImage";
+import { IMAGE_MESSAGES, ImageCheckError, LOGO_SIZE_RULES, preparePhotoForUpload, type PhotoDetails, type PreparedPhoto } from "../compressImage";
 import type { OwnerPhoto } from "./model";
 
 /**
@@ -69,7 +69,16 @@ function isSendable(item: UploadItem): item is UploadItem & { file: File } {
   return (item.state === "ready" || item.state === "failed") && item.file !== null;
 }
 
-export function useUploadQueue({ upload, onUploaded }: { upload: UploadFn; onUploaded: (photo: OwnerPhoto) => void }) {
+export function useUploadQueue({
+  upload,
+  onUploaded,
+  logo = false,
+}: {
+  upload: UploadFn;
+  onUploaded: (photo: OwnerPhoto) => void;
+  /** Files for the logo spot: small ones are fine there. */
+  logo?: boolean;
+}) {
   const [items, setItems] = useState<UploadItem[]>([]);
   const [uploading, setUploading] = useState(false);
   // A ref as well as state, so a double click can't start two batches.
@@ -117,7 +126,7 @@ export function useUploadQueue({ upload, onUploaded }: { upload: UploadFn; onUpl
       for (const [index, file] of files.entries()) {
         const { key } = added[index];
         try {
-          const prepared = await preparePhotoForUpload(file);
+          const prepared = await (logo ? preparePhotoForUpload(file, undefined, LOGO_SIZE_RULES) : preparePhotoForUpload(file));
           // The small thumbnail is plenty for the preview, and much lighter to show.
           const previewUrl = URL.createObjectURL(prepared.details.thumbnail ?? prepared.file);
           objectUrls.current.set(key, previewUrl);
@@ -138,7 +147,7 @@ export function useUploadQueue({ upload, onUploaded }: { upload: UploadFn; onUpl
         }
       }
     },
-    [update]
+    [update, logo]
   );
 
   const sendOne = useCallback(

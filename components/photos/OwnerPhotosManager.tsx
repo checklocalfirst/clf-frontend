@@ -3,7 +3,7 @@
 import { OWN_PHOTOS_LIVE_HELP, PHOTO_REVIEW_HELP } from "@/lib/photos/model";
 import PhotoSpotsBoard from "./PhotoSpotsBoard";
 import PhotoSpotsProvider, { useOwnPhotosSkipReview } from "./PhotoSpotsProvider";
-import PhotoTips from "./PhotoTips";
+import PhotoGuide from "./PhotoGuide";
 
 /**
  * The owner's photo page (/dashboard/photos), arranged as the listing's photo spots (PLAN
@@ -21,11 +21,11 @@ export default function OwnerPhotosManager({ slug, premium }: { slug: string; pr
         <p className="mt-1 font-body text-[14px] text-[#596155]">{skipsReview ? OWN_PHOTOS_LIVE_HELP : PHOTO_REVIEW_HELP}</p>
       </div>
 
+      <PhotoGuide headingLevel={3} />
+
       <PhotoSpotsProvider slug={slug} premium={premium}>
         <PhotoSpotsBoard headingLevel={3} />
       </PhotoSpotsProvider>
-
-      <PhotoTips />
     </div>
   );
 }

@@ -3,7 +3,7 @@
 import { useState, type ReactNode } from "react";
 import { adminPhotoStatus, type AdminPhoto } from "@/lib/admin/photos";
 import { focusStyle, type FocalPoint } from "@/lib/photos/focus";
-import { allSpots, sameSpot, spotKey, spotLabel, spotOfPhotoType, GALLERY_SPOT, MAIN_SPOT, FEATURE_SPOT, PORTRAIT_SPOT, TIMELINE_SLOTS, milestoneSpot, type PhotoSpot, type SingleSpot } from "@/lib/photos/model";
+import { allSpots, sameSpot, spotKey, spotLabel, spotOfPhotoType, GALLERY_SPOT, MAIN_SPOT, FEATURE_SPOT, LOGO_SPOT, PORTRAIT_SPOT, TIMELINE_SLOTS, milestoneSpot, type PhotoSpot, type SingleSpot } from "@/lib/photos/model";
 import { moveBefore, nudge, sameOrder } from "@/lib/photos/reorder";
 import { photoDragProps, useIgnoreStrayFileDrops, usePhotoDrop } from "@/lib/photos/usePhotoDrop";
 import PhotoFramer, { shapesForPlacement, FRAME_SHAPES } from "@/components/photos/PhotoFramer";
@@ -46,6 +46,7 @@ export function arrangeAdminPhotos(photos: readonly AdminPhoto[]) {
     feature: inSpot(FEATURE_SPOT),
     gallery,
     portrait: inSpot(PORTRAIT_SPOT),
+    logo: inSpot(LOGO_SPOT),
     milestones: TIMELINE_SLOTS.map((slot) => ({ spot: milestoneSpot(slot), photo: inSpot(milestoneSpot(slot)) })),
     // Hidden or declined, or (rarely) a timeline photo without a milestone. Photos waiting
     // for review are in the review section above the board instead.
@@ -86,6 +87,7 @@ function PhotoTile({
 }) {
   const here = spotOfPhoto(photo);
   const live = isApproved(photo);
+  const isLogo = photo.photo_type === "logo";
   const src = photo.preview_url ?? photo.photo_url;
   return (
     <div className="flex flex-col gap-2 rounded-[12px] border border-[#dbe0d9] bg-white p-2">
@@ -102,8 +104,8 @@ function PhotoTile({
             alt={name}
             draggable={false}
             loading="lazy"
-            className="absolute inset-0 h-full w-full object-cover"
-            style={focusStyle(photo)}
+            className={`absolute inset-0 h-full w-full ${isLogo ? "bg-white object-contain" : "object-cover"}`}
+            style={isLogo ? undefined : focusStyle(photo)}
           />
         ) : (
           <span className="absolute inset-0 flex items-center justify-center font-body text-[12px] text-[#596155]">No preview</span>
@@ -117,7 +119,8 @@ function PhotoTile({
       )}
       {extra}
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-        {photo.photo_url && (
+        {/* A logo is always shown whole. */}
+        {photo.photo_url && !isLogo && (
           <button type="button" onClick={onAdjust} aria-label={`Adjust ${name}`} className="rounded-[6px] border border-[#2c4a34] px-2 py-[3px] font-display font-bold text-[11px] uppercase text-[#2c4a34] hover:bg-[#f0f5ee] transition-colors cursor-pointer">
             Adjust: zoom and move
           </button>
@@ -212,7 +215,7 @@ function SectionHeading({ title, help }: { title: string; help: string }) {
 export default function AdminPhotoBoard({ photos, onMoveToSpot, onReorder, onFocus, onApproveToggle, onDelete, onFiles }: AdminPhotoBoardProps) {
   // A photo file dropped between the boxes stays on this page.
   useIgnoreStrayFileDrops();
-  const { main, feature, gallery, portrait, milestones, others } = arrangeAdminPhotos(photos);
+  const { main, feature, gallery, portrait, logo, milestones, others } = arrangeAdminPhotos(photos);
   const galleryIds = gallery.map((photo) => photo.id);
   const [adjusting, setAdjusting] = useState<AdminPhoto | null>(null);
   const adjustingSrc = adjusting ? (adjusting.full_url ?? adjusting.photo_url ?? adjusting.preview_url) : null;
@@ -256,7 +259,7 @@ export default function AdminPhotoBoard({ photos, onMoveToSpot, onReorder, onFoc
       </p>
 
       <section className="flex flex-col gap-2" aria-label="Main photo">
-        <SectionHeading title="Main photo" help="The big photo across the top of the listing." />
+        <SectionHeading title="Main photo" help="The big photo across the top of the listing. Always a photo, never a logo." />
         <SingleSpotBox
           spot={MAIN_SPOT}
           photo={main}
@@ -308,6 +311,15 @@ export default function AdminPhotoBoard({ photos, onMoveToSpot, onReorder, onFoc
         <div className="max-w-[240px]">
           <SingleSpotBox spot={PORTRAIT_SPOT} photo={portrait} shape="square" onDropPhoto={dropOnSpot(PORTRAIT_SPOT)} onFiles={onFiles && ((files) => onFiles(files, PORTRAIT_SPOT))} help="Drag a photo of the owner here.">
             {portrait && tile(portrait, "square")}
+          </SingleSpotBox>
+        </div>
+      </section>
+
+      <section className="flex flex-col gap-2" aria-label="Logo">
+        <SectionHeading title="Logo" help="Optional. Shown small and round beside the business name." />
+        <div className="max-w-[240px]">
+          <SingleSpotBox spot={LOGO_SPOT} photo={logo} shape="square" onDropPhoto={dropOnSpot(LOGO_SPOT)} onFiles={onFiles && ((files) => onFiles(files, LOGO_SPOT))} help="Drag their logo here, if they have one.">
+            {logo && tile(logo, "square")}
           </SingleSpotBox>
         </div>
       </section>

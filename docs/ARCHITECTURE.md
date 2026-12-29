@@ -182,9 +182,11 @@ Owner sees: In review · Approved (in its spot) · Not approved ("We've emailed 
 |---|---|---|
 | Main photo | one: the card in search, the top of the listing | `listing` |
 | Owner portrait | one, shown with "Meet the owner" | `owner` |
+| Logo | one, optional: small and round beside the business name. Never stands in for the main photo; a replaced one is taken down, not moved to the gallery (API 074) | `logo` |
 | Milestone 1–3 photo | one each, Premium only | `timeline` + `timeline_slot` |
 | Gallery | any number; a plain upload goes here | `gallery` |
 
+- `components/photos/PhotoGuide.tsx` is the photo guide above the spots, on `/dashboard/photos` and in the wizard. Tessa approved its wording.
 - `components/photos/PhotoSpot.tsx` is one spot: its name and one line about it, the approved photo (Move, Replace photo, Delete) or a place to add one, and the newest photo sent for it while it's in review (or why it wasn't approved). `PhotoSpotsBoard` is every spot, then the gallery, then other photos in review and not approved; it's the photos page and the wizard's photos step. The wizard's "Meet the owner" and timeline steps show single spots.
 - They all read `PhotoSpotsProvider`, which loads the owner's photos once and does uploads, moves and deletes. Which photo shows where is `arrangePhotos` in `lib/photos/spots.ts` (pure and tested): each photo shows exactly once.
 - Approved photos move at once, with no new review. Putting a photo in a filled spot moves the photo that was there to the gallery; the database does that (API migration 052) and the page mirrors it (`applyMove`). Photos in review or not approved can't be moved.
@@ -195,7 +197,7 @@ Owner sees: In review · Approved (in its spot) · Not approved ("We've emailed 
 **In the browser, before upload** (`preparePhotoForUpload` in `lib/compressImage.ts`):
 - The file input accepts JPEG, PNG and WebP only. Leaving HEIC out makes iPhones hand over a JPEG copy.
 - A HEIC file that arrives anyway (say, dragged in from a Mac) is converted to JPEG when the browser can decode it (`createImageBitmap`; Safari can). Otherwise the owner is asked to upload from their phone or save it as JPEG.
-- Long side under 600 px: refused. Under 1200 px: a warning, but it can still be sent. Over 2400 px: scaled down.
+- Long side under 600 px: refused (200 px for a logo, `LOGO_SIZE_RULES`). Under 1200 px: a warning, but it can still be sent. Over 2400 px: scaled down.
 - It also measures the photo and makes two small extras, sent with it (`PhotoDetails`, `appendPhotoDetails` in `lib/photos/photoForm.ts`; API migration 051): its `width` and `height`, a 480 px JPEG thumbnail (`<name>_thumb.jpg`, used for every preview in the dashboards and emails), and a 12 px blur (`blur_data_url`, shown while the real photo loads). If the browser can't make one of them, the photo goes without it. The queue's own previews use the thumbnail too.
 - Photos are sent one at a time, each with its own progress bar and error (`useUploadQueue` in `lib/photos/`), so one bad file never hides what happened to the others.
 - At most 20 photos can be in review per business. The API enforces it; the page says so before sending.

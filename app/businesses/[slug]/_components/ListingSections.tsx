@@ -62,6 +62,8 @@ export default function ListingSections({ listing, photos, offerings, discount, 
   const heroPhoto = hero && toCardPhoto(hero);
   // A tall hero photo has the address, hours and buttons beside it on a computer.
   const beside = !!heroPhoto && heroShape(heroPhoto) === "tall";
+  // Optional, beside the name (API 074).
+  const logo = photos.find((p) => p.photo_type === "logo");
   const ownerPhoto = photos.find((p) => p.photo_type === "owner");
   // Beside About on a computer, first in the photo row on a phone: the feature photo (API
   // 060), or else the first gallery photo, so every listing with photos has one there
@@ -75,7 +77,7 @@ export default function ListingSections({ listing, photos, offerings, discount, 
     <>
       {discount && <DiscountBanner slug={listing.slug} discount={discount} />}
 
-      <ListingIntro listing={listing} details={details} mapsUrl={mapsUrl} beside={beside} />
+      <ListingIntro listing={listing} details={details} mapsUrl={mapsUrl} beside={beside} logo={logo ? toCardPhoto(logo) : null} />
 
       <HeroPhoto
         name={listing.name}
