@@ -138,6 +138,15 @@ describe("adding photos on the listing", () => {
     for (const n of [1, 2, 3]) expect(screen.getByRole("group", { name: `Milestone ${n} photo` })).toBeTruthy();
   });
 
+  it("shows examples in the places still empty, and one fewer for each gallery photo added", async () => {
+    mocks.listOwnerPhotos.mockResolvedValue([ownerPhoto(1, "approved", "main", "Storefront"), ownerPhoto(2, "approved", "gallery", "Patio")]);
+    await renderPage();
+    expect(place("Owner portrait").getByText("Example")).toBeTruthy();
+    expect(place("Main photo").queryByText("Example")).toBeNull();
+    expect(place("Logo").queryByText("Example")).toBeNull();
+    expect(place("Gallery").getAllByText("Example")).toHaveLength(4);
+  });
+
   it("sends a photo as soon as it's picked, then shows it there as in review", async () => {
     mocks.uploadOwnerPhoto.mockImplementation(async (_t: string, _s: string, _f: File, opts: { spot?: { placement: PhotoPlacement } }) =>
       ownerPhoto(30, "pending", opts.spot?.placement ?? null)

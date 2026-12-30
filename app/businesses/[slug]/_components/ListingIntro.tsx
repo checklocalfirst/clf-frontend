@@ -161,7 +161,7 @@ export default function ListingIntro({
   const drawLogo = (where: "computer" | "phone", size: string) =>
     logoSlot ? <div className={`relative z-20 flex-shrink-0 ${size}`}>{logoSlot(where)}</div> : photo && <ListingLogo logo={photo} className={size} />;
   // Room for the box under a logo that's there (PhotoSlot).
-  const underLogo = logoSlot ? "has-[[data-filled]]:mb-[calc(92px*var(--ui,1))]" : "";
+  const underLogo = logoSlot ? "has-[[data-filled]]:mb-[calc(100px*var(--ui,1))]" : "";
   const { listing } = props;
   const hasSocial = !!(listing.instagram_url || listing.facebook_url || listing.yelp_url);
   const details = props.details;
@@ -172,7 +172,7 @@ export default function ListingIntro({
         ← All Businesses
       </Link>
       <div className={`flex items-center gap-[24px] ${underLogo}`}>
-        {drawLogo("computer", "h-[112px] w-[112px]")}
+        {drawLogo("computer", logoSlot ? "h-[148px] w-[148px]" : "h-[112px] w-[112px]")}
         <h1 className="min-w-0 font-display font-bold text-[64px] text-[#423926] tracking-[-0.32px] leading-none">
           {listing.name.toUpperCase()}
         </h1>
@@ -228,7 +228,7 @@ export default function ListingIntro({
           <FavoriteButton businessId={listing.id} slug={listing.slug} className={favoriteCls} />
         </div>
         <div className={`mt-[12px] flex items-center gap-[12px] ${underLogo}`}>
-          {drawLogo("phone", logoSlot ? "h-[96px] w-[96px]" : "h-[72px] w-[72px]")}
+          {drawLogo("phone", logoSlot ? "h-[112px] w-[112px]" : "h-[72px] w-[72px]")}
           <h1 className="min-w-0 font-display font-bold text-[30px] text-[#423926] tracking-[-0.15px] leading-tight">
             {listing.name.toUpperCase()}
           </h1>

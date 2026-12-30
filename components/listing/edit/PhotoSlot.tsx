@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { useState, type ReactNode } from "react";
 import ListingLogo from "@/app/businesses/[slug]/_components/ListingLogo";
 import StoredPhoto from "@/components/photos/StoredPhoto";
@@ -8,12 +9,16 @@ import { PHOTO_ACCEPT } from "@/lib/compressImage";
 import { choosePhotoLabel, GALLERY_SPOT, isSingleSpot, moveLabel, replacePhotoLabel, spotFromKey, spotKey, spotLabel, type PhotoSpot, type SingleSpot } from "@/lib/photos/model";
 import { photoDragProps, usePhotoDrop } from "@/lib/photos/usePhotoDrop";
 import { useMediaQuery } from "@/lib/useMediaQuery";
+import { exampleFor, GALLERY_EXAMPLES, type ExamplePhoto } from "./examplePhotos";
 import type { PhotoEditing, SlotPhoto, SlotState } from "./photoEditing";
 
 // The listing is drawn scaled down (ListingFrame). --ui undoes the scale, so these words
 // stay readable whatever the size of the window.
-const textCls = "font-body text-[length:calc(12px*var(--ui,1))] leading-[1.35]";
-const titleCls = "font-display font-bold text-[length:calc(15px*var(--ui,1))] leading-[1.25]";
+// They're big where there's room (Tessa, Dec 2026) and smaller in a phone's small squares:
+// @min-[…] looks at the width of the place itself.
+const textCls = "font-body text-[length:calc(12px*var(--ui,1))] @min-[240px]:text-[length:calc(14px*var(--ui,1))] leading-[1.35]";
+const titleCls =
+  "font-display font-bold text-[length:calc(15px*var(--ui,1))] @min-[240px]:text-[length:calc(20px*var(--ui,1))] @min-[700px]:text-[length:calc(26px*var(--ui,1))] leading-[1.25]";
 const buttonCls =
   "inline-flex items-center justify-center rounded-[calc(6px*var(--ui,1))] bg-white px-[calc(10px*var(--ui,1))] py-[calc(6px*var(--ui,1))] font-display text-[length:calc(13px*var(--ui,1))] font-bold uppercase leading-none text-[#253022] shadow-sm transition-colors hover:bg-[#f0f5ee] cursor-pointer disabled:cursor-not-allowed disabled:opacity-50 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[#2c4a34]";
 
@@ -57,22 +62,72 @@ function Ask({ drag, tap }: { drag: string; tap: string }) {
 }
 
 /** An empty place: the whole box is the button that opens the file picker. */
-function EmptyBox({ spot, note, dragging, disabled, onFiles }: { spot: PhotoSpot; note?: string | null; dragging: boolean; disabled: boolean; onFiles: (files: File[]) => void }) {
+function EmptyBox({
+  spot,
+  note,
+  example,
+  dragging,
+  disabled,
+  onFiles,
+}: {
+  spot: PhotoSpot;
+  note?: string | null;
+  example?: ExamplePhoto;
+  dragging: boolean;
+  disabled: boolean;
+  onFiles: (files: File[]) => void;
+}) {
   const ask = ASK[spot.placement];
   const logo = spot.placement === "logo";
-  return (
-    <label
-      className={`absolute inset-0 flex flex-col items-center justify-center gap-[calc(6px*var(--ui,1))] border-2 border-dashed text-center text-[#423926] transition-colors cursor-pointer focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[#2c4a34] ${
-        logo ? "rounded-full p-[6%]" : "rounded-[12px] p-[calc(12px*var(--ui,1))]"
-      } ${dragging ? "border-[#2c4a34] bg-[#dfe9dc]" : "border-[#2c4a34]/60 bg-white hover:bg-[#f0f5ee]"}`}
-    >
-      <FileInput label={isSingleSpot(spot) ? choosePhotoLabel(spot) : "Choose photos"} multiple={!isSingleSpot(spot)} disabled={disabled} onFiles={onFiles} />
-      <span className={logo ? "font-display text-[length:calc(11px*var(--ui,1))] font-bold leading-[1.2]" : titleCls}>
+  const boxCls = `border-2 border-dashed transition-colors ${dragging ? "border-[#2c4a34] bg-[#dfe9dc]" : "border-[#2c4a34]/60 bg-white group-hover:bg-[#f0f5ee]"}`;
+  const words = (
+    <>
+      <span className={logo ? "font-display text-[length:calc(14px*var(--ui,1))] font-bold leading-[1.15]" : titleCls}>
         <Ask drag={ask.drag} tap={ask.tap} />
       </span>
-      {ask.hint && !note && <span className={`${textCls} max-w-[calc(340px*var(--ui,1))] text-[#596155]`}>{ask.hint}</span>}
-      {note && !logo && <span className={`${textCls} max-w-[calc(340px*var(--ui,1))] text-red-700`}>{note}</span>}
+      {ask.hint && !note && <span className={`${textCls} ${example ? "hidden @min-[240px]:block" : ""} max-w-[calc(400px*var(--ui,1))] text-[#596155]`}>{ask.hint}</span>}
+      {note && !logo && <span className={`${textCls} max-w-[calc(400px*var(--ui,1))] text-red-700`}>{note}</span>}
+    </>
+  );
+  const wordsCls = "flex flex-col items-center justify-center gap-[calc(6px*var(--ui,1))] text-center text-[#423926]";
+  return (
+    <label
+      className={`group absolute inset-0 cursor-pointer focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[#2c4a34] ${
+        example
+          ? "flex items-end justify-center p-[calc(10px*var(--ui,1))]"
+          : `${wordsCls} ${boxCls} ${logo ? "rounded-full p-[4%]" : "rounded-[12px] p-[calc(12px*var(--ui,1))]"}`
+      }`}
+    >
+      <FileInput label={isSingleSpot(spot) ? choosePhotoLabel(spot) : "Choose photos"} multiple={!isSingleSpot(spot)} disabled={disabled} onFiles={onFiles} />
+      {example ? (
+        <>
+          <Example photo={example} />
+          <span className={`relative rounded-[12px] px-[calc(16px*var(--ui,1))] py-[calc(14px*var(--ui,1))] ${wordsCls} ${boxCls}`}>{words}</span>
+        </>
+      ) : (
+        words
+      )}
     </label>
+  );
+}
+
+/** What a good photo for a place looks like, faded, so nobody takes it for their own. */
+function Example({ photo }: { photo: ExamplePhoto }) {
+  return (
+    <>
+      <Image
+        src={photo.src}
+        alt={photo.alt}
+        fill
+        sizes="50vw"
+        className="object-cover opacity-75"
+        style={photo.position ? { objectPosition: photo.position } : undefined}
+        draggable={false}
+      />
+      <span className="pointer-events-none absolute left-[calc(10px*var(--ui,1))] top-[calc(10px*var(--ui,1))] rounded-full bg-[#253022] px-[calc(10px*var(--ui,1))] py-[calc(5px*var(--ui,1))] font-display text-[length:calc(12px*var(--ui,1))] font-bold uppercase leading-none text-white">
+        Example
+      </span>
+    </>
   );
 }
 
@@ -91,7 +146,19 @@ function menuLabel(photo: SlotPhoto): string {
  * that it can be changed (Tessa, Dec 2026): drop or browse for a new one, and under it a
  * button for everything else.
  */
-function PhotoMenu({ photo, spot, disabled, onFiles, onMove }: { photo: SlotPhoto; spot: PhotoSpot; disabled: boolean; onFiles: (files: File[]) => void; onMove: (to: PhotoSpot) => void }) {
+function PhotoMenu({
+  photo,
+  spot,
+  disabled,
+  onFiles,
+  onMove,
+}: {
+  photo: SlotPhoto;
+  spot: PhotoSpot;
+  disabled: boolean;
+  onFiles: (files: File[]) => void;
+  onMove: (to: PhotoSpot) => void;
+}) {
   const [open, setOpen] = useState(false);
   if (photo.state === "sending") return null;
   const logo = spot.placement === "logo";
@@ -107,12 +174,19 @@ function PhotoMenu({ photo, spot, disabled, onFiles, onMove }: { photo: SlotPhot
       <div
         className={`absolute z-20 flex flex-col items-center gap-[calc(6px*var(--ui,1))] rounded-[12px] border-2 border-dashed border-[#2c4a34]/60 bg-white px-[calc(10px*var(--ui,1))] py-[calc(10px*var(--ui,1))] text-center text-[#423926] ${
           logo
-            ? "left-0 top-[calc(100%+10px*var(--ui,1))] w-[calc(230px*var(--ui,1))]"
-            : "inset-x-[calc(10px*var(--ui,1))] bottom-[calc(10px*var(--ui,1))] mx-auto max-w-[calc(380px*var(--ui,1))]"
+            ? "left-0 top-[calc(100%+10px*var(--ui,1))] w-[calc(270px*var(--ui,1))]"
+            : "inset-x-[calc(10px*var(--ui,1))] bottom-[calc(10px*var(--ui,1))] mx-auto max-w-[calc(520px*var(--ui,1))]"
         }`}
       >
-        <label className={`${titleCls} cursor-pointer rounded focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[#2c4a34]`}>
-          <FileInput label={isSingleSpot(spot) ? replacePhotoLabel(spot) : `Choose more photos, from ${photo.name}`} multiple={!isSingleSpot(spot)} disabled={disabled} onFiles={onFiles} />
+        <label
+          className={`${logo ? "font-display text-[length:calc(16px*var(--ui,1))] font-bold leading-[1.25]" : titleCls} cursor-pointer rounded focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[#2c4a34]`}
+        >
+          <FileInput
+            label={isSingleSpot(spot) ? replacePhotoLabel(spot) : `Choose more photos, from ${photo.name}`}
+            multiple={!isSingleSpot(spot)}
+            disabled={disabled}
+            onFiles={onFiles}
+          />
           <Ask drag={ask.dragNew ?? "Drag a new photo here"} tap={ask.tapNew ?? "Change photo"} />
         </label>
         {only ? (
@@ -130,7 +204,6 @@ function PhotoMenu({ photo, spot, disabled, onFiles, onMove }: { photo: SlotPhot
 
   return (
     <div
-     
       onKeyDown={(e) => {
         if (e.key === "Escape") setOpen(false);
       }}
@@ -204,7 +277,7 @@ function Picture({ photo, spot, sizes }: { photo: SlotPhoto; spot: PhotoSpot; si
  * it: a box to drop a photo in, which stays on top of the photo once there is one. A photo file or
  * another photo dropped on it goes here.
  */
-export function PhotoSlot({ editing, spot, sizes = "50vw" }: { editing: PhotoEditing; spot: SingleSpot; sizes?: string }) {
+export function PhotoSlot({ editing, spot, examples = false, sizes = "50vw" }: { editing: PhotoEditing; spot: SingleSpot; examples?: boolean; sizes?: string }) {
   const { photo, note } = editing.at(spot);
   const disabled = !editing.canAdd(spot);
   const addFiles = (files: File[]) => editing.add(files, spot);
@@ -226,36 +299,57 @@ export function PhotoSlot({ editing, spot, sizes = "50vw" }: { editing: PhotoEdi
       data-photo-slot=""
       data-spot={spotKey(spot)}
       data-filled={photo?.card ? "" : undefined}
-      className="absolute inset-0 outline-none"
+      className="@container absolute inset-0 outline-none"
     >
       {photo?.card ? (
         <>
-          <div {...(canDrag ? photoDragProps(photo.id!) : {})} className={`absolute inset-0 ${canDrag ? "cursor-grab active:cursor-grabbing" : ""} ${photo.state === "sending" ? "opacity-60" : ""}`}>
+          <div
+            {...(canDrag ? photoDragProps(photo.id!) : {})}
+            className={`absolute inset-0 ${canDrag ? "cursor-grab active:cursor-grabbing" : ""} ${photo.state === "sending" ? "opacity-60" : ""}`}
+          >
             <Picture photo={photo} spot={spot} sizes={sizes} />
           </div>
           <StateBadge photo={photo} logo={logo} />
-          {dragging && <div className={`pointer-events-none absolute inset-0 z-10 border-4 border-dashed border-[#2c4a34] bg-[#f0f5ee]/60 ${logo ? "rounded-full" : "rounded-[12px]"}`} />}
+          {dragging && (
+            <div className={`pointer-events-none absolute inset-0 z-10 border-4 border-dashed border-[#2c4a34] bg-[#f0f5ee]/60 ${logo ? "rounded-full" : "rounded-[12px]"}`} />
+          )}
           {/* A new key closes the menu when another photo takes the place. */}
           <PhotoMenu key={photo.key} photo={photo} spot={spot} disabled={disabled} onFiles={addFiles} onMove={(to) => photo.id !== null && editing.move(photo.id, to)} />
         </>
       ) : (
-        <EmptyBox spot={spot} note={photo ? (photo.note ?? STATE_LABEL[photo.state]) : note} dragging={dragging} disabled={disabled} onFiles={addFiles} />
+        <EmptyBox
+          spot={spot}
+          example={examples ? exampleFor(spot) : undefined}
+          note={photo ? (photo.note ?? STATE_LABEL[photo.state]) : note}
+          dragging={dragging}
+          disabled={disabled}
+          onFiles={addFiles}
+        />
       )}
     </div>
   );
 }
 
-const tileCls = "relative aspect-square overflow-hidden rounded-[10px] md:rounded-[12px] bg-[#c9d2cf]";
+const tileCls = "@container relative aspect-square overflow-hidden rounded-[10px] md:rounded-[12px] bg-[#c9d2cf]";
 
 function GalleryTile({ photo, editing }: { photo: SlotPhoto; editing: PhotoEditing }) {
   const canDrag = photo.state === "live" && photo.id !== null;
   return (
     <div className={tileCls} data-photo-slot="">
-      <div {...(canDrag ? photoDragProps(photo.id!) : {})} className={`absolute inset-0 ${canDrag ? "cursor-grab active:cursor-grabbing" : ""} ${photo.state === "sending" ? "opacity-60" : ""}`}>
+      <div
+        {...(canDrag ? photoDragProps(photo.id!) : {})}
+        className={`absolute inset-0 ${canDrag ? "cursor-grab active:cursor-grabbing" : ""} ${photo.state === "sending" ? "opacity-60" : ""}`}
+      >
         <Picture photo={photo} spot={GALLERY_SPOT} sizes="33vw" />
       </div>
       <StateBadge photo={photo} logo={false} />
-      <PhotoMenu photo={photo} spot={GALLERY_SPOT} disabled={!editing.canAdd(GALLERY_SPOT)} onFiles={(files) => editing.add(files, GALLERY_SPOT)} onMove={(to) => photo.id !== null && editing.move(photo.id, to)} />
+      <PhotoMenu
+        photo={photo}
+        spot={GALLERY_SPOT}
+        disabled={!editing.canAdd(GALLERY_SPOT)}
+        onFiles={(files) => editing.add(files, GALLERY_SPOT)}
+        onMove={(to) => photo.id !== null && editing.move(photo.id, to)}
+      />
     </div>
   );
 }
@@ -265,9 +359,11 @@ function GalleryTile({ photo, editing }: { photo: SlotPhoto; editing: PhotoEditi
  * to add more, then the photos, in order. `lead` goes first: on a phone the feature photo
  * leads the row.
  */
-export function GallerySlot({ editing, lead }: { editing: PhotoEditing; lead?: ReactNode }) {
+export function GallerySlot({ editing, examples = false, lead }: { editing: PhotoEditing; examples?: boolean; lead?: ReactNode }) {
   const live = editing.gallery.filter((p): p is SlotPhoto & { id: number } => p.state === "live" && p.id !== null);
   const others = editing.gallery.filter((p) => p.state !== "live");
+  // Five photos at least: examples stand in for the ones still missing.
+  const missing = examples ? GALLERY_EXAMPLES.slice(editing.gallery.length) : [];
   const addFiles = (files: File[]) => editing.add(files, GALLERY_SPOT);
   const disabled = !editing.canAdd(GALLERY_SPOT);
   const { dragging, dropProps } = usePhotoDrop({ disabled, onFiles: addFiles, onPhoto: (id) => editing.moveInGallery(id, 0) });
@@ -287,22 +383,29 @@ export function GallerySlot({ editing, lead }: { editing: PhotoEditing; lead?: R
             </li>
           </>
         }
-        after={others.map((photo) => (
-          <li key={photo.key}>
-            {photo.card ? (
-              <GalleryTile photo={photo} editing={editing} />
-            ) : (
-              <div className={`${tileCls} flex flex-col items-center justify-center gap-2 bg-white p-3 text-center`} data-photo-slot="">
-                <p className={`${textCls} ${photo.state === "failed" ? "text-red-700" : "text-[#596155]"}`}>{photo.note ?? "Getting it ready…"}</p>
-                {photo.actions.map((action) => (
-                  <button key={action.label} type="button" aria-label={action.name} onClick={action.run} className={`${buttonCls} border border-[#dbe0d9]`}>
-                    {action.label}
-                  </button>
-                ))}
-              </div>
-            )}
-          </li>
-        ))}
+        after={[
+          ...others.map((photo) => (
+            <li key={photo.key}>
+              {photo.card ? (
+                <GalleryTile photo={photo} editing={editing} />
+              ) : (
+                <div className={`${tileCls} flex flex-col items-center justify-center gap-2 bg-white p-3 text-center`} data-photo-slot="">
+                  <p className={`${textCls} ${photo.state === "failed" ? "text-red-700" : "text-[#596155]"}`}>{photo.note ?? "Getting it ready…"}</p>
+                  {photo.actions.map((action) => (
+                    <button key={action.label} type="button" aria-label={action.name} onClick={action.run} className={`${buttonCls} border border-[#dbe0d9]`}>
+                      {action.label}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </li>
+          )),
+          ...missing.map((photo) => (
+            <li key={photo.src} className={tileCls}>
+              <Example photo={photo} />
+            </li>
+          )),
+        ]}
         renderItem={(photo) => <GalleryTile photo={photo} editing={editing} />}
       />
     </div>

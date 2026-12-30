@@ -16,20 +16,24 @@ import { GallerySlot, PhotoSlot } from "./PhotoSlot";
  * the same box on top of each one that's there. Nothing else to learn, and what people see is
  * what they get.
  */
-export default function EditableListing({ editing, ...sections }: Omit<ListingSectionsProps, "photos" | "slots" | "afterHero"> & { editing: PhotoEditing }) {
+export default function EditableListing({ editing, examples = false, ...sections }: Omit<ListingSectionsProps, "photos" | "slots" | "afterHero"> & {
+  editing: PhotoEditing;
+  /** Show what a good photo looks like in the places still empty (for owners; the team knows). */
+  examples?: boolean;
+}) {
   useIgnoreStrayFileDrops();
   const small = useMediaQuery("(max-width: 767px)");
   const [picked, setPicked] = useState<FrameScreen | null>(null);
   const screen = picked ?? (small ? "phone" : "computer");
 
   // Each place shows once: only in the layout of the screen being drawn.
-  const only = (where: FrameScreen, spot: SingleSpot) => (where === screen ? <PhotoSlot editing={editing} spot={spot} /> : null);
+  const only = (where: FrameScreen, spot: SingleSpot) => (where === screen ? <PhotoSlot editing={editing} examples={examples} spot={spot} /> : null);
   const slots: ListingSlots = {
     mainPhoto: editing.at(MAIN_SPOT).photo?.card ?? null,
-    main: <PhotoSlot editing={editing} spot={MAIN_SPOT} sizes="100vw" />,
+    main: <PhotoSlot editing={editing} examples={examples} spot={MAIN_SPOT} sizes="100vw" />,
     logo: (where) => only(where, LOGO_SPOT),
     feature: only("computer", FEATURE_SPOT),
-    gallery: <GallerySlot editing={editing} lead={only("phone", FEATURE_SPOT)} />,
+    gallery: <GallerySlot editing={editing} examples={examples} lead={only("phone", FEATURE_SPOT)} />,
     portrait: (where) => only(where, PORTRAIT_SPOT),
     timeline: (where, slot) => only(where, milestoneSpot(slot)),
   };

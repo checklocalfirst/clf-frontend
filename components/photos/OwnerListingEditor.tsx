@@ -170,6 +170,7 @@ export default function OwnerListingEditor() {
     <div className="flex flex-col gap-4">
       <EditableListing
         editing={editing}
+        examples
         listing={business}
         offerings={offeringNames(services ?? [])}
         discount={(discounts ?? []).find((d) => isDiscountRunning(d)) ?? null}
