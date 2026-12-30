@@ -22,7 +22,8 @@ export default function EditableListing({ editing, examples = false, ...sections
   examples?: boolean;
 }) {
   useIgnoreStrayFileDrops();
-  const small = useMediaQuery("(max-width: 767px)");
+  // On a small window the computer layout would shrink too far to read.
+  const small = useMediaQuery("(max-width: 1023px)");
   const [picked, setPicked] = useState<FrameScreen | null>(null);
   const screen = picked ?? (small ? "phone" : "computer");
 

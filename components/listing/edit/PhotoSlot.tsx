@@ -15,10 +15,11 @@ import type { PhotoEditing, SlotPhoto, SlotState } from "./photoEditing";
 // The listing is drawn scaled down (ListingFrame). --ui undoes the scale, so these words
 // stay readable whatever the size of the window.
 // They're big where there's room (Tessa, Dec 2026) and smaller in a phone's small squares:
-// @min-[…] looks at the width of the place itself.
-const textCls = "font-body text-[length:calc(12px*var(--ui,1))] @min-[240px]:text-[length:calc(14px*var(--ui,1))] leading-[1.35]";
+// @min-[…] looks at the width of the place itself, and cqw is a hundredth of it, so on a
+// small window the box never covers the example or photo behind it.
+const textCls = "font-body text-[length:calc(12px*var(--ui,1))] @min-[240px]:text-[length:min(calc(14px*var(--ui,1)),5cqw)] leading-[1.35]";
 const titleCls =
-  "font-display font-bold text-[length:calc(15px*var(--ui,1))] @min-[240px]:text-[length:calc(20px*var(--ui,1))] @min-[700px]:text-[length:calc(26px*var(--ui,1))] leading-[1.25]";
+  "font-display font-bold text-[length:calc(15px*var(--ui,1))] @min-[240px]:text-[length:min(calc(20px*var(--ui,1)),6.4cqw)] @min-[700px]:text-[length:min(calc(26px*var(--ui,1)),4cqw)] leading-[1.25]";
 const buttonCls =
   "inline-flex items-center justify-center rounded-[calc(6px*var(--ui,1))] bg-white px-[calc(10px*var(--ui,1))] py-[calc(6px*var(--ui,1))] font-display text-[length:calc(13px*var(--ui,1))] font-bold uppercase leading-none text-[#253022] shadow-sm transition-colors hover:bg-[#f0f5ee] cursor-pointer disabled:cursor-not-allowed disabled:opacity-50 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[#2c4a34]";
 
@@ -29,7 +30,7 @@ const ASK: Record<PhotoSpot["placement"], { drag: string; tap: string; hint?: st
   feature: {
     drag: "Drag feature photo here",
     tap: "Add feature photo",
-    hint: "The outside of your shop, with your sign. No shop? Your booth, your work van, or you on the job.",
+    hint: "The outside of your shop. No shop? Your booth, your van, or you at work.",
   },
   portrait: { drag: "Drag a photo of the owner here", tap: "Add owner photo", hint: "People like to know who they're supporting." },
   timeline: { drag: "Drag a photo here", tap: "Add a photo" },
@@ -86,7 +87,7 @@ function EmptyBox({
   const boxCls = `border-2 border-dashed transition-colors ${dragging ? "border-[#2c4a34] bg-[#dfe9dc]" : "border-[#2c4a34]/60 bg-white group-hover:bg-[#f0f5ee]"}`;
   const words = (
     <>
-      <span className={logo ? "font-display text-[length:calc(14px*var(--ui,1))] font-bold leading-[1.15]" : titleCls}>
+      <span className={logo ? "font-display text-[length:min(calc(14px*var(--ui,1)),11.5cqw)] font-bold leading-[1.15]" : titleCls}>
         <Ask drag={ask.drag} tap={ask.tap} />
       </span>
       {ask.hint && !note && <span className={`${textCls} ${example ? "hidden @min-[240px]:block" : ""} max-w-[calc(400px*var(--ui,1))] text-[#596155]`}>{ask.hint}</span>}
