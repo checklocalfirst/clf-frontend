@@ -13,7 +13,7 @@ import { GallerySlot, PhotoSlot } from "./PhotoSlot";
 /**
  * The listing itself as the page for adding photos (Tessa, Dec 2026): the public page's own
  * sections, with a "Drag logo here, or browse" box exactly where each missing photo goes and
- * a "Change" button on each one that's there. Nothing else to learn, and what people see is
+ * the same box on top of each one that's there. Nothing else to learn, and what people see is
  * what they get.
  */
 export default function EditableListing({ editing, ...sections }: Omit<ListingSectionsProps, "photos" | "slots" | "afterHero"> & { editing: PhotoEditing }) {

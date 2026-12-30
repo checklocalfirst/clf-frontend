@@ -107,8 +107,8 @@ async function pick(...files: File[]) {
 
 /** A place on the listing. */
 const place = (name: string) => within(screen.getByRole("group", { name }));
-/** Opens what a photo's "Change" button holds. */
-const change = (name: string) => fireEvent.click(screen.getByRole("button", { name: `Change: ${name}` }));
+/** Opens a photo's "Adjust, move or delete". */
+const change = (name: string) => fireEvent.click(screen.getByRole("button", { name: new RegExp(`delete: ${name}$`) }));
 const moveTo = (name: string, to: string) =>
   act(async () => {
     fireEvent.change(screen.getByLabelText(`Move ${name} to`), { target: { value: to } });
@@ -158,7 +158,6 @@ describe("adding photos on the listing", () => {
     mocks.uploadOwnerPhoto.mockResolvedValue(ownerPhoto(4, "pending", "logo"));
     mocks.deleteOwnerPhoto.mockResolvedValue(undefined);
     await renderPage();
-    change("Logo (in review)");
     await act(async () => {
       fireEvent.change(place("Logo").getByLabelText(/Replace/), { target: { files: [file("logo2.jpg")] } });
     });
@@ -313,7 +312,7 @@ describe("moving approved photos", () => {
     change("Patio");
     fireEvent.keyDown(screen.getByRole("button", { name: "Delete Patio" }), { key: "Escape" });
     expect(screen.queryByRole("button", { name: "Delete Patio" })).toBeNull();
-    expect(screen.getByRole("button", { name: "Change: Patio" }).getAttribute("aria-expanded")).toBe("false");
+    expect(screen.getByRole("button", { name: "Adjust, move or delete: Patio" })).toBeTruthy();
   });
 
   it("moves a photo dragged onto another place", async () => {
@@ -329,8 +328,8 @@ describe("moving approved photos", () => {
     mocks.listOwnerPhotos.mockResolvedValue([...photos, ownerPhoto(3, "pending", "gallery", "Counter")]);
     mocks.moveOwnerPhoto.mockRejectedValue(new ApiError(409, "Your photos changed while this one was moving. Reload the page and try again."));
     await renderPage();
-    change("Counter");
-    expect(screen.queryByLabelText("Move Counter to")).toBeNull();
+    expect(screen.getByRole("button", { name: "Delete Counter" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /: Counter$/ })).toBeNull();
     change("Patio");
     await moveTo("Patio", "main");
     expect(screen.getByRole("status").textContent).toBe("Your photos changed while this one was moving. Reload the page and try again.");
