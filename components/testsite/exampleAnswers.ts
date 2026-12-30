@@ -34,7 +34,6 @@ function answers(): Record<string, string> {
     "What do you do when you're not working?": "Hiking with my dog and hunting for estate sales.",
     "Anything else you want people to know about you? (optional)": "I grew up in Reno, and my kids help out on Saturdays.",
     "What would you like to offer? (optional)": "Free candle with a purchase over $25",
-    "About how many dollars is that worth?": "8",
   };
 }
 
