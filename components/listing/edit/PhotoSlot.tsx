@@ -26,10 +26,14 @@ const buttonCls =
 const ASK: Record<PhotoSpot["placement"], { drag: string; tap: string; hint?: string; dragNew?: string; tapNew?: string }> = {
   logo: { drag: "Drag logo here", tap: "Add logo", dragNew: "Drag a new logo here", tapNew: "Change logo" },
   main: { drag: "Drag your main photo here", tap: "Add your main photo", hint: "Your shop, your work, or you doing what you do. Wide photos look best." },
-  feature: { drag: "Drag a photo here", tap: "Add a photo", hint: "The outside of your shop works well." },
-  portrait: { drag: "Drag a photo of you here", tap: "Add a photo of you", hint: "People like to know who they're supporting." },
+  feature: {
+    drag: "Drag feature photo here",
+    tap: "Add feature photo",
+    hint: "The outside of your shop, with your sign. No shop? Your booth, your work van, or you on the job.",
+  },
+  portrait: { drag: "Drag a photo of the owner here", tap: "Add owner photo", hint: "People like to know who they're supporting." },
   timeline: { drag: "Drag a photo here", tap: "Add a photo" },
-  gallery: { drag: "Drag photos here", tap: "Add photos", dragNew: "Drag more photos here", tapNew: "Add more", hint: "At least 5. 10 or more is ideal, and even more is best!" },
+  gallery: { drag: "Drag gallery photos here", tap: "Add gallery photos", dragNew: "Drag more photos here", tapNew: "Add more", hint: "At least 5. 10 or more is ideal, and even more is best!" },
 };
 
 function FileInput({ label, multiple, disabled, onFiles }: { label: string; multiple?: boolean; disabled: boolean; onFiles: (files: File[]) => void }) {
@@ -50,7 +54,7 @@ function FileInput({ label, multiple, disabled, onFiles }: { label: string; mult
   );
 }
 
-/** "Drag photos here, or browse". Dragging needs a mouse, so touch screens say "Add photos". */
+/** "Drag gallery photos here, or browse". Dragging needs a mouse, so touch screens say "Add gallery photos". */
 function Ask({ drag, tap }: { drag: string; tap: string }) {
   const touch = useMediaQuery("(hover: none)");
   if (touch) return <span className="text-[#2c4a34] underline">{tap}</span>;
@@ -377,7 +381,8 @@ export function GallerySlot({ editing, examples = false, lead }: { editing: Phot
         onFiles={disabled ? undefined : (files, beforeIndex) => editing.add(files, GALLERY_SPOT, beforeIndex)}
         before={
           <>
-            {lead && <li className={tileCls}>{lead}</li>}
+            {/* Full width, so there's room to say what it should be. */}
+            {lead && <li className="@container relative col-span-2 aspect-[4/3] overflow-hidden rounded-[10px] bg-[#c9d2cf]">{lead}</li>}
             <li {...dropProps} className={tileCls} data-photo-slot="">
               <EmptyBox spot={GALLERY_SPOT} dragging={dragging} disabled={disabled} onFiles={addFiles} />
             </li>

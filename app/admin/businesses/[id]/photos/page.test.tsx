@@ -99,6 +99,8 @@ describe("AdminBusinessPhotosPage", () => {
     expect(galleryOrder()).toEqual([6, 5, 7]);
     expect(place("Logo").getByText(/Drag logo here/).textContent).toBe("Drag logo here, or browse");
     expect(place("Logo").getByLabelText("Choose your logo")).toBeTruthy();
+    // Examples where photos are missing, as owners see them: here the feature photo.
+    expect(place("Feature photo").getByText("Example")).toBeTruthy();
     expect(screen.getByText("Not on the listing (2)")).toBeTruthy();
   });
 
