@@ -1,5 +1,6 @@
 "use client";
 
+import PremiumMark from "@/components/admin/PremiumMark";
 import Link from "next/link";
 import { useState } from "react";
 import FormField from "@/components/FormField";
@@ -46,6 +47,7 @@ function Panel({ visit, onChanged, reload, onClose }: { visit: VisitDetail; onCh
       <div className="flex items-start justify-between gap-4">
         <h3 className="font-display font-bold text-[18px] text-[#423926]">
           {formatDay(visit.date)}, {formatTime12h(visit.start)} to {formatTime12h(visit.end)}: {visit.business_name}
+          <PremiumMark id={visit.listing?.id} />
         </h3>
         <button type="button" onClick={onClose} className={`${linkClass} font-body text-[13px] cursor-pointer`}>
           Close
