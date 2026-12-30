@@ -7,7 +7,6 @@ import StepActions from "@/components/listing/ui/StepActions";
 import { ApiError, ERROR_MESSAGES } from "@/lib/api";
 import { signupBusiness } from "@/lib/billing/business";
 import { updateListing } from "@/lib/listing/owner";
-import { emptyToNull } from "@/lib/normalize";
 import { sessionFromAuthResponse, writeSession } from "@/lib/session";
 import { useFormSubmit } from "@/lib/useFormSubmit";
 import { signupPayload, takenFrom, type JoinBusiness, type JoinValues, type Taken } from "../flow";
@@ -55,14 +54,10 @@ export default function BusinessDetailsStep({
     if (!session) throw new ApiError(500, ERROR_MESSAGES.generic);
     writeSession(session);
 
-    // Signup doesn't take these two yet, so set them straight after. If this fails the
-    // owner can change them in "Business and address"; it mustn't stop the signup.
-    const label = emptyToNull(values.address_label);
-    if (!values.show_address || label) {
-      await updateListing(session.access_token, result.business.slug, {
-        hide_address: !values.show_address,
-        address_label: label,
-      }).catch(() => undefined);
+    // Signup doesn't take this yet, so set it straight after. If this fails the owner can
+    // change it in "Business and address"; it mustn't stop the signup.
+    if (!values.show_address) {
+      await updateListing(session.access_token, result.business.slug, { hide_address: true }).catch(() => undefined);
     }
 
     onSignedUp({ slug: result.business.slug, name: result.business.name });
@@ -78,7 +73,7 @@ export default function BusinessDetailsStep({
         value={values.business_name}
         onChange={(e) => onChange({ business_name: e.target.value })}
       />
-      <LocationFields values={values} onChange={onChange} field={form.field} />
+      <LocationFields values={values} onChange={onChange} field={form.field} brief />
       <StepActions
         label="Continue"
         busyLabel="Creating your account…"

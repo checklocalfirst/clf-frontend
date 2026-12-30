@@ -6,6 +6,7 @@ import { ApiError } from "@/lib/api";
 import { getMyCategories } from "@/lib/business-dashboard";
 import { getCategories, type Category } from "@/lib/directory";
 import { updateListingCategories } from "@/lib/listing/owner";
+import { isBuilding } from "@/lib/listing/steps";
 import { useApiResource } from "@/lib/useApiResource";
 import { useFormSubmit } from "@/lib/useFormSubmit";
 import CategoryPicker, { categoryLimit, type CategoryChoice } from "../CategoryPicker";
@@ -61,6 +62,8 @@ export default function CategoriesStep() {
           error={form.errors.fields.category_ids}
           onInput={() => form.clearFieldError("category_ids")}
           limit={categoryLimit(mine.data?.length ?? 0)}
+          // New owners: the first pick is the one on the card. Later it can be changed.
+          choosePrimary={!isBuilding(listing)}
         />
       ) : (
         !loadError && <p className="font-body text-[14px] text-[#596155]">Loading categories…</p>

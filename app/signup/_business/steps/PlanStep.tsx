@@ -7,7 +7,7 @@ import ChoiceCard from "@/components/listing/ui/ChoiceCard";
 import StepActions from "@/components/listing/ui/StepActions";
 import { ApiError } from "@/lib/api";
 import { startBusinessCheckout, type CheckoutIntent } from "@/lib/billing/business";
-import { formatCents, PLAN_KEYS, PLANS } from "@/lib/billing/plans";
+import { formatCents, PLAN_KEYS, PLANS, type Plan } from "@/lib/billing/plans";
 import { useFormSubmit } from "@/lib/useFormSubmit";
 import type { PlanChoice } from "../flow";
 
@@ -16,9 +16,17 @@ const FIELDS = {
   coupon_code: { label: "Promo code", id: "join_coupon_code" },
 };
 
+/** Every perk is listed on both plans, so nobody has to work out what "everything in Basic" is. */
+const POINTS: Record<Plan, { heading: string; items: (typeof PLANS)[Plan]["perks"] }[]> = {
+  premium: [
+    { heading: "Only with Premium", items: PLANS.premium.perks },
+    { heading: "And everything in Basic", items: PLANS.basic.perks },
+  ],
+  basic: [{ heading: "What you get", items: PLANS.basic.perks }],
+};
 
 /**
- * Basic or Premium, and an optional promo code. Continue asks the API for a checkout
+ * Premium or Basic, and an optional promo code. Continue asks the API for a checkout
  * (POST /billing/business/checkout), which also checks the code and works out what's
  * due today, so the payment step can show the discount before the card is entered.
  */
@@ -79,8 +87,7 @@ export default function PlanStep({
             selected={choice.plan === plan}
             onSelect={() => onChange({ ...choice, plan })}
             title={PLANS[plan].name}
-            detail={plan === "premium" ? "Everything in Basic, plus:" : PLANS[plan].blurb}
-            points={PLANS[plan].points}
+            points={POINTS[plan]}
             aside={
               <>
                 {formatCents(PLANS[plan].monthlyCents)}
@@ -103,7 +110,7 @@ export default function PlanStep({
       <p className="font-body text-[13px] text-[#596155]">
         Not sure? You can change or cancel your plan any time from your dashboard.
       </p>
-      <StepActions label="Continue" busyLabel="Checking…" busy={form.submitting} />
+      <StepActions label={`Continue with ${PLANS[choice.plan].name}`} busyLabel="Checking…" busy={form.submitting} />
     </form>
   );
 }

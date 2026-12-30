@@ -47,17 +47,22 @@ export function checkOffer(values: DiscountInput, creating: boolean): Record<str
  */
 export default function DiscountStep() {
   const { listing, token, nextHref, backHref, finish } = useWizard();
-  const { data: discounts, loading, error, refetch } = useApiResource<Discount[]>(
-    (t) => getMyDiscounts(t, listing.slug),
-    [listing.slug]
-  );
-  const [mode, setMode] = useState<"keep" | "own">("keep");
+  const {
+    data: discounts,
+    loading,
+    error,
+    refetch,
+  } = useApiResource<Discount[]>((t) => getMyDiscounts(t, listing.slug), [listing.slug]);
+  // Until they choose: write their own, unless they already have. Most owners never changed
+  // the starter offer when keeping it was the default.
+  const [picked, setMode] = useState<"keep" | "own" | null>(null);
   const [draft, setDraft] = useState<DiscountInput>({ ...STANDARD_OFFER, code: "", description: "" });
   const form = useFormSubmit({ fields: DISCOUNT_FIELD_LABELS, idPrefix: "offer_" });
 
   // Only used once the offers have loaded (see below).
   const current = discounts?.find((d) => d.active) ?? discounts?.[0] ?? null;
   const shown = current ?? STANDARD_OFFER;
+  const mode = picked ?? (isStandard(shown) ? "own" : "keep");
 
   const submit = form.handleSubmit(async () => {
     if (mode === "keep") {
@@ -95,7 +100,13 @@ export default function DiscountStep() {
           <p className="font-body font-semibold text-[14px] text-red-700">We couldn&apos;t load your current offer.</p>
           {error && <p className="font-body text-[13px] text-red-700">{error}</p>}
         </div>
-        <StepActions label="Try again" busy={loading} busyLabel="Loading…" secondary={{ label: "Skip for now", href: nextHref }} backHref={backHref} />
+        <StepActions
+          label="Try again"
+          busy={loading}
+          busyLabel="Loading…"
+          secondary={{ label: "Skip for now", href: nextHref }}
+          backHref={backHref}
+        />
       </form>
     );
   }
@@ -104,16 +115,9 @@ export default function DiscountStep() {
     <form onSubmit={submit} className="flex flex-col gap-5" noValidate>
       <ErrorSummary {...form.summary} />
 
-      <div className="rounded-[12px] border border-[#9ca889] bg-[#f0f5ee] px-5 py-4 flex flex-col gap-1">
-        <p className="font-display font-bold text-[18px] text-[#2c4a34]">{shown.description}</p>
-        <p className="font-body text-[13px] text-[#596155]">
-          {isStandard(shown) ? "Our standard welcome offer" : "Your current offer"}
-        </p>
-      </div>
-
       <fieldset className="flex flex-col gap-3">
         <legend className="sr-only">Your offer</legend>
-        {(["keep", "own"] as const).map((value) => (
+        {(["own", "keep"] as const).map((value) => (
           <label key={value} className="flex items-center gap-3 font-body text-[14px] text-[#423926] cursor-pointer">
             <input
               type="radio"
@@ -123,7 +127,7 @@ export default function DiscountStep() {
               onChange={() => setMode(value)}
               className="w-5 h-5 accent-[#2c4a34]"
             />
-            {value === "keep" ? "Keep this offer" : "Write my own"}
+            {value === "own" ? "Write my own" : `Keep "${shown.description}"`}
           </label>
         ))}
       </fieldset>

@@ -3,19 +3,72 @@
 import Link from "next/link";
 import { useState } from "react";
 import ErrorSummary from "@/components/ErrorSummary";
+import { BUSINESS_SIGNUP_HREF } from "@/lib/join-now";
 import { submitListing } from "@/lib/listing/owner";
+import { stepForItem, stepHref } from "@/lib/listing/steps";
+import type { OwnerListing } from "@/lib/listing/types";
+import { formatPhone } from "@/lib/normalize";
 import { useFormSubmit } from "@/lib/useFormSubmit";
-import CompletenessChecklist from "../CompletenessChecklist";
 import PublicListingLink from "../PublicListingLink";
 import Notice from "../ui/Notice";
-import StepActions, { primaryButtonCls } from "../ui/StepActions";
+import StepActions, { primaryButtonCls, secondaryLinkCls } from "../ui/StepActions";
 import { useWizard } from "../wizard/WizardContext";
 
 const dateFmt = new Intl.DateTimeFormat("en-US", { month: "long", day: "numeric", year: "numeric" });
 
+const thingsLeft = (count: number) => (count === 1 ? "One thing left" : `${count} things left`);
+
+/** What's left to do before submitting, one line each with a way to do it. */
+function StillNeeded({ rows }: { rows: { label: string; href: string; cta: string }[] }) {
+  return (
+    <section aria-labelledby="still-needed" className="flex flex-col gap-2">
+      <h2 id="still-needed" className="font-display font-bold text-[16px] text-[#423926]">
+        {thingsLeft(rows.length)}
+      </h2>
+      <ul className="flex flex-col divide-y divide-[#dbe0d9] rounded-[12px] border border-[#dbe0d9] px-5">
+        {rows.map((row) => (
+          <li key={row.label} className="flex items-center justify-between gap-4 py-3">
+            <span className="font-body text-[14px] text-[#423926]">{row.label}</span>
+            <Link href={row.href} className={secondaryLinkCls}>
+              {row.cta}
+              <span className="sr-only"> {row.label}</span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 /**
- * Every section with its status and an Edit link, then "Submit for review", which puts the
- * listing on our team's review list (POST /businesses/:slug/submit).
+ * The phone and email come from signup, so owners are told here that shoppers will see
+ * them, with a way to change or hide them, before anything is submitted.
+ */
+function ContactShown({ listing }: { listing: OwnerListing }) {
+  const shown = [
+    listing.show_phone && listing.phone ? formatPhone(listing.phone) : null,
+    listing.show_email && listing.email ? listing.email : null,
+  ].filter(Boolean);
+  return (
+    <p className="font-body text-[14px] text-[#423926] break-words">
+      {shown.length > 0 ? (
+        <>
+          Shoppers will see <strong className="font-semibold">{shown.join(" and ")}</strong> on your listing.{" "}
+        </>
+      ) : (
+        "Your phone and email are hidden from shoppers. "
+      )}
+      <Link href={stepHref("contact")} className="underline text-[#2c4a34]">
+        Change this
+      </Link>
+    </p>
+  );
+}
+
+/**
+ * What's still needed, if anything, then "Submit my listing", which puts the listing on
+ * our team's review list (POST /businesses/:slug/submit). An owner who hasn't picked a plan
+ * is asked for it first: we only work on listings that have one.
  */
 export default function ReviewStep() {
   const { listing, token, backHref, refresh } = useWizard();
@@ -49,14 +102,20 @@ export default function ReviewStep() {
   }
 
   const submittedAt = listing.listing_submitted_at;
+  const items = listing.completeness?.items ?? [];
+  const photos = items.find((item) => item.key === "photos");
+  const hasPhotos = !photos || photos.done || photos.state === "pending_review";
+  const needsPlan = listing.billing_status === "awaiting_payment";
+  const needed = [
+    ...items
+      .filter((item) => item.required && !item.done)
+      .map((item) => ({ label: item.label, href: stepHref(stepForItem(item)), cta: "Add" })),
+    ...(needsPlan ? [{ label: "Pick a plan and add a card", href: BUSINESS_SIGNUP_HREF, cta: "Choose" }] : []),
+  ];
 
   return (
     <form onSubmit={submit} className="flex flex-col gap-5" noValidate>
       <ErrorSummary {...form.summary} />
-      <div className="rounded-[12px] border border-[#dbe0d9] bg-white px-5">
-        <CompletenessChecklist listing={listing} />
-      </div>
-
       {listing.status === "approved" ? (
         <Notice tone="success">
           Your listing is live.{" "}
@@ -71,8 +130,25 @@ export default function ReviewStep() {
         </Notice>
       ) : (
         <>
-          {!ready && <Notice>Finish the items marked Needed, then submit. Anything optional can wait.</Notice>}
-          <StepActions label="Submit for review" busyLabel="Submitting…" busy={form.submitting} disabled={!ready} backHref={backHref} />
+          {needed.length > 0 && <StillNeeded rows={needed} />}
+          {ready && needsPlan && (
+            <Notice>
+              Your listing is saved. We can review it as soon as you&apos;ve picked a plan. You won&apos;t pay anything
+              until it&apos;s live.
+            </Notice>
+          )}
+          {!hasPhotos && (
+            <Notice>
+              You can submit without photos, but we need a main photo before you go live.{" "}
+              <Link href={stepHref("photos")} className="underline font-semibold">
+                Add photos
+              </Link>
+            </Notice>
+          )}
+          <ContactShown listing={listing} />
+          {needed.length === 0 && (
+            <StepActions label="Submit my listing" busyLabel="Submitting…" busy={form.submitting} backHref={backHref} />
+          )}
         </>
       )}
     </form>
