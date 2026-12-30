@@ -5,6 +5,7 @@ import { ToastProvider } from "@/components/dashboard/ToastProvider";
 import ScrollToTop from "@/components/ScrollToTop";
 import SpeedInsights from "@/components/SpeedInsights";
 import { getSiteUrl } from "@/lib/site";
+import TestSiteBar from "@/components/testsite/TestSiteBar";
 import "./globals.css";
 
 const ibmPlexMono = IBM_Plex_Mono({
@@ -66,6 +67,8 @@ export default function RootLayout({
         <ScrollToTop />
         <AuthProvider>
           <ToastProvider>{children}</ToastProvider>
+          {/* TEST SITE ONLY (branch `staging`): never merge into main. */}
+          {process.env.VERCEL_ENV !== "production" && <TestSiteBar />}
         </AuthProvider>
         {/* Live site only: previews and local builds have no /_vercel script to load. */}
         {process.env.VERCEL_ENV === "production" && <SpeedInsights />}
