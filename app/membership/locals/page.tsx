@@ -6,7 +6,7 @@ import RoleAwareLink from "@/components/RoleAwareLink";
 import {
   JumpToPlans,
   PhotoCards,
-  PhotoBoxes,
+  PhotoStories,
   PlanCard,
   PLANS_ID,
   PRIMARY_BUTTON,
@@ -15,7 +15,7 @@ import {
   SectionHeading,
   Steps,
   type PhotoCard,
-  type PhotoBox,
+  type PhotoStory,
 } from "@/components/membership/sections";
 import { getPublicDiscounts } from "@/lib/business-dashboard";
 import { getPublicListing } from "@/lib/listing/public";
@@ -65,7 +65,7 @@ const STEPS = [
   { title: "Show your code", body: "Members tap to see the discount code on a listing, then use it when they buy." },
 ];
 
-const REASONS: readonly PhotoBox[] = [
+const REASONS: readonly PhotoStory[] = [
   {
     heading: "Keep Your Money Close to Home",
     body: "What you spend at a local shop pays someone's rent here, and their kid's soccer fees, and lunch at the place down the street. You're choosing the Reno you want to keep.",
@@ -75,7 +75,7 @@ const REASONS: readonly PhotoBox[] = [
     heading: "Buy From People Who Care",
     body: "Behind every listing is someone who has spent years getting good at what they do. They'll remember your name, and they'll tell you which one to buy.",
     photo: { src: "/membership/honed-by-jones-sharpening.jpg", alt: "Hands sharpening a knife at Honed By Jones", focus: "50% 45%" },
-    credit: { name: "Honed By Jones", slug: "honed-by-jones" },
+    business: { name: "Honed By Jones", slug: "honed-by-jones" },
   },
 ];
 
@@ -150,7 +150,7 @@ export default async function LocalsMembershipPage() {
 
         <Section tone="bg-cream-muted">
           <SectionHeading title={COPY.whyHeading} />
-          <PhotoBoxes boxes={REASONS} />
+          <PhotoStories stories={REASONS} />
         </Section>
 
         <Section id={PLANS_ID}>

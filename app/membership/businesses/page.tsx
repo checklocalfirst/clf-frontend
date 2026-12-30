@@ -5,18 +5,18 @@ import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import JoinNowLink from "@/components/JoinNowLink";
 import {
+  BoldList,
   JumpToPlans,
   PhotoCards,
-  PhotoBoxes,
+  PhotoStories,
   PlanCard,
   PLANS_ID,
   PRIMARY_BUTTON,
   SECONDARY_BUTTON,
   Section,
   SectionHeading,
-  Steps,
   type PhotoCard,
-  type PhotoBox,
+  type PhotoStory,
 } from "@/components/membership/sections";
 import { formatCents, PLANS } from "@/lib/billing/plans";
 import { getBusinesses } from "@/lib/directory";
@@ -40,49 +40,55 @@ const COPY = {
   problemHeading: "The Billionaires Will Be Fine Without This Sale",
   problem:
     "People buy from them because it's easy, and because nobody told them you're ten minutes away and a whole lot more interesting. We're here to tell them.",
-  benefitsHeading: "You've Poured Everything Into Your Business. People Should Know About It.",
+  benefitsHeading: ["You've Poured Everything Into Your Business.", "People Should Know About It."],
   neighborsHeading: "You'd Be in Good Company",
-  neighbors: "Some of the Reno favorites already on Check Local First.",
+  neighbors: "Some of Reno's favorite businesses, already on Check Local First.",
   founderHeading: "From One Shop Owner to Another",
   easyHeading: "Sign Up on Your Lunch Break",
   easy: "This was built by a business owner who knows how precious your time is.",
   plansHeading: "Choose Your Plan",
-  plans: "You'll add a card when you sign up, but you won't be charged until your listing is live.",
+  plans: "Two simple plans. Cancel anytime.",
   questionsHeading: "Good Questions",
+  visitHeading: "Rather Talk It Through in Person?",
+  visit:
+    "We're all about community and connection. Someone from our team can come sit down with you and walk you through the whole thing.",
+  visitButton: "Pick a time",
 };
+
+/** Where owners book a visit. Swap this once our own calendar replaces Picktime. */
+const BOOK_A_VISIT_URL = "https://www.picktime.com/checklocalfirst#book/services";
 
 const LISTING_ALT = "The Nest's listing on Check Local First, with its logo, address, buttons to call or visit the website, and a big photo of the shop";
 
-// The first and last boxes carry ideas from Tessa's note (Dec 30 2026): we're lonely because
-// we don't know who we buy from, and it matters who made a thing and how.
-const BENEFITS: readonly PhotoBox[] = [
+// Headings all start with "Be" and stay on one line on a computer (30 characters at most).
+const BENEFITS: readonly PhotoStory[] = [
   {
-    heading: "Remember When You Knew Your Baker?",
+    heading: "Be Someone They Know by Name",
     body: "We don't talk to the butcher, the baker or the candlestick maker anymore. Everything gets dropped at the door, and we're lonelier for it. People miss knowing who they buy from. Let them get to know you.",
     photo: { src: "/membership/little-lupine-owners.jpg", alt: "The two women behind Little Lupine Bakery at their market table", focus: "50% 58%" },
-    credit: { name: "Little Lupine Bakery", slug: "little-lupine-bakery" },
+    business: { name: "Little Lupine Bakery", slug: "little-lupine-bakery" },
   },
   {
     heading: "Be There When They Need You",
-    body: "It's nine at night and someone is typing in \"who can fix my car\" or \"sourdough\" or \"birthday gift.\" They've never heard of you. We add the words people really search for, so your name comes up.",
-    photo: { src: "/membership/equality-automotive.jpg", alt: "A truck with its hood up in the shop at Equality Automotive" },
-    credit: { name: "Equality Automotive", slug: "equality-automotive" },
+    body: "It's nine at night and someone is typing in \"houseplants\" or \"birthday gift\" or \"who can fix my car.\" They've never heard of you. We add the words people really search for, so your name comes up.",
+    photo: { src: "/membership/sierra-water-gardens-shop.jpg", alt: "Plants and pots filling the shop at Sierra Water Gardens" },
+    business: { name: "Sierra Water Gardens", slug: "sierra-water" },
   },
   {
-    heading: "Turn \"Someday\" Into \"This Saturday\"",
+    heading: "Be Their Plan for Saturday",
     body: "Everyone has a place they keep meaning to try. Offer our members a discount, big or small, and give them the nudge to finally walk in.",
-    photo: { src: "/membership/shoppe-at-hillcrest.jpg", alt: "Clothing racks and gift tables inside The Shoppe at Hillcrest", focus: "60% 50%" },
-    credit: { name: "The Shoppe at Hillcrest", slug: "the-shoppe-at-hillcrest" },
+    photo: { src: "/membership/waste-less-shop-inside.jpg", alt: "Refill bottles and dried flowers on a long wood table at The Waste Less Shop", focus: "40% 50%" },
+    business: { name: "The Waste Less Shop", slug: "the-waste-less-shop" },
   },
   {
-    heading: "Nobody Ever Got Attached to a Shopping Cart",
-    body: "People get attached to people. When they know who's behind it, and that it was made with intention and love, they stop shopping around and start rooting for you.",
+    heading: "Be More Than a Shopping Cart",
+    body: "Nobody ever got attached to a shopping cart. People get attached to people. When they know who's behind it, and that it was made with intention and love, they start rooting for you.",
     photo: { src: "/membership/radish-hotel.jpg", alt: "The two owners of The Radish Hotel smiling behind their market table", focus: "50% 32%" },
-    credit: { name: "The Radish Hotel", slug: "the-radish-hotel" },
+    business: { name: "The Radish Hotel", slug: "the-radish-hotel" },
   },
 ];
 
-// Tessa's pick (Dec 2026): the best-known businesses.
+// Tessa's pick (Dec 2026): the best-known businesses, each shown by a photo of its owner.
 const NEIGHBORS: readonly PhotoCard[] = [
   { title: "Sierra Water Gardens", slug: "sierra-water", photo: "/membership/sierra-water-gardens.jpg", focus: "38% 50%" },
   { title: "Black Hole Body Piercing", slug: "black-hole-body-piercing", photo: "/membership/black-hole-body-piercing.jpg", focus: "50% 30%" },
@@ -92,15 +98,15 @@ const NEIGHBORS: readonly PhotoCard[] = [
 // Tessa's note for this page (Dec 30 2026), polished at Tessa's request. It's signed by
 // Tessa, so show Tessa any new wording before it goes live.
 const FOUNDER_WORDS = [
-  "I started Check Local First because I kept watching my friends close their doors. These are amazing, hardworking small business owners, some of them in business for over a decade, losing out to the convenience of big box stores and Amazon.",
-  "I don't want to live in a world where our only option is cheap junk that falls apart in a month. So I did what small business owners do. I got creative and figured out a way. Check Local First is the antidote to whatever a few billionaires are spoon-feeding us.",
-  "Change starts with one person and ripples outward. That's how a movement begins. Come be a part of it.",
+  "I started Check Local First because I kept watching my friends close their doors. These are amazing, hardworking small business owners, and big box stores and Amazon were taking everything they'd built. Their income, their life's work, gone.",
+  "I don't want to live in a world where our only option is cheap junk that falls apart in a month. So I did what small business owners do: I got creative. I dreamed up Check Local First and then I built it, in hopes that it would be the antidote to whatever a few billionaires are spoon-feeding us.",
+  "Change starts with one person and ripples outward. That's how a movement begins. Join us.",
 ];
 
 const EASY = [
   {
     title: "It doesn't have to be polished",
-    body: "Give us the basics in your own words. We can do the polishing for you.",
+    body: "Give us the basics in your own words. We can do that part for you.",
   },
   {
     title: "You can be live within a day",
@@ -131,11 +137,11 @@ const BASIC_PERKS = [
 const QUESTIONS = [
   {
     q: "What if I don't have a storefront?",
-    a: "You still belong here. We list home-based, mobile, online, appointment-only and market businesses too, and you choose whether your address shows.",
+    a: "You still belong here. We list home-based, mobile, online, appointment-only and market businesses too. Your listing can link to the local shops that carry your products, and tell people where to find your next pop-up.",
   },
   {
     q: "What do I need to get started?",
-    a: "Just the basics: what you do, when you're open, and a few photos. Write it the way you'd say it to a customer. It doesn't need to be polished, because we can do that part for you.",
+    a: "Just the basics: what you do, when you're open, a little of your story, and good photos of you, your space and your work. The more photos, the better. Write it the way you'd say it to a customer, and we can polish it for you.",
   },
   {
     q: "When do I pay?",
@@ -182,12 +188,12 @@ export default async function BusinessMembershipPage() {
 
         <Section>
           <SectionHeading title={COPY.benefitsHeading} />
-          <PhotoBoxes boxes={BENEFITS} />
+          <PhotoStories stories={BENEFITS} />
         </Section>
 
         <Section tone="bg-cream-muted">
           <SectionHeading title={COPY.neighborsHeading}>{COPY.neighbors}</SectionHeading>
-          <PhotoCards tall cards={neighbors} />
+          <PhotoCards portraits cards={neighbors} />
         </Section>
 
         <Section>
@@ -221,7 +227,7 @@ export default async function BusinessMembershipPage() {
 
         <Section tone="bg-cream-muted">
           <SectionHeading title={COPY.easyHeading}>{COPY.easy}</SectionHeading>
-          <Steps numbered={false} steps={EASY} />
+          <BoldList items={EASY} />
         </Section>
 
         {/* Premium first, as in signup */}
@@ -263,6 +269,15 @@ export default async function BusinessMembershipPage() {
               </div>
             ))}
           </dl>
+        </Section>
+
+        <Section>
+          <SectionHeading title={COPY.visitHeading}>{COPY.visit}</SectionHeading>
+          <p className="mt-8 text-center">
+            <a href={BOOK_A_VISIT_URL} target="_blank" rel="noopener noreferrer" className={PRIMARY_BUTTON}>
+              {COPY.visitButton}
+            </a>
+          </p>
         </Section>
       </main>
       <Footer />

@@ -44,7 +44,7 @@ describe("the business membership page", () => {
   it("leaves out a business that's no longer listed", async () => {
     api.getBusinesses.mockResolvedValue([{ slug: "the-waste-less-shop" }]);
     render(await BusinessMembershipPage());
-    expect(screen.getByRole("link", { name: "The Waste Less Shop" })).toBeTruthy();
+    expect(screen.getAllByRole("link", { name: "The Waste Less Shop" }).length).toBeGreaterThan(0);
     expect(screen.queryByRole("link", { name: "Black Hole Body Piercing" })).toBeNull();
   });
 });

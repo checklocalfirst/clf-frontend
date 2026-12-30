@@ -39,57 +39,79 @@ export function Section({ id, tone = "bg-cream-warm", children }: { id?: string;
   );
 }
 
-export function SectionHeading({ title, children, light = false }: { title: string; children?: ReactNode; light?: boolean }) {
+/** `title` as a list puts each sentence on its own line. */
+export function SectionHeading({ title, children, light = false }: { title: string | readonly string[]; children?: ReactNode; light?: boolean }) {
+  const lines = typeof title === "string" ? [title] : title;
   return (
-    <div className="mx-auto flex flex-col gap-4 not-last:mb-9 md:not-last:mb-14 max-w-[820px] text-center">
+    <div className="mx-auto flex flex-col gap-4 not-last:mb-9 md:not-last:mb-14 text-center">
       <h2 className={`font-display font-bold text-[28px] md:text-[40px] leading-[1.15] tracking-[-0.5px] text-balance ${light ? "text-cream-warm" : "text-brown"}`}>
-        {title}
+        {lines.map((line, i) => (
+          <span key={line} className="block">
+            {i > 0 && " "}
+            {line}
+          </span>
+        ))}
       </h2>
-      {children && <p className={`font-body text-[17px] md:text-[19px] leading-[1.6] text-balance ${light ? "text-cream-text" : "text-brown"}`}>{children}</p>}
+      {children && <p className={`mx-auto max-w-[880px] font-body text-[17px] md:text-[19px] leading-[1.6] text-balance ${light ? "text-cream-text" : "text-brown"}`}>{children}</p>}
     </div>
   );
 }
 
-export interface PhotoBox {
+/** The business's name in the corner of its photo. */
+function PhotoName({ children }: { children: ReactNode }) {
+  return (
+    <span className="absolute bottom-3 left-3 rounded-full bg-forest-dark/85 px-3 py-1.5 font-body text-[13px] md:text-[14px] text-cream-warm group-hover:underline">
+      {children}
+    </span>
+  );
+}
+
+export interface PhotoStory {
   heading: string;
   body: string;
   /** `focus` is the CSS object-position that keeps faces inside the crop. */
   photo: { src: string; alt: string; focus?: string };
-  /** Whose photo it is, linked to their listing. */
-  credit?: { name: string; slug: string };
+  /** Whose photo it is: the photo links to their listing, with the name in its corner. */
+  business?: { name: string; slug: string };
 }
 
-/** Boxes two across (one on phones), each a photo with its text right under it. */
-export function PhotoBoxes({ boxes }: { boxes: readonly PhotoBox[] }) {
+const PANELS = ["bg-forest", "bg-terracotta-ink", "bg-forest-dark"];
+
+/** Photos and blocks of color, edge to edge like a checkerboard on a computer; photo then text on phones. */
+export function PhotoStories({ stories }: { stories: readonly PhotoStory[] }) {
   return (
-    <div className="grid md:grid-cols-2 gap-6 md:gap-8">
-      {boxes.map(({ heading, body, photo, credit }) => (
-        <div key={heading} className="flex flex-col rounded-[20px] overflow-hidden bg-white border border-border">
-          <div className="relative aspect-[4/3] bg-warm-gray">
-            <Image
-              src={photo.src}
-              alt={photo.alt}
-              fill
-              sizes="(min-width: 768px) 545px, 100vw"
-              className="object-cover"
-              style={{ objectPosition: photo.focus ?? "center" }}
-            />
-          </div>
-          <div className="flex grow flex-col gap-3 p-6 md:p-8">
-            <h3 className="font-display font-bold text-[24px] md:text-[28px] leading-[1.2] tracking-[-0.5px] text-balance text-brown">{heading}</h3>
-            <p className="font-body text-[17px] md:text-[18px] leading-[1.6] text-brown">{body}</p>
-            {credit && (
-              <p className="mt-auto pt-2 font-body text-[14px] text-forest-body">
-                Photo:{" "}
-                <Link href={`/businesses/${credit.slug}`} className="underline hover:text-forest-dark">
-                  {credit.name}
-                </Link>
-              </p>
-            )}
+    <div className="overflow-hidden rounded-[20px]">
+      {stories.map((story, i) => (
+        <div key={story.heading} className="grid md:grid-cols-2">
+          <StoryPhoto story={story} className={i % 2 === 1 ? "md:order-2" : ""} />
+          <div className={`flex flex-col justify-center gap-4 p-7 md:p-8 lg:p-12 text-cream-warm ${PANELS[i % PANELS.length]}`}>
+            <h3 className="font-display font-bold text-balance text-[18px] md:text-[22px] lg:text-[26px] leading-[1.2] tracking-[-0.5px]">{story.heading}</h3>
+            <p className="font-body text-[17px] lg:text-[19px] leading-[1.6]">{story.body}</p>
           </div>
         </div>
       ))}
     </div>
+  );
+}
+
+function StoryPhoto({ story: { photo, business }, className }: { story: PhotoStory; className: string }) {
+  const frame = `relative block overflow-hidden aspect-[4/3] md:aspect-auto md:min-h-[420px] bg-warm-gray ${className}`;
+  const image = (
+    <Image
+      src={photo.src}
+      alt={photo.alt}
+      fill
+      sizes="(min-width: 768px) 560px, 100vw"
+      className="object-cover"
+      style={{ objectPosition: photo.focus ?? "center" }}
+    />
+  );
+  if (!business) return <div className={frame}>{image}</div>;
+  return (
+    <Link href={`/businesses/${business.slug}`} className={`group ${frame}`}>
+      {image}
+      <PhotoName>{business.name}</PhotoName>
+    </Link>
   );
 }
 
@@ -101,28 +123,31 @@ export interface PhotoCard {
   focus?: string;
 }
 
-/** Photo cards that link to listings: two across on phones, or one when `tall` (big portraits). */
-export function PhotoCards({ cards, tall = false }: { cards: readonly PhotoCard[]; tall?: boolean }) {
+/** Photo cards that link to listings: two across on phones, or one when `portraits` (big, with the name in the corner). */
+export function PhotoCards({ cards, portraits = false }: { cards: readonly PhotoCard[]; portraits?: boolean }) {
   return (
-    <ul className={`grid gap-x-4 gap-y-7 md:gap-6 md:grid-cols-3 ${tall ? "" : "grid-cols-2"}`}>
+    <ul className={`grid gap-x-4 gap-y-7 md:gap-6 md:grid-cols-3 ${portraits ? "" : "grid-cols-2"}`}>
       {cards.map((card) => (
         <li key={card.slug}>
           <Link href={`/businesses/${card.slug}`} className="group flex flex-col gap-3">
-            <span className={`relative block overflow-hidden rounded-[12px] bg-warm-gray ${tall ? "aspect-square md:aspect-[4/5]" : "aspect-square md:aspect-[4/3]"}`}>
+            <span className={`relative block overflow-hidden rounded-[12px] bg-warm-gray ${portraits ? "aspect-square md:aspect-[4/5]" : "aspect-square md:aspect-[4/3]"}`}>
               <Image
                 src={card.photo}
                 unoptimized={skipsImageOptimiser(card.photo)}
                 alt=""
                 fill
-                sizes={tall ? "(min-width: 768px) 357px, 100vw" : "(min-width: 768px) 357px, 50vw"}
+                sizes={portraits ? "(min-width: 768px) 357px, 100vw" : "(min-width: 768px) 357px, 50vw"}
                 className="object-cover"
                 style={{ objectPosition: card.focus ?? "center" }}
               />
+              {portraits && <PhotoName>{card.title}</PhotoName>}
             </span>
             {card.detail && <span className="font-display font-bold text-[16px] md:text-[20px] leading-[1.3] text-terracotta-ink">{card.detail}</span>}
-            <span className="font-body text-[15px] md:text-[16px] text-brown underline decoration-transparent group-hover:decoration-current">
-              {card.title}
-            </span>
+            {!portraits && (
+              <span className="font-body text-[15px] md:text-[16px] text-brown underline decoration-transparent group-hover:decoration-current">
+                {card.title}
+              </span>
+            )}
           </Link>
         </li>
       ))}
@@ -130,23 +155,33 @@ export function PhotoCards({ cards, tall = false }: { cards: readonly PhotoCard[
   );
 }
 
-/** Three points side by side; `numbered` when they happen in that order. */
-export function Steps({ steps, numbered = true }: { steps: readonly { title: string; body: string }[]; numbered?: boolean }) {
-  const List = numbered ? "ol" : "ul";
+/** Bullet points that open with a bold phrase and carry straight on. */
+export function BoldList({ items }: { items: readonly { title: string; body: string }[] }) {
   return (
-    <List className="grid md:grid-cols-3 gap-8 md:gap-10">
+    <ul className="mx-auto flex max-w-[820px] list-disc flex-col gap-5 pl-6 marker:text-terracotta-ink">
+      {items.map(({ title, body }) => (
+        <li key={title} className="pl-2 font-body text-[17px] md:text-[19px] leading-[1.6] text-brown">
+          <strong className="font-bold">{title}.</strong> {body}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** Three steps side by side, in order. */
+export function Steps({ steps }: { steps: readonly { title: string; body: string }[] }) {
+  return (
+    <ol className="grid md:grid-cols-3 gap-8 md:gap-10">
       {steps.map((step, i) => (
         <li key={step.title} className="flex flex-col gap-3 border-t-2 border-forest pt-5">
-          {numbered && (
-            <span aria-hidden="true" className="font-display font-bold text-[28px] leading-none text-terracotta-ink">
-              {i + 1}
-            </span>
-          )}
+          <span aria-hidden="true" className="font-display font-bold text-[28px] leading-none text-terracotta-ink">
+            {i + 1}
+          </span>
           <h3 className="font-display font-bold text-[20px] leading-[1.3] text-brown">{step.title}</h3>
           <p className="font-body text-[16px] md:text-[17px] leading-[1.6] text-brown">{step.body}</p>
         </li>
       ))}
-    </List>
+    </ol>
   );
 }
 
