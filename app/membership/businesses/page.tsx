@@ -18,6 +18,7 @@ import {
   type PhotoCard,
   type PhotoStory,
 } from "@/components/membership/sections";
+import { SUPPORT_EMAIL } from "@/components/listing/SupportLink";
 import { formatCents, PLANS } from "@/lib/billing/plans";
 import { getBusinesses } from "@/lib/directory";
 
@@ -52,11 +53,11 @@ const COPY = {
   visitHeading: "Rather Talk It Through in Person?",
   visit:
     "We're all about community and connection. Someone from our team can come sit down with you and walk you through the whole thing.",
-  visitButton: "Pick a time",
+  visitButton: "Set up a visit",
 };
 
-/** Where owners book a visit. Swap this once our own calendar replaces Picktime. */
-const BOOK_A_VISIT_URL = "https://www.picktime.com/checklocalfirst#book/services";
+/** Asks for a visit by email until our own booking page exists: Picktime offers times nobody is free. */
+const BOOK_A_VISIT_URL = `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent("Can we meet in person?")}`;
 
 const LISTING_ALT = "The Nest's listing on Check Local First, with its logo, address, buttons to call or visit the website, and a big photo of the shop";
 
@@ -274,7 +275,7 @@ export default async function BusinessMembershipPage() {
         <Section>
           <SectionHeading title={COPY.visitHeading}>{COPY.visit}</SectionHeading>
           <p className="mt-8 text-center">
-            <a href={BOOK_A_VISIT_URL} target="_blank" rel="noopener noreferrer" className={PRIMARY_BUTTON}>
+            <a href={BOOK_A_VISIT_URL} className={PRIMARY_BUTTON}>
               {COPY.visitButton}
             </a>
           </p>
