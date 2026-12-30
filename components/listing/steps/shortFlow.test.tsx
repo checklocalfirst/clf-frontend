@@ -36,26 +36,18 @@ describe("the three questions", () => {
     );
   });
 
-  it("ask for a bit more when there's too little, then save and move on", async () => {
+  it("take a few words in one box of each part, and only stop when a part is empty", async () => {
     const finish = inWizard(<AboutQuestions />);
-    type("What do you sell or offer?", "Vintage furniture, home decor and handmade gifts from local makers");
     press("Continue");
-    await screen.findAllByText(/Add a sentence here/);
+    await screen.findAllByText(/little about your business/);
+    await screen.findAllByText(/little about you\./);
     expect(mocks.updateListing).not.toHaveBeenCalled();
 
-    type("Who comes to you?", "People furnishing a first place");
-    type("What makes you different?", "I refinish every piece myself in the back");
-    press("Continue");
-    // Meet the owner needs enough to go on too.
-    await screen.findAllByText(/Add a sentence here/);
-    expect(mocks.updateListing).not.toHaveBeenCalled();
-
-    type("Why did you start your business?", "I started refinishing dressers and ran out of room in my garage.");
-    type("What's your favorite part of what you do?", "Seeing a piece in its new home");
-    type("What do you do when you're not working?", "Hiking with my dog, and hunting for estate sales");
+    type("Who comes to you?", "Gift hunters");
+    type("What do you do when you're not working?", "Hiking");
     press("Continue");
     await waitFor(() => expect(finish).toHaveBeenCalled());
-    expect(mocks.updateListing).toHaveBeenCalledWith("t", "nest", { description: expect.stringMatching(/^Vintage.*makers\. People.*place\. I refinish.*back\.$/), about_owner: expect.stringMatching(/^I started.*garage\. Seeing.*home\. Hiking.*sales\.$/) });
+    expect(mocks.updateListing).toHaveBeenCalledWith("t", "nest", { description: "Gift hunters.", about_owner: "Hiking." });
   });
 
   it("show what's there in one box when they come back to it", () => {
