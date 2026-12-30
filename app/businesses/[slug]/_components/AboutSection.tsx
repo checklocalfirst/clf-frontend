@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import StoredPhoto from "@/components/photos/StoredPhoto";
 import TextWithBreaks from "@/components/TextWithBreaks";
 import type { CardPhoto } from "@/lib/directory";
@@ -14,20 +15,23 @@ const FALLBACK = "No description provided yet.";
 export default function AboutSection({
   description,
   featurePhoto = null,
+  featureSlot,
   businessName,
 }: {
   description: string | null;
   featurePhoto?: CardPhoto | null;
+  /** While adding photos: fills the photo's frame instead (EditableListing). */
+  featureSlot?: ReactNode;
   businessName: string;
 }) {
   const text = description?.trim() || FALLBACK;
   const heading = <h2 className="font-display font-bold text-[64px] text-[#423926] tracking-[0.64px] leading-none">ABOUT</h2>;
   return (
     <>
-      {featurePhoto ? (
+      {featureSlot || featurePhoto ? (
         <div className="hidden md:grid grid-cols-[1fr_2fr] items-center gap-[72px] bg-[#faf6e9] px-[64px] pt-[64px] pb-[48px]" data-about-feature="">
           <div className="relative aspect-square rounded-[12px] overflow-hidden bg-[#c9d2cf]">
-            <StoredPhoto photo={featurePhoto} alt={`${businessName} feature photo`} sizes="calc((100vw - 200px) / 3)" />
+            {featureSlot ?? (featurePhoto && <StoredPhoto photo={featurePhoto} alt={`${businessName} feature photo`} sizes="calc((100vw - 200px) / 3)" />)}
           </div>
           <div>
             {heading}

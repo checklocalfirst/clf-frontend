@@ -224,7 +224,7 @@ export default function PhotosFromWebsite({
   return (
     <section aria-labelledby="from-website-heading" className="flex flex-col gap-4 bg-white border border-[#dbe0d9] rounded-[16px] p-6">
       <div className="flex flex-col gap-1">
-        <h4 id="from-website-heading" className="font-display font-bold text-[16px] text-[#423926]">
+        <h4 id="from-website-heading" className="scroll-mt-28 font-display font-bold text-[16px] text-[#423926]">
           Add photos from a website
         </h4>
         <p className="font-body text-[13px] text-[#596155]">
