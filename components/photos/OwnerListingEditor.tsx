@@ -111,7 +111,7 @@ export default function OwnerListingEditor() {
         : null,
       state: live ? "live" : "review",
       actions: [
-        ...(live && photo.placement !== "logo" ? [action("Adjust", name, () => adjust(photo))] : []),
+        ...(live ? [action("Adjust", name, () => adjust(photo))] : []),
         ...(place >= 0
           ? [
               { ...action("← Earlier", name, () => void reorderGallery(nudge(ids, photo.id, -1)), place === 0), name: `Move ${name} earlier` },
