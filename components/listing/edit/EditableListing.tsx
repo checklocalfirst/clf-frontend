@@ -18,7 +18,7 @@ import { GallerySlot, PhotoSlot } from "./PhotoSlot";
  */
 export default function EditableListing({ editing, examples = false, ...sections }: Omit<ListingSectionsProps, "photos" | "slots" | "afterHero"> & {
   editing: PhotoEditing;
-  /** Show what a good photo looks like in the places still empty (for owners; the team knows). */
+  /** Show what a good photo looks like in the places still empty. */
   examples?: boolean;
 }) {
   useIgnoreStrayFileDrops();

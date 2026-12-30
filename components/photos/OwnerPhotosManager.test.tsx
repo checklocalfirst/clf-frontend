@@ -129,7 +129,7 @@ describe("adding photos on the listing", () => {
     await renderPage();
     expect(place("Logo").getByText(/Drag logo here/).textContent).toBe("Drag logo here, or browse");
     expect(place("Main photo").getByText(/Drag your main photo here/)).toBeTruthy();
-    expect(place("Owner portrait").getByText(/Drag a photo of you here/)).toBeTruthy();
+    expect(place("Owner portrait").getByText(/Drag a photo of the owner here/)).toBeTruthy();
     expect(place("Gallery").getByText("At least 5. 10 or more is ideal, and even more is best!")).toBeTruthy();
     expect(screen.queryByRole("group", { name: "Milestone 1 photo" })).toBeNull();
     cleanup();

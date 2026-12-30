@@ -158,7 +158,7 @@ export default function AdminListingEditor({
 
   return (
     <>
-      <EditableListing editing={editing} listing={listing} offerings={offerings} discount={discount} />
+      <EditableListing editing={editing} examples listing={listing} offerings={offerings} discount={discount} />
       {adjusting && adjustingSrc && (
         <PhotoFramer
           src={adjustingSrc}
