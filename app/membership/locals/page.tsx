@@ -40,7 +40,7 @@ const COPY = {
   problemHeading: "It Didn't Close Because Nobody Loved It",
   problem: "We all meant to stop by. We got busy, and we figured it would always be there.",
   problemAnswer: "Let's not do that again.",
-  offersHeading: "A Little Thank-You for Showing Up",
+  offersHeading: "A Little Thank You for Showing Up",
   offers: "Local businesses save something extra for our members. Here are a few.",
   stepsHeading: "How It Works",
   whyHeading: "Some Things Can't Be Shipped",
