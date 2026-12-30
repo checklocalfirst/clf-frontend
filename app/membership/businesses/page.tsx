@@ -37,9 +37,9 @@ const COPY = {
   heading: "Your Next Regular Doesn't Know You Exist Yet",
   intro: "Let's introduce you.",
   jump: "Choose your plan",
-  problemHeading: "Nobody Dreams of Giving Their Money to a Billionaire",
+  problemHeading: "The Billionaires Will Be Fine Without This Sale",
   problem:
-    "They do it because it's easy, and because nobody told them you're ten minutes away. We're here to tell them.",
+    "People buy from them because it's easy, and because nobody told them you're ten minutes away and a whole lot more interesting. We're here to tell them.",
   benefitsHeading: "You've Poured Everything Into This. People Should Know About It.",
   neighborsHeading: "You'd Be in Good Company",
   neighbors: "Some of the Reno favorites already on Check Local First.",
