@@ -40,7 +40,7 @@ const COPY = {
   jump: "Choose your plan",
   problemHeading: "The Billionaires Will Be Fine Without This Sale",
   problem:
-    "People buy from them because it's easy. Nobody told them you're ten minutes away and a whole lot more interesting. We will.",
+    "People buy from them because it's convenient. Nobody told them you're ten minutes away and a whole lot more interesting. We will.",
   benefitsHeading: ["You've Poured Everything Into Your Business.", "People Should Know About It."],
   neighborsHeading: "You'd Be in Good Company",
   neighbors: "Some of Reno's favorite businesses, already on Check Local First.",
@@ -65,25 +65,25 @@ const LISTING_ALT = "The Nest's listing on Check Local First, with its logo, add
 const BENEFITS: readonly PhotoStory[] = [
   {
     heading: "Be Someone They Know by Name",
-    body: "We don't talk to the butcher, the baker or the candlestick maker anymore. Everything gets dropped at the door, and we're lonelier for it. People miss knowing who they buy from. Let them get to know you.",
+    body: "We used to know the butcher, the baker and the candlestick maker. Now we know the sound of the delivery truck. People miss you. They just haven't met you yet.",
     photo: { src: "/membership/little-lupine-owners.jpg", alt: "The two women behind Little Lupine Bakery at their market table", focus: "50% 58%" },
     business: { name: "Little Lupine Bakery", slug: "little-lupine-bakery" },
   },
   {
     heading: "Be There When They Need You",
-    body: "It's nine at night and someone is typing in \"houseplants\" or \"birthday gift\" or \"who can fix my car.\" They've never heard of you. We add the words people really search for, so your name comes up.",
+    body: "Right now, somebody in Reno is looking for exactly what you do. They can't choose you if they can't find you. Let's fix that.",
     photo: { src: "/membership/sierra-water-gardens-shop.jpg", alt: "Plants and pots filling the shop at Sierra Water Gardens" },
     business: { name: "Sierra Water Gardens", slug: "sierra-water" },
   },
   {
     heading: "Be Their Plan for Saturday",
-    body: "Everyone has a place they keep meaning to try. Offer our members a discount, big or small, and give them the nudge to finally walk in.",
+    body: "The best Saturdays don't come in a cardboard box. They start with \"let's go see that little shop.\" Offer our members a discount to give them that extra little nudge.",
     photo: { src: "/membership/waste-less-shop-inside.jpg", alt: "Refill bottles and dried flowers on a long wood table at The Waste Less Shop", focus: "40% 50%" },
     business: { name: "The Waste Less Shop", slug: "the-waste-less-shop" },
   },
   {
     heading: "Be More Than a Shopping Cart",
-    body: "Nobody ever got attached to a shopping cart. People get attached to people. When they know who's behind it, and that it was made with intention and love, they start rooting for you.",
+    body: "Nobody ever hugged an online shopping cart. You stayed up late getting it right, and you put intention and love into it. Let people see the face and the story behind it.",
     photo: { src: "/membership/radish-hotel.jpg", alt: "The two owners of The Radish Hotel smiling behind their market table", focus: "50% 32%" },
     business: { name: "The Radish Hotel", slug: "the-radish-hotel" },
   },
