@@ -4,9 +4,10 @@
  *
  * Five are the short flow a new owner goes through (Tessa, Dec 2026: anything that feels long
  * loses people). It shares one count with signup: account, business, links, about,
- * categories, photos, plan, submit. The rest wait on the dashboard and never hold a listing
- * up: `business` and `contact` are filled in from signup, our team sets up `keywords`, and
- * `timeline` is Premium-only.
+ * categories, photos, plan, submit. While a listing is being built, "about" also asks for
+ * Meet the owner and "categories" for the member discount, and signup's business step asks
+ * for the hours: they're all needed, without looking like more steps. The rest are for
+ * editing one part later: our team sets up `keywords`, and `timeline` is Premium-only.
  */
 import { BUSINESS_SIGNUP_HREF } from "@/lib/join-now";
 import type { CompletenessItem, OwnerListing } from "./types";
@@ -101,9 +102,24 @@ export function wizardLinks(
   const i = FLOW.findIndex((s) => s.key === key);
   if (!isBuilding(listing) || i === -1) return { back: null, next: "/dashboard" };
   const back = i > 0 ? stepHref(FLOW[i - 1].key) : null;
-  const needsPlan = listing.billing_status === "awaiting_payment" && listing.completeness?.ready_to_submit === true;
+  const needsPlan = listing.billing_status === "awaiting_payment" && isListingReady(listing);
   if (key === "photos" && needsPlan) return { back, next: BUSINESS_SIGNUP_HREF };
   return { back, next: stepHref(FLOW[i + 1]?.key ?? "review") };
+}
+
+/** Optional to the API, but our team can't put a listing up without them (Tessa, Dec 2026). */
+const ALSO_NEEDED: readonly string[] = ["owner_story", "hours"];
+
+/** What the owner still has to fill in before submitting. */
+export function neededItems(listing: Pick<OwnerListing, "completeness">): CompletenessItem[] {
+  return (listing.completeness?.items ?? []).filter(
+    (item) => !item.done && item.state !== "pending_review" && (item.required || ALSO_NEEDED.includes(item.key))
+  );
+}
+
+/** Everything is filled in; the plan may still be to pick. */
+export function isListingReady(listing: Pick<OwnerListing, "completeness">): boolean {
+  return listing.completeness?.ready_to_submit === true && neededItems(listing).length === 0;
 }
 
 /** Which step fixes a completeness item. */
@@ -132,7 +148,7 @@ export function isStepDone(key: StepKey, listing: Pick<OwnerListing, "completene
 export function nextUnfinishedStep(listing: Pick<OwnerListing, "business_tier" | "completeness">): StepKey {
   if (!listing.completeness) return "links";
   const unfinished = (key: StepKey) => isStepDone(key, listing) === false;
-  const candidates: StepKey[] = ["links", "about", "categories", "business", "contact", "photos"];
+  const candidates: StepKey[] = ["links", "about", "owner", "categories", "business", "hours", "contact", "photos"];
   return candidates.find((key) => unfinished(key) && (key !== "links" || unfinished("about"))) ?? "review";
 }
 
@@ -145,8 +161,10 @@ export interface NextAction {
 const NEXT_TITLES: Partial<Record<StepKey, string>> = {
   links: "Tell us where you are online",
   about: "Tell us about your business",
+  owner: "Add your Meet the owner story",
   categories: "Pick your category",
   business: "Add your address",
+  hours: "Add your hours",
   contact: "Add your contact details",
 };
 

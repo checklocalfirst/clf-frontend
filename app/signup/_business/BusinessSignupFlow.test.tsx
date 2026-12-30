@@ -28,7 +28,15 @@ vi.mock("@/lib/billing/business", () => ({
 }));
 
 const getMyBusiness = vi.fn();
-vi.mock("@/lib/business-dashboard", () => ({ getMyBusiness: (...args: unknown[]) => getMyBusiness(...args) }));
+const updateMyBusinessHours = vi.fn(async (...args: unknown[]) => args);
+vi.mock("@/lib/business-dashboard", () => ({
+  getMyBusiness: (...args: unknown[]) => getMyBusiness(...args),
+  updateMyBusinessHours: (...args: unknown[]) => updateMyBusinessHours(...args),
+}));
+const saveMyStockists = vi.fn(async (...args: unknown[]) => args);
+vi.mock("@/lib/dashboard-stockists", () => ({ saveMyStockists: (...args: unknown[]) => saveMyStockists(...args) }));
+const updateListing = vi.fn(async (...args: unknown[]) => args);
+vi.mock("@/lib/listing/owner", () => ({ updateListing: (...args: unknown[]) => updateListing(...args) }));
 
 // The card form needs Stripe.js; these tests stop before it.
 vi.mock("@/components/StripeCheckout", () => ({ default: () => null }));
@@ -63,6 +71,10 @@ async function fillAccountAndBusiness() {
   type("City", "Reno");
   type("State", "NV");
   type("ZIP", "89501");
+  type("Open", "10:00");
+  type("Close", "18:00");
+  press("Tuesday");
+  press("Saturday");
 }
 
 describe("business signup", () => {
@@ -218,6 +230,58 @@ describe("business signup", () => {
       state: "NV",
       zip: "89501",
     });
+    expect(updateMyBusinessHours).toHaveBeenCalledWith("access", "example-goods", expect.objectContaining({
+      monday: { closed: true },
+      tuesday: { closed: false, open: "10:00", close: "18:00" },
+    }));
+    expect(updateListing).not.toHaveBeenCalled();
+  });
+
+  it("needs hours, unless they don't keep set ones, and doesn't ask market sellers", async () => {
+    signupBusiness.mockResolvedValue({
+      access_token: "access", refresh_token: "refresh", expires_at: 2_000_000_000,
+      user: { id: "u1", email: "jordan@example.com", accountType: "business" },
+      business: { id: 1, slug: "example-goods", name: "Example Goods Co.", status: "pending", billing_status: "awaiting_payment" },
+    });
+    render(<BusinessSignupFlow redirectStatus={null} />);
+    await fillAccountAndBusiness();
+    press("Tuesday");
+    press("Saturday"); // no days left
+    press("Continue");
+    await waitFor(() => expect(screen.getAllByText(/Tap the days you're open/).length).toBe(2));
+    expect(signupBusiness).not.toHaveBeenCalled();
+
+    press("Markets & pop-ups");
+    press("Storefront");
+    expect(screen.queryByRole("heading", { name: "When are you open?" })).toBeNull();
+    press("Storefront");
+    press("Markets & pop-ups");
+    fireEvent.click(screen.getByRole("switch", { name: "I don't keep set hours" }));
+    press("Continue");
+    await waitFor(() => expect(router.push).toHaveBeenCalledWith("/dashboard/listing/links"));
+    expect(updateListing).toHaveBeenCalledWith("access", "example-goods", { show_hours: false });
+    expect(updateMyBusinessHours).not.toHaveBeenCalled();
+  });
+
+  it("asks market sellers which markets, and saves them as Find us at places", async () => {
+    signupBusiness.mockResolvedValue({
+      access_token: "access", refresh_token: "refresh", expires_at: 2_000_000_000,
+      user: { id: "u1", email: "jordan@example.com", accountType: "business" },
+      business: { id: 1, slug: "example-goods", name: "Example Goods Co.", status: "pending", billing_status: "awaiting_payment" },
+    });
+    render(<BusinessSignupFlow redirectStatus={null} />);
+    await fillAccountAndBusiness();
+    press("Markets & pop-ups");
+    press("Storefront");
+    press("Continue");
+    await waitFor(() => expect(screen.getAllByText(/Tap the markets you sell at/).length).toBe(2));
+    expect(signupBusiness).not.toHaveBeenCalled();
+
+    press("Riverside Farmers Market");
+    expect(screen.getByText(/Sundays, 9 AM to 1 PM/)).toBeTruthy();
+    press("Continue");
+    await waitFor(() => expect(router.push).toHaveBeenCalledWith("/dashboard/listing/links"));
+    expect(saveMyStockists).toHaveBeenCalledWith("access", "example-goods", [expect.objectContaining({ shop_name: "Riverside Farmers Market" })]);
   });
 
   it("never keeps the password in the draft", async () => {

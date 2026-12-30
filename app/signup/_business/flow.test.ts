@@ -32,6 +32,7 @@ const run = (events: JoinEvent[], from: JoinState = INITIAL_JOIN) => events.redu
 
 const filled: JoinValues = {
   ...EMPTY_JOIN_VALUES,
+  hours: { ...EMPTY_JOIN_VALUES.hours, none: true },
   first_name: " Jordan ",
   last_name: "Lee",
   email: "Jordan@Example.com ",
@@ -193,7 +194,7 @@ describe("account and signup checks", () => {
   });
 
   it("sends no street or ZIP typed before the business stopped being a storefront", () => {
-    const result = signupPayload({ ...filled, location_types: ["market"] });
+    const result = signupPayload({ ...filled, location_types: ["market"], markets: { ...EMPTY_JOIN_VALUES.markets, picked: ["Riverside Farmers Market"] } });
     expect(result.ok && result.body).toMatchObject({ city: "Reno", state: "NV", address: undefined, zip: undefined });
   });
 

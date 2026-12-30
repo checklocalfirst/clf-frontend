@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { readOwnerListing } from "@/lib/listing/types";
 import { WizardContext } from "../wizard/WizardContext";
-import AboutQuestions, { describe as describeBusiness } from "./AboutQuestions";
+import AboutQuestions, { describe as describeBusiness, QUESTIONS } from "./AboutQuestions";
 import ReviewStep from "./ReviewStep";
 
 const mocks = vi.hoisted(() => ({ updateListing: vi.fn(async () => ({})), submitListing: vi.fn(async () => ({})) }));
@@ -31,7 +31,7 @@ const press = (name: string) => fireEvent.click(screen.getByRole("button", { nam
 
 describe("the three questions", () => {
   it("join into one description, a sentence each, leaving out blanks", () => {
-    expect(describeBusiness({ offer: "Vintage furniture ", customers: "", different: "I refinish it all!" })).toBe(
+    expect(describeBusiness(QUESTIONS, { offer: "Vintage furniture ", customers: "", different: "I refinish it all!", started: "", favorite: "", outside: "" })).toBe(
       "Vintage furniture. I refinish it all!"
     );
   });
@@ -46,8 +46,23 @@ describe("the three questions", () => {
     type("Who comes to you?", "People furnishing a first place");
     type("What makes you different?", "I refinish every piece myself in the back");
     press("Continue");
+    // Meet the owner needs enough to go on too.
+    await screen.findAllByText(/Add a sentence here/);
+    expect(mocks.updateListing).not.toHaveBeenCalled();
+
+    type("Why did you start your business?", "I started refinishing dressers and ran out of room in my garage.");
+    type("What's your favorite part of what you do?", "Seeing a piece in its new home");
+    type("What do you do when you're not working?", "Hiking with my dog, and hunting for estate sales");
+    press("Continue");
     await waitFor(() => expect(finish).toHaveBeenCalled());
-    expect(mocks.updateListing).toHaveBeenCalledWith("t", "nest", { description: expect.stringMatching(/^Vintage.*makers\. People.*place\. I refinish.*back\.$/) });
+    expect(mocks.updateListing).toHaveBeenCalledWith("t", "nest", { description: expect.stringMatching(/^Vintage.*makers\. People.*place\. I refinish.*back\.$/), about_owner: expect.stringMatching(/^I started.*garage\. Seeing.*home\. Hiking.*sales\.$/) });
+  });
+
+  it("show what's there in one box when they come back to it", () => {
+    inWizard(<AboutQuestions />, { description: "Vintage furniture.", about_owner: "I ran out of room." });
+    expect((screen.getByLabelText("About your business") as HTMLTextAreaElement).value).toBe("Vintage furniture.");
+    expect((screen.getByLabelText("Your story") as HTMLTextAreaElement).value).toBe("I ran out of room.");
+    expect(screen.queryByLabelText("Who comes to you?")).toBeNull();
   });
 });
 
@@ -58,10 +73,11 @@ describe("submitting", () => {
   it("lists only what's missing, and doesn't offer to submit", () => {
     inWizard(<ReviewStep />, {
       billing_status: "awaiting_payment",
-      completeness: { percent: 10, ready_to_submit: false, items: [item("basics", false), item("category", true), item("hours", false, false)] },
+      completeness: { percent: 10, ready_to_submit: false, items: [item("basics", false), item("category", true), item("hours", false, false), item("links", false, false)] },
     });
-    expect(screen.getByRole("heading", { name: "2 things left" })).toBeTruthy();
-    expect(screen.getAllByRole("listitem")).toHaveLength(2);
+    // The description, the hours and the plan. Links are optional.
+    expect(screen.getByRole("heading", { name: "3 things left" })).toBeTruthy();
+    expect(screen.getAllByRole("listitem")).toHaveLength(3);
     expect(screen.queryByRole("button", { name: "Submit my listing" })).toBeNull();
   });
 

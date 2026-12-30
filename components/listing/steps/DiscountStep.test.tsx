@@ -4,7 +4,8 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import type { Discount } from "@/lib/business-dashboard";
 import { readOwnerListing } from "@/lib/listing/types";
 import { WizardContext, type WizardValue } from "../wizard/WizardContext";
-import DiscountStep, { STANDARD_OFFER } from "./DiscountStep";
+import { STANDARD_OFFER } from "@/lib/listing/offer";
+import DiscountStep from "./DiscountStep";
 
 const mocks = vi.hoisted(() => ({
   createDiscount: vi.fn(async () => ({})),

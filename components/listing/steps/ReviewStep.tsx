@@ -5,7 +5,7 @@ import { useState } from "react";
 import ErrorSummary from "@/components/ErrorSummary";
 import { BUSINESS_SIGNUP_HREF } from "@/lib/join-now";
 import { submitListing } from "@/lib/listing/owner";
-import { stepForItem, stepHref } from "@/lib/listing/steps";
+import { neededItems, stepForItem, stepHref } from "@/lib/listing/steps";
 import type { OwnerListing } from "@/lib/listing/types";
 import { formatPhone } from "@/lib/normalize";
 import { useFormSubmit } from "@/lib/useFormSubmit";
@@ -74,7 +74,6 @@ export default function ReviewStep() {
   const { listing, token, backHref, refresh } = useWizard();
   const [justSubmitted, setJustSubmitted] = useState(false);
   const form = useFormSubmit();
-  const ready = listing.completeness?.ready_to_submit ?? true;
 
   const submit = form.handleSubmit(async () => {
     // 400 LISTING_INCOMPLETE names what's missing; the summary lists every message.
@@ -106,10 +105,9 @@ export default function ReviewStep() {
   const photos = items.find((item) => item.key === "photos");
   const hasPhotos = !photos || photos.done || photos.state === "pending_review";
   const needsPlan = listing.billing_status === "awaiting_payment";
+  const missing = neededItems(listing);
   const needed = [
-    ...items
-      .filter((item) => item.required && !item.done)
-      .map((item) => ({ label: item.label, href: stepHref(stepForItem(item)), cta: "Add" })),
+    ...missing.map((item) => ({ label: item.label, href: stepHref(stepForItem(item)), cta: "Add" })),
     ...(needsPlan ? [{ label: "Pick a plan and add a card", href: BUSINESS_SIGNUP_HREF, cta: "Choose" }] : []),
   ];
 
@@ -131,7 +129,7 @@ export default function ReviewStep() {
       ) : (
         <>
           {needed.length > 0 && <StillNeeded rows={needed} />}
-          {ready && needsPlan && (
+          {missing.length === 0 && needsPlan && (
             <Notice>
               Your listing is saved. We can review it as soon as you&apos;ve picked a plan. You won&apos;t pay anything
               until it&apos;s live.

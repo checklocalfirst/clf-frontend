@@ -28,12 +28,14 @@ import StepFrame from "../ui/StepFrame";
 import StepList from "./StepList";
 import { useWizard, WizardContext, type WizardValue } from "./WizardContext";
 
-/** Three short questions the first time; what they wrote, in one box, after that. */
+/** Short questions while the listing is being built; what they wrote, in one box, after that. */
 function AboutStep() {
   const { listing } = useWizard();
   // Decided once: saving the answers fills in the description just before moving on.
-  const [blank] = useState(() => !listing.description?.trim() && !listing.text_edits.description);
-  if (blank) return <AboutQuestions />;
+  const [short] = useState(
+    () => isBuilding(listing) || (!listing.description?.trim() && !listing.text_edits.description)
+  );
+  if (short) return <AboutQuestions />;
   return (
     <WritingStep
       name="description"

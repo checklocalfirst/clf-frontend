@@ -11,24 +11,12 @@ import {
   type Discount,
   type DiscountInput,
 } from "@/lib/business-dashboard";
+import { isStandardOffer, STANDARD_OFFER } from "@/lib/listing/offer";
 import { useApiResource } from "@/lib/useApiResource";
 import { useFormSubmit } from "@/lib/useFormSubmit";
 import DiscountFields, { DISCOUNT_FIELD_LABELS } from "../DiscountFields";
 import StepActions from "../ui/StepActions";
 import { useWizard } from "../wizard/WizardContext";
-
-/** The offer every new business starts with (created at signup by the API). */
-export const STANDARD_OFFER: DiscountInput = {
-  code: "WELCOME10",
-  description: "10% off one item",
-  discount_type: "percent",
-  value: 10,
-  active: true,
-};
-
-function isStandard(d: Pick<Discount, "code" | "description">): boolean {
-  return d.code === STANDARD_OFFER.code && d.description === STANDARD_OFFER.description;
-}
 
 /** Checks a custom offer before it's sent. */
 export function checkOffer(values: DiscountInput, creating: boolean): Record<string, string> {
@@ -62,7 +50,7 @@ export default function DiscountStep() {
   // Only used once the offers have loaded (see below).
   const current = discounts?.find((d) => d.active) ?? discounts?.[0] ?? null;
   const shown = current ?? STANDARD_OFFER;
-  const mode = picked ?? (isStandard(shown) ? "own" : "keep");
+  const mode = picked ?? (isStandardOffer(shown) ? "own" : "keep");
 
   const submit = form.handleSubmit(async () => {
     if (mode === "keep") {

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { nextAction, nextUnfinishedStep, stepPosition, wizardLinks } from "./steps";
 import { readOwnerListing } from "./types";
 
-const KEYS = { basics: true, category: true, contact: true, location: true, links: false, photos: false, hours: false };
+const KEYS = { basics: true, category: true, contact: true, location: true, links: false, photos: false, hours: true, owner_story: true };
 
 /** An owner's listing with these checklist items done (required ones as in the API). */
 function listing(done: Partial<typeof KEYS> = {}, extra: Record<string, unknown> = {}) {
@@ -38,7 +38,7 @@ describe("the short flow", () => {
     expect(wizardLinks("photos", listing(built, { billing_status: "active" })).next).toBe("/dashboard/listing/review");
   });
 
-  it("sends extras, and edits after submitting, back to the dashboard", () => {
+  it("sends other parts, and edits after submitting, back to the dashboard", () => {
     expect(wizardLinks("hours", listing())).toEqual({ back: null, next: "/dashboard" });
     expect(wizardLinks("about", listing(built, { listing_submitted_at: "2026-12-30T00:00:00Z" })).next).toBe("/dashboard");
   });
@@ -51,6 +51,12 @@ describe("what's next", () => {
     expect(nextUnfinishedStep(listing({ basics: true }))).toBe("categories");
     expect(nextUnfinishedStep(listing(built))).toBe("photos");
     expect(nextUnfinishedStep(listing({ ...built, photos: true }))).toBe("review");
+  });
+
+  it("asks for Meet the owner and the hours too, and holds the plan until they're in", () => {
+    expect(nextAction(listing({ ...built, owner_story: false }))?.title).toBe("Add your Meet the owner story");
+    expect(nextAction(listing({ ...built, hours: false }))?.title).toBe("Add your hours");
+    expect(wizardLinks("photos", listing({ ...built, hours: false })).next).toBe("/dashboard/listing/review");
   });
 
   it("asks for required parts, then the plan, then submitting, then photos, then nothing", () => {

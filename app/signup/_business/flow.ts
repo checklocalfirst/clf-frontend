@@ -18,6 +18,8 @@ import type { AccountType } from "@/lib/session";
 import { accountHomeFor } from "@/lib/accountAreas";
 import { cleanLocation, needsStreet, type LocationValues } from "@/lib/listing/location";
 import { PLAN_POSITION, SIGNUP_TOTAL } from "@/lib/listing/steps";
+import { asksForMarkets, EMPTY_MARKETS, marketProblems, type MarketsValue } from "@/lib/listing/markets";
+import { asksForHours, EMPTY_QUICK_HOURS, quickHoursProblem, type QuickHoursValue } from "@/lib/listing/quickHours";
 import { normalizeEmail, normalizePhone } from "@/lib/normalize";
 import { passwordProblem } from "@/lib/password";
 
@@ -223,6 +225,8 @@ export type JoinValues = Flat<LocationValues> & {
   phone: string;
   password: string;
   business_name: string;
+  markets: MarketsValue;
+  hours: QuickHoursValue;
 };
 
 export const EMPTY_JOIN_VALUES: JoinValues = {
@@ -239,6 +243,8 @@ export const EMPTY_JOIN_VALUES: JoinValues = {
   zip: "",
   show_address: true,
   address_label: "",
+  markets: EMPTY_MARKETS,
+  hours: EMPTY_QUICK_HOURS,
 };
 
 export { MIN_PASSWORD } from "@/lib/password";
@@ -284,6 +290,9 @@ export function signupPayload(
   const location = cleanLocation(needsStreet(values.location_types) ? values : { ...values, address: "", zip: "" });
   Object.assign(fields, location.fields);
   if (!values.business_name.trim()) fields.business_name = ACCOUNT_MESSAGES.business_name;
+  if (asksForMarkets(values.location_types)) Object.assign(fields, marketProblems(values.markets));
+  const hoursProblem = asksForHours(values.location_types) ? quickHoursProblem(values.hours) : null;
+  if (hoursProblem) fields.hours = hoursProblem;
   if (Object.keys(fields).length > 0) return { ok: false, fields };
 
   const email = normalizeEmail(values.email);

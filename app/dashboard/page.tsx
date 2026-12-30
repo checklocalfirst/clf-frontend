@@ -11,7 +11,7 @@ import SupportLink from "@/components/listing/SupportLink";
 import Notice from "@/components/listing/ui/Notice";
 import { primaryButtonCls, secondaryLinkCls } from "@/components/listing/ui/StepActions";
 import { placeLine, streetAddress } from "@/lib/listing/address";
-import { nextAction, nextUnfinishedStep, stepHref, stepsFor, isStepDone } from "@/lib/listing/steps";
+import { nextAction, nextUnfinishedStep, stepHref, isStepDone } from "@/lib/listing/steps";
 import { readOwnerListing, type OwnerListing } from "@/lib/listing/types";
 
 const dashboardLinkCls =
@@ -57,36 +57,23 @@ function StatusNotice({ listing }: { listing: OwnerListing }) {
   return null;
 }
 
-/** Nice to have, and never in the way of going live. Our team sets up keywords. */
-function Extras({ listing }: { listing: OwnerListing }) {
-  const extras = stepsFor(listing).filter((s) => ["owner", "hours", "discount", "timeline"].includes(s.key));
+/** The one part of a new listing that waits for the dashboard: it comes with Premium. */
+function TimelineCard({ listing }: { listing: OwnerListing }) {
+  if (listing.business_tier !== "premium" || isStepDone("timeline", listing)) return null;
   return (
     <section
-      aria-labelledby="extras-heading"
-      className="bg-white border border-[#dbe0d9] rounded-[16px] p-6 flex flex-col gap-2"
+      aria-labelledby="timeline-heading"
+      className="bg-white border border-[#dbe0d9] rounded-[16px] p-6 flex flex-col gap-3"
     >
-      <h3 id="extras-heading" className="font-display font-bold text-[18px] text-[#423926]">
-        Extras, whenever you have a minute
+      <h3 id="timeline-heading" className="font-display font-bold text-[18px] text-[#423926]">
+        Your story timeline
       </h3>
-      <p className="font-body text-[13px] text-[#596155]">None of these hold up your listing.</p>
-      <ul className="flex flex-col divide-y divide-[#dbe0d9]">
-        {extras.map((s) => {
-          // Signup starts everyone with an offer, so "done" would say nothing about it.
-          const done = s.key !== "discount" && isStepDone(s.key, listing);
-          return (
-            <li key={s.key} className="flex items-center justify-between gap-4 py-3">
-              <span className="font-body text-[14px] text-[#423926]">
-                {s.label}
-                {done && <span className="text-[#596155]"> (done)</span>}
-              </span>
-              <Link href={stepHref(s.key)} className={secondaryLinkCls}>
-                {done || s.key === "discount" ? "Edit" : "Add"}
-                <span className="sr-only"> {s.label}</span>
-              </Link>
-            </li>
-          );
-        })}
-      </ul>
+      <p className="font-body text-[14px] text-[#596155]">
+        Part of your Premium plan: show how you started and how you&apos;ve grown.
+      </p>
+      <Link href={stepHref("timeline")} className={`${secondaryLinkCls} self-start`}>
+        Add your timeline
+      </Link>
     </section>
   );
 }
@@ -98,7 +85,7 @@ export default function DashboardOverviewPage() {
   const next = nextUnfinishedStep(listing);
   const allDone = listing.completeness?.items.every((i) => i.done || i.state === "pending_review") ?? false;
   const percent = listing.completeness?.percent;
-  // Before it's live: one next step and some extras. After: the whole checklist.
+  // Before it's live: one next step. After: the whole checklist.
   const gettingReady = listing.status === "pending" && listing.completeness !== null;
   const action = gettingReady ? nextAction(listing) : null;
   // The owner sees their full address (even when hidden from shoppers), or "Online".
@@ -129,7 +116,7 @@ export default function DashboardOverviewPage() {
       )}
 
       {gettingReady ? (
-        <Extras listing={listing} />
+        <TimelineCard listing={listing} />
       ) : (
         <section
           aria-labelledby="listing-heading"
