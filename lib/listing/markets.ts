@@ -7,7 +7,7 @@ import type { LocationType } from "./types";
  * it's saved as a "Find us at" place on the listing. Check these each spring: dates move.
  */
 export const MARKETS: readonly { name: string; address: string; when: string }[] = [
-  { name: "Riverside Farmers Market", address: "925 Riverside Dr, Reno", when: "Sundays, 9 AM to 1 PM" },
+  { name: "Riverside Farmers Market", address: "Idlewild Park, near the ponds, 1900 Idlewild Dr, Reno", when: "Sundays, 9 AM to 1 PM" },
   { name: "The Village Farmers Market", address: "1117 California Ave, Reno", when: "Saturdays, 8 AM to noon, summer" },
   { name: "Tamarack Junction Farmers Market", address: "13101 S Virginia St, Reno", when: "Saturdays, 8 AM to noon, summer" },
   { name: "Sparks Tuesday Morning Market", address: "1231 Pyramid Way, Sparks", when: "Tuesdays, 8 AM to 1 PM" },
