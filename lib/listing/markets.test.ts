@@ -6,7 +6,7 @@ const OWN = { name: "Makers Market", address: "1 Main St, Sparks", when: "First 
 describe("signup's markets", () => {
   it("fill in where and when for a market we know", () => {
     expect(marketPlaces({ ...EMPTY_MARKETS, picked: ["Riverside Farmers Market"] })).toEqual([
-      { shop_business_id: null, shop_name: "Riverside Farmers Market", shop_url: null, note: "925 Riverside Dr, Reno · Sundays, 9 AM to 1 PM" },
+      { shop_business_id: null, shop_name: "Riverside Farmers Market", shop_url: null, note: "Idlewild Park, near the ponds, 1900 Idlewild Dr, Reno · Sundays, 9 AM to 1 PM" },
     ]);
   });
 
