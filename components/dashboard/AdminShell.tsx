@@ -5,6 +5,7 @@ import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import SidebarNav, { type NavLink } from "@/components/dashboard/SidebarNav";
 import { NeedsAttentionProvider, useAdminNavCounts } from "@/components/admin/NeedsAttentionProvider";
+import { PremiumProvider } from "@/components/admin/PremiumMark";
 import { useAuth } from "@/lib/auth";
 import { TEAM_HOME } from "@/lib/accountAreas";
 import { getBoardCounts, onBoardChanged } from "@/lib/team/messageBoard";
@@ -15,6 +16,7 @@ const LINKS: NavLink[] = [
   { label: "Team home", href: TEAM_HOME },
   { label: "Listings board", href: `${TEAM_HOME}/listings` },
   { label: "Social media planner", href: `${TEAM_HOME}/social` },
+  { label: "Appointments", href: `${TEAM_HOME}/appointments` },
   { label: "Businesses", href: "/admin/businesses" },
   { label: "Discounts", href: "/admin/discounts" },
   { label: "Analytics", href: "/admin/analytics" },
@@ -31,6 +33,7 @@ const TEAM_LINKS: NavLink[] = [
   { label: "Team home", href: TEAM_HOME },
   { label: "Listings board", href: `${TEAM_HOME}/listings` },
   { label: "Social media planner", href: `${TEAM_HOME}/social` },
+  { label: "Appointments", href: `${TEAM_HOME}/appointments` },
 ];
 
 /**
@@ -41,14 +44,18 @@ export default function AdminShell({ children }: { children: ReactNode }) {
   const { user } = useAuth();
   if (user?.accountType === "team") {
     return (
-      <Frame title="Team" links={TEAM_LINKS}>
-        {children}
-      </Frame>
+      <PremiumProvider>
+        <Frame title="Team" links={TEAM_LINKS}>
+          {children}
+        </Frame>
+      </PremiumProvider>
     );
   }
   return (
     <NeedsAttentionProvider>
-      <AdminFrame>{children}</AdminFrame>
+      <PremiumProvider>
+        <AdminFrame>{children}</AdminFrame>
+      </PremiumProvider>
     </NeedsAttentionProvider>
   );
 }

@@ -11,6 +11,7 @@ import FormField from "@/components/FormField";
 import { useConfirm } from "@/components/dashboard/ConfirmDialog";
 import { useToast } from "@/components/dashboard/ToastProvider";
 import { ApiError } from "@/lib/api";
+import PremiumMark from "@/components/admin/PremiumMark";
 
 export default function AdminServicesPage() {
   const token = useToken();
@@ -69,7 +70,7 @@ export default function AdminServicesPage() {
 
   const columns: Column<ServiceWithBusiness>[] = [
     { key: "name", header: "Offering", render: (s) => s.name },
-    { key: "business", header: "Business", render: (s) => s.businesses.name },
+    { key: "business", header: "Business", render: (s) => <>{s.businesses.name}<PremiumMark slug={s.businesses.slug} /></> },
     {
       key: "category",
       header: "Category",
