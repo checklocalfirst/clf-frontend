@@ -193,7 +193,14 @@ function CheckoutForm({
       )}
       <div ref={cardFormRef} className="scroll-mt-28">
         {/* The card fields open straight away rather than behind a "Card" row to tap. */}
-        <PaymentElement onLoadError={onLoadError} options={{ layout: { type: "accordion", defaultCollapsed: false } }} />
+        <PaymentElement
+          onLoadError={onLoadError}
+          options={{
+            layout: { type: "accordion", defaultCollapsed: false },
+            // Card, Apple Pay and Google Pay only. The API leaves out the rest (Amazon Pay...).
+            wallets: { applePay: "auto", googlePay: "auto", link: "never" },
+          }}
+        />
       </div>
       {beforeSubmit}
       <PayButton loading={loading} submitLabel={submitLabel} />

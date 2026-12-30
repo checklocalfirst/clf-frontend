@@ -156,7 +156,7 @@ export interface ResumeInput {
   /** Null when signed out. */
   accountType: AccountType | null;
   /** The signed-in owner's business (GET /businesses/me); null when there's none. */
-  business: (JoinBusiness & { billing_status: BillingStatus }) | null;
+  business: (JoinBusiness & { billing_status: BillingStatus; buildFirst?: string | null }) | null;
   /** Stripe's `redirect_status` when a payment method sent the owner away and back. */
   redirectStatus: string | null;
 }
@@ -164,7 +164,8 @@ export interface ResumeInput {
 /**
  * Where a freshly opened /signup?type=business starts.
  *  - Signed out: the account step (with this tab's draft filled in, if there is one).
- *  - A business owner who hasn't paid: the plan step, or "done" after a Stripe redirect.
+ *  - A business owner who hasn't paid: the next part of their listing until it's built, then
+ *    the plan step. After a Stripe redirect: "done", or the plan step to try again.
  *  - Admins, team accounts and shoppers: asked to sign out first, because each business gets its own login.
  *    An admin signing an owner up on their own phone is the usual case. (The old site sent
  *    them home, but its sign-ins expired within the hour, so they rarely got that far.)
@@ -181,6 +182,7 @@ export function decideResume({ accountType, business, redirectStatus }: ResumeIn
     ...(business.ready ? { ready: true } : {}),
   };
   if (redirectStatus === "succeeded") return { kind: "step", step: "done", business: owned };
+  if (business.buildFirst && !redirectStatus) return { kind: "leave", href: business.buildFirst };
   return { kind: "step", step: "plan", business: owned };
 }
 

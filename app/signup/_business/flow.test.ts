@@ -136,6 +136,16 @@ describe("decideResume", () => {
     });
   });
 
+  it("sends an owner whose listing isn't built yet to its next part, not to the plan", () => {
+    const building = { ...awaiting, buildFirst: "/dashboard/listing/about" };
+    expect(decideResume({ accountType: "business", business: building, redirectStatus: null })).toEqual({
+      kind: "leave",
+      href: "/dashboard/listing/about",
+    });
+    // Back from Stripe: they were already paying.
+    expect(decideResume({ accountType: "business", business: building, redirectStatus: "failed" })).toMatchObject({ step: "plan" });
+  });
+
   it("finishes up after Stripe sends the owner back with a successful payment", () => {
     expect(decideResume({ accountType: "business", business: awaiting, redirectStatus: "succeeded" })).toMatchObject({
       kind: "step",

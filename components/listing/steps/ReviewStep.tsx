@@ -19,7 +19,7 @@ const dateFmt = new Intl.DateTimeFormat("en-US", { month: "long", day: "numeric"
 const thingsLeft = (count: number) => (count === 1 ? "One thing left" : `${count} things left`);
 
 /** What's left to do before submitting, one line each with a way to do it. */
-function StillNeeded({ rows }: { rows: { label: string; href: string; cta: string }[] }) {
+function StillNeeded({ rows }: { rows: { label: string; href?: string; cta?: string }[] }) {
   return (
     <section aria-labelledby="still-needed" className="flex flex-col gap-2">
       <h2 id="still-needed" className="font-display font-bold text-[16px] text-[#423926]">
@@ -29,10 +29,12 @@ function StillNeeded({ rows }: { rows: { label: string; href: string; cta: strin
         {rows.map((row) => (
           <li key={row.label} className="flex items-center justify-between gap-4 py-3">
             <span className="font-body text-[14px] text-[#423926]">{row.label}</span>
-            <Link href={row.href} className={secondaryLinkCls}>
-              {row.cta}
-              <span className="sr-only"> {row.label}</span>
-            </Link>
+            {row.href && (
+              <Link href={row.href} className={secondaryLinkCls}>
+                {row.cta}
+                <span className="sr-only"> {row.label}</span>
+              </Link>
+            )}
           </li>
         ))}
       </ul>
@@ -108,7 +110,10 @@ export default function ReviewStep() {
   const missing = neededItems(listing);
   const needed = [
     ...missing.map((item) => ({ label: item.label, href: stepHref(stepForItem(item)), cta: "Add" })),
-    ...(needsPlan ? [{ label: "Pick a plan and add a card", href: BUSINESS_SIGNUP_HREF, cta: "Choose" }] : []),
+    // The plan comes last, so it only opens once the rest is done.
+    ...(needsPlan
+      ? [missing.length > 0 ? { label: "Then pick a plan and add a card" } : { label: "Pick a plan and add a card", href: BUSINESS_SIGNUP_HREF, cta: "Choose" }]
+      : []),
   ];
 
   return (
