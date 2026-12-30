@@ -16,6 +16,7 @@ const LINKS: NavLink[] = [
   { label: "Team home", href: TEAM_HOME },
   { label: "Listings board", href: `${TEAM_HOME}/listings` },
   { label: "Social media planner", href: `${TEAM_HOME}/social` },
+  { label: "Appointments", href: `${TEAM_HOME}/appointments` },
   { label: "Businesses", href: "/admin/businesses" },
   ...(LOCAL_FEED_ON ? [{ label: "Local Feed", href: "/admin/feed" }] : []),
   { label: "Discounts", href: "/admin/discounts" },
@@ -33,6 +34,7 @@ const TEAM_LINKS: NavLink[] = [
   { label: "Team home", href: TEAM_HOME },
   { label: "Listings board", href: `${TEAM_HOME}/listings` },
   { label: "Social media planner", href: `${TEAM_HOME}/social` },
+  { label: "Appointments", href: `${TEAM_HOME}/appointments` },
 ];
 
 /**
