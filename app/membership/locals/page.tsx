@@ -34,17 +34,18 @@ export const revalidate = 60;
 const PRICE = `$${PREMIUM_PRICE_CENTS / 100}`;
 
 const COPY = {
-  heading: "Your New Favorite Place Is Around the Corner",
-  intro: "You just haven't met it yet.",
+  heading: "Think of a Place You Still Miss",
+  intro: "The one that closed before you got to say goodbye.",
   jump: "See memberships",
-  problemHeading: "The Billionaires Have Enough of Your Money",
-  problem: "Buying from them is convenient. They made sure they're the first thing you see. We'd rather show you who's ten minutes away.",
-  offersHeading: "What Members Get Right Now",
-  offers: "Real offers from real Reno businesses, with more on their listings.",
+  problemHeading: "It Didn't Close Because Nobody Loved It",
+  problem: "We all meant to stop by. We got busy, and we figured it would always be there.",
+  problemAnswer: "Let's not do that again.",
+  offersHeading: "A Little Thank-You for Showing Up",
+  offers: "Local businesses save something extra for our members. Here are a few.",
   stepsHeading: "How It Works",
-  whyHeading: ["This Is Our Community.", "Let's Keep It That Way."],
-  plansHeading: "Join Your Neighbors",
-  plans: "Start free and look around, or become a member and start saving.",
+  whyHeading: "Some Things Can't Be Shipped",
+  plansHeading: "Be the Reason They Stay Open",
+  plans: "Start free and look around, or become a member and save when you shop.",
 };
 
 // Businesses with a good photo and an offer worth showing. Only the slugs live here: the
@@ -68,25 +69,25 @@ const STEPS = [
 
 const REASONS: readonly PhotoStory[] = [
   {
-    heading: "Meet the Person Behind It",
-    body: "When was the last time you met the person who made something you love? They're here, they're proud of it, and they'll probably remember your name.",
+    heading: "Someone Who Asks How You Are",
+    body: "Your hairdresser heard about the breakup before your mom did. Nobody who drops a package at your door has ever asked how you're holding up.",
     photo: { src: "/mane-collective.jpg", alt: "A stylist laughing with a client in the chair at Mane Collective + Co", focus: "50% 45%" },
     business: { name: "Mane Collective + Co", slug: "mane-collective--co" },
   },
   {
-    heading: "Keep Your Money Close to Home",
-    body: "What you spend at a local shop pays someone's rent here, and their kid's soccer fees, and lunch at the place down the street. You're choosing the Reno you want to keep.",
+    heading: "The Long Way Home",
+    body: "You went out for tomatoes. You ran into your old neighbor, held somebody's new baby and stayed an hour longer than you meant to. Best errand you ran all week.",
     photo: { src: "/people.JPG", alt: "Neighbors walking through a Reno market", focus: "50% 80%" },
   },
   {
-    heading: "Find Something With a Story",
-    body: "The good stuff doesn't come in a cardboard box. It's the lamp somebody's grandmother loved, and the chair you didn't know you were looking for.",
+    heading: "Things With a Past",
+    body: "Somebody's grandmother read by that lamp. Somebody fell asleep on that couch with a baby on their chest. Take it home, and the next part of the story is yours.",
     photo: { src: "/about-nest-inside.jpg", alt: "A blue vintage sofa, lamps and paintings inside The Nest" },
     business: { name: "The Nest", slug: "the-nest" },
   },
   {
-    heading: "Buy From People Who Care",
-    body: "Behind every listing is someone who stayed up late getting it just right. They know their work inside and out, and they'll help you pick the right one.",
+    heading: "A Craft That Took Years",
+    body: "Somebody spent years learning to do one thing really, really well. When you walk through their door, you're telling them it was worth it.",
     photo: { src: "/membership/honed-by-jones-sharpening.jpg", alt: "Hands sharpening a knife at Honed By Jones", focus: "50% 45%" },
     business: { name: "Honed By Jones", slug: "honed-by-jones" },
   },
@@ -134,7 +135,7 @@ export default async function LocalsMembershipPage() {
         <section className="bg-cream-warm px-5 md:px-10 pt-12 md:pt-20 pb-14 md:pb-24">
           <div className="mx-auto w-full max-w-[1120px] flex flex-col items-center gap-6 text-center">
             <h1 className="max-w-[1000px] font-display font-bold text-[34px] md:text-[56px] leading-[1.1] tracking-[-1px] text-balance text-brown">{COPY.heading}</h1>
-            <p className="font-body text-[20px] md:text-[24px] leading-[1.5] text-brown">{COPY.intro}</p>
+            <p className="font-body text-[20px] md:text-[24px] leading-[1.5] text-balance text-brown">{COPY.intro}</p>
             <JumpToPlans>{COPY.jump}</JumpToPlans>
             <div className="mt-6 md:mt-8 grid w-full grid-cols-3 overflow-hidden rounded-[20px]">
               {HERO_PHOTOS.map(({ src, alt, focus }) => (
@@ -149,6 +150,7 @@ export default async function LocalsMembershipPage() {
         <Section tone="bg-forest">
           <SectionHeading light title={COPY.problemHeading}>
             {COPY.problem}
+            <strong className="block mt-4 font-bold">{COPY.problemAnswer}</strong>
           </SectionHeading>
         </Section>
 

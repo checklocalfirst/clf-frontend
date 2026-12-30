@@ -64,6 +64,6 @@ describe("the shopper membership page", () => {
     cleanup();
     api.getPublicListing.mockRejectedValue(new Error("down"));
     render(await LocalsMembershipPage());
-    expect(screen.queryByText("What Members Get Right Now")).toBeNull();
+    expect(screen.queryByText("A Little Thank-You for Showing Up")).toBeNull();
   });
 });
