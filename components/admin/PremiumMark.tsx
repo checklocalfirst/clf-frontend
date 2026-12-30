@@ -30,8 +30,11 @@ export function useRefreshPremium(): () => void {
   return useContext(PremiumContext).refresh;
 }
 
-/** Green, because yellow on the listings board means "needed before going live".
- * "★ Premium", to put right after a business name in the admin area. Nothing for Basic, or outside the admin area. */
+/**
+ * "★ Premium", to put right after a business name in the admin area. Nothing for Basic, or
+ * outside the admin area. Green, because yellow on the listings board means "needed before
+ * going live".
+ */
 export default function PremiumMark({ id, slug }: { id?: number | null; slug?: string }) {
   const { ids, slugs } = useContext(PremiumContext);
   if (!(id != null && ids.has(id)) && !(slug !== undefined && slugs.has(slug))) return null;
