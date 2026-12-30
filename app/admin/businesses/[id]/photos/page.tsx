@@ -29,6 +29,7 @@ import { useToast } from "@/components/dashboard/ToastProvider";
 import { ApiError } from "@/lib/api";
 import { compressImageIfNeeded, describePhoto, MAX_UPLOAD_BYTES } from "@/lib/compressImage";
 import { focalColumns, type FocalPoint } from "@/lib/photos/focus";
+import { logoColumns } from "@/lib/photos/logoShape";
 import { photoTypeOfSpot, spotLabel, type PhotoSpot } from "@/lib/photos/model";
 import { reviewsHref } from "@/lib/admin/reviews";
 
@@ -159,10 +160,13 @@ export default function AdminBusinessPhotosPage() {
   /** Saves where the listing's frames center a photo. Throws on failure so the Adjust window stays open. */
   async function handleFocus(photo: AdminPhoto, point: FocalPoint | null) {
     if (!token) return;
+    const logo = photo.photo_type === "logo";
     try {
-      const updated = await updatePhoto(token, photo.id, focalColumns(point));
+      const updated = await updatePhoto(token, photo.id, logo ? logoColumns(point) : focalColumns(point));
       setPhotos((prev) => (prev ?? []).map((p) => (p.id === photo.id ? { ...p, ...updated } : p)));
-      toast.success(point ? "Saved. The listing now shows this part of the photo." : "Saved. The photo is centered again.");
+      toast.success(
+        logo ? "Saved. The listing now shows the logo this way." : point ? "Saved. The listing now shows this part of the photo." : "Saved. The photo is centered again."
+      );
     } catch (err) {
       toast.error(err instanceof ApiError ? err.message : "Couldn't save. Try again.");
       throw err;

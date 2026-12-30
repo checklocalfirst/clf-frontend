@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useId, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
+import { useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
+import AdjustDialog from "./AdjustDialog";
 import { HERO_FRAME, heroShape } from "@/lib/listing/hero";
 import { CENTER, dragFocalPoint, focalPointOf, panRange, pointStyle, MAX_ZOOM, type FocalColumns, type FocalPoint } from "@/lib/photos/focus";
 
@@ -82,33 +83,14 @@ export interface PhotoFramerProps {
  * and slide it until the part they want is in view (API 056/057). Drag with a mouse or
  * finger, or focus the frame and use the arrow keys. Other frames the photo appears in are
  * previewed beside it.
- *
- * A native <dialog> opened with showModal(), so the page behind is inert, Tab stays inside
- * and Escape closes it.
  */
 export default function PhotoFramer({ src, name, photo, shapes, onSave, onClose }: PhotoFramerProps) {
-  const dialogRef = useRef<HTMLDialogElement>(null);
   const frameRef = useRef<HTMLDivElement>(null);
-  const titleId = useId();
-  const helpId = useId();
   const [point, setPoint] = useState<FocalPoint>(() => focalPointOf(photo) ?? CENTER);
   const [natural, setNatural] = useState<{ width: number; height: number } | null>(null);
   const [saving, setSaving] = useState(false);
   const drag = useRef<{ pointerId: number; startX: number; startY: number; start: FocalPoint } | null>(null);
   const [main, ...previews] = forPhotoShape(shapes.length > 0 ? shapes : ["square"], natural ?? photo);
-
-  useEffect(() => {
-    const dialog = dialogRef.current;
-    if (!dialog) return;
-    const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    // jsdom (tests) has no showModal; an open attribute shows it the same way there.
-    if (typeof dialog.showModal === "function") dialog.showModal();
-    else dialog.setAttribute("open", "");
-    frameRef.current?.focus();
-    return () => {
-      if (opener?.isConnected) opener.focus();
-    };
-  }, []);
 
   const zoom = point.zoom ?? 1;
 
@@ -163,109 +145,71 @@ export default function PhotoFramer({ src, name, photo, shapes, onSave, onClose 
   const fits = natural !== null && natural.height > 0 && zoom <= 1.005 && Math.abs(natural.width / natural.height / FRAME_SHAPES[main].ratio - 1) < 0.02;
 
   return (
-    <dialog
-      ref={dialogRef}
-      aria-labelledby={titleId}
-      aria-describedby={helpId}
-      onCancel={(e) => {
-        e.preventDefault();
-        if (!saving) onClose();
-      }}
-      className="m-auto w-[min(640px,calc(100vw-32px))] rounded-[16px] border border-[#dbe0d9] bg-white p-0 backdrop:bg-black/50"
+    <AdjustDialog
+      title={`Adjust ${name}`}
+      help="Zoom in with the slider, then drag the photo until the part you want is in the frame. This is how the listing will show it. You can also use the arrow keys."
+      resetLabel="Back to the middle"
+      saving={saving}
+      focusRef={frameRef}
+      onSave={save}
+      onReset={() => setPoint(CENTER)}
+      onClose={onClose}
     >
-      <div className="flex flex-col gap-4 p-5 md:p-6">
-        <div>
-          <h2 id={titleId} className="font-display text-[18px] font-bold text-[#423926]">
-            Adjust {name}
-          </h2>
-          <p id={helpId} className="mt-1 font-body text-[13px] text-[#596155]">
-            Zoom in with the slider, then drag the photo until the part you want is in the frame. This is how the listing will show it. You can also use the arrow keys.
-          </p>
-        </div>
-
-        <div
-          ref={frameRef}
-          role="img"
-          tabIndex={0}
-          aria-label={`${name}, shown ${FRAME_SHAPES[main].label.toLowerCase()}. ${Math.round(point.x)}% across, ${Math.round(point.y)}% down.`}
-          onPointerDown={onPointerDown}
-          onPointerMove={onPointerMove}
-          onPointerUp={onPointerEnd}
-          onPointerCancel={onPointerEnd}
-          onKeyDown={onKeyDown}
-          className="relative cursor-grab touch-none rounded-[12px] outline-none focus-visible:ring-2 focus-visible:ring-[#2c4a34] focus-visible:ring-offset-2 active:cursor-grabbing"
-        >
-          <FramedImage
-            src={src}
-            alt=""
-            point={point}
-            shape={main}
-            onMeasured={(size) => setNatural((prev) => (prev?.width === size.width && prev.height === size.height ? prev : size))}
-            className={`rounded-[12px] ${main === "square" ? "mx-auto max-w-[360px]" : ""}`}
-          />
-        </div>
-
-        <label className="flex items-center gap-3 font-body text-[13px] text-[#423926]">
-          <span className="font-semibold">Zoom</span>
-          <input
-            type="range"
-            min={100}
-            max={MAX_ZOOM * 100}
-            step={5}
-            value={Math.round(zoom * 100)}
-            disabled={saving}
-            onChange={(e) => setPoint((prev) => ({ ...prev, zoom: Number(e.target.value) / 100 }))}
-            aria-valuetext={zoom <= 1.005 ? "Not zoomed" : `${zoom.toFixed(1)} times`}
-            className="flex-1 accent-[#2c4a34]"
-          />
-          <span className="w-[44px] text-right text-[12px] text-[#596155]">{zoom <= 1.005 ? "None" : `${zoom.toFixed(1)}×`}</span>
-        </label>
-        {fits && (
-          <p className="font-body text-[12px] text-[#596155]">This photo is already the shape of the frame, so all of it shows. Zoom in to move it around.</p>
-        )}
-
-        {previews.length > 0 && (
-          <div className="flex flex-col gap-2">
-            <p className="font-body text-[12px] font-semibold text-[#423926]">Also shown:</p>
-            <div className="flex flex-wrap items-start gap-3">
-              {previews.map((shape) => (
-                <figure key={shape} className="flex w-[160px] flex-col gap-1">
-                  <FramedImage src={src} alt="" point={point} shape={shape} className="rounded-[8px]" />
-                  <figcaption className="font-body text-[11px] text-[#596155]">{FRAME_SHAPES[shape].label}</figcaption>
-                </figure>
-              ))}
-            </div>
-          </div>
-        )}
-
-        <div className="flex flex-wrap items-center gap-3">
-          <button
-            type="button"
-            onClick={save}
-            disabled={saving}
-            className="rounded-[8px] bg-[#2c4a34] px-5 py-[10px] font-display text-[13px] font-bold uppercase text-white transition-colors hover:bg-[#253022] disabled:cursor-not-allowed disabled:opacity-60"
-          >
-            {saving ? "Saving…" : "Save"}
-          </button>
-          <button
-            type="button"
-            onClick={() => setPoint(CENTER)}
-            disabled={saving}
-            className="rounded-[8px] border border-[#dbe0d9] px-4 py-[9px] font-display text-[12px] font-bold uppercase text-[#423926] transition-colors hover:border-[#b7a78c] disabled:opacity-60"
-          >
-            Back to the middle
-          </button>
-          <button
-            type="button"
-            onClick={onClose}
-            disabled={saving}
-            className="ml-auto px-2 py-[9px] font-display text-[12px] font-bold uppercase text-[#596155] transition-colors hover:text-[#423926] disabled:opacity-60"
-          >
-            Cancel
-          </button>
-        </div>
+      <div
+        ref={frameRef}
+        role="img"
+        tabIndex={0}
+        aria-label={`${name}, shown ${FRAME_SHAPES[main].label.toLowerCase()}. ${Math.round(point.x)}% across, ${Math.round(point.y)}% down.`}
+        onPointerDown={onPointerDown}
+        onPointerMove={onPointerMove}
+        onPointerUp={onPointerEnd}
+        onPointerCancel={onPointerEnd}
+        onKeyDown={onKeyDown}
+        className="relative cursor-grab touch-none rounded-[12px] outline-none focus-visible:ring-2 focus-visible:ring-[#2c4a34] focus-visible:ring-offset-2 active:cursor-grabbing"
+      >
+        <FramedImage
+          src={src}
+          alt=""
+          point={point}
+          shape={main}
+          onMeasured={(size) => setNatural((prev) => (prev?.width === size.width && prev.height === size.height ? prev : size))}
+          className={`rounded-[12px] ${main === "square" ? "mx-auto max-w-[360px]" : ""}`}
+        />
       </div>
-    </dialog>
+
+      <label className="flex items-center gap-3 font-body text-[13px] text-[#423926]">
+        <span className="font-semibold">Zoom</span>
+        <input
+          type="range"
+          min={100}
+          max={MAX_ZOOM * 100}
+          step={5}
+          value={Math.round(zoom * 100)}
+          disabled={saving}
+          onChange={(e) => setPoint((prev) => ({ ...prev, zoom: Number(e.target.value) / 100 }))}
+          aria-valuetext={zoom <= 1.005 ? "Not zoomed" : `${zoom.toFixed(1)} times`}
+          className="flex-1 accent-[#2c4a34]"
+        />
+        <span className="w-[44px] text-right text-[12px] text-[#596155]">{zoom <= 1.005 ? "None" : `${zoom.toFixed(1)}×`}</span>
+      </label>
+      {fits && (
+        <p className="font-body text-[12px] text-[#596155]">This photo is already the shape of the frame, so all of it shows. Zoom in to move it around.</p>
+      )}
+
+      {previews.length > 0 && (
+        <div className="flex flex-col gap-2">
+          <p className="font-body text-[12px] font-semibold text-[#423926]">Also shown:</p>
+          <div className="flex flex-wrap items-start gap-3">
+            {previews.map((shape) => (
+              <figure key={shape} className="flex w-[160px] flex-col gap-1">
+                <FramedImage src={src} alt="" point={point} shape={shape} className="rounded-[8px]" />
+                <figcaption className="font-body text-[11px] text-[#596155]">{FRAME_SHAPES[shape].label}</figcaption>
+              </figure>
+            ))}
+          </div>
+        </div>
+      )}
+    </AdjustDialog>
   );
 }
 
