@@ -8,8 +8,8 @@ import { choiceButton, confirmButton, linkButton } from "./buttons";
 import type { ListingDraft } from "./drafts";
 
 /**
- * A new listing the owner submitted. Approve moves it to Ready at once; Needs changes asks
- * for a note first. Sent back, the listing stays private and the owner submits it again.
+ * A new listing the owner submitted. Approve opens the email the owner will get, to read and
+ * add to; Needs changes asks for a note first. Sent back, the listing stays private and the owner submits it again.
  */
 export default function ListingDecision({
   business,
@@ -40,6 +40,14 @@ export default function ListingDecision({
   const note = draft?.note ?? "";
   // A decision is always about the listing as this page shows it now.
   const base_version = listing.text_version;
+  const message = draft?.message ?? listing.approval_message;
+  const live = listing.billing_status !== "awaiting_payment";
+
+  function approve() {
+    // An API that doesn't send the email's words yet: it writes them itself, as before.
+    if (!listing.approval_message) onCommit({ decision: "approve", note, message: null, base_version });
+    else onDraft({ decision: "approve", note, message, base_version });
+  }
 
   return (
     <div
@@ -73,18 +81,57 @@ export default function ListingDecision({
       <fieldset disabled={disabled} className="flex flex-col gap-3">
         <legend className="sr-only">Decision for the {business.name} listing</legend>
         <div className="flex gap-2 sm:max-w-[420px]">
-          <button type="button" className={choiceButton(false, "approve")} onClick={() => onCommit({ decision: "approve", note, base_version })}>
+          <button
+            type="button"
+            aria-pressed={draft?.decision === "approve"}
+            className={choiceButton(draft?.decision === "approve", "approve")}
+            onClick={approve}
+          >
             Approve
           </button>
           <button
             type="button"
             aria-pressed={draft?.decision === "needs_changes"}
             className={choiceButton(draft?.decision === "needs_changes", "changes")}
-            onClick={() => onDraft({ decision: "needs_changes", note, base_version })}
+            onClick={() => onDraft({ decision: "needs_changes", note, message, base_version })}
           >
             Needs changes
           </button>
         </div>
+        {draft?.decision === "approve" && (
+          <div className="flex flex-col gap-3 rounded-[10px] border border-[#dbe0d9] bg-[#fffdf8] p-4">
+            <div className="flex flex-col gap-1">
+              <p className="font-display text-[15px] font-bold text-[#423926]">Look over the email before it goes out</p>
+              <p className="font-body text-[13px] text-[#596155]">
+                Change anything you like. This is the place to ask for a different photo or anything we still need to know.
+              </p>
+            </div>
+            <p className="font-body text-[13px] text-[#423926]">
+              <strong className="font-semibold">Subject:</strong>{" "}
+              {live ? `${business.name} is live on Check Local First!` : `Your Check Local First listing for ${business.name} is approved`}
+            </p>
+            <p className="font-body text-[14px] text-[#423926]">Hi (their first name),</p>
+            <FormField
+              as="textarea"
+              label="Email to the owner"
+              id={noteId}
+              error={error ?? undefined}
+              hint={`${live ? "Links to their listing and their dashboard are" : "A link to their dashboard is"} added at the end. Photos or edits you decide at the same time are listed there too.`}
+              rows={12}
+              maxLength={5000}
+              value={message}
+              onChange={(e) => onDraft({ ...draft, message: e.target.value })}
+            />
+            <div className="flex flex-wrap items-center gap-4">
+              <button type="button" className={confirmButton} onClick={() => onCommit({ ...draft, base_version })}>
+                Approve with this email
+              </button>
+              <button type="button" className={linkButton} onClick={() => onDraft(null)}>
+                Cancel
+              </button>
+            </div>
+          </div>
+        )}
         {draft?.decision === "needs_changes" && (
           <>
             <FormField

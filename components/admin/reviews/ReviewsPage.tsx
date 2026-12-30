@@ -194,6 +194,9 @@ export default function ReviewsPage({ initialType = "all" }: { initialType?: Rev
   /** A change that isn't a finished decision: typing a note, choosing Decline. */
   function updateDraft(key: ItemKey, change: (prev: Drafts) => Drafts) {
     setItemErrors((prev) => withoutKey(prev, key));
+    // One the owner changed since is still on the Ready list, only hidden from it: being
+    // decided again, it mustn't slip back in before it's confirmed.
+    setReady((prev) => prev.filter((k) => k !== key));
     setDrafts(change);
   }
 

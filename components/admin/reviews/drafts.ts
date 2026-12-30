@@ -26,6 +26,8 @@ export interface ListingDraft {
   decision: "approve" | "needs_changes";
   /** Required to send it back; emailed to the owner. */
   note: string;
+  /** Approve: the email the owner gets, checked by the admin. Null when the API didn't offer one. */
+  message: string | null;
   /** The listing's text_version this was decided on. */
   base_version: string;
 }
@@ -89,7 +91,7 @@ const text = (value: unknown): string => (typeof value === "string" ? value : ""
 export function savedListingDrafts(value: unknown): Drafts["listings"] {
   return savedRecord(value, (saved) =>
     isRecord(saved) && (saved.decision === "approve" || saved.decision === "needs_changes")
-      ? { decision: saved.decision, note: text(saved.note), base_version: text(saved.base_version) }
+      ? { decision: saved.decision, note: text(saved.note), message: typeof saved.message === "string" ? saved.message : null, base_version: text(saved.base_version) }
       : null
   );
 }
@@ -153,6 +155,7 @@ export function isItemKey(value: unknown): value is ItemKey {
 
 export const NOTE_MESSAGES = {
   listing: "Write a note so the owner knows what to change.",
+  message: "Write the email to the owner.",
   photo: "Write a note so the owner knows what to change.",
   dismiss: "Write a reason for the owner.",
   value: "Enter the text to publish, or dismiss the edit.",
@@ -172,7 +175,8 @@ export function incompleteReason(key: ItemKey, drafts: Drafts): string | null {
   if (kind === "listing") {
     const draft = drafts.listings[id];
     if (!draft) return "Choose Approve or Needs changes.";
-    return draft.decision === "needs_changes" && !draft.note.trim() ? NOTE_MESSAGES.listing : null;
+    if (draft.decision === "approve") return draft.message !== null && !draft.message.trim() ? NOTE_MESSAGES.message : null;
+    return draft.note.trim() ? null : NOTE_MESSAGES.listing;
   }
   if (kind === "photo") {
     const draft = drafts.photos[id];
@@ -245,7 +249,7 @@ export function readyGroups(cards: readonly ReviewCard[], drafts: Drafts, ready:
         label: ofBusiness("New listing"),
         thumbnail: null,
         decision: approved ? "Approved: the listing goes live" : "Needs changes",
-        note: approved ? null : listingDraft.note.trim(),
+        note: approved ? (listingDraft.message?.trim() ?? null) : listingDraft.note.trim(),
         approved,
       });
     }
@@ -311,11 +315,17 @@ export function planBatch(cards: readonly ReviewCard[], drafts: Drafts, ready: R
     const listingKey = itemKey.listing(business.id);
     const listingDraft = drafts.listings[business.id];
     if (card.listing && listingDraft && include(listingKey)) {
-      fields.push({ name: `listings.${batch.listings.length}.note`, key: listingKey });
+      const at = `listings.${batch.listings.length}`;
+      fields.push({ name: `${at}.note`, key: listingKey }, { name: `${at}.message`, key: listingKey });
       // The version decided on, not the one on the page now: see changedSinceDecided.
       const decision: ListingDecision =
         listingDraft.decision === "approve"
-          ? { business_id: business.id, decision: "approve", ...(listingDraft.base_version ? { text_version: listingDraft.base_version } : {}) }
+          ? {
+              business_id: business.id,
+              decision: "approve",
+              ...(listingDraft.base_version ? { text_version: listingDraft.base_version } : {}),
+              ...(listingDraft.message ? { message: listingDraft.message.trim() } : {}),
+            }
           : { business_id: business.id, decision: "needs_changes", note: listingDraft.note.trim() };
       batch.listings.push(decision);
       keys.push(listingKey);
