@@ -52,7 +52,11 @@ function StatusNotice({ listing }: { listing: OwnerListing }) {
     );
   }
   if (listing.status === "pending" && listing.listing_submitted_at) {
-    return <Notice>Submitted. Our team will review your listing and email you.</Notice>;
+    return (
+      <Notice tone="success">
+        Thank you! Your listing is with our team, and we&apos;ll email you as soon as it&apos;s live.
+      </Notice>
+    );
   }
   return null;
 }
@@ -162,8 +166,6 @@ export default function DashboardOverviewPage() {
         </Link>
       </section>
 
-      {/* Two across at every width: four across left each value about 115px at 1280, so
-          "Not submitted" broke mid-word. */}
       <div className="grid grid-cols-2 gap-4">
         <StatCard label="Status" value={statusLabel(listing)} />
         <StatCard
@@ -176,8 +178,6 @@ export default function DashboardOverviewPage() {
                 : "Basic"
           }
         />
-        <StatCard label="Featured" value={listing.is_featured ? "Yes" : "No"} />
-        <StatCard label="In Carousel" value={listing.in_carousel ? "Yes" : "No"} />
       </div>
 
       <div className="flex flex-wrap gap-3">

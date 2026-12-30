@@ -86,7 +86,7 @@ describe("submitting", () => {
     expect(screen.getByText("(775) 555-0142")).toBeTruthy();
     expect(screen.queryByText(/june@example.com/)).toBeNull();
     press("Submit my listing");
-    await screen.findByText("Submitted.");
+    await screen.findByText(/Thank you for joining Check Local First/);
     expect(mocks.submitListing).toHaveBeenCalledWith("t", "nest");
   });
 });
