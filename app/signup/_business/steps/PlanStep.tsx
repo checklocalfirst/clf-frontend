@@ -16,11 +16,11 @@ const FIELDS = {
   coupon_code: { label: "Promo code", id: "join_coupon_code" },
 };
 
-/** Every perk is listed on both plans, so nobody has to work out what "everything in Basic" is. */
+/** Premium says "And everything in Basic" without repeating the list: the Basic card is right below it. */
 const POINTS: Record<Plan, { heading: string; items: (typeof PLANS)[Plan]["perks"] }[]> = {
   premium: [
     { heading: "Only with Premium", items: PLANS.premium.perks },
-    { heading: "And everything in Basic", items: PLANS.basic.perks },
+    { heading: "And everything in Basic", items: [] },
   ],
   basic: [{ heading: "What you get", items: PLANS.basic.perks }],
 };

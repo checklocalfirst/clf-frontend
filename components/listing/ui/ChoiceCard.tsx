@@ -17,7 +17,7 @@ export default function ChoiceCard({
   onSelect: () => void;
   title: string;
   detail?: string;
-  /** What the option includes, in one or more headed groups. */
+  /** What the option includes, in one or more headed groups. A group with no items is just its heading. */
   points?: readonly { heading: string; items: readonly { title: string; detail: string }[] }[];
   /** Right-hand text, e.g. a price. */
   aside?: ReactNode;
