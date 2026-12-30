@@ -32,6 +32,7 @@ const run = (events: JoinEvent[], from: JoinState = INITIAL_JOIN) => events.redu
 
 const filled: JoinValues = {
   ...EMPTY_JOIN_VALUES,
+  hours: { ...EMPTY_JOIN_VALUES.hours, none: true },
   first_name: " Jordan ",
   last_name: "Lee",
   email: "Jordan@Example.com ",
@@ -45,26 +46,27 @@ const filled: JoinValues = {
 };
 
 describe("joinReducer", () => {
-  it("walks start → account → business, and back again", () => {
-    expect(run([{ type: "continue" }]).step).toBe("account");
-    expect(run([{ type: "continue" }, { type: "continue" }]).step).toBe("business");
-    expect(run([{ type: "continue" }, { type: "continue" }, { type: "back" }]).step).toBe("account");
+  it("walks account → business, and back again", () => {
+    expect(INITIAL_JOIN.step).toBe("account");
+    expect(run([{ type: "continue" }]).step).toBe("business");
+    expect(run([{ type: "continue" }, { type: "back" }]).step).toBe("account");
   });
 
   it("only leaves the business step once the account exists", () => {
-    const atBusiness = run([{ type: "continue" }, { type: "continue" }]);
+    const atBusiness = run([{ type: "continue" }]);
     expect(joinReducer(atBusiness, { type: "continue" }).step).toBe("business");
     const signedUp = joinReducer(atBusiness, { type: "signedUp", business });
-    expect(signedUp).toMatchObject({ step: "plan", business });
+    // The page goes on to building the listing; the plan comes after that.
+    expect(signedUp).toMatchObject({ step: "business", business });
   });
 
   it("can't go back past the plan step: the account and business already exist", () => {
-    const atPlan = run([{ type: "signedUp", business }]);
+    const atPlan = run([{ type: "resume", step: "plan", business }]);
     expect(joinReducer(atPlan, { type: "back" }).step).toBe("plan");
   });
 
   it("goes plan → payment → done, and payment → plan to change the plan or code", () => {
-    const atPayment = run([{ type: "signedUp", business }, { type: "checkoutReady", intent }]);
+    const atPayment = run([{ type: "resume", step: "plan", business }, { type: "checkoutReady", intent }]);
     expect(atPayment).toMatchObject({ step: "payment", intent });
     expect(joinReducer(atPayment, { type: "back" }).step).toBe("plan");
     expect(joinReducer(atPayment, { type: "paid", synced: true })).toMatchObject({ step: "done", syncPending: false });
@@ -72,11 +74,11 @@ describe("joinReducer", () => {
   });
 
   it("ignores a checkout without a business", () => {
-    expect(joinReducer(INITIAL_JOIN, { type: "checkoutReady", intent }).step).toBe("start");
+    expect(joinReducer(INITIAL_JOIN, { type: "checkoutReady", intent }).step).toBe("account");
   });
 
   it("sends an email that's taken back to the account step, until the email changes", () => {
-    const atBusiness = run([{ type: "continue" }, { type: "continue" }]);
+    const atBusiness = run([{ type: "continue" }]);
     const email = { field: "email", by: "account", message: EMAIL_HAS_ACCOUNT } as const;
     const taken = joinReducer(atBusiness, { type: "taken", taken: email });
     expect(taken).toMatchObject({ step: "account", taken: email });
@@ -106,13 +108,16 @@ describe("joinReducer", () => {
 
   it("carries on from the account step when this tab has a draft", () => {
     expect(joinReducer(INITIAL_JOIN, { type: "draftRestored" })).toMatchObject({ step: "account", retypePassword: true });
-    const atPlan = run([{ type: "signedUp", business }]);
+    const atPlan = run([{ type: "resume", step: "plan", business }]);
     expect(joinReducer(atPlan, { type: "draftRestored" }).step).toBe("plan");
   });
 
-  it('numbers the steps "n of 6"', () => {
-    expect(joinPosition("start")).toEqual({ index: 1, total: 6 });
-    expect(joinPosition("payment")).toEqual({ index: 5, total: 6 });
+  it("shares one count with the listing's steps, and only numbers the plan once the listing is built", () => {
+    expect(joinPosition("account", null)).toEqual({ index: 1, total: 8 });
+    expect(joinPosition("business", null)).toEqual({ index: 2, total: 8 });
+    expect(joinPosition("plan", { ...business, ready: true })).toEqual({ index: 7, total: 8 });
+    expect(joinPosition("payment", { ...business, ready: true })).toEqual({ index: 7, total: 8 });
+    expect(joinPosition("plan", business)).toBeNull();
   });
 });
 
@@ -186,6 +191,11 @@ describe("account and signup checks", () => {
     expect(result.body.address).toBeUndefined();
     expect(result.body.city).toBeUndefined();
     expect(result.body.zip).toBeUndefined();
+  });
+
+  it("sends no street or ZIP typed before the business stopped being a storefront", () => {
+    const result = signupPayload({ ...filled, location_types: ["market"], markets: { ...EMPTY_JOIN_VALUES.markets, picked: ["Riverside Farmers Market"] } });
+    expect(result.ok && result.body).toMatchObject({ city: "Reno", state: "NV", address: undefined, zip: undefined });
   });
 
   it("asks for a street address for a storefront", () => {

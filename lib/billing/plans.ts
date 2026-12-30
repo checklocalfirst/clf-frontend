@@ -18,12 +18,18 @@ export function isBillingStatus(value: unknown): value is BillingStatus {
   return typeof value === "string" && (BILLING_STATUSES as readonly string[]).includes(value);
 }
 
+/** One thing a plan gives, and what it does for the owner. */
+export interface Perk {
+  title: string;
+  detail: string;
+}
+
 export interface PlanInfo {
   name: string;
   monthlyCents: number;
   blurb: string;
   /** What the plan gives, as signup's plan step lists it. Premium's come on top of Basic's. */
-  points: readonly string[];
+  perks: readonly Perk[];
 }
 
 export const PLANS: Readonly<Record<Plan, PlanInfo>> = {
@@ -31,29 +37,30 @@ export const PLANS: Readonly<Record<Plan, PlanInfo>> = {
     name: "Basic",
     monthlyCents: 1999,
     blurb: "A full listing on Check Local First",
-    points: [
-      "Your own page with your story, photos, hours and links",
-      "Locals can find you by searching for what you sell or do",
-      "A Meet the Owner section, so people know who they're supporting",
-      "Offer a discount to bring people in",
-      "See how people use your listing, from your dashboard",
+    perks: [
+      { title: "Your own page", detail: "Your story, photos, hours and links, all in one place." },
+      { title: "Found by locals", detail: "People find you by searching for what you sell or do." },
+      { title: "Meet the Owner", detail: "A photo and a short story, so people know who they're supporting." },
+      { title: "Your own discount", detail: "Give people a reason to come in. You choose the offer." },
+      { title: "See what's working", detail: "Your dashboard shows how people use your listing." },
     ],
   },
   premium: {
     name: "Premium",
     monthlyCents: 4999,
     blurb: "Adds your story timeline and featured placement",
-    points: [
-      "Higher up when people search and browse",
-      "A rotating spot on our home page",
-      "On Instagram, we share your posts on our stories, plus a business spotlight on our feed",
-      "An \"Our story\" timeline on your page, with photos",
-      "Use the discounts other local businesses offer our members",
+    perks: [
+      { title: "Higher up in search", detail: "You show up higher when people search and browse." },
+      { title: "A spot on our home page", detail: "Premium businesses take turns there, where visitors look first." },
+      { title: "Instagram", detail: "We share your posts on our stories, plus a business spotlight on our feed." },
+      { title: "Your story timeline", detail: "Show how you started and how you've grown, with photos." },
+      { title: "Discounts for you, too", detail: "Use the offers other local businesses give our members. Shoppers pay $10 a month for this." },
     ],
   },
 };
 
-export const PLAN_KEYS = Object.keys(PLANS) as Plan[];
+/** In the order signup shows them: Premium first (Tessa, Dec 2026). */
+export const PLAN_KEYS: readonly Plan[] = ["premium", "basic"];
 
 export function isPlan(value: unknown): value is Plan {
   return value === "basic" || value === "premium";

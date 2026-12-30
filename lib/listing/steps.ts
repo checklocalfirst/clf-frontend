@@ -1,26 +1,30 @@
 /**
- * The "Build your listing" wizard's steps (PLAN §10.3), in order, and how they relate to
- * the API's completeness checklist. Each step lives at /dashboard/listing/<key>.
+ * The parts of a listing, each at /dashboard/listing/<key>, and how they relate to the API's
+ * completeness checklist.
  *
- * `business` (name, how customers find you, address) is collected at signup, so it sits
- * outside the numbered flow; review and the dashboard checklist link to it for later edits.
- * `timeline` is Premium-only and is left out of a Basic listing's flow.
+ * Five are the short flow a new owner goes through (Tessa, Dec 2026: anything that feels long
+ * loses people). It shares one count with signup: account, business, links, about,
+ * categories, photos, plan, submit. While a listing is being built, "about" also asks for
+ * Meet the owner and "categories" for the member discount, and signup's business step asks
+ * for the hours: they're all needed, without looking like more steps. The rest are for
+ * editing one part later: our team sets up `keywords`, and `timeline` is Premium-only.
  */
+import { BUSINESS_SIGNUP_HREF } from "@/lib/join-now";
 import type { CompletenessItem, OwnerListing } from "./types";
 
 export const STEP_KEYS = [
-  "business",
-  "about",
-  "owner",
-  "categories",
-  "contact",
-  "hours",
   "links",
-  "keywords",
-  "timeline",
-  "discount",
+  "about",
+  "categories",
   "photos",
   "review",
+  "business",
+  "contact",
+  "owner",
+  "hours",
+  "discount",
+  "keywords",
+  "timeline",
 ] as const;
 
 export type StepKey = (typeof STEP_KEYS)[number];
@@ -29,7 +33,7 @@ export interface StepInfo {
   key: StepKey;
   /** Name in the step list and the review summary. */
   label: string;
-  /** Part of the numbered "Build your listing" flow. */
+  /** Part of the numbered flow. */
   inFlow: boolean;
   premiumOnly?: boolean;
   /** Completeness items this step completes. */
@@ -37,18 +41,18 @@ export interface StepInfo {
 }
 
 export const STEPS: Readonly<Record<StepKey, StepInfo>> = {
-  business: { key: "business", label: "Business and address", inFlow: false, completes: ["location"] },
-  about: { key: "about", label: "About your business", inFlow: true, completes: ["basics"] },
-  owner: { key: "owner", label: "Meet the owner", inFlow: true, completes: ["owner_story"] },
-  categories: { key: "categories", label: "Categories", inFlow: true, completes: ["category"] },
-  contact: { key: "contact", label: "Contact details", inFlow: true, completes: ["contact"] },
-  hours: { key: "hours", label: "Hours", inFlow: true, completes: ["hours"] },
   links: { key: "links", label: "Website and social", inFlow: true, completes: ["links"] },
-  keywords: { key: "keywords", label: "Keywords", inFlow: true, completes: ["keywords"] },
-  timeline: { key: "timeline", label: "Timeline", inFlow: true, premiumOnly: true, completes: ["timeline"] },
-  discount: { key: "discount", label: "Member discount", inFlow: true, completes: ["discount"] },
+  about: { key: "about", label: "About your business", inFlow: true, completes: ["basics"] },
+  categories: { key: "categories", label: "Categories", inFlow: true, completes: ["category"] },
   photos: { key: "photos", label: "Photos", inFlow: true, completes: ["photos"] },
-  review: { key: "review", label: "Review and submit", inFlow: true, completes: [] },
+  review: { key: "review", label: "Submit", inFlow: true, completes: [] },
+  business: { key: "business", label: "Business and address", inFlow: false, completes: ["location"] },
+  contact: { key: "contact", label: "Contact details", inFlow: false, completes: ["contact"] },
+  owner: { key: "owner", label: "Meet the owner", inFlow: false, completes: ["owner_story"] },
+  hours: { key: "hours", label: "Hours", inFlow: false, completes: ["hours"] },
+  discount: { key: "discount", label: "Member discount", inFlow: false, completes: ["discount"] },
+  keywords: { key: "keywords", label: "Keywords", inFlow: false, completes: ["keywords"] },
+  timeline: { key: "timeline", label: "Timeline", inFlow: false, premiumOnly: true, completes: ["timeline"] },
 };
 
 export function isStepKey(value: unknown): value is StepKey {
@@ -59,30 +63,63 @@ export function stepHref(key: StepKey): string {
   return `/dashboard/listing/${key}`;
 }
 
-type TierHolder = Pick<OwnerListing, "business_tier">;
+/** Signup's one count: account 1, business 2, the first four steps here 3 to 6, plan 7, submit 8. */
+export const SIGNUP_TOTAL = 8;
+export const PLAN_POSITION = 7;
+const FIRST_STEP_POSITION = 3;
 
-/** The numbered steps this listing goes through. */
-export function flowFor(listing: TierHolder): StepInfo[] {
+type TierHolder = Pick<OwnerListing, "business_tier">;
+type StageHolder = Pick<OwnerListing, "status" | "listing_submitted_at">;
+
+export const FLOW: readonly StepInfo[] = STEP_KEYS.map((key) => STEPS[key]).filter((s) => s.inFlow);
+
+/** Every part this listing has: the flow first, then the extras. */
+export function stepsFor(listing: TierHolder): StepInfo[] {
   const premium = listing.business_tier === "premium";
-  return STEP_KEYS.map((key) => STEPS[key]).filter((s) => s.inFlow && (premium || !s.premiumOnly));
+  return STEP_KEYS.map((key) => STEPS[key]).filter((s) => premium || !s.premiumOnly);
 }
 
-/** "3 of 11" for a step in the flow; null for steps outside it. */
-export function stepPosition(key: StepKey, listing: TierHolder): { index: number; total: number } | null {
-  const flow = flowFor(listing);
-  const i = flow.findIndex((s) => s.key === key);
-  return i === -1 ? null : { index: i + 1, total: flow.length };
+/** Still being built for the first time: not submitted yet. */
+export function isBuilding(listing: StageHolder): boolean {
+  return listing.status === "pending" && !listing.listing_submitted_at;
+}
+
+/** "3 of 8" while a new listing is being built; null for the extras and for later edits. */
+export function stepPosition(key: StepKey, listing: StageHolder): { index: number; total: number } | null {
+  const i = FLOW.findIndex((s) => s.key === key);
+  if (i === -1 || !isBuilding(listing)) return null;
+  return { index: key === "review" ? SIGNUP_TOTAL : FIRST_STEP_POSITION + i, total: SIGNUP_TOTAL };
 }
 
 /**
- * Where Back and Continue go. Steps outside the flow (business, or timeline on Basic)
- * go back to the start and on to review, the summary page.
+ * Where Back and Continue go. While a new listing is being built, along the flow, with the
+ * plan before submitting if it hasn't been picked. Any other edit goes back to the dashboard.
  */
-export function neighbours(key: StepKey, listing: TierHolder): { prev: StepKey | null; next: StepKey | null } {
-  const flow = flowFor(listing);
-  const i = flow.findIndex((s) => s.key === key);
-  if (i === -1) return { prev: null, next: "review" };
-  return { prev: flow[i - 1]?.key ?? null, next: flow[i + 1]?.key ?? null };
+export function wizardLinks(
+  key: StepKey,
+  listing: StageHolder & Pick<OwnerListing, "billing_status" | "completeness">
+): { back: string | null; next: string } {
+  const i = FLOW.findIndex((s) => s.key === key);
+  if (!isBuilding(listing) || i === -1) return { back: null, next: "/dashboard" };
+  const back = i > 0 ? stepHref(FLOW[i - 1].key) : null;
+  const needsPlan = listing.billing_status === "awaiting_payment" && isListingReady(listing);
+  if (key === "photos" && needsPlan) return { back, next: BUSINESS_SIGNUP_HREF };
+  return { back, next: stepHref(FLOW[i + 1]?.key ?? "review") };
+}
+
+/** Optional to the API, but our team can't put a listing up without them (Tessa, Dec 2026). */
+const ALSO_NEEDED: readonly string[] = ["owner_story", "hours"];
+
+/** What the owner still has to fill in before submitting. */
+export function neededItems(listing: Pick<OwnerListing, "completeness">): CompletenessItem[] {
+  return (listing.completeness?.items ?? []).filter(
+    (item) => !item.done && item.state !== "pending_review" && (item.required || ALSO_NEEDED.includes(item.key))
+  );
+}
+
+/** Everything is filled in; the plan may still be to pick. */
+export function isListingReady(listing: Pick<OwnerListing, "completeness">): boolean {
+  return listing.completeness?.ready_to_submit === true && neededItems(listing).length === 0;
 }
 
 /** Which step fixes a completeness item. */
@@ -104,11 +141,45 @@ export function isStepDone(key: StepKey, listing: Pick<OwnerListing, "completene
 }
 
 /**
- * Where "Continue setup" goes: the first step in the flow with something left to do, or
- * review when everything is done. Without completeness data, the start of the flow.
+ * Where "Continue setup" goes: the first part with something left to do, or review when
+ * nothing is. Links are optional and asked first, so they only count while the description
+ * after them is still missing: an owner who skipped them isn't sent back.
  */
 export function nextUnfinishedStep(listing: Pick<OwnerListing, "business_tier" | "completeness">): StepKey {
-  if (!listing.completeness) return "about";
-  const candidates: StepKey[] = ["business", ...flowFor(listing).map((s) => s.key)];
-  return candidates.find((key) => isStepDone(key, listing) === false) ?? "review";
+  if (!listing.completeness) return "links";
+  const unfinished = (key: StepKey) => isStepDone(key, listing) === false;
+  const candidates: StepKey[] = ["links", "about", "owner", "categories", "business", "hours", "contact", "photos"];
+  return candidates.find((key) => unfinished(key) && (key !== "links" || unfinished("about"))) ?? "review";
+}
+
+export interface NextAction {
+  title: string;
+  cta: string;
+  href: string;
+}
+
+const NEXT_TITLES: Partial<Record<StepKey, string>> = {
+  links: "Tell us where you are online",
+  about: "Tell us about your business",
+  owner: "Add your Meet the owner story",
+  categories: "Pick your category",
+  business: "Add your address",
+  hours: "Add your hours",
+  contact: "Add your contact details",
+};
+
+/**
+ * The one thing to do next on a listing that isn't live yet, for the dashboard home; null
+ * when it's our turn. Photos don't stop an owner submitting, so they come after that.
+ */
+export function nextAction(
+  listing: StageHolder & Pick<OwnerListing, "business_tier" | "completeness" | "billing_status">
+): NextAction | null {
+  const step = nextUnfinishedStep(listing);
+  const title = NEXT_TITLES[step];
+  if (title) return { title, cta: "Keep going", href: stepHref(step) };
+  if (listing.billing_status === "awaiting_payment") return { title: "Pick your plan", cta: "Choose a plan", href: BUSINESS_SIGNUP_HREF };
+  if (!listing.listing_submitted_at) return { title: "Submit your listing", cta: "Review and submit", href: stepHref("review") };
+  if (step === "photos") return { title: "Add your photos", cta: "Add photos", href: stepHref("photos") };
+  return null;
 }

@@ -18,7 +18,7 @@ const FIELDS = {
   password: { label: "Password", id: "join_password" },
 };
 
-/** Where "Log in instead" goes: back here afterwards, which resumes at the plan step. */
+/** Where "Log in instead" goes: back here afterwards, which opens the plan step until they've paid. */
 const LOGIN_HREF = `/login?next=${encodeURIComponent("/signup?type=business")}`;
 
 /** A ✓ line under a field once its value is valid, showing exactly what will be saved. */
@@ -38,7 +38,6 @@ export default function AccountStep({
   taken,
   retypePassword,
   onContinue,
-  onBack,
 }: {
   values: JoinValues;
   onChange: (patch: Partial<JoinValues>) => void;
@@ -47,7 +46,6 @@ export default function AccountStep({
   /** The details came back from a draft without the password. */
   retypePassword: boolean;
   onContinue: () => void;
-  onBack: () => void;
 }) {
   const form = useFormSubmit({ fields: FIELDS });
   // A taken email or phone is marked on its field until it's changed.
@@ -138,7 +136,7 @@ export default function AccountStep({
         onChange={(e) => onChange({ password: e.target.value })}
       />
 
-      <StepActions label="Continue" secondary={{ label: "Back", onClick: onBack }} />
+      <StepActions label="Continue" />
     </form>
   );
 }

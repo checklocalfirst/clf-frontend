@@ -1,17 +1,17 @@
 import Link from "next/link";
-import { flowFor, isStepDone, stepHref, STEPS, type StepKey } from "@/lib/listing/steps";
+import { isStepDone, stepHref, stepsFor, type StepKey } from "@/lib/listing/steps";
 import type { OwnerListing } from "@/lib/listing/types";
 
 /**
- * "All steps": jump to any part of the listing. Folded away by default so each screen stays
+ * "All parts of your listing": jump to any part of the listing. Folded away by default so each screen stays
  * about one thing; a native <details> works with a keyboard and screen readers as-is.
  */
 export default function StepList({ current, listing }: { current: StepKey; listing: OwnerListing }) {
-  const steps = [STEPS.business, ...flowFor(listing)];
+  const steps = stepsFor(listing);
   return (
     <details className="group rounded-[10px] border border-[#dbe0d9] bg-white">
       <summary className="cursor-pointer list-none px-4 py-3 font-body text-[13px] text-[#423926] flex items-center justify-between">
-        <span>All steps</span>
+        <span>All parts of your listing</span>
         <span aria-hidden="true" className="transition-transform group-open:rotate-180">
           ▾
         </span>

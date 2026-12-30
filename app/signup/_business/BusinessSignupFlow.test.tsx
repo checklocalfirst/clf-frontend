@@ -28,7 +28,15 @@ vi.mock("@/lib/billing/business", () => ({
 }));
 
 const getMyBusiness = vi.fn();
-vi.mock("@/lib/business-dashboard", () => ({ getMyBusiness: (...args: unknown[]) => getMyBusiness(...args) }));
+const updateMyBusinessHours = vi.fn(async (...args: unknown[]) => args);
+vi.mock("@/lib/business-dashboard", () => ({
+  getMyBusiness: (...args: unknown[]) => getMyBusiness(...args),
+  updateMyBusinessHours: (...args: unknown[]) => updateMyBusinessHours(...args),
+}));
+const saveMyStockists = vi.fn(async (...args: unknown[]) => args);
+vi.mock("@/lib/dashboard-stockists", () => ({ saveMyStockists: (...args: unknown[]) => saveMyStockists(...args) }));
+const updateListing = vi.fn(async (...args: unknown[]) => args);
+vi.mock("@/lib/listing/owner", () => ({ updateListing: (...args: unknown[]) => updateListing(...args) }));
 
 // The card form needs Stripe.js; these tests stop before it.
 vi.mock("@/components/StripeCheckout", () => ({ default: () => null }));
@@ -46,13 +54,11 @@ const type = (label: string | RegExp, value: string) =>
   fireEvent.change(screen.getByLabelText(label), { target: { value } });
 const press = (name: string) => fireEvent.click(screen.getByRole("button", { name }));
 
-/** Waits for the start screen (the flow checks the session first). */
-const atStart = () => screen.findByRole("heading", { name: "Let's get your business listed" });
+/** Waits for the first screen (the flow checks the session first). */
+const atStart = () => screen.findByRole("heading", { name: "Create your account" });
 
 async function fillAccountAndBusiness() {
   await atStart();
-  press("Continue"); // Start: "I own a local business" is chosen already
-  await screen.findByRole("heading", { name: "Create your account" });
   type("First name", "Jordan");
   type("Last name", "Lee");
   type("Email", "jordan@example.com");
@@ -65,38 +71,36 @@ async function fillAccountAndBusiness() {
   type("City", "Reno");
   type("State", "NV");
   type("ZIP", "89501");
+  type("Open", "10:00");
+  type("Close", "18:00");
+  press("Tuesday");
+  press("Saturday");
 }
 
 describe("business signup", () => {
   it("starts at the start when signed out", async () => {
     render(<BusinessSignupFlow redirectStatus={null} />);
-    expect(await screen.findByRole("heading", { name: "Let's get your business listed" })).toBeTruthy();
-    expect(screen.getByText("1 of 6")).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "Create your account" })).toBeTruthy();
+    expect(screen.getByText("1 of 8")).toBeTruthy();
   });
 
   it("keeps ?next= on the shopper choice and on Log in", async () => {
     render(<BusinessSignupFlow redirectStatus={null} next="/businesses/peavine-plant-co" />);
     await atStart();
     expect(screen.getByRole("link", { name: "Log in" }).getAttribute("href")).toBe("/login?next=%2Fbusinesses%2Fpeavine-plant-co");
-    fireEvent.click(screen.getByText("I'm a local shopper"));
-    press("Continue");
-    expect(router.push).toHaveBeenCalledWith("/signup?next=%2Fbusinesses%2Fpeavine-plant-co");
+    expect(screen.getByRole("link", { name: "Make a free shopper account" }).getAttribute("href")).toBe("/signup?next=%2Fbusinesses%2Fpeavine-plant-co");
   });
 
   it("without ?next=, they are plain links", async () => {
     render(<BusinessSignupFlow redirectStatus={null} />);
     await atStart();
     expect(screen.getByRole("link", { name: "Log in" }).getAttribute("href")).toBe("/login");
-    fireEvent.click(screen.getByText("I'm a local shopper"));
-    press("Continue");
-    expect(router.push).toHaveBeenCalledWith("/signup");
+    expect(screen.getByRole("link", { name: "Make a free shopper account" }).getAttribute("href")).toBe("/signup");
   });
 
   it("stops at the account step with a message for each missing field", async () => {
     render(<BusinessSignupFlow redirectStatus={null} />);
     await atStart();
-    press("Continue");
-    await screen.findByRole("heading", { name: "Create your account" });
     press("Continue");
     expect(await screen.findByText("Enter your first name.", { selector: "a, li, p, span" })).toBeTruthy();
     expect(screen.getByRole("heading", { name: "Create your account" })).toBeTruthy();
@@ -200,7 +204,7 @@ describe("business signup", () => {
     expect(signupBusiness).not.toHaveBeenCalled();
   });
 
-  it("sends the cleaned signup body, then moves to the plan step", async () => {
+  it("sends the cleaned signup body, then goes on to building the listing", async () => {
     signupBusiness.mockResolvedValue({
       access_token: "access",
       refresh_token: "refresh",
@@ -212,7 +216,7 @@ describe("business signup", () => {
     await fillAccountAndBusiness();
     press("Continue");
 
-    expect(await screen.findByRole("heading", { name: "Choose your plan" })).toBeTruthy();
+    await waitFor(() => expect(router.push).toHaveBeenCalledWith("/dashboard/listing/links"));
     expect(signupBusiness).toHaveBeenCalledWith({
       first_name: "Jordan",
       last_name: "Lee",
@@ -226,13 +230,63 @@ describe("business signup", () => {
       state: "NV",
       zip: "89501",
     });
+    expect(updateMyBusinessHours).toHaveBeenCalledWith("access", "example-goods", expect.objectContaining({
+      monday: { closed: true },
+      tuesday: { closed: false, open: "10:00", close: "18:00" },
+    }));
+    expect(updateListing).not.toHaveBeenCalled();
+  });
+
+  it("needs hours, unless they don't keep set ones, and doesn't ask market sellers", async () => {
+    signupBusiness.mockResolvedValue({
+      access_token: "access", refresh_token: "refresh", expires_at: 2_000_000_000,
+      user: { id: "u1", email: "jordan@example.com", accountType: "business" },
+      business: { id: 1, slug: "example-goods", name: "Example Goods Co.", status: "pending", billing_status: "awaiting_payment" },
+    });
+    render(<BusinessSignupFlow redirectStatus={null} />);
+    await fillAccountAndBusiness();
+    press("Tuesday");
+    press("Saturday"); // no days left
+    press("Continue");
+    await waitFor(() => expect(screen.getAllByText(/Tap the days you're open/).length).toBe(2));
+    expect(signupBusiness).not.toHaveBeenCalled();
+
+    press("Markets & pop-ups");
+    press("Storefront");
+    expect(screen.queryByRole("heading", { name: "When are you open?" })).toBeNull();
+    press("Storefront");
+    press("Markets & pop-ups");
+    fireEvent.click(screen.getByRole("switch", { name: "I don't keep set hours" }));
+    press("Continue");
+    await waitFor(() => expect(router.push).toHaveBeenCalledWith("/dashboard/listing/links"));
+    expect(updateListing).toHaveBeenCalledWith("access", "example-goods", { show_hours: false });
+    expect(updateMyBusinessHours).not.toHaveBeenCalled();
+  });
+
+  it("asks market sellers which markets, and saves them as Find us at places", async () => {
+    signupBusiness.mockResolvedValue({
+      access_token: "access", refresh_token: "refresh", expires_at: 2_000_000_000,
+      user: { id: "u1", email: "jordan@example.com", accountType: "business" },
+      business: { id: 1, slug: "example-goods", name: "Example Goods Co.", status: "pending", billing_status: "awaiting_payment" },
+    });
+    render(<BusinessSignupFlow redirectStatus={null} />);
+    await fillAccountAndBusiness();
+    press("Markets & pop-ups");
+    press("Storefront");
+    press("Continue");
+    await waitFor(() => expect(screen.getAllByText(/Tap the markets you sell at/).length).toBe(2));
+    expect(signupBusiness).not.toHaveBeenCalled();
+
+    press("Riverside Farmers Market");
+    expect(screen.getByText(/Sundays, 9 AM to 1 PM/)).toBeTruthy();
+    press("Continue");
+    await waitFor(() => expect(router.push).toHaveBeenCalledWith("/dashboard/listing/links"));
+    expect(saveMyStockists).toHaveBeenCalledWith("access", "example-goods", [expect.objectContaining({ shop_name: "Riverside Farmers Market" })]);
   });
 
   it("never keeps the password in the draft", async () => {
     render(<BusinessSignupFlow redirectStatus={null} />);
     await atStart();
-    press("Continue");
-    await screen.findByRole("heading", { name: "Create your account" });
     type("First name", "Jordan");
     type("Create a password", "correct horse");
     await waitFor(() => expect(window.sessionStorage.getItem("clf_draft:join-business")).toContain("Jordan"));
@@ -245,7 +299,6 @@ describe("business signup", () => {
     render(<BusinessSignupFlow redirectStatus={null} />);
 
     expect(await screen.findByRole("heading", { name: "Choose your plan" })).toBeTruthy();
-    expect(screen.getByText("4 of 6")).toBeTruthy();
     expect(router.replace).not.toHaveBeenCalled();
   });
 
@@ -256,7 +309,7 @@ describe("business signup", () => {
     await screen.findByRole("heading", { name: "Choose your plan" });
     expect(screen.getByText("You won't pay anything today.")).toBeTruthy();
     expect(screen.getByRole("button", { name: /^Premium ?\$49\.99 ?\/ month$/ })).toBeTruthy();
-    expect(screen.getByText("A rotating spot on our home page")).toBeTruthy();
+    expect(screen.getByText("A spot on our home page")).toBeTruthy();
   });
 
   it("doesn't promise that to a business whose listing has been live: its plan starts today", async () => {
@@ -273,6 +326,7 @@ describe("business signup", () => {
     const awaitingPayment = { slug: "example-goods", name: "Example Goods Co.", billing_status: "awaiting_payment" };
     const intent = { client_secret: "pi_secret", intent_type: "payment", amount_due_cents: 4999, discount: null, subscription_id: "sub_1" };
     const premium = () => screen.getByRole("button", { name: /^Premium/ });
+    const basic = () => screen.getByRole("button", { name: /^Basic/ });
     const promo = () => screen.getByLabelText("Promo code (optional)") as HTMLInputElement;
 
     beforeEach(() => {
@@ -284,31 +338,31 @@ describe("business signup", () => {
     it("come back after reloading the payment step, and checkout carries on with them", async () => {
       const first = render(<BusinessSignupFlow redirectStatus={null} />);
       await screen.findByRole("heading", { name: "Choose your plan" });
-      fireEvent.click(premium());
+      fireEvent.click(basic());
       type("Promo code (optional)", "pilotbusiness");
-      press("Continue");
+      press("Continue with Basic");
       await screen.findByRole("heading", { name: "Add a payment method" });
 
       first.unmount(); // the reload
       render(<BusinessSignupFlow redirectStatus={null} />);
       await screen.findByRole("heading", { name: "Choose your plan" });
-      expect(premium().getAttribute("aria-pressed")).toBe("true");
+      expect(basic().getAttribute("aria-pressed")).toBe("true");
       expect(promo().value).toBe("pilotbusiness");
       expect(window.sessionStorage.getItem("clf_draft:join-business-plan")).not.toContain("correct horse");
 
-      press("Continue");
+      press("Continue with Basic");
       await screen.findByRole("heading", { name: "Add a payment method" });
-      expect(startBusinessCheckout).toHaveBeenLastCalledWith("t", { business_slug: "example-goods", plan: "premium", coupon_code: "PILOTBUSINESS" });
+      expect(startBusinessCheckout).toHaveBeenLastCalledWith("t", { business_slug: "example-goods", plan: "basic", coupon_code: "PILOTBUSINESS" });
     });
 
     it("never bring another business's promo back, nor a promo without the plan it was entered with", async () => {
       window.sessionStorage.setItem(
         "clf_draft:join-business-plan",
-        JSON.stringify({ business_slug: "another-business", plan: "premium", coupon: "PILOTBUSINESS" })
+        JSON.stringify({ business_slug: "another-business", plan: "basic", coupon: "PILOTBUSINESS" })
       );
       render(<BusinessSignupFlow redirectStatus={null} />);
       await screen.findByRole("heading", { name: "Choose your plan" });
-      expect(premium().getAttribute("aria-pressed")).toBe("false");
+      expect(premium().getAttribute("aria-pressed")).toBe("true"); // the default
       expect(promo().value).toBe("");
     });
 
@@ -318,9 +372,19 @@ describe("business signup", () => {
         JSON.stringify({ business_slug: "example-goods", plan: "premium", coupon: "PILOTBUSINESS" })
       );
       render(<BusinessSignupFlow redirectStatus="succeeded" />);
-      await screen.findByRole("heading", { name: /You're in/ });
+      await screen.findByRole("heading", { name: "Your plan is set" });
       await waitFor(() => expect(window.sessionStorage.getItem("clf_draft:join-business-plan")).toBeNull());
     });
+  });
+
+  it("goes straight to submitting once a finished listing is paid for", async () => {
+    currentUser = OWNER;
+    getMyBusiness.mockResolvedValue({
+      slug: "example-goods", name: "Example Goods Co.", billing_status: "awaiting_payment", status: "pending",
+      completeness: { percent: 50, ready_to_submit: true, items: [] },
+    });
+    render(<BusinessSignupFlow redirectStatus="succeeded" />);
+    await waitFor(() => expect(router.replace).toHaveBeenCalledWith("/dashboard/listing/review"));
   });
 
   it("asks a signed-in admin to sign out, then starts the signup", async () => {
@@ -351,10 +415,10 @@ describe("business signup", () => {
     render(<BusinessSignupFlow redirectStatus={null} />);
     await screen.findByRole("heading", { name: "Choose your plan" });
     type("Promo code (optional)", "nope");
-    press("Continue");
+    press("Continue with Premium");
 
     await waitFor(() =>
-      expect(startBusinessCheckout).toHaveBeenCalledWith("t", { business_slug: "example-goods", plan: "basic", coupon_code: "NOPE" })
+      expect(startBusinessCheckout).toHaveBeenCalledWith("t", { business_slug: "example-goods", plan: "premium", coupon_code: "NOPE" })
     );
     const field = screen.getByLabelText("Promo code (optional)");
     await waitFor(() => expect(field.getAttribute("aria-invalid")).toBe("true"));

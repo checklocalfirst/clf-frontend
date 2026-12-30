@@ -2,15 +2,16 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import type { ComponentType } from "react";
+import { useState, type ComponentType } from "react";
 import { useBusiness } from "@/components/dashboard/BusinessContext";
 import PhotoSpot from "@/components/photos/PhotoSpot";
 import PhotoSpotsProvider from "@/components/photos/PhotoSpotsProvider";
 import { useToken } from "@/lib/auth";
 import { getMyBusiness } from "@/lib/business-dashboard";
 import { PORTRAIT_SPOT } from "@/lib/photos/model";
-import { neighbours, stepHref, stepPosition, type StepKey } from "@/lib/listing/steps";
+import { isBuilding, stepPosition, wizardLinks, type StepKey } from "@/lib/listing/steps";
 import { readOwnerListing } from "@/lib/listing/types";
+import AboutQuestions from "../steps/AboutQuestions";
 import BusinessStep from "../steps/BusinessStep";
 import CategoriesStep from "../steps/CategoriesStep";
 import ContactStep from "../steps/ContactStep";
@@ -27,7 +28,14 @@ import StepFrame from "../ui/StepFrame";
 import StepList from "./StepList";
 import { useWizard, WizardContext, type WizardValue } from "./WizardContext";
 
+/** Short questions while the listing is being built; what they wrote, in one box, after that. */
 function AboutStep() {
+  const { listing } = useWizard();
+  // Decided once: saving the answers fills in the description just before moving on.
+  const [short] = useState(
+    () => isBuilding(listing) || (!listing.description?.trim() && !listing.text_edits.description)
+  );
+  if (short) return <AboutQuestions />;
   return (
     <WritingStep
       name="description"
@@ -76,9 +84,8 @@ const SCREENS: Record<StepKey, { title: string; subtitle?: string; Screen: Compo
     Screen: BusinessStep,
   },
   about: {
-    title: "About your business",
-    subtitle:
-      "What do you offer, who do you serve, and what makes you different? Bullet points are fine. We'll polish the wording so every listing reads consistently, and the more you tell us, the more we have to work with.",
+    title: "Tell us about your business",
+    subtitle: "A couple sentences for each is plenty. We'll polish the wording.",
     Screen: AboutStep,
   },
   owner: {
@@ -88,8 +95,8 @@ const SCREENS: Record<StepKey, { title: string; subtitle?: string; Screen: Compo
     Screen: withPhotoSpots(OwnerStep),
   },
   categories: {
-    title: "Choose your categories",
-    subtitle: "Pick the ones that fit best, up to three.",
+    title: "What kind of business is it?",
+    subtitle: "Pick up to three. The first one you pick shows on your listing card.",
     Screen: CategoriesStep,
   },
   contact: {
@@ -99,8 +106,8 @@ const SCREENS: Record<StepKey, { title: string; subtitle?: string; Screen: Compo
   },
   hours: { title: "When are you open?", Screen: HoursStep },
   links: {
-    title: "Where can people find you online?",
-    subtitle: "All optional. Type them however you know them.",
+    title: "Where are you online?",
+    subtitle: "We'll use these to help fill in and polish your listing. Skip any you don't have.",
     Screen: LinksStep,
   },
   keywords: {
@@ -115,8 +122,8 @@ const SCREENS: Record<StepKey, { title: string; subtitle?: string; Screen: Compo
     Screen: withPhotoSpots(TimelineStep),
   },
   discount: {
-    title: "Your member discount",
-    subtitle: "Check Local First members see this offer on your listing.",
+    title: "What would you like to offer?",
+    subtitle: "Check Local First members see this on your listing.",
     Screen: DiscountStep,
   },
   photos: {
@@ -125,8 +132,8 @@ const SCREENS: Record<StepKey, { title: string; subtitle?: string; Screen: Compo
     Screen: withPhotoSpots(PhotosStep),
   },
   review: {
-    title: "Review and submit",
-    subtitle: "Check everything once. You can edit any of it later from your dashboard.",
+    title: "Submit your listing",
+    subtitle: "You can change anything later from your dashboard.",
     Screen: ReviewStep,
   },
 };
@@ -144,24 +151,26 @@ export default function ListingWizard({ step }: { step: StepKey }) {
   if (!token) return null;
 
   const listing = readOwnerListing(business);
-  const { prev, next } = neighbours(step, listing);
-  const nextHref = stepHref(next ?? "review");
+  const { back, next } = wizardLinks(step, listing);
 
   async function refresh() {
     if (token) setBusiness(await getMyBusiness(token));
   }
 
   async function finish() {
-    await refresh();
-    router.push(nextHref);
+    if (!token) return;
+    const fresh = await getMyBusiness(token);
+    setBusiness(fresh);
+    // From the saved listing, so a step that finished it goes on to the plan.
+    router.push(wizardLinks(step, readOwnerListing(fresh)).next);
   }
 
   const value: WizardValue = {
     listing,
     token,
     step,
-    nextHref,
-    backHref: prev ? stepHref(prev) : null,
+    nextHref: next,
+    backHref: back,
     refresh,
     finish,
   };
@@ -181,7 +190,7 @@ export default function ListingWizard({ step }: { step: StepKey }) {
         <div className={`bg-white border border-[#dbe0d9] rounded-[16px] ${step === "photos" ? "p-4 sm:p-6" : "p-5 sm:p-8"}`}>
           {/* key: each step starts with fresh form state from the latest listing. */}
           <StepFrame
-            phase="Build your listing"
+            phase={isBuilding(listing) ? "Sign up" : "Your listing"}
             position={stepPosition(step, listing)}
             title={title}
             subtitle={subtitle}

@@ -5,6 +5,7 @@ import ErrorSummary from "@/components/ErrorSummary";
 import FormField from "@/components/FormField";
 import { ApiError } from "@/lib/api";
 import { updateListing } from "@/lib/listing/owner";
+import { isBuilding } from "@/lib/listing/steps";
 import { cleanTextFields, hasProblems } from "@/lib/listing/patch";
 import { NORMALIZERS, type NormalizerName } from "@/lib/normalize";
 import { useFormSubmit } from "@/lib/useFormSubmit";
@@ -46,6 +47,8 @@ export default function LinksStep() {
     yelp_url: listing.yelp_url ?? "",
   });
   const form = useFormSubmit({ fields: FIELDS });
+  // Few owners have a Yelp page they want to share, so new ones aren't asked while signing up.
+  const links = LINKS.filter((l) => l.key !== "yelp_url" || listing.yelp_url || !isBuilding(listing));
 
   const submit = form.handleSubmit(async () => {
     const { patch, fields } = cleanTextFields(values, RULES);
@@ -57,7 +60,7 @@ export default function LinksStep() {
   return (
     <form onSubmit={submit} className="flex flex-col gap-5" noValidate>
       <ErrorSummary {...form.summary} />
-      {LINKS.map((link) => (
+      {links.map((link) => (
         <FormField
           key={link.key}
           label={link.label}
