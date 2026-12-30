@@ -52,6 +52,8 @@ export interface WaitingListing {
    * approval publishes them. Empty if the API didn't send one (nothing is then checked).
    */
   text_version: string;
+  /** What the approval email says, to check and add to. Empty if the API didn't send it. */
+  approval_message: string;
 }
 
 /** An owner's suggested change to a live listing's words. */
@@ -144,6 +146,7 @@ export function readReviewQueue(data: unknown): ReviewQueue {
           billing_status: str(card.listing.billing_status) ?? "",
           completeness: readCompleteness(card.listing.completeness),
           text_version: str(card.listing.text_version) ?? "",
+          approval_message: str(card.listing.approval_message) ?? "",
         }
       : null;
     return [
@@ -186,7 +189,7 @@ export function cardsOfType(cards: readonly ReviewCard[], type: ReviewType): Rev
 
 /** `text_version` is the one the admin decided on (see WaitingListing). */
 export type ListingDecision =
-  | { business_id: number; decision: "approve"; text_version?: string }
+  | { business_id: number; decision: "approve"; text_version?: string; message?: string }
   | { business_id: number; decision: "needs_changes"; note: string };
 
 /**
