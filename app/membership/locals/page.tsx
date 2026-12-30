@@ -1,218 +1,190 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import Header from "@/components/Header";
-import SearchBar from "@/components/SearchBar";
 import Footer from "@/components/Footer";
-import JoinNowLink from "@/components/JoinNowLink";
+import RoleAwareLink from "@/components/RoleAwareLink";
+import {
+  JumpToPlans,
+  PhotoCards,
+  PhotoStories,
+  PlanCard,
+  PLANS_ID,
+  PRIMARY_BUTTON,
+  SECONDARY_BUTTON,
+  Section,
+  SectionHeading,
+  Steps,
+  type PhotoCard,
+  type PhotoStory,
+} from "@/components/membership/sections";
+import { getPublicDiscounts } from "@/lib/business-dashboard";
+import { getPublicListing } from "@/lib/listing/public";
+import { PREMIUM_PRICE_CENTS } from "@/lib/premium";
 
 export const metadata: Metadata = {
   title: "Membership for Locals",
   description:
-    "Join Check Local First as a Premium member — redeem exclusive discount codes at participating businesses and support independent shops around Reno.",
+    "Search Reno's local businesses for free, or become a member for $10 a month and get discounts when you shop with them.",
   alternates: { canonical: "/membership/locals" },
 };
 
-const HERO_IMG = "/renomarket.JPG";
+// The offers are read from the listings, so an owner's change shows here within a minute.
+export const revalidate = 60;
+
+const PRICE = `$${PREMIUM_PRICE_CENTS / 100}`;
 
 const COPY = {
-  heroTaglineLine1: "Shopping Local,",
-  heroTaglineLine2: "Made Easy",
-  heroCta: "Start Your Membership",
-  howItWorksHeading: "HOW MEMBERSHIP WORKS",
-  howItWorksBody1: "Browsing the directory and saving your favorite businesses is always free.",
-  howItWorksBody2: "Upgrade to a membership and unlock discounts at every single business across the directory.",
-  whyHeading: "WHY CHECK LOCAL FIRST?",
-  whySubheading: "A few reasons our members join the community, and choose to stay.",
-  closingHeading: "CHOOSE INTENTIONALLY. CHOOSE THE RENO YOU WANT TO KEEP.",
-  closingBody:
-    "Check Local First is just getting started, and so is Reno's local-first movement. We're learning as we grow, listening to the businesses and neighbors who make this community what it is. Good things take time, and we're building this the right way, one member at a time.",
-  pricingHeading: "INVEST IN YOUR COMMUNITY",
-  pricingCta: "Become a Founding Member →",
-  communityCard: {
-    title: "JOIN THE COMMUNITY",
-    price: "$0",
-    body: "Browse the directory, save favorites, and get introduced to your next favorite business.",
-  },
-  memberCard: {
-    title: "BECOME A MEMBER",
-    price: "$10",
-    body: "Every participating business offers an exclusive discount for our members.",
-  },
+  heading: "Your New Favorite Place Is Around the Corner",
+  intro: "You just haven't met it yet.",
+  jump: "See memberships",
+  problemHeading: "The Billionaires Have Enough of Your Money",
+  problem: "Buying from them is convenient. They made sure they're the first thing you see. We'd rather show you who's ten minutes away.",
+  offersHeading: "What Members Get Right Now",
+  offers: "Real offers from real Reno businesses, with more on their listings.",
+  stepsHeading: "How It Works",
+  whyHeading: ["This Is Our Community.", "Let's Keep It That Way."],
+  plansHeading: "Join Your Neighbors",
+  plans: "Start free and look around, or become a member and start saving.",
 };
 
-const REASONS = [
+// Businesses with a good photo and an offer worth showing. Only the slugs live here: the
+// photo and the offer come from each listing.
+const OFFER_SLUGS = [
+  "caliber-hair--makeup-studio",
+  "temple-yoga-reno",
+  "the-waste-less-shop",
+  "little-lupine-bakery",
+  "black-hole-body-piercing",
+  "the-nest",
+];
+/** Fewer than this looks like nobody is taking part, so the section is left out. */
+const MIN_OFFERS = 3;
+
+const STEPS = [
+  { title: "Search for what you need", body: "A birthday gift, an oil change, a haircut. Type it in and see who does it here." },
+  { title: "Pick your place", body: "Read about the owner, check the hours and save your favorites." },
+  { title: "Show your code", body: "Members tap to see the discount code on a listing, then use it when they buy." },
+];
+
+const REASONS: readonly PhotoStory[] = [
   {
-    heading: ["KEEP YOUR", "MONEY CLOSE", "TO HOME"],
-    body: "You have the power to create change with every dollar you spend. When you spend locally, not only are you supporting your community, but you are reinvesting in a brighter future for Reno.",
-    photoRight: true,
-    photo: "/community.JPG",
+    heading: "Meet the Person Behind It",
+    body: "When was the last time you met the person who made something you love? They're here, they're proud of it, and they'll probably remember your name.",
+    photo: { src: "/mane-collective.jpg", alt: "A stylist laughing with a client in the chair at Mane Collective + Co", focus: "50% 45%" },
+    business: { name: "Mane Collective + Co", slug: "mane-collective--co" },
   },
   {
-    heading: ["CARE ABOUT CRAFTSMANSHIP"],
-    body: "Behind every listing is someone who has spent years getting good at what they do — a baker who wakes before the sun, a shop owner who remembers your name, a farmer whose family has been growing for generations.",
-    photoRight: false,
-    photo: "/basket.JPG",
+    heading: "Keep Your Money Close to Home",
+    body: "What you spend at a local shop pays someone's rent here, and their kid's soccer fees, and lunch at the place down the street. You're choosing the Reno you want to keep.",
+    photo: { src: "/people.JPG", alt: "Neighbors walking through a Reno market", focus: "50% 80%" },
   },
   {
-    heading: ["CHOOSE", "CONNECTION OVER", "CONVENIENCE"],
-    body: "We've traded in the everyday joy of a meaningful exchange for free two-day shipping. Human connection is invaluable. Choose intentional moments with real people, and you'll see the difference.",
-    photoRight: true,
-    photo: "/picnic.JPG",
+    heading: "Find Something With a Story",
+    body: "The good stuff doesn't come in a cardboard box. It's the lamp somebody's grandmother loved, and the chair you didn't know you were looking for.",
+    photo: { src: "/about-nest-inside.jpg", alt: "A blue vintage sofa, lamps and paintings inside The Nest" },
+    business: { name: "The Nest", slug: "the-nest" },
   },
   {
-    heading: ["WE ARE REAL PEOPLE"],
-    body: "Your choice to support a neighbor puts food on the table for their families, pays their rent, and keeps the lights on in their shop. These are the people that keep Reno unique.",
-    photoRight: false,
-    photo: "/people.JPG",
+    heading: "Buy From People Who Care",
+    body: "Behind every listing is someone who stayed up late getting it just right. They know their work inside and out, and they'll help you pick the right one.",
+    photo: { src: "/membership/honed-by-jones-sharpening.jpg", alt: "Hands sharpening a knife at Honed By Jones", focus: "50% 45%" },
+    business: { name: "Honed By Jones", slug: "honed-by-jones" },
   },
 ];
 
-export default function LocalsMembershipPage() {
+const HERO_PHOTOS = [
+  { src: "/renomarket.JPG", alt: "Shoppers walking past the tents at a Reno market", focus: "50% 70%" },
+  { src: "/basket.JPG", alt: "A shopper carrying a basket of fresh vegetables", focus: "50% 35%" },
+  { src: "/community.JPG", alt: "Friends and families on picnic blankets under the trees", focus: "50% 80%" },
+];
+
+const MEMBER_PERKS = [
+  { title: "Member discounts", detail: "Use the offers local businesses give only to our members." },
+  { title: "New offers as we grow", detail: "Every business that joins can add its own." },
+];
+const FREE_PERKS = [
+  { title: "Search everything", detail: "Look for a product, a service or a shop." },
+  { title: "Save your favorites", detail: "Keep a list of the places you want to go back to." },
+];
+
+/** One card per business whose listing is public and has a photo and a running offer. */
+async function currentOffers(): Promise<PhotoCard[]> {
+  const cards = await Promise.all(
+    OFFER_SLUGS.map(async (slug): Promise<PhotoCard | null> => {
+      const [listing, discounts] = await Promise.all([
+        getPublicListing(slug).catch(() => null),
+        getPublicDiscounts(slug).catch(() => []),
+      ]);
+      const photo = listing?.primary_photo;
+      const offer = discounts[0]?.description;
+      if (!listing || !photo || !offer) return null;
+      return { title: listing.name, detail: offer, slug, photo: photo.url, focus: `${photo.focal_x ?? 50}% ${photo.focal_y ?? 50}%` };
+    })
+  );
+  return cards.filter((card) => card !== null);
+}
+
+export default async function LocalsMembershipPage() {
+  const offers = await currentOffers();
+
   return (
     <>
       <Header />
-
-      {/* ── Search Bar Row ── */}
-      <div className="bg-[#faf6e9] border-b border-[#dbe0d9] flex justify-center items-center h-[78px] px-5 md:h-[112px]">
-        <SearchBar className="w-full md:w-[880px]" />
-      </div>
-
-      {/* ── Hero ── */}
-      <section className="relative h-[420px] md:h-[640px] w-full overflow-hidden">
-        <Image src={HERO_IMG} alt="" fill priority sizes="100vw" className="object-cover" />
-        <div className="absolute inset-0 bg-gradient-to-b from-black/10 to-black/55" />
-        <div className="absolute inset-0 flex flex-col items-center justify-center gap-6 px-6 text-center">
-          <h1 className="font-display font-bold text-[28px] md:text-[48px] text-[#faf6e9] leading-tight md:leading-none max-w-[900px]">
-            {COPY.heroTaglineLine1}
-            <br className="md:hidden" />
-            <span className="hidden md:inline"> </span>
-            {COPY.heroTaglineLine2}
-          </h1>
-          <JoinNowLink className="bg-terracotta-ink rounded-full px-7 py-[14px] md:px-9 md:py-[18px] font-display font-bold text-[13px] md:text-[16px] text-[#faf6e9] uppercase hover:bg-terracotta-hover transition-colors">
-            {COPY.heroCta}
-          </JoinNowLink>
-        </div>
-      </section>
-
-      {/* ── How Membership Works ── */}
-      <section className="bg-[#faf6e9] flex flex-col items-center gap-6 md:gap-8 px-5 md:px-[64px] pt-8 md:pt-4 pb-10 md:pb-16">
-        <h2 className="font-display font-bold text-[24px] md:text-[40px] text-[#423926] text-center">
-          {COPY.howItWorksHeading}
-        </h2>
-        <div className="bg-[#c9d2cf] rounded-[12px] px-6 py-5 md:px-7 md:py-6 w-full flex flex-col gap-3 md:gap-[10px]">
-          <p className="font-body text-[15px] md:text-[24px] text-[#423926] leading-[1.4]">
-            {COPY.howItWorksBody1}
-          </p>
-          <p className="font-body text-[15px] md:text-[24px] text-[#423926] leading-[1.4]">
-            {COPY.howItWorksBody2}
-          </p>
-        </div>
-      </section>
-
-      {/* ── Why Section Header ── */}
-      <section className="bg-[#faf6e9] flex flex-col items-center gap-3 text-center px-5 md:px-[64px] pt-2 md:pt-10 pb-6">
-        <h2 className="font-display font-bold text-[24px] md:text-[40px] text-[#423926]">
-          {COPY.whyHeading}
-        </h2>
-        <p className="font-body text-[15px] md:text-[20px] text-[#423926] max-w-[424px]">
-          {COPY.whySubheading}
-        </p>
-      </section>
-
-      {/* ── Reason Splits ── */}
-      <section className="flex flex-col gap-10 md:gap-0 px-5 md:px-0">
-        {REASONS.map(({ heading, body, photoRight, photo }, i) => (
-          <div key={i}>
-            {/* Mobile: photo → heading → body */}
-            <div className="md:hidden flex flex-col gap-5">
-              <div className="relative h-[220px] rounded-[4px] overflow-hidden bg-[#c9d2cf]">
-                <Image src={photo} alt="" fill sizes="100vw" className="object-cover" />
-              </div>
-              <div className="font-display font-bold text-[15px] text-[#423926] tracking-[-1px] leading-[1.1] whitespace-nowrap">
-                {heading.join(" ")}
-              </div>
-              <p className="font-body text-[15px] text-[#423926] leading-[1.6]">{body}</p>
-            </div>
-
-            {/* Desktop: text + photo, alternating sides */}
-            <div className="hidden md:flex h-[620px]">
-              {!photoRight && (
-                <div className="relative w-1/2 h-full bg-[#c9d2cf] overflow-hidden flex-shrink-0">
-                  <Image src={photo} alt="" fill sizes="50vw" className="object-cover" />
+      <main>
+        <section className="bg-cream-warm px-5 md:px-10 pt-12 md:pt-20 pb-14 md:pb-24">
+          <div className="mx-auto w-full max-w-[1120px] flex flex-col items-center gap-6 text-center">
+            <h1 className="max-w-[1000px] font-display font-bold text-[34px] md:text-[56px] leading-[1.1] tracking-[-1px] text-balance text-brown">{COPY.heading}</h1>
+            <p className="font-body text-[20px] md:text-[24px] leading-[1.5] text-brown">{COPY.intro}</p>
+            <JumpToPlans>{COPY.jump}</JumpToPlans>
+            <div className="mt-6 md:mt-8 grid w-full grid-cols-3 overflow-hidden rounded-[20px]">
+              {HERO_PHOTOS.map(({ src, alt, focus }) => (
+                <div key={src} className="relative aspect-[2/3] md:aspect-[4/5] bg-warm-gray">
+                  <Image src={src} alt={alt} fill preload sizes="(min-width: 1120px) 374px, 33vw" className="object-cover" style={{ objectPosition: focus }} />
                 </div>
-              )}
-              <div className="flex flex-col gap-5 justify-center w-1/2 px-[72px]">
-                <div className="font-display font-bold text-[26px] text-[#423926] tracking-[-1px] max-w-[576px] leading-[1.05] whitespace-nowrap">
-                  {heading.join(" ")}
-                </div>
-                <p className="font-body text-[20px] text-[#423926] leading-[1.6] max-w-[576px]">{body}</p>
-              </div>
-              {photoRight && (
-                <div className="relative w-1/2 h-full bg-[#c9d2cf] overflow-hidden flex-shrink-0">
-                  <Image src={photo} alt="" fill sizes="50vw" className="object-cover" />
-                </div>
-              )}
+              ))}
             </div>
           </div>
-        ))}
-      </section>
+        </section>
 
-      {/* ── Divider ── */}
-      <div className="px-5 md:px-[64px] pt-10 md:pt-2">
-        <div className="h-px bg-[#b7a78c] w-full" />
-      </div>
+        <Section tone="bg-forest">
+          <SectionHeading light title={COPY.problemHeading}>
+            {COPY.problem}
+          </SectionHeading>
+        </Section>
 
-      {/* ── Just The Beginning ── */}
-      <section className="bg-[#faf6e9] flex flex-col items-center gap-4 text-center px-5 md:px-[64px] pt-8 md:pt-4 pb-10 md:pb-14">
-        <h2 className="font-display font-bold text-[22px] md:text-[40px] text-[#423926] leading-tight max-w-[872px]">
-          {COPY.closingHeading}
-        </h2>
-        <p className="font-body text-[15px] md:text-[20px] text-[#423926] leading-[1.6] max-w-[680px]">
-          {COPY.closingBody}
-        </p>
-      </section>
+        {offers.length >= MIN_OFFERS && (
+          <Section tone="bg-cream-muted">
+            <SectionHeading title={COPY.offersHeading}>{COPY.offers}</SectionHeading>
+            <PhotoCards cards={offers} />
+          </Section>
+        )}
 
-      {/* ── Membership Pricing ── */}
-      <section className="bg-[#faf6e9] flex flex-col items-center gap-8 px-5 md:px-[64px] pt-2 md:pt-4 pb-14 md:pb-24">
-        <h2 className="font-display font-bold text-[24px] md:text-[40px] text-[#423926] text-center">
-          {COPY.pricingHeading}
-        </h2>
+        <Section>
+          <SectionHeading title={COPY.stepsHeading} />
+          <Steps steps={STEPS} />
+        </Section>
 
-        <div className="flex flex-col md:flex-row gap-4 md:gap-6 w-full max-w-[812px]">
-          {/* Community Card */}
-          <div className="bg-[#c9d2cf] rounded-[20px] flex-1 px-7 py-8 flex flex-col gap-3">
-            <p className="font-display font-bold text-[20px] md:text-[24px] text-[#423926]">
-              {COPY.communityCard.title}
-            </p>
-            <div className="flex items-baseline gap-1">
-              <p className="font-display font-bold text-[28px] text-[#423926] leading-none">{COPY.communityCard.price}</p>
-              <p className="font-body text-[14px] text-[#423926]">/ Month</p>
-            </div>
-            <p className="font-body text-[15px] md:text-[20px] text-[#423926] leading-[1.5]">
-              {COPY.communityCard.body}
-            </p>
+        <Section tone="bg-cream-muted">
+          <SectionHeading title={COPY.whyHeading} />
+          <PhotoStories stories={REASONS} />
+        </Section>
+
+        <Section id={PLANS_ID}>
+          <SectionHeading title={COPY.plansHeading}>{COPY.plans}</SectionHeading>
+          <div className="grid md:grid-cols-2 gap-6 md:gap-8">
+            <PlanCard featured name="Member" price={PRICE} pitch="Save when you shop local." perks={MEMBER_PERKS} footnote="And everything in the free account.">
+              <RoleAwareLink cta="join-paid" className={PRIMARY_BUTTON}>
+                Become a member
+              </RoleAwareLink>
+            </PlanCard>
+            <PlanCard name="Free account" price="$0" pitch="Find your next favorite place." perks={FREE_PERKS}>
+              <RoleAwareLink cta="sign-up" className={SECONDARY_BUTTON}>
+                Create a free account
+              </RoleAwareLink>
+            </PlanCard>
           </div>
-
-          {/* Local Insider Card */}
-          <div className="bg-[#9ca889] rounded-[20px] flex-1 px-7 py-8 flex flex-col gap-3">
-            <p className="font-display font-bold text-[20px] md:text-[24px] text-[#faf6e9]">
-              {COPY.memberCard.title}
-            </p>
-            <div className="flex items-baseline gap-1">
-              <p className="font-display font-bold text-[28px] text-[#faf6e9] leading-none">{COPY.memberCard.price}</p>
-              <p className="font-body text-[14px] text-[#faf6e9]">/ Month</p>
-            </div>
-            <p className="font-body text-[15px] md:text-[20px] text-[#faf6e9] leading-[1.5]">
-              {COPY.memberCard.body}
-            </p>
-          </div>
-        </div>
-
-        <JoinNowLink className="bg-terracotta-ink rounded-full px-8 py-4 font-body font-bold text-[15px] md:text-[16px] text-[#faf6e9] hover:bg-terracotta-hover transition-colors">
-          {COPY.pricingCta}
-        </JoinNowLink>
-      </section>
-
+        </Section>
+      </main>
       <Footer />
     </>
   );
