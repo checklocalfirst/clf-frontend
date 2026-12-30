@@ -82,8 +82,8 @@ afterEach(() => {
 
 /** A place on the listing. */
 const place = (name: string) => within(screen.getByRole("group", { name }));
-/** Opens what a photo's "Change" button holds. */
-const change = (name: string) => fireEvent.click(screen.getByRole("button", { name: `Change: ${name}` }));
+/** Opens a photo's "Adjust, move or delete". */
+const change = (name: string) => fireEvent.click(screen.getByRole("button", { name: new RegExp(`delete: ${name}$`) }));
 const galleryOrder = () =>
   [...screen.getByRole("list", { name: "Gallery, in listing order" }).querySelectorAll("[data-photo-id]")].map((el) => Number(el.getAttribute("data-photo-id")));
 
