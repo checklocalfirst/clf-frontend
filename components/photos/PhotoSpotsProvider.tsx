@@ -63,6 +63,8 @@ export interface PhotoSpotsValue {
   move: (photo: OwnerPhoto, to: PhotoSpot) => Promise<void>;
   /** Asks first, then deletes. */
   remove: (photo: OwnerPhoto) => void;
+  /** Takes back a photo in review that a newer one replaces, without asking. */
+  discard: (photo: OwnerPhoto) => Promise<void>;
   /** Opens "Adjust": choose which part of an approved photo its frames show. */
   adjust: (photo: OwnerPhoto) => void;
   /**
@@ -93,7 +95,7 @@ export function usePhotoSpots(): PhotoSpotsValue {
 /** What a move did, including the spot it emptied, so taking a photo from one spot for another is never silent. */
 export function moveMessage(photo: OwnerPhoto, to: PhotoSpot, replaced: boolean): string {
   const from = spotOf(photo);
-  const emptied = from && isSingleSpot(from) && !sameSpot(from, to) ? ` The ${spotLabel(from).toLowerCase()} spot is empty now.` : "";
+  const emptied = from && isSingleSpot(from) && !sameSpot(from, to) ? ` The ${spotLabel(from).toLowerCase()} location is empty now.` : "";
   if (!isSingleSpot(to)) return `Moved to the gallery.${emptied}`;
   const now = `Now your ${spotLabel(to).toLowerCase()}.`;
   return `${now}${replaced ? " The photo that was there is now in the gallery." : ""}${emptied}`;
@@ -157,6 +159,20 @@ export default function PhotoSpotsProvider({ slug, premium, children }: { slug: 
       }
     },
     [token, slug, setPhotos, toast]
+  );
+
+  const discard = useCallback(
+    async (photo: OwnerPhoto) => {
+      if (!token) return;
+      try {
+        await deleteOwnerPhoto(token, slug, photo.id);
+        setPhotos((prev) => prev?.filter((p) => p.id !== photo.id) ?? null);
+      } catch (err) {
+        // Harmless: the newest photo still shows, and our team sees both.
+        if (!(err instanceof ApiError)) console.error(err);
+      }
+    },
+    [token, slug, setPhotos]
   );
 
   const remove = useCallback(
@@ -239,6 +255,7 @@ export default function PhotoSpotsProvider({ slug, premium, children }: { slug: 
     added,
     move,
     remove,
+    discard,
     adjust: setAdjusting,
     reorderGallery,
     announce: setAnnouncement,

@@ -49,7 +49,7 @@ export function placementConflicts(photos: readonly QueuedPhoto[], drafts: Recor
     if (ids.length < 2) continue;
     const label = spotLabel(drafts[ids[0]].spot).toLowerCase();
     for (const id of ids) {
-      warnings.set(id, `Another photo of this business is also set as the ${label}. Only one photo can be the ${label}: choose another spot for one of them.`);
+      warnings.set(id, `Another photo of this business is also set as the ${label}. Only one photo can be the ${label}: choose another location for one of them.`);
     }
   }
   return warnings;

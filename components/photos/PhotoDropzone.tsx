@@ -20,6 +20,7 @@ export function ChoosePhotoButton({
   accessibleLabel,
   describedBy,
   className = primaryLabelCls,
+  accept = PHOTO_ACCEPT,
 }: {
   children: string;
   onFiles: (files: File[]) => void;
@@ -29,6 +30,7 @@ export function ChoosePhotoButton({
   accessibleLabel?: string;
   describedBy?: string;
   className?: string;
+  accept?: string;
 }) {
   const inputId = useId();
   return (
@@ -36,7 +38,7 @@ export function ChoosePhotoButton({
       <input
         id={inputId}
         type="file"
-        accept={PHOTO_ACCEPT}
+        accept={accept}
         multiple={multiple}
         disabled={disabled}
         aria-label={accessibleLabel}
@@ -68,10 +70,11 @@ export default function PhotoDropzone({
 }: {
   onFiles: (files: File[]) => void;
   disabled?: boolean;
-  /** One photo, for one spot; `chooseLabel` names the button, e.g. "Choose an owner portrait" (choosePhotoLabel). */
-  single?: { chooseLabel: string };
+  /** One photo, for one spot; `chooseLabel` names the button, e.g. "Choose an owner portrait" (choosePhotoLabel). `what` goes in the box's own words. */
+  single?: { chooseLabel: string; what?: "photo" | "logo" };
 }) {
   const hintId = useId();
+  const what = single?.what ?? "photo";
   const { dragging, dropProps } = usePhotoDrop({ onFiles, disabled });
 
   return (
@@ -83,7 +86,7 @@ export default function PhotoDropzone({
     >
       {/* Dragging needs a mouse: on a phone the button is the way in, so a spot says less there. */}
       <p className={`font-display font-bold text-[#423926] ${single ? "hidden text-[15px] sm:block" : "text-[18px]"}`}>
-        {single ? "Drag a photo here" : "Drag your photos here"}
+        {single ? `Drag ${what === "logo" ? "your logo" : "a photo"} here` : "Drag your photos here"}
       </p>
       <p className={`font-body text-[13px] text-[#596155] ${single ? "hidden sm:block" : ""}`}>or</p>
       <ChoosePhotoButton
@@ -93,12 +96,12 @@ export default function PhotoDropzone({
         accessibleLabel={single?.chooseLabel}
         describedBy={hintId}
       >
-        {single ? "Choose a photo" : "Choose photos"}
+        {single ? `Choose ${what === "logo" ? "your logo" : "a photo"}` : "Choose photos"}
       </ChoosePhotoButton>
       <p id={hintId} className="font-body text-[12px] text-[#596155]">
         {single
-          ? "JPEG, PNG or WebP, iPhone photos too."
-          : "JPEG, PNG or WebP. Photos from your iPhone work too. You can pick several at once."}
+          ? "JPEG, PNG or WebP."
+          : "JPEG, PNG or WebP. You can pick several at once."}
       </p>
     </div>
   );

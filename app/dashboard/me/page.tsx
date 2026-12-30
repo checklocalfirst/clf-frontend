@@ -4,7 +4,7 @@ import ListingSections from "@/app/businesses/[slug]/_components/ListingSections
 import { useBusiness } from "@/components/dashboard/BusinessContext";
 import ListingPreview from "@/components/listing/ListingPreview";
 import { OwnerPhotoPromptCard } from "@/components/listing/OwnerPhotoPrompt";
-import { getMyDiscounts, getMyServices, type Discount } from "@/lib/business-dashboard";
+import { getMyDiscounts, getMyServices, isDiscountRunning, type Discount } from "@/lib/business-dashboard";
 import { getBusinessPhotos, type Photo, type Service } from "@/lib/directory";
 import { offeringNames } from "@/lib/listing/offerings";
 import { notLiveNote, previewPhotos } from "@/lib/listing/preview";
@@ -12,13 +12,6 @@ import { readOwnerListing } from "@/lib/listing/types";
 import type { OwnerPhoto } from "@/lib/photos/model";
 import { listOwnerPhotos } from "@/lib/photos/ownerPhotos";
 import { useApiResource } from "@/lib/useApiResource";
-
-function isCurrentlyActive(d: Discount, now: Date): boolean {
-  if (!d.active) return false;
-  if (d.starts_at && new Date(d.starts_at) > now) return false;
-  if (d.expires_at && new Date(d.expires_at) < now) return false;
-  return true;
-}
 
 /**
  * The owner's private preview of their listing: the public page's own sections
@@ -55,8 +48,7 @@ export default function MyListingPreviewPage() {
 
   const photos = previewPhotos(publicPhotos ?? [], ownerPhotos ?? [], business.id);
   const inReview = (ownerPhotos ?? []).some((p) => p.status === "pending");
-  // The same "currently active, in-window" rule the public discounts route applies.
-  const offer = (discounts ?? []).find((d) => isCurrentlyActive(d, new Date())) ?? null;
+  const offer = (discounts ?? []).find((d) => isDiscountRunning(d)) ?? null;
   const note = notLiveNote(listing);
 
   return (

@@ -260,7 +260,7 @@ export default function ReviewsPage({ initialType = "all" }: { initialType?: Rev
     const clashes = placementConflicts(allPhotos, sentPhotos);
     if (clashes.size > 0) {
       setFailures(Object.fromEntries([...clashes].map(([id, why]) => [itemKey.photo(id), why])));
-      setStatus({ lines: ["Nothing was saved.", "Two photos of one business are set for the same spot. Use Change on one of them, then save."], unsaved: [] });
+      setStatus({ lines: ["Nothing was saved.", "Two photos of one business are set for the same location. Use Change on one of them, then save."], unsaved: [] });
       return;
     }
     const result = await form.run(async () => {

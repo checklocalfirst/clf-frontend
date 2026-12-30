@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ApiError, ERROR_MESSAGES } from "../api";
-import { IMAGE_MESSAGES, ImageCheckError, preparePhotoForUpload, type PhotoDetails, type PreparedPhoto } from "../compressImage";
+import { IMAGE_MESSAGES, ImageCheckError, LOGO_SIZE_RULES, preparePhotoForUpload, type PhotoDetails, type PreparedPhoto } from "../compressImage";
 import type { OwnerPhoto } from "./model";
 
 /**
@@ -29,6 +29,8 @@ export interface UploadItem {
   details: PhotoDetails | null;
   /** Object URL of the thumbnail (or the file, without one), for the preview. */
   previewUrl: string | null;
+  /** Object URL of the full photo, for showing it large. */
+  fullUrl: string | null;
   caption: string;
   /** The photo can be used, but the person should know (e.g. it's small). */
   warning: string | null;
@@ -69,18 +71,33 @@ function isSendable(item: UploadItem): item is UploadItem & { file: File } {
   return (item.state === "ready" || item.state === "failed") && item.file !== null;
 }
 
-export function useUploadQueue({ upload, onUploaded }: { upload: UploadFn; onUploaded: (photo: OwnerPhoto) => void }) {
+export function useUploadQueue({
+  upload,
+  onUploaded,
+  logo = false,
+  onAutoSent,
+}: {
+  upload: UploadFn;
+  onUploaded: (photo: OwnerPhoto) => void;
+  /** Files for the logo spot: small ones are fine there. */
+  logo?: boolean;
+  /**
+   * Send photos as soon as they're ready, and say how each batch went. One with a warning
+   * (it's small) waits for the person to decide: `retry` sends it.
+   */
+  onAutoSent?: (result: UploadBatchResult) => void;
+}) {
   const [items, setItems] = useState<UploadItem[]>([]);
   const [uploading, setUploading] = useState(false);
   // A ref as well as state, so a double click can't start two batches.
   const busy = useRef(false);
   // Thumbnail object URLs by item key, so each is freed when its item goes and none
   // outlives the page.
-  const objectUrls = useRef(new Map<string, string>());
+  const objectUrls = useRef(new Map<string, string[]>());
 
   useEffect(() => {
     const urls = objectUrls.current;
-    return () => urls.forEach((url) => URL.revokeObjectURL(url));
+    return () => urls.forEach((own) => own.forEach((url) => URL.revokeObjectURL(url)));
   }, []);
 
   const update = useCallback((key: string, patch: Partial<UploadItem>) => {
@@ -88,11 +105,8 @@ export function useUploadQueue({ upload, onUploaded }: { upload: UploadFn; onUpl
   }, []);
 
   const remove = useCallback((key: string) => {
-    const url = objectUrls.current.get(key);
-    if (url) {
-      URL.revokeObjectURL(url);
-      objectUrls.current.delete(key);
-    }
+    objectUrls.current.get(key)?.forEach((url) => URL.revokeObjectURL(url));
+    objectUrls.current.delete(key);
     setItems((prev) => prev.filter((item) => item.key !== key));
   }, []);
 
@@ -105,6 +119,7 @@ export function useUploadQueue({ upload, onUploaded }: { upload: UploadFn; onUpl
         file: null,
         details: null,
         previewUrl: null,
+        fullUrl: null,
         caption: "",
         warning: null,
         error: null,
@@ -117,15 +132,17 @@ export function useUploadQueue({ upload, onUploaded }: { upload: UploadFn; onUpl
       for (const [index, file] of files.entries()) {
         const { key } = added[index];
         try {
-          const prepared = await preparePhotoForUpload(file);
+          const prepared = await (logo ? preparePhotoForUpload(file, undefined, LOGO_SIZE_RULES) : preparePhotoForUpload(file));
           // The small thumbnail is plenty for the preview, and much lighter to show.
           const previewUrl = URL.createObjectURL(prepared.details.thumbnail ?? prepared.file);
-          objectUrls.current.set(key, previewUrl);
+          const fullUrl = prepared.details.thumbnail ? URL.createObjectURL(prepared.file) : previewUrl;
+          objectUrls.current.set(key, [...new Set([previewUrl, fullUrl])]);
           update(key, {
             state: "ready",
             file: prepared.file,
             details: prepared.details,
             previewUrl,
+            fullUrl,
             warning: prepared.warning,
             notes: notesFor(prepared),
           });
@@ -138,7 +155,7 @@ export function useUploadQueue({ upload, onUploaded }: { upload: UploadFn; onUpl
         }
       }
     },
-    [update]
+    [update, logo]
   );
 
   const sendOne = useCallback(
@@ -182,6 +199,12 @@ export function useUploadQueue({ upload, onUploaded }: { upload: UploadFn; onUpl
     },
     [sendOne]
   );
+
+  useEffect(() => {
+    if (!onAutoSent || uploading) return;
+    const batch = items.filter(isSendable).filter((item) => item.state === "ready" && !item.warning);
+    if (batch.length > 0) void run(batch).then(onAutoSent);
+  }, [items, uploading, run, onAutoSent]);
 
   const sendable = items.filter(isSendable);
 
