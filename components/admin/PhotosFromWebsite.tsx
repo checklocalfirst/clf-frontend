@@ -224,12 +224,11 @@ export default function PhotosFromWebsite({
   return (
     <section aria-labelledby="from-website-heading" className="flex flex-col gap-4 bg-white border border-[#dbe0d9] rounded-[16px] p-6">
       <div className="flex flex-col gap-1">
-        <h4 id="from-website-heading" className="font-display font-bold text-[16px] text-[#423926]">
+        <h4 id="from-website-heading" className="scroll-mt-28 font-display font-bold text-[16px] text-[#423926]">
           Add photos from a website
         </h4>
         <p className="font-body text-[13px] text-[#596155]">
-          Paste the business&apos;s website, or a page of it like Gallery or About, or a link to one photo. You&apos;ll
-          see the photos we find and can pick which to add. Instagram and Facebook can&apos;t be read this way.
+          Paste a link to their website and pick the photos you want. Doesn&apos;t work with Instagram or Facebook.
         </p>
       </div>
 
@@ -260,7 +259,7 @@ export default function PhotosFromWebsite({
         <div className="flex flex-col gap-4">
           <p className="font-body text-[13px] text-[#596155]" aria-live="polite">
             {shown.length === 0 && addedCount === 0
-              ? "We didn't find any photos on that page. Try another page of the site, like Gallery or About, or save the photos from your browser and upload them below."
+              ? "We didn't find any photos on that page. Try another page of the site, like Gallery or About, or save the photos from your browser and upload them above."
               : `${shown.length} ${shown.length === 1 ? "photo" : "photos"} found${scan.title ? ` on “${scan.title}”` : ""}. Tick the ones to add.`}
             {addedCount > 0 && ` ${addedCount} added.`}
           </p>
@@ -323,7 +322,7 @@ export default function PhotosFromWebsite({
             <div role="alert" className="flex flex-col gap-1 border border-red-200 bg-red-50 rounded-[8px] p-3">
               <p className="font-body font-semibold text-[13px] text-red-700">
                 {failed.length === 1 ? "1 photo wasn't added" : `${failed.length} photos weren't added`}. Save {failed.length === 1 ? "it" : "them"}{" "}
-                from your browser and upload {failed.length === 1 ? "it" : "them"} below instead.
+                from your browser and upload {failed.length === 1 ? "it" : "them"} above instead.
               </p>
               <ul className="list-disc pl-5">
                 {failed.map((outcome) => (

@@ -34,6 +34,7 @@ export default function HeroPhoto({
   pilot,
   listing,
   beside,
+  slot,
 }: {
   name: string;
   photo: CardPhoto | null;
@@ -41,14 +42,16 @@ export default function HeroPhoto({
   listing: PhotoReviewFlag;
   /** Shown to the right of a tall photo on a computer. */
   beside?: ReactNode;
+  /** While adding photos: fills the frame instead of the photo (EditableListing). */
+  slot?: ReactNode;
 }) {
-  if (!photo) return <NoPhoto listing={listing} />;
+  if (!photo && !slot) return <NoPhoto listing={listing} />;
 
-  const shape = heroShape(photo);
+  const shape = photo ? heroShape(photo) : "wide";
   const frame = (
     <div className={FRAME[shape]} data-hero={shape}>
       {/* The page's largest image: loaded first, never lazily. */}
-      <StoredPhoto photo={photo} alt={`Photo of ${name}`} sizes={HERO_SIZES[shape]} important className="object-cover" />
+      {slot ?? (photo && <StoredPhoto photo={photo} alt={`Photo of ${name}`} sizes={HERO_SIZES[shape]} important className="object-cover" />)}
       {pilot && <PilotBadge shape={shape} />}
     </div>
   );

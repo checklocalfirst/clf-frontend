@@ -171,6 +171,14 @@ export function getPublicDiscounts(slug: string): Promise<PublicDiscount[]> {
   return apiFetch<PublicDiscount[]>(`/businesses/${encodeURIComponent(slug)}/discounts`, publicBusinessRead(slug));
 }
 
+/** The same "active, in its dates" rule the public discounts route applies. */
+export function isDiscountRunning(d: Pick<Discount, "active" | "starts_at" | "expires_at">, now: Date = new Date()): boolean {
+  if (!d.active) return false;
+  if (d.starts_at && new Date(d.starts_at) > now) return false;
+  if (d.expires_at && new Date(d.expires_at) < now) return false;
+  return true;
+}
+
 // Owner-scoped replacement for the public GET /businesses/:slug/discounts route — works
 // while the business is still `pending`, includes the `code` column the public route
 // strips, and returns every discount (not just active/in-window ones) so the dashboard

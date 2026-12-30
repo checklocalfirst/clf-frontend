@@ -33,7 +33,8 @@ export async function generateStaticParams(): Promise<Array<{ slug: string }>> {
  * doesn't, so then they're fetched, unless the API says there are none.
  */
 async function approvedPhotos(listing: PublicListing): Promise<Photo[]> {
-  if (listing.has_approved_photos === false) return [];
+  // has_approved_photos leaves out the logo (API 074), so photos the API sent always count.
+  if (!listing.photos && listing.has_approved_photos === false) return [];
   const photos = listing.photos ?? (await getBusinessPhotos(listing.slug).catch(() => [] as Photo[]));
   return photos.filter((p) => p.approved).sort((a, b) => a.display_order - b.display_order);
 }
