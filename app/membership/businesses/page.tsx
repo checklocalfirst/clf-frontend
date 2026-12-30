@@ -40,7 +40,7 @@ const COPY = {
   problemHeading: "The Billionaires Will Be Fine Without This Sale",
   problem:
     "People buy from them because it's easy, and because nobody told them you're ten minutes away and a whole lot more interesting. We're here to tell them.",
-  benefitsHeading: "You've Poured Everything Into This. People Should Know About It.",
+  benefitsHeading: "You've Poured Everything Into Your Business. People Should Know About It.",
   neighborsHeading: "You'd Be in Good Company",
   neighbors: "Some of the Reno favorites already on Check Local First.",
   founderHeading: "From One Shop Owner to Another",
