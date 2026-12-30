@@ -7,6 +7,7 @@ import StepFrame from "@/components/listing/ui/StepFrame";
 import { ApiError } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { confirmBusinessPaid } from "@/lib/billing/business";
+import { readPlanIntent } from "@/lib/billing/planIntent";
 import { getMyBusiness } from "@/lib/business-dashboard";
 import { memberSignupHref } from "@/lib/join-now";
 import { buildFirst, isListingReady, stepHref } from "@/lib/listing/steps";
@@ -137,7 +138,9 @@ export default function BusinessSignupFlow({
         if (decision.kind === "signOutFirst") setSignOutHome(decision.home);
         if (decision.kind === "step") {
           const saved = decision.business && restorePlanChoice(readDraft(PLAN_DRAFT_KEY), decision.business.slug);
+          const picked = readPlanIntent();
           if (saved && decision.step === "plan") setChoice(saved);
+          else if (picked) setChoice((c) => ({ ...c, plan: picked }));
           dispatch({ type: "resume", step: decision.step, business: decision.business });
           if (decision.step === "done" && decision.business && accessToken) {
             void confirmPaid(decision.business, accessToken);
