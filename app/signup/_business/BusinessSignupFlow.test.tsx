@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { ApiError } from "@/lib/api";
 import type { Session } from "@/lib/session";
+import { savePlanIntent } from "@/lib/billing/planIntent";
 import BusinessSignupFlow from "./BusinessSignupFlow";
 
 const router = { push: vi.fn(), replace: vi.fn() };
@@ -247,6 +248,20 @@ describe("business signup", () => {
     expect(await screen.findByRole("heading", { name: "Choose your plan" })).toBeTruthy();
     expect(screen.getByText("4 of 6")).toBeTruthy();
     expect(router.replace).not.toHaveBeenCalled();
+  });
+
+  it("opens the plan step on the plan picked on the membership page", async () => {
+    savePlanIntent("premium");
+    currentUser = OWNER;
+    getMyBusiness.mockResolvedValue({ slug: "example-goods", name: "Example Goods Co.", billing_status: "awaiting_payment" });
+    const { unmount } = render(<BusinessSignupFlow redirectStatus={null} />);
+    expect((await screen.findByRole("button", { name: /^Premium/ })).getAttribute("aria-pressed")).toBe("true");
+
+    unmount();
+    sessionStorage.clear();
+    savePlanIntent("basic");
+    render(<BusinessSignupFlow redirectStatus={null} />);
+    expect((await screen.findByRole("button", { name: /^Basic/ })).getAttribute("aria-pressed")).toBe("true");
   });
 
   it("says on the plan step that nothing is charged until go-live, and what each plan gives", async () => {
