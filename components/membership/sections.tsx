@@ -75,7 +75,7 @@ export interface PhotoStory {
   business?: { name: string; slug: string };
 }
 
-const PANELS = ["bg-forest", "bg-terracotta-ink", "bg-forest-dark"];
+const PANELS = ["bg-forest", "bg-terracotta-ink"];
 
 /** Photos and blocks of color, edge to edge like a checkerboard on a computer; photo then text on phones. */
 export function PhotoStories({ stories }: { stories: readonly PhotoStory[] }) {
