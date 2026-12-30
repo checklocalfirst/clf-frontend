@@ -21,6 +21,8 @@ export default function SortablePhotoGrid<T extends { id: number }>({
   onFiles,
   label,
   empty,
+  before,
+  after,
   className = "grid grid-cols-2 gap-4 sm:grid-cols-3",
 }: {
   items: readonly T[];
@@ -33,6 +35,9 @@ export default function SortablePhotoGrid<T extends { id: number }>({
   label: string;
   /** Shown instead of the grid when there are no photos; still a drop target. */
   empty?: ReactNode;
+  /** Other <li>s in the same grid, before and after the photos. The grid then shows even without photos. */
+  before?: ReactNode;
+  after?: ReactNode;
   className?: string;
 }) {
   // Where a drop would land right now (an index from 0 to items.length), while dragging over.
@@ -76,7 +81,7 @@ export default function SortablePhotoGrid<T extends { id: number }>({
     onDrop: (e: DragEvent<HTMLElement>) => drop(e, target ?? items.length),
   };
 
-  if (items.length === 0) {
+  if (items.length === 0 && !before && !after) {
     return (
       <div
         {...zoneProps}
@@ -89,6 +94,7 @@ export default function SortablePhotoGrid<T extends { id: number }>({
 
   return (
     <ul {...zoneProps} aria-label={label} className={`${className} min-h-[80px] rounded-[12px] ${target !== null ? "bg-[#f0f5ee]" : ""}`}>
+      {before}
       {items.map((item, index) => (
         <li
           key={item.id}
@@ -102,6 +108,7 @@ export default function SortablePhotoGrid<T extends { id: number }>({
           {renderItem(item, index)}
         </li>
       ))}
+      {after}
     </ul>
   );
 }

@@ -75,11 +75,17 @@ export function useUploadQueue({
   upload,
   onUploaded,
   logo = false,
+  onAutoSent,
 }: {
   upload: UploadFn;
   onUploaded: (photo: OwnerPhoto) => void;
   /** Files for the logo spot: small ones are fine there. */
   logo?: boolean;
+  /**
+   * Send photos as soon as they're ready, and say how each batch went. One with a warning
+   * (it's small) waits for the person to decide: `retry` sends it.
+   */
+  onAutoSent?: (result: UploadBatchResult) => void;
 }) {
   const [items, setItems] = useState<UploadItem[]>([]);
   const [uploading, setUploading] = useState(false);
@@ -193,6 +199,12 @@ export function useUploadQueue({
     },
     [sendOne]
   );
+
+  useEffect(() => {
+    if (!onAutoSent || uploading) return;
+    const batch = items.filter(isSendable).filter((item) => item.state === "ready" && !item.warning);
+    if (batch.length > 0) void run(batch).then(onAutoSent);
+  }, [items, uploading, run, onAutoSent]);
 
   const sendable = items.filter(isSendable);
 

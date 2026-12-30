@@ -2,6 +2,7 @@ import Link from "next/link";
 import BusinessHoursButton from "@/components/BusinessHoursButton";
 import FavoriteButton from "@/components/FavoriteButton";
 import TrackedLink from "@/components/TrackedLink";
+import type { ReactNode } from "react";
 import type { CardPhoto } from "@/lib/directory";
 import type { PublicDetails, PublicListing } from "@/lib/listing/public";
 import FindUsAt from "./FindUsAt";
@@ -145,7 +146,20 @@ export function IntroBeside(props: IntroProps) {
  * `logo`: on a computer the logo and name get the full width and everything else goes on a
  * row below. Sharing one row, the logo squeezed longer names under the buttons.
  */
-export default function ListingIntro({ beside = false, logo = null, ...props }: IntroProps & { beside?: boolean; logo?: CardPhoto | null }) {
+export default function ListingIntro({
+  beside = false,
+  logo: photo = null,
+  logoSlot,
+  ...props
+}: IntroProps & {
+  beside?: boolean;
+  logo?: CardPhoto | null;
+  /** While adding photos: what goes in the logo's place instead (EditableListing). */
+  logoSlot?: (where: "computer" | "phone") => ReactNode;
+}) {
+  const logo = !!(photo || logoSlot);
+  const drawLogo = (where: "computer" | "phone", size: string) =>
+    logoSlot ? <div className={`relative z-20 flex-shrink-0 ${size}`}>{logoSlot(where)}</div> : photo && <ListingLogo logo={photo} className={size} />;
   const { listing } = props;
   const hasSocial = !!(listing.instagram_url || listing.facebook_url || listing.yelp_url);
   const details = props.details;
@@ -156,7 +170,7 @@ export default function ListingIntro({ beside = false, logo = null, ...props }: 
         ← All Businesses
       </Link>
       <div className="flex items-center gap-[24px]">
-        {logo && <ListingLogo logo={logo} className="h-[112px] w-[112px]" />}
+        {drawLogo("computer", "h-[112px] w-[112px]")}
         <h1 className="min-w-0 font-display font-bold text-[64px] text-[#423926] tracking-[-0.32px] leading-none">
           {listing.name.toUpperCase()}
         </h1>
@@ -212,7 +226,7 @@ export default function ListingIntro({ beside = false, logo = null, ...props }: 
           <FavoriteButton businessId={listing.id} slug={listing.slug} className={favoriteCls} />
         </div>
         <div className="mt-[12px] flex items-center gap-[12px]">
-          {logo && <ListingLogo logo={logo} className="h-[72px] w-[72px]" />}
+          {drawLogo("phone", logoSlot ? "h-[96px] w-[96px]" : "h-[72px] w-[72px]")}
           <h1 className="min-w-0 font-display font-bold text-[30px] text-[#423926] tracking-[-0.15px] leading-tight">
             {listing.name.toUpperCase()}
           </h1>

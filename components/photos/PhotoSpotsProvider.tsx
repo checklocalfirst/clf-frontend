@@ -63,6 +63,8 @@ export interface PhotoSpotsValue {
   move: (photo: OwnerPhoto, to: PhotoSpot) => Promise<void>;
   /** Asks first, then deletes. */
   remove: (photo: OwnerPhoto) => void;
+  /** Takes back a photo in review that a newer one replaces, without asking. */
+  discard: (photo: OwnerPhoto) => Promise<void>;
   /** Opens "Adjust": choose which part of an approved photo its frames show. */
   adjust: (photo: OwnerPhoto) => void;
   /**
@@ -159,6 +161,20 @@ export default function PhotoSpotsProvider({ slug, premium, children }: { slug: 
     [token, slug, setPhotos, toast]
   );
 
+  const discard = useCallback(
+    async (photo: OwnerPhoto) => {
+      if (!token) return;
+      try {
+        await deleteOwnerPhoto(token, slug, photo.id);
+        setPhotos((prev) => prev?.filter((p) => p.id !== photo.id) ?? null);
+      } catch (err) {
+        // Harmless: the newest photo still shows, and our team sees both.
+        if (!(err instanceof ApiError)) console.error(err);
+      }
+    },
+    [token, slug, setPhotos]
+  );
+
   const remove = useCallback(
     (photo: OwnerPhoto) => {
       confirm.ask({
@@ -239,6 +255,7 @@ export default function PhotoSpotsProvider({ slug, premium, children }: { slug: 
     added,
     move,
     remove,
+    discard,
     adjust: setAdjusting,
     reorderGallery,
     announce: setAnnouncement,

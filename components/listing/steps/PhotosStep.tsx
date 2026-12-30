@@ -2,13 +2,13 @@
 
 import ErrorSummary from "@/components/ErrorSummary";
 import PhotoGuide from "@/components/photos/PhotoGuide";
-import PhotoSpotsBoard from "@/components/photos/PhotoSpotsBoard";
+import OwnerListingEditor from "@/components/photos/OwnerListingEditor";
 import { useFormSubmit } from "@/lib/useFormSubmit";
 import StepActions from "../ui/StepActions";
 import { useWizard } from "../wizard/WizardContext";
 
 /**
- * The listing's photo spots and gallery, the same board as /dashboard/photos (PLAN §13).
+ * The listing itself, with a place to drop each photo, as on /dashboard/photos.
  * Needs the PhotoSpotsProvider that ListingWizard puts around this step.
  */
 export default function PhotosStep() {
@@ -17,9 +17,9 @@ export default function PhotosStep() {
   const form = useFormSubmit();
   return (
     <div className="flex flex-col gap-6">
-      <PhotoGuide headingLevel={2} />
+      <PhotoGuide />
       {/* Outside the form: picking and sending photos is separate from Continue. */}
-      <PhotoSpotsBoard headingLevel={2} />
+      <OwnerListingEditor />
       <form onSubmit={form.handleSubmit(finish)} className="flex flex-col gap-5" noValidate>
         <ErrorSummary {...form.summary} />
         <StepActions

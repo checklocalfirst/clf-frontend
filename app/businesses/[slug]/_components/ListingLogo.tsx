@@ -27,7 +27,7 @@ function looksLikeRoundBadge(img: HTMLImageElement): boolean {
  * square, wide and lettered logos all fit. A logo that is already a round or oval badge
  * drops the circle and fills the space. The name is right next to it, so it has no alt text.
  */
-export default function ListingLogo({ logo, className }: { logo: CardPhoto; className: string }) {
+export default function ListingLogo({ logo, className, alt = "" }: { logo: CardPhoto; className: string; alt?: string }) {
   const [badge, setBadge] = useState(false);
   const circle = badge ? "" : "overflow-hidden rounded-full border border-[#423926]/20 bg-white";
   return (
@@ -35,7 +35,7 @@ export default function ListingLogo({ logo, className }: { logo: CardPhoto; clas
       <span className={`relative block ${badge ? "h-full w-full" : "h-[82%] w-[82%]"}`}>
         <StoredPhoto
           photo={{ ...logo, blur_data_url: null }}
-          alt=""
+          alt={alt}
           sizes="112px"
           className="object-contain"
           focus={false}

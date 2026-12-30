@@ -20,6 +20,8 @@ function dressUp(doc: Document): HTMLElement {
   doc.documentElement.className = document.documentElement.className;
   document.head.querySelectorAll('link[rel="stylesheet"], style').forEach((node) => doc.head.appendChild(doc.importNode(node, true)));
   doc.body.style.background = "#faf6e9";
+  // A photo file dropped beside its place would open in the frame instead of the listing.
+  for (const type of ["dragover", "drop"] as const) doc.addEventListener(type, (e) => e.preventDefault());
   return doc.body;
 }
 
@@ -53,14 +55,34 @@ function showPicture(win: Window, url: string) {
  * listing is drawn inside an <iframe> of the right width and scaled down to fit. The frame
  * holds a blank page of our own (no address is loaded, which X-Frame-Options would refuse).
  *
- * Links and buttons inside don't go anywhere. `showing` scrolls to the photo with that URL.
+ * Links and buttons inside don't go anywhere, except those for adding photos (inside a
+ * `data-photo-slot`). `showing` scrolls to the photo with that URL. `fit="page"` shows the
+ * whole page at once instead of a window to scroll in, and `jumpTo` (a selector) scrolls
+ * this page to a part of it. Inside, `--ui` is what to multiply a size by to undo the scale.
  */
-export default function ListingFrame({ screen, showing, title, children }: { screen: FrameScreen; showing: string | null; title: string; children: ReactNode }) {
+export default function ListingFrame({
+  screen,
+  showing = null,
+  fit = "window",
+  jumpTo = null,
+  title,
+  children,
+}: {
+  screen: FrameScreen;
+  showing?: string | null;
+  fit?: "window" | "page";
+  jumpTo?: string | null;
+  title: string;
+  children: ReactNode;
+}) {
+  const content = useRef<HTMLDivElement>(null);
+  const [pageHeight, setPageHeight] = useState(0);
   const box = useRef<HTMLDivElement>(null);
   const frame = useRef<HTMLIFrameElement>(null);
   const [body, setBody] = useState<HTMLElement | null>(null);
   const [room, setRoom] = useState(0);
-  const { width, height } = FRAME_SCREENS[screen];
+  const { width } = FRAME_SCREENS[screen];
+  const height = fit === "page" && pageHeight > 0 ? pageHeight : FRAME_SCREENS[screen].height;
   const scale = room > 0 ? Math.min(1, room / width) : 0;
 
   useEffect(() => {
@@ -78,6 +100,33 @@ export default function ListingFrame({ screen, showing, title, children }: { scr
     const timers = [100, 700].map((delay) => setTimeout(() => showPicture(win, showing), delay));
     return () => timers.forEach(clearTimeout);
   }, [body, showing, screen, scale]);
+
+  useEffect(() => {
+    const el = content.current;
+    if (!body || !el || fit !== "page" || typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(() => setPageHeight(Math.ceil(el.getBoundingClientRect().height)));
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [body, fit]);
+
+  useEffect(() => {
+    if (scale > 0) body?.ownerDocument.documentElement.style.setProperty("--ui", String(1 / scale));
+  }, [body, scale]);
+
+  const settled = scale > 0 && pageHeight > 0;
+  useEffect(() => {
+    if (!jumpTo || !settled) return;
+    const timer = setTimeout(() => {
+      const el = frame.current;
+      const target = el?.contentDocument?.querySelector<HTMLElement>(jumpTo);
+      if (!el || !target) return;
+      const shrunk = el.getBoundingClientRect().width / el.offsetWidth;
+      // 112 px clears the sticky site header.
+      window.scrollTo({ top: window.scrollY + el.getBoundingClientRect().top + target.getBoundingClientRect().top * shrunk - 112 });
+      target.focus({ preventScroll: true });
+    }, 500);
+    return () => clearTimeout(timer);
+  }, [jumpTo, settled]);
 
   return (
     <div ref={box} className="flex justify-center overflow-hidden bg-[#efe9dc]" style={{ height: height * scale || undefined }}>
@@ -98,8 +147,13 @@ export default function ListingFrame({ screen, showing, title, children }: { scr
         createPortal(
           <ListingPreviewProvider>
             <div
+              ref={content}
+              className="flow-root"
               onClickCapture={(e) => {
-                if ((e.target as Element).closest?.("a")) e.preventDefault();
+                const el = e.target as Element;
+                if (el.closest?.("a")) e.preventDefault();
+                // The listing's own buttons (hours, save) open things meant for shoppers.
+                if (fit === "page" && !el.closest?.("[data-photo-slot]")) e.stopPropagation();
               }}
             >
               {children}

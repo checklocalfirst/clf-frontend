@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState, type KeyboardEvent } from "react";
-import { countLabel, GALLERY_SPOT, uploadResultMessage, type SingleSpot } from "@/lib/photos/model";
+import { countLabel, GALLERY_SPOT, sameSpot, spotOf, uploadResultMessage, type SingleSpot } from "@/lib/photos/model";
 import { MAX_PENDING_PHOTOS } from "@/lib/photos/ownerPhotos";
 import { useUploadQueue } from "@/lib/photos/useUploadQueue";
 import OwnerDraftPreview from "./OwnerDraftPreview";
@@ -18,21 +18,34 @@ export function sendLabel(count: number, publishes: boolean): string {
 /**
  * Photos picked for one place (a spot, or the gallery when `spot` is left out), and sending
  * them to the review queue. A spot takes one photo: picking another replaces the one waiting.
+ * `autoSend` (the editable listing) sends each photo as soon as it's picked; one that takes
+ * the place of a photo still in review replaces it.
  */
-export function useOwnerUploads(spot?: SingleSpot) {
-  const { uploaderFor, added, pendingCount, announce, skipsReview: publishes } = usePhotoSpots();
+export function useOwnerUploads(spot?: SingleSpot, { autoSend = false }: { autoSend?: boolean } = {}) {
+  const { photos, uploaderFor, added, discard, pendingCount, announce, skipsReview: publishes } = usePhotoSpots();
   // Uploads in this batch that came back approved (an admin's own business), for the message.
   const published = useRef(0);
+  const [message, setMessage] = useState("");
+
+  function tell(result: { uploaded: number; failed: number }) {
+    const text = uploadResultMessage({ ...result, published: published.current });
+    published.current = 0;
+    setMessage(text);
+    announce(text);
+  }
+
   const queue = useUploadQueue({
     upload: uploaderFor(spot),
     logo: spot?.placement === "logo",
     onUploaded: (photo) => {
       if (photo.status === "approved") published.current += 1;
       added(photo);
+      if (!autoSend || !spot) return;
+      const replaced = (photos ?? []).filter((p) => p.id !== photo.id && p.status === "pending" && sameSpot(spotOf(p), spot));
+      replaced.forEach((p) => void discard(p));
     },
+    onAutoSent: autoSend ? tell : undefined,
   });
-  const [message, setMessage] = useState("");
-
   const room = Math.max(0, MAX_PENDING_PHOTOS - pendingCount);
   // The in-review limit doesn't apply to photos that skip review.
   const overLimit = !publishes && queue.sendableCount > room;
@@ -40,9 +53,7 @@ export function useOwnerUploads(spot?: SingleSpot) {
   async function report(result: Promise<{ uploaded: number; failed: number }>) {
     setMessage("");
     published.current = 0;
-    const text = uploadResultMessage({ ...(await result), published: published.current });
-    setMessage(text);
-    announce(text);
+    tell(await result);
   }
 
   // Full size for the one big photo; the gallery's small copies are plenty, and lighter.
