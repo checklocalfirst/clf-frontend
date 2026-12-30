@@ -50,43 +50,42 @@ export function SectionHeading({ title, children, light = false }: { title: stri
   );
 }
 
-export interface PhotoRowItem {
+export interface PhotoBox {
   heading: string;
   body: string;
-  /** `focus` is the CSS object-position that keeps faces inside the square crop. */
+  /** `focus` is the CSS object-position that keeps faces inside the crop. */
   photo: { src: string; alt: string; focus?: string };
   /** Whose photo it is, linked to their listing. */
   credit?: { name: string; slug: string };
 }
 
-/** Text beside a square photo, switching sides on desktop; photo first on phones. */
-export function PhotoRows({ rows }: { rows: readonly PhotoRowItem[] }) {
+/** Boxes two across (one on phones), each a photo with its text right under it. */
+export function PhotoBoxes({ boxes }: { boxes: readonly PhotoBox[] }) {
   return (
-    <div className="flex flex-col gap-14 md:gap-20">
-      {rows.map(({ heading, body, photo, credit }, i) => (
-        <div key={heading} className="grid md:grid-cols-2 gap-6 md:gap-16 items-center">
-          <figure className={`flex flex-col gap-2 ${i % 2 === 1 ? "md:order-2" : ""}`}>
-            <div className="relative aspect-square rounded-[12px] overflow-hidden bg-warm-gray">
-              <Image
-                src={photo.src}
-                alt={photo.alt}
-                fill
-                sizes="(min-width: 768px) 530px, 100vw"
-                className="object-cover"
-                style={{ objectPosition: photo.focus ?? "center" }}
-              />
-            </div>
+    <div className="grid md:grid-cols-2 gap-6 md:gap-8">
+      {boxes.map(({ heading, body, photo, credit }) => (
+        <div key={heading} className="flex flex-col rounded-[20px] overflow-hidden bg-white border border-border">
+          <div className="relative aspect-[4/3] bg-warm-gray">
+            <Image
+              src={photo.src}
+              alt={photo.alt}
+              fill
+              sizes="(min-width: 768px) 545px, 100vw"
+              className="object-cover"
+              style={{ objectPosition: photo.focus ?? "center" }}
+            />
+          </div>
+          <div className="flex grow flex-col gap-3 p-6 md:p-8">
+            <h3 className="font-display font-bold text-[24px] md:text-[28px] leading-[1.2] tracking-[-0.5px] text-balance text-brown">{heading}</h3>
+            <p className="font-body text-[17px] md:text-[18px] leading-[1.6] text-brown">{body}</p>
             {credit && (
-              <figcaption className="font-body text-[14px] text-forest-body">
+              <p className="mt-auto pt-2 font-body text-[14px] text-forest-body">
+                Photo:{" "}
                 <Link href={`/businesses/${credit.slug}`} className="underline hover:text-forest-dark">
                   {credit.name}
                 </Link>
-              </figcaption>
+              </p>
             )}
-          </figure>
-          <div className="flex flex-col gap-4">
-            <h3 className="font-display font-bold text-[24px] md:text-[32px] leading-[1.2] tracking-[-0.5px] text-balance text-brown">{heading}</h3>
-            <p className="font-body text-[17px] md:text-[19px] leading-[1.65] text-brown">{body}</p>
           </div>
         </div>
       ))}

@@ -7,7 +7,7 @@ import JoinNowLink from "@/components/JoinNowLink";
 import {
   JumpToPlans,
   PhotoCards,
-  PhotoRows,
+  PhotoBoxes,
   PlanCard,
   PLANS_ID,
   PRIMARY_BUTTON,
@@ -16,7 +16,7 @@ import {
   SectionHeading,
   Steps,
   type PhotoCard,
-  type PhotoRowItem,
+  type PhotoBox,
 } from "@/components/membership/sections";
 import { formatCents, PLANS } from "@/lib/billing/plans";
 import { getBusinesses } from "@/lib/directory";
@@ -53,24 +53,32 @@ const COPY = {
 
 const LISTING_ALT = "The Nest's listing on Check Local First, with its logo, address, buttons to call or visit the website, and a big photo of the shop";
 
-const BENEFITS: readonly PhotoRowItem[] = [
+// The first and last boxes carry ideas from Tessa's note (Dec 30 2026): we're lonely because
+// we don't know who we buy from, and it matters who made a thing and how.
+const BENEFITS: readonly PhotoBox[] = [
   {
-    heading: "Be There When They Need You",
-    body: "It's nine at night and someone is typing in \"sourdough\" or \"birthday gift\" or \"who can fix my car.\" They've never heard of you. We add the words people really search for, so your name comes up.",
-    photo: { src: "/membership/little-lupine-baking.jpg", alt: "Fresh loaves, scones and cookies from Little Lupine Bakery", focus: "50% 60%" },
+    heading: "Remember When You Knew Your Baker?",
+    body: "We don't talk to the butcher, the baker or the candlestick maker anymore. Everything gets dropped at the door, and we're lonelier for it. People miss knowing who they buy from. Let them get to know you.",
+    photo: { src: "/membership/little-lupine-owners.jpg", alt: "The two women behind Little Lupine Bakery at their market table", focus: "50% 58%" },
     credit: { name: "Little Lupine Bakery", slug: "little-lupine-bakery" },
   },
   {
-    heading: "Nobody Ever Got Attached to a Shopping Cart",
-    body: "People get attached to people. When they see your face and read how you got here, you stop being one more shop and start being someone they're rooting for.",
-    photo: { src: "/membership/radish-hotel.jpg", alt: "The two owners of The Radish Hotel smiling behind their market table", focus: "50% 40%" },
-    credit: { name: "The Radish Hotel", slug: "the-radish-hotel" },
+    heading: "Be There When They Need You",
+    body: "It's nine at night and someone is typing in \"who can fix my car\" or \"sourdough\" or \"birthday gift.\" They've never heard of you. We add the words people really search for, so your name comes up.",
+    photo: { src: "/membership/equality-automotive.jpg", alt: "A truck with its hood up in the shop at Equality Automotive" },
+    credit: { name: "Equality Automotive", slug: "equality-automotive" },
   },
   {
     heading: "Turn \"Someday\" Into \"This Saturday\"",
     body: "Everyone has a place they keep meaning to try. Offer our members a discount, big or small, and give them the nudge to finally walk in.",
     photo: { src: "/membership/shoppe-at-hillcrest.jpg", alt: "Clothing racks and gift tables inside The Shoppe at Hillcrest", focus: "60% 50%" },
     credit: { name: "The Shoppe at Hillcrest", slug: "the-shoppe-at-hillcrest" },
+  },
+  {
+    heading: "Nobody Ever Got Attached to a Shopping Cart",
+    body: "People get attached to people. When they know who's behind it, and that it was made with intention and love, they stop shopping around and start rooting for you.",
+    photo: { src: "/membership/radish-hotel.jpg", alt: "The two owners of The Radish Hotel smiling behind their market table", focus: "50% 32%" },
+    credit: { name: "The Radish Hotel", slug: "the-radish-hotel" },
   },
 ];
 
@@ -81,10 +89,12 @@ const NEIGHBORS: readonly PhotoCard[] = [
   { title: "The Waste Less Shop", slug: "the-waste-less-shop", photo: "/membership/waste-less-shop.jpg" },
 ];
 
-// Tessa's own words, from her story on /about: keep them exactly as written.
+// Tessa's note for this page (Dec 30 2026), polished at Tessa's request. It's signed by
+// Tessa, so show Tessa any new wording before it goes live.
 const FOUNDER_WORDS = [
-  "I keep seeing my fellow business owner friends go out of business, and things are getting tougher and tougher in my business.",
-  "I believe so strongly in this, and I am not the type to go down without a fight. Supporting small businesses and my local community isn't just a schtick for me. It's a way of life.",
+  "I started Check Local First because I kept watching my friends close their doors. These are amazing, hardworking small business owners, some of them in business for over a decade, losing out to the convenience of big box stores and Amazon.",
+  "I don't want to live in a world where our only option is cheap junk that falls apart in a month. So I did what small business owners do. I got creative and figured out a way. Check Local First is the antidote to whatever a few billionaires are spoon-feeding us.",
+  "Change starts with one person and ripples outward. That's how a movement begins. Come be a part of it.",
 ];
 
 const EASY = [
@@ -172,7 +182,7 @@ export default async function BusinessMembershipPage() {
 
         <Section>
           <SectionHeading title={COPY.benefitsHeading} />
-          <PhotoRows rows={BENEFITS} />
+          <PhotoBoxes boxes={BENEFITS} />
         </Section>
 
         <Section tone="bg-cream-muted">
@@ -181,8 +191,8 @@ export default async function BusinessMembershipPage() {
         </Section>
 
         <Section>
-          <div className="grid md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-8 md:gap-16 items-center">
-            <div className="relative aspect-square rounded-[12px] overflow-hidden">
+          <div className="grid md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-8 md:gap-14">
+            <div className="relative aspect-square md:aspect-auto rounded-[12px] overflow-hidden">
               <Image
                 src="/thenest.jpg"
                 alt="Tessa Miller waving in front of The Nest"
@@ -192,7 +202,7 @@ export default async function BusinessMembershipPage() {
                 style={{ objectPosition: "50% 45%" }}
               />
             </div>
-            <div className="flex flex-col gap-5">
+            <div className="flex flex-col gap-5 md:py-4">
               <h2 className="font-display font-bold text-[28px] md:text-[36px] leading-[1.15] tracking-[-0.5px] text-brown">{COPY.founderHeading}</h2>
               <blockquote className="flex flex-col gap-4 font-body text-[17px] md:text-[19px] leading-[1.65] text-brown">
                 {FOUNDER_WORDS.map((p) => (

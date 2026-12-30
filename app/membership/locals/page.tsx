@@ -6,7 +6,7 @@ import RoleAwareLink from "@/components/RoleAwareLink";
 import {
   JumpToPlans,
   PhotoCards,
-  PhotoRows,
+  PhotoBoxes,
   PlanCard,
   PLANS_ID,
   PRIMARY_BUTTON,
@@ -15,7 +15,7 @@ import {
   SectionHeading,
   Steps,
   type PhotoCard,
-  type PhotoRowItem,
+  type PhotoBox,
 } from "@/components/membership/sections";
 import { getPublicDiscounts } from "@/lib/business-dashboard";
 import { getPublicListing } from "@/lib/listing/public";
@@ -65,7 +65,7 @@ const STEPS = [
   { title: "Show your code", body: "Members tap to see the discount code on a listing, then use it when they buy." },
 ];
 
-const REASONS: readonly PhotoRowItem[] = [
+const REASONS: readonly PhotoBox[] = [
   {
     heading: "Keep Your Money Close to Home",
     body: "What you spend at a local shop pays someone's rent here, and their kid's soccer fees, and lunch at the place down the street. You're choosing the Reno you want to keep.",
@@ -150,7 +150,7 @@ export default async function LocalsMembershipPage() {
 
         <Section tone="bg-cream-muted">
           <SectionHeading title={COPY.whyHeading} />
-          <PhotoRows rows={REASONS} />
+          <PhotoBoxes boxes={REASONS} />
         </Section>
 
         <Section id={PLANS_ID}>
