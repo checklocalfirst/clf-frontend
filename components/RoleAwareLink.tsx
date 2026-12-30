@@ -10,12 +10,22 @@ import { ctaHref, type Cta } from "@/lib/join-now";
  * doesn't apply to them (lib/join-now.ts decides). Until the session is read on the client,
  * it shows the signed-out version, which is what server rendering shows too.
  */
-export default function RoleAwareLink({ cta, className, children }: { cta: Cta; className?: string; children: ReactNode }) {
+export default function RoleAwareLink({
+  cta,
+  className,
+  onClick,
+  children,
+}: {
+  cta: Cta;
+  className?: string;
+  onClick?: () => void;
+  children: ReactNode;
+}) {
   const { user } = useAuth();
   const href = ctaHref(cta, user);
   if (!href) return null;
   return (
-    <Link href={href} className={className}>
+    <Link href={href} className={className} onClick={onClick}>
       {children}
     </Link>
   );

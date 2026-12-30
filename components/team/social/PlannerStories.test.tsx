@@ -50,6 +50,29 @@ describe("PlannerStories", () => {
     await waitFor(() => expect(mocks.removeStory).toHaveBeenCalledWith("token", 9));
   });
 
+  it("finds a business by name, past the first ten", async () => {
+    const many = Array.from({ length: 12 }, (_, index) => shop(index + 1, `Shop ${String(index + 1).padStart(2, "0")}`));
+    render(<PlannerStories month="2026-12" businesses={[...many, shop(20, "Zed's Café"), shop(21, "Fig Cafe", { instagram_url: null })]} businessesError={null} reloadBusinesses={vi.fn()} />);
+    const search = await screen.findByLabelText("Find a business");
+    expect(screen.queryByRole("checkbox", { name: "Zed's Café: on our story today" })).toBeNull();
+
+    fireEvent.change(search, { target: { value: "zeds cafe" } });
+    expect(screen.getByRole("checkbox", { name: "Zed's Café: on our story today" })).toBeTruthy();
+    expect(screen.queryByRole("checkbox", { name: "Shop 01: on our story today" })).toBeNull();
+    expect(screen.queryByRole("button", { name: /Show all/ })).toBeNull();
+
+    fireEvent.change(search, { target: { value: "fig" } });
+    expect(screen.getByText(/No Instagram link on their listing: Fig Cafe\./)).toBeTruthy();
+    expect(screen.queryByText(/No Premium member has that name/)).toBeNull();
+
+    fireEvent.change(search, { target: { value: "nobody" } });
+    expect(screen.getByText(/No Premium member has that name/)).toBeTruthy();
+
+    fireEvent.change(search, { target: { value: "" } });
+    expect(screen.getByRole("checkbox", { name: "Shop 01: on our story today" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Show all 13" })).toBeTruthy();
+  });
+
   it("offers today's own posts and counts out and about ones", async () => {
     const post = { id: 5, post_date: today, format: "carousel", platforms: ["instagram"], title: "Elm Books spotlight", status: "posted", photos: [], cover_url: null };
     mocks.listPosts.mockResolvedValue([post, { ...post, id: 6, title: "An idea", post_date: null }]);
