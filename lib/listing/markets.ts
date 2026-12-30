@@ -11,7 +11,7 @@ export const MARKETS: readonly { name: string; address: string; when: string }[]
   { name: "The Village Farmers Market", address: "1117 California Ave, Reno", when: "Saturdays, 8 AM to noon, summer" },
   { name: "Tamarack Junction Farmers Market", address: "13101 S Virginia St, Reno", when: "Saturdays, 8 AM to noon, summer" },
   { name: "Sparks Tuesday Morning Market", address: "1231 Pyramid Way, Sparks", when: "Tuesdays, 8 AM to 1 PM" },
-  { name: "Carson Farmers Market", address: "1111 E William St, Carson City", when: "Sundays, 8:30 AM to 1 PM, spring to fall" },
+  { name: "Carson Farmers Market", address: "1111 E William St, Carson City", when: "Saturdays, 8:30 AM to 1 PM, summer" },
 ];
 export const OTHER_MARKET = "Somewhere else";
 export const MARKETS_VARY = "Different spots each time";
