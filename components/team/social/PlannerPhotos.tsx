@@ -13,6 +13,7 @@ import { skipsImageOptimiser } from "@/lib/photos/storageUrls";
 import { todayInReno, type SocialBusiness } from "@/lib/team/socialPlanner";
 import { addTeamPhoto, deleteTeamPhoto, listTeamPhotos, saveLink, type TeamPhoto } from "@/lib/team/teamPhotos";
 import { useApiResource } from "@/lib/useApiResource";
+import PremiumMark from "@/components/admin/PremiumMark";
 import { linkClass, LoadError, PLANNER_PATH, PlannerHeader, plannerHref, secondaryButton, sectionTitle } from "./shared";
 
 /** The album for photos that aren't of one business. */
@@ -75,6 +76,7 @@ export default function PlannerPhotos({ month, album, businesses, businessesErro
               <Picture src={photos[0]?.thumb} sizes="(min-width: 1024px) 260px, 50vw" className="aspect-[4/3]" />
               <Link href={albumHref(id)} className="px-3 pt-3 font-display font-bold text-[15px] text-[#423926] after:absolute after:inset-0">
                 {name}
+                {typeof id === "number" && <PremiumMark id={id} />}
               </Link>
               <span className="px-3 pb-3 font-body text-[13px] text-[#596155]">
                 {photos.length} {photos.length === 1 ? "photo" : "photos"}
@@ -189,7 +191,7 @@ function Album({
   return (
     <>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h3 className="font-display font-bold text-[20px] text-[#2c4a34]">{name}</h3>
+        <h3 className="font-display font-bold text-[20px] text-[#2c4a34]">{name}<PremiumMark id={business?.id} /></h3>
         {business && !business.premium ? (
           <p className="font-body text-[14px] text-[#596155]">On Basic: these photos are for their listing, not for posts or stories.</p>
         ) : (
