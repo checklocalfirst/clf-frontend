@@ -67,6 +67,36 @@ function ContactShown({ listing }: { listing: OwnerListing }) {
   );
 }
 
+/** After submitting, now or on a later visit: a thank you, and what happens next. */
+function ThankYou() {
+  return (
+    <div className="flex flex-col gap-6" role="status">
+      <p className="font-body text-[15px] leading-[1.7] text-[#423926]">
+        Thank you for joining Check Local First. We know how busy you are, and we&apos;re so glad you&apos;re here!
+      </p>
+      <section
+        aria-labelledby="what-next"
+        className="flex flex-col gap-3 rounded-[12px] border border-[#9ca889] bg-[#f0f5ee] px-5 py-4"
+      >
+        <h2 id="what-next" className="font-display font-bold text-[16px] text-[#423926]">
+          We&apos;ll take it from here
+        </h2>
+        <ol className="flex list-decimal flex-col gap-2 pl-5 font-body text-[14px] leading-[1.6] text-[#423926]">
+          <li>We&apos;ll read through your listing and polish the wording.</li>
+          <li>If we need anything else, we&apos;ll reach out.</li>
+          <li>We&apos;ll email you as soon as you&apos;re live.</li>
+        </ol>
+      </section>
+      <p className="font-body text-[14px] leading-[1.6] text-[#596155]">
+        Think of something you want to add? You can change your listing anytime from your dashboard.
+      </p>
+      <Link href="/dashboard" className={primaryButtonCls}>
+        Go to your dashboard
+      </Link>
+    </div>
+  );
+}
+
 /**
  * What's still needed, if anything, then "Submit my listing", which puts the listing on
  * our team's review list (POST /businesses/:slug/submit). An owner who hasn't picked a plan
@@ -87,22 +117,9 @@ export default function ReviewStep() {
     });
   });
 
-  if (justSubmitted) {
-    return (
-      <div className="flex flex-col gap-5" role="status">
-        <Notice tone="success">
-          <strong className="block font-semibold">Submitted.</strong>
-          Our team will review your listing and email you. It stays private until it&apos;s approved, and you
-          can keep editing from your dashboard.
-        </Notice>
-        <Link href="/dashboard" className={primaryButtonCls}>
-          Go to your dashboard
-        </Link>
-      </div>
-    );
-  }
-
   const submittedAt = listing.listing_submitted_at;
+  if (justSubmitted || (submittedAt && listing.status === "pending")) return <ThankYou />;
+
   const items = listing.completeness?.items ?? [];
   const photos = items.find((item) => item.key === "photos");
   const hasPhotos = !photos || photos.done || photos.state === "pending_review";

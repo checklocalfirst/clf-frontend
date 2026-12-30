@@ -172,7 +172,9 @@ export default function ListingWizard({ step }: { step: StepKey }) {
     refresh,
     finish,
   };
-  const { title, subtitle, Screen } = SCREENS[step];
+  const { Screen, ...heading } = SCREENS[step];
+  const submitted = step === "review" && listing.status === "pending" && !!listing.listing_submitted_at;
+  const { title, subtitle } = submitted ? { title: `You did it! ${listing.name} is in.`, subtitle: undefined } : heading;
 
   return (
     <WizardContext.Provider value={value}>
