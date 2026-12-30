@@ -11,7 +11,7 @@ import {
   type Discount,
   type DiscountInput,
 } from "@/lib/business-dashboard";
-import { isStandardOffer, STANDARD_OFFER } from "@/lib/listing/offer";
+import { isStandardOffer, offerInput, offerProblem, STANDARD_OFFER } from "@/lib/listing/offer";
 import { useApiResource } from "@/lib/useApiResource";
 import { useFormSubmit } from "@/lib/useFormSubmit";
 import DiscountFields, { DISCOUNT_FIELD_LABELS } from "../DiscountFields";
@@ -22,8 +22,8 @@ import { useWizard } from "../wizard/WizardContext";
 export function checkOffer(values: DiscountInput, creating: boolean): Record<string, string> {
   const fields: Record<string, string> = {};
   if (!values.description.trim()) fields.description = 'Describe your offer, like "Free gift wrap with any purchase".';
-  if (!(values.value > 0)) fields.value = "Enter an amount greater than 0.";
-  else if (values.discount_type === "percent" && values.value > 100) fields.value = "Enter a percent from 1 to 100.";
+  const problem = offerProblem(values.description);
+  if (problem) fields.description = problem;
   if (creating && !values.code.trim()) fields.code = "Enter the code members will show, like WELCOME10.";
   return fields;
 }
@@ -59,7 +59,7 @@ export default function DiscountStep() {
     } else {
       const fields = checkOffer(draft, !current);
       if (Object.keys(fields).length > 0) throw ApiError.validation(fields);
-      const offer = { ...draft, description: draft.description.trim(), code: draft.code.trim(), active: true };
+      const offer = { ...draft, ...offerInput(draft.description), code: draft.code.trim(), active: true };
       if (current) {
         const { code, ...rest } = offer;
         // A blank code keeps the current one.

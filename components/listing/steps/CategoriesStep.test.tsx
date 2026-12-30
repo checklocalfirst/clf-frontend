@@ -72,15 +72,12 @@ describe("the member discount, on a new listing's category step", () => {
     expect(mocks.updateListingCategories).toHaveBeenCalled();
   });
 
-  it("asks what an offer without an amount is worth", async () => {
+  it("takes an offer without an amount as it is", async () => {
     const finish = await open([]);
     type(OFFER, "Free gift wrap");
     press("Continue");
-    await screen.findAllByText(/about how many dollars it's worth/);
-    type("About how many dollars is that worth?", "4");
-    press("Continue");
     await waitFor(() => expect(finish).toHaveBeenCalled());
-    expect(mocks.createDiscount).toHaveBeenCalledWith("t", "nest", expect.objectContaining({ description: "Free gift wrap", discount_type: "fixed", value: 4 }));
+    expect(mocks.createDiscount).toHaveBeenCalledWith("t", "nest", expect.objectContaining({ description: "Free gift wrap", discount_type: "fixed", value: 0 }));
   });
 
   it("leaves an offer they already wrote alone", async () => {

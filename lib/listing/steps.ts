@@ -12,19 +12,20 @@
 import { BUSINESS_SIGNUP_HREF } from "@/lib/join-now";
 import type { CompletenessItem, OwnerListing } from "./types";
 
+/** In the order they're asked for; keywords and the timeline come after. */
 export const STEP_KEYS = [
-  "links",
-  "about",
-  "categories",
-  "photos",
-  "review",
   "business",
   "contact",
-  "owner",
   "hours",
+  "links",
+  "about",
+  "owner",
+  "categories",
   "discount",
+  "photos",
   "keywords",
   "timeline",
+  "review",
 ] as const;
 
 export type StepKey = (typeof STEP_KEYS)[number];
@@ -73,7 +74,7 @@ type StageHolder = Pick<OwnerListing, "status" | "listing_submitted_at">;
 
 export const FLOW: readonly StepInfo[] = STEP_KEYS.map((key) => STEPS[key]).filter((s) => s.inFlow);
 
-/** Every part this listing has: the flow first, then the extras. */
+/** Every part this listing has, in order. */
 export function stepsFor(listing: TierHolder): StepInfo[] {
   const premium = listing.business_tier === "premium";
   return STEP_KEYS.map((key) => STEPS[key]).filter((s) => premium || !s.premiumOnly);
@@ -131,6 +132,38 @@ export function buildFirst(
 ): string | null {
   if (!listing.completeness || !isBuilding(listing) || listing.text_review_required || isListingReady(listing)) return null;
   return stepHref(nextUnfinishedStep(listing));
+}
+
+export interface BuildPart {
+  label: string;
+  done: boolean;
+  /** Null when there's nowhere to go: the account, and the plan until the rest is done. */
+  href: string | null;
+  /** The pages this part covers, to mark the one on screen. */
+  steps: readonly StepKey[];
+  /** Pages inside this part that are edited on their own. */
+  more?: readonly StepInfo[];
+  note?: string;
+}
+
+/** Signup's eight steps, in order, with what's done: the list under a listing being built. */
+export function buildParts(listing: Pick<OwnerListing, "completeness" | "billing_status">): BuildPart[] {
+  const done = (...keys: StepKey[]) => keys.every((key) => isStepDone(key, listing) !== false);
+  const part = (label: string, steps: StepKey[]): BuildPart => ({ label, done: done(...steps), href: stepHref(steps[0]), steps });
+  const hasLinks = isStepDone("links", listing) === true;
+  const hasPhotos = isStepDone("photos", listing) === true;
+  const hasPlan = listing.billing_status !== "awaiting_payment";
+  const planOpen = !hasPlan && isListingReady(listing);
+  return [
+    { label: "Your account", done: true, href: null, steps: [] },
+    { ...part("Business, address and hours", ["business", "hours", "contact"]), more: [STEPS.business, STEPS.hours, STEPS.contact] },
+    { ...part("Website and social", ["links"]), done: hasLinks, note: hasLinks ? undefined : "Optional" },
+    part("About you and your business", ["about", "owner"]),
+    part("Category and member discount", ["categories", "discount"]),
+    { ...part("Photos", ["photos"]), done: hasPhotos },
+    { label: "Plan and card", done: hasPlan, href: planOpen ? BUSINESS_SIGNUP_HREF : null, steps: [], note: hasPlan || planOpen ? undefined : "After the steps above" },
+    { label: "Submit", done: false, href: stepHref("review"), steps: ["review"] },
+  ];
 }
 
 /** Which step fixes a completeness item. */

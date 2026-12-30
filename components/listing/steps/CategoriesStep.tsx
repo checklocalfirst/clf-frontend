@@ -6,7 +6,7 @@ import FormField from "@/components/FormField";
 import { ApiError } from "@/lib/api";
 import { createDiscount, getMyCategories, getMyDiscounts, updateDiscount, type Discount } from "@/lib/business-dashboard";
 import { getCategories, type Category } from "@/lib/directory";
-import { isStandardOffer, readAmount, STANDARD_OFFER } from "@/lib/listing/offer";
+import { isStandardOffer, offerInput, offerProblem, STANDARD_OFFER } from "@/lib/listing/offer";
 import { updateListingCategories } from "@/lib/listing/owner";
 import { isBuilding } from "@/lib/listing/steps";
 import { useApiResource } from "@/lib/useApiResource";
@@ -19,7 +19,6 @@ const FIELDS = {
   category_ids: { label: "Categories", id: "categories_category_ids" },
   primary_category_id: { label: "Shown on your listing card", id: "categories_primary_category_id" },
   offer: { label: "Your member discount", id: "categories_offer" },
-  offer_worth: { label: "What it's worth", id: "categories_offer_worth" },
 };
 
 const OFFER_EXAMPLES = ["$5 off your first visit", "Free cookie with a purchase over $25", "15% off your first service"];
@@ -45,24 +44,16 @@ export default function CategoriesStep() {
     [listing.slug]
   );
   const [typedOffer, setOffer] = useState<string | null>(null);
-  const [worth, setWorth] = useState("");
   const form = useFormSubmit({ fields: FIELDS });
 
   const currentOffer = offers.data?.find((d) => d.active) ?? offers.data?.[0] ?? null;
   const ownOffer = currentOffer && !isStandardOffer(currentOffer) ? currentOffer : null;
   const offer = typedOffer ?? ownOffer?.description ?? "";
   const offerChanged = offer.trim() !== ownOffer?.description;
-  const amount = readAmount(offer);
-  // Something like "Free gift wrap": the API still needs what it's worth.
-  const asksWorth = offer.trim() !== "" && offerChanged && !amount;
 
   function offerProblems(): Record<string, string> {
-    if (!building || !offerChanged) return {};
-    if (!offer.trim()) return {};
-    if (!amount && !(Number(worth) > 0)) return { offer_worth: "Enter about how many dollars it's worth." };
-    if (amount && !(amount.value > 0)) return { offer: "Enter an amount greater than 0." };
-    if (amount?.discount_type === "percent" && amount.value > 100) return { offer: "Enter a percent from 1 to 100." };
-    return {};
+    const problem = building && offerChanged ? offerProblem(offer) : null;
+    return problem ? { offer: problem } : {};
   }
 
   async function saveOffer() {
@@ -72,11 +63,7 @@ export default function CategoriesStep() {
       else if (!currentOffer) await createDiscount(token, listing.slug, STANDARD_OFFER);
       return;
     }
-    const input = {
-      description: offer.trim(),
-      ...(amount ?? { discount_type: "fixed" as const, value: Number(worth) }),
-      active: true,
-    };
+    const input = { ...offerInput(offer), active: true };
     if (ownOffer) await updateDiscount(token, listing.slug, ownOffer.id, input);
     else if (currentOffer) await updateDiscount(token, listing.slug, currentOffer.id, { ...input, code: OFFER_CODE });
     else await createDiscount(token, listing.slug, { ...input, code: OFFER_CODE });
@@ -143,17 +130,6 @@ export default function CategoriesStep() {
             value={offer}
             onChange={(e) => setOffer(e.target.value)}
           />
-          {asksWorth && (
-            <FormField
-              label="About how many dollars is that worth?"
-              {...form.field("offer_worth")}
-              type="number"
-              inputMode="decimal"
-              min={0}
-              value={worth}
-              onChange={(e) => setWorth(e.target.value)}
-            />
-          )}
           <div className="font-body text-[13px] text-[#596155] flex flex-col gap-1">
             <p className="font-semibold">Examples</p>
             <ul className="list-disc pl-5 flex flex-col gap-1">

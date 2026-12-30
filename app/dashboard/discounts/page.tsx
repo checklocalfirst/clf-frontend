@@ -3,6 +3,8 @@
 import { useState } from "react";
 import { useToken } from "@/lib/auth";
 import { useBusiness } from "@/components/dashboard/BusinessContext";
+import { ApiError } from "@/lib/api";
+import { amountLabel, offerInput, offerProblem } from "@/lib/listing/offer";
 import { useApiResource } from "@/lib/useApiResource";
 import {
   getMyDiscounts,
@@ -59,12 +61,17 @@ export default function DiscountsPage() {
 
   const handleSubmit = form.handleSubmit(async () => {
     if (!token) return;
+    const problem = offerProblem(values.description);
+    if (problem) throw ApiError.validation({ description: problem });
     if (editingId === "new") {
-      await createDiscount(token, business.slug, values);
+      await createDiscount(token, business.slug, { ...values, ...offerInput(values.description) });
       toast.success("Discount created.");
     } else if (typeof editingId === "number") {
       // Leave code blank on edit to keep the current one.
       const patch: Partial<DiscountInput> = { ...values };
+      // The amount comes from the words, so it only changes when they do.
+      const before = discounts?.find((d) => d.id === editingId)?.description;
+      if (values.description.trim() !== before) Object.assign(patch, offerInput(values.description));
       if (!patch.code) delete patch.code;
       await updateDiscount(token, business.slug, editingId, patch);
       toast.success("Discount updated.");
@@ -149,7 +156,7 @@ export default function DiscountsPage() {
           <div key={d.id} className="flex items-center justify-between gap-4 bg-white border border-[#dbe0d9] rounded-[12px] p-4">
             <div className="min-w-0">
               <p className="font-display font-bold text-[15px] text-[#253022]">
-                {d.discount_type === "percent" ? `${d.value}% off` : `$${d.value} off`}
+                {amountLabel(d) ?? "Special offer"}
                 {!d.active && <span className="text-[#b7a78c] font-normal"> · Inactive</span>}
               </p>
               <p className="font-body text-[13px] text-[#596155] mt-1">{d.description}</p>

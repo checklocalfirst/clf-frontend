@@ -26,3 +26,25 @@ export function readAmount(text: string): Pick<DiscountInput, "discount_type" | 
     /\b(?:save|take)\s+\$\s*(\d+(?:\.\d+)?)/i.exec(text);
   return dollars ? { discount_type: "fixed", value: Number(dollars[1]) } : null;
 }
+
+/**
+ * An offer in the owner's words, ready to save. "Free gift wrap" has no set amount, so it's
+ * saved as 0 dollars; owners are never asked what it's worth, and shoppers see only the words.
+ */
+export function offerInput(text: string): Pick<DiscountInput, "description" | "discount_type" | "value"> {
+  return { description: text.trim(), ...(readAmount(text) ?? { discount_type: "fixed", value: 0 }) };
+}
+
+/** What's wrong with the amount in an offer's words, if anything. */
+export function offerProblem(text: string): string | null {
+  const amount = readAmount(text);
+  if (amount && !(amount.value > 0)) return "Enter an amount greater than 0.";
+  if (amount?.discount_type === "percent" && amount.value > 100) return "Enter a percent from 1 to 100.";
+  return null;
+}
+
+/** "10% off", "$5 off", or null for an offer with no set amount. */
+export function amountLabel(d: Pick<Discount, "discount_type" | "value">): string | null {
+  if (!(Number(d.value) > 0)) return null;
+  return d.discount_type === "percent" ? `${d.value}% off` : `$${d.value} off`;
+}
