@@ -11,9 +11,6 @@ import { useFormSubmit } from "@/lib/useFormSubmit";
 import StepActions from "../ui/StepActions";
 import { useWizard } from "../wizard/WizardContext";
 
-/** The API wants this many characters before a listing can be submitted (PLAN §10.2). */
-const MIN_LENGTH = 120;
-
 export const QUESTIONS = [
   { key: "offer", label: "What do you sell or offer?", placeholder: "Vintage furniture and handmade gifts" },
   { key: "customers", label: "Who comes to you?", placeholder: "People furnishing a first place" },
@@ -71,21 +68,16 @@ export default function AboutQuestions() {
   });
   const form = useFormSubmit({ fields: FIELDS });
 
-  /** The text to save, or the box that needs a bit more. */
-  function read(asked: boolean, questions: readonly Question[], name: "description" | "about_owner", min: number) {
+  /** The text to save. One answer of any length is enough: our team writes the rest. */
+  function read(asked: boolean, questions: readonly Question[], name: "description" | "about_owner", missing: string) {
     const text = asked ? describe(questions, answers) : written[name].trim();
-    if (text.length >= min) return { text, problem: {} };
-    const blank = asked && questions.find((q) => !answers[q.key].trim());
-    if (blank) return { text, problem: { [blank.key]: "Add a sentence here, so we have enough to work with." } };
-    const last = asked ? questions[questions.length - 1].key : name;
-    return { text, problem: { [last]: "Add one more sentence, so we have enough to work with." } };
+    return { text, problem: text ? {} : { [asked ? questions[0].key : name]: missing } };
   }
 
   const submit = form.handleSubmit(async () => {
-    const about = read(asks.description, QUESTIONS, "description", MIN_LENGTH);
-    // An owner story written before these questions existed only has to be there.
+    const about = read(asks.description, QUESTIONS, "description", "Tell us a little about your business. A few words is fine.");
     const owner = asks.owner
-      ? read(asks.ownerQuestions, OWNER_QUESTIONS, "about_owner", asks.ownerQuestions ? MIN_LENGTH : 1)
+      ? read(asks.ownerQuestions, OWNER_QUESTIONS, "about_owner", "Tell us a little about you. A few words is fine.")
       : null;
     const problems = { ...about.problem, ...owner?.problem };
     if (Object.keys(problems).length > 0) throw ApiError.validation(problems);

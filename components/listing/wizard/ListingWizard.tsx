@@ -41,8 +41,6 @@ function AboutStep() {
       name="description"
       label="About your business"
       placeholder={"• What you sell or offer\n• Who your customers are\n• What makes you different"}
-      // The completeness check wants 120 characters for "basics" (PLAN §10.2).
-      minLength={120}
     />
   );
 }
