@@ -3,6 +3,7 @@
 import type { ComponentProps } from "react";
 import ErrorSummary from "@/components/ErrorSummary";
 import PhotoThumb from "@/components/photos/PhotoThumb";
+import PremiumMark from "@/components/admin/PremiumMark";
 import { linkButton, saveButton } from "./buttons";
 import type { ItemKey, ReadyGroup } from "./drafts";
 
@@ -59,7 +60,7 @@ export default function ReadyList({
 
       {groups.map(({ business, items }) => (
         <div key={business.id} className="flex flex-col gap-2">
-          <h4 className="font-display text-[14px] font-bold text-[#423926]">{business.name}</h4>
+          <h4 className="font-display text-[14px] font-bold text-[#423926]">{business.name}<PremiumMark id={business.id} /></h4>
           <ul className="flex flex-col divide-y divide-[#eef0ec] rounded-[10px] border border-[#dbe0d9]">
             {items.map((item) => (
               <li key={item.key} aria-label={item.label} className="flex items-start gap-3 px-3 py-2">

@@ -25,6 +25,7 @@ import {
 import { getCategories, type Category } from "@/lib/directory";
 import FormField from "@/components/FormField";
 import Pager from "@/components/dashboard/Pager";
+import PremiumMark from "@/components/admin/PremiumMark";
 
 const ROLE_STYLES: Record<ChangeActorRole, string> = {
   owner: "bg-[#e7ede4] text-[#2c4a34]",
@@ -122,12 +123,15 @@ function EntryCard({ entry, showBusiness, names }: { entry: ChangeLogEntry; show
         </span>
         {showBusiness &&
           (entry.business_id != null ? (
-            <Link
-              href={`/admin/businesses/${entry.business_id}`}
-              className="font-body text-[13px] text-[#2c4a34] underline hover:text-[#253022]"
-            >
-              {entry.business_name}
-            </Link>
+            <span>
+              <Link
+                href={`/admin/businesses/${entry.business_id}`}
+                className="font-body text-[13px] text-[#2c4a34] underline hover:text-[#253022]"
+              >
+                {entry.business_name}
+              </Link>
+              <PremiumMark id={entry.business_id} />
+            </span>
           ) : (
             <span className="font-body text-[13px] text-[#596155]">
               {entry.business_name} <span className="text-[#b7a78c]">(deleted)</span>

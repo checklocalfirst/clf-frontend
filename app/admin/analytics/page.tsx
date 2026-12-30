@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useApiResource } from "@/lib/useApiResource";
 import { getAdminAnalyticsOverview, type AdminAnalyticsOverview } from "@/lib/admin/analytics";
 import StatCard from "@/components/dashboard/StatCard";
+import PremiumMark from "@/components/admin/PremiumMark";
 
 const EVENT_LABEL: Record<string, string> = {
   call_click: "Calls",
@@ -51,6 +52,7 @@ export default function AdminAnalyticsPage() {
                   <span className="font-body text-[13px] text-[#423926]">
                     <span className="text-[#b7a78c] mr-2">#{i + 1}</span>
                     {entry.business.name}
+                    <PremiumMark slug={entry.business.slug} />
                   </span>
                   <span className="font-display font-bold text-[13px] text-[#253022]">
                     {entry.total.toLocaleString()}

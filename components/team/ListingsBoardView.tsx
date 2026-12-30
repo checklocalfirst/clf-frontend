@@ -15,6 +15,7 @@ import { listSignupProblems, type SignupProblem } from "@/lib/admin/signupProble
 import { useAuth } from "@/lib/auth";
 import { formatDate } from "@/lib/dates";
 import { normalizePhoneForDisplay } from "@/lib/normalize";
+import PremiumMark from "@/components/admin/PremiumMark";
 import ContactHistory from "./ContactHistory";
 import { useApiResource } from "@/lib/useApiResource";
 import {
@@ -212,7 +213,7 @@ function BoardRow({
   return (
     <li className="bg-white border border-[#dbe0d9] rounded-[12px] px-4 py-3 flex flex-col gap-2">
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-        <span className="font-display font-bold text-[15px] text-[#423926]">{listing.name}</span>
+        <span className="font-display font-bold text-[15px] text-[#423926]">{listing.name}<PremiumMark id={listing.business_id} /></span>
         <span className="flex flex-wrap gap-x-4 font-body text-[13px]">
           <span className="text-[#596155]">{listing.percent}% filled in</span>
           {stage === "live" && (
