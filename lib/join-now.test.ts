@@ -49,6 +49,12 @@ describe("getJoinNowHref", () => {
 });
 
 describe("ctaHref", () => {
+  it("takes someone who picked the paid shopper plan on to buying it after signup", () => {
+    expect(ctaHref("join-paid", null)).toBe("/signup?next=%2Faccount%2Fmembership");
+    expect(ctaHref("join-paid", shopper)).toBe("/account/membership");
+    expect(ctaHref("join-paid", owner)).toBeNull();
+  });
+
   it("shows 'Sign up' to signed-out visitors only", () => {
     expect(ctaHref("sign-up", null)).toBe("/signup");
     for (const user of [shopper, owner, admin]) expect(ctaHref("sign-up", user)).toBeNull();

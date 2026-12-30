@@ -4,6 +4,7 @@ import { useState } from "react";
 import EditableListing from "@/components/listing/edit/EditableListing";
 import type { PhotoEditing, SlotAction, SlotPhoto } from "@/components/listing/edit/photoEditing";
 import type { ListingSectionsProps } from "@/app/businesses/[slug]/_components/ListingSections";
+import LogoFramer from "@/components/photos/LogoFramer";
 import PhotoFramer, { shapesForPlacement } from "@/components/photos/PhotoFramer";
 import { adminPhotoStatus, type AdminPhoto } from "@/lib/admin/photos";
 import type { FocalPoint } from "@/lib/photos/focus";
@@ -107,7 +108,7 @@ export default function AdminListingEditor({
       },
       state: "live",
       actions: [
-        ...(photo.photo_type === "logo" ? [] : [action("Adjust", () => setAdjusting(photo))]),
+        action("Adjust", () => setAdjusting(photo)),
         ...(place >= 0
           ? [
               action("← Earlier", () => void onReorder(nudge(ids, photo.id, -1)), place === 0, `Move ${name} earlier`),
@@ -159,7 +160,10 @@ export default function AdminListingEditor({
   return (
     <>
       <EditableListing editing={editing} examples listing={listing} offerings={offerings} discount={discount} />
-      {adjusting && adjustingSrc && (
+      {adjusting && adjustingSrc && adjusting.photo_type === "logo" && (
+        <LogoFramer src={adjustingSrc} photo={adjusting} onSave={(point) => onFocus(adjusting, point)} onClose={() => setAdjusting(null)} />
+      )}
+      {adjusting && adjustingSrc && adjusting.photo_type !== "logo" && (
         <PhotoFramer
           src={adjustingSrc}
           name={nameOf(adjusting, ids)}

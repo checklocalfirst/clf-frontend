@@ -19,7 +19,9 @@ import {
   type SingleSpot,
 } from "@/lib/photos/model";
 import { focalColumns, type FocalPoint } from "@/lib/photos/focus";
+import { logoColumns } from "@/lib/photos/logoShape";
 import { deleteOwnerPhoto, listOwnerPhotos, moveOwnerPhoto, reorderOwnerPhotos, setOwnerPhotoFocus, uploadOwnerPhoto } from "@/lib/photos/ownerPhotos";
+import LogoFramer from "./LogoFramer";
 import PhotoFramer, { shapesForPlacement } from "./PhotoFramer";
 import { applyMove, arrangePhotos, photoNames, type PhotoArrangement } from "@/lib/photos/spots";
 import type { UploadFn } from "@/lib/photos/useUploadQueue";
@@ -198,10 +200,15 @@ export default function PhotoSpotsProvider({ slug, premium, children }: { slug: 
     async (photo: OwnerPhoto, point: FocalPoint | null) => {
       if (!token) return;
       try {
-        const columns = focalColumns(point);
+        const logo = photo.placement === "logo";
+        const columns = logo ? logoColumns(point) : focalColumns(point);
         await setOwnerPhotoFocus(token, slug, photo.id, columns);
         setPhotos((prev) => prev?.map((p) => (p.id === photo.id ? { ...p, ...columns } : p)) ?? prev);
-        const message = point ? "Saved. Your listing now shows this part of the photo." : "Saved. The photo is centered again.";
+        const message = logo
+          ? "Saved. Your listing now shows your logo this way."
+          : point
+            ? "Saved. Your listing now shows this part of the photo."
+            : "Saved. The photo is centered again.";
         setAnnouncement(message);
         toast.success(message);
       } catch (err) {
@@ -270,7 +277,10 @@ export default function PhotoSpotsProvider({ slug, premium, children }: { slug: 
         {announcement}
       </p>
       {confirm.dialog}
-      {adjusting && adjustingSrc && (
+      {adjusting && adjustingSrc && adjusting.placement === "logo" && (
+        <LogoFramer src={adjustingSrc} photo={adjusting} onSave={(point) => saveFocus(adjusting, point)} onClose={() => setAdjusting(null)} />
+      )}
+      {adjusting && adjustingSrc && adjusting.placement !== "logo" && (
         <PhotoFramer
           src={adjustingSrc}
           name={nameOf(adjusting)}

@@ -52,12 +52,16 @@ export function getSaveBusinessesHref(user: AuthUser | null): string {
 }
 
 /** Every role-aware call to action, by name (see components/RoleAwareLink). */
-export type Cta = "join-local" | "join-business" | "list-business" | "sign-up" | "save-businesses";
+export type Cta = "join-local" | "join-paid" | "join-business" | "list-business" | "sign-up" | "save-businesses";
 
 export function ctaHref(cta: Cta, user: AuthUser | null): string | null {
   switch (cta) {
     case "join-local":
       return getJoinNowHref(user, "local");
+    // The paid shopper plan: signing up carries on to the membership page, where it's bought.
+    // (Plain "join-local" ends at the free account.)
+    case "join-paid":
+      return user ? getJoinNowHref(user, "local") : memberSignupHref("/account/membership");
     case "join-business":
       return getJoinNowHref(user, "business");
     // Owners already have their business (one per login). Admins and shoppers get the
