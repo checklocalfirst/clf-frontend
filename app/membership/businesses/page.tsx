@@ -40,7 +40,7 @@ const COPY = {
   jump: "Choose your plan",
   problemHeading: "The Billionaires Will Be Fine Without This Sale",
   problem:
-    "People buy from them because it's easy, and because nobody told them you're ten minutes away and a whole lot more interesting. We're here to tell them.",
+    "People buy from them because it's easy. Nobody told them you're ten minutes away and a whole lot more interesting. We will.",
   benefitsHeading: ["You've Poured Everything Into Your Business.", "People Should Know About It."],
   neighborsHeading: "You'd Be in Good Company",
   neighbors: "Some of Reno's favorite businesses, already on Check Local First.",
@@ -142,7 +142,7 @@ const QUESTIONS = [
   },
   {
     q: "What do I need to get started?",
-    a: "Just the basics: what you do, when you're open, a little of your story, and good photos of you, your space and your work. The more photos, the better. Write it the way you'd say it to a customer, and we can polish it for you.",
+    a: "Just the basics: what you do, when you're open, a little of your story and a handful of good photos. Write it the way you'd say it to a customer, and we can polish it for you.",
   },
   {
     q: "When do I pay?",
