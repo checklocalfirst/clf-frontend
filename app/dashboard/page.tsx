@@ -115,6 +115,16 @@ export default function DashboardOverviewPage() {
         </Link>
       </section>
 
+      <section aria-labelledby="visit-heading" className="bg-white border border-[#dbe0d9] rounded-[16px] p-6 flex flex-col gap-3">
+        <h3 id="visit-heading" className="font-display font-bold text-[18px] text-[#423926]">
+          Want a hand?
+        </h3>
+        <p className="font-body text-[14px] text-[#596155]">Someone from our team can sit down with you, or do it all for you.</p>
+        <Link href="/visit" className={`${secondaryLinkCls} self-start`}>
+          Book a visit
+        </Link>
+      </section>
+
       {/* Two across at every width: four across left each value about 115px at 1280, so
           "Not submitted" broke mid-word. */}
       <div className="grid grid-cols-2 gap-4">

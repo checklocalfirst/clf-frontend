@@ -25,6 +25,11 @@ const PARTS: Part[] = [
     about: "Plan posts and reels, line up a business feature for most days, and draft captions for Tessa to approve.",
     href: "/admin/team/social",
   },
+  {
+    title: "Appointments",
+    about: "Owners who booked a visit with us, and your own hours and days off.",
+    href: "/admin/team/appointments",
+  },
   { title: "Money", about: "Members paying now, money in this month, and when each free Premium ends. Straight from Stripe.", adminsOnly: true },
   { title: "How-tos", about: "The training pack and step-by-step guides in one place." },
 ];
