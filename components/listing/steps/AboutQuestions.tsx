@@ -21,11 +21,12 @@ const OWNER_QUESTIONS = [
   { key: "started", label: "Why did you start your business?", placeholder: "I started refinishing dressers in my garage" },
   { key: "favorite", label: "What's your favorite part of what you do?", placeholder: "Seeing a piece in its new home" },
   { key: "outside", label: "What do you do when you're not working?", placeholder: "Hiking with my dog, and hunting for estate sales" },
+  { key: "more", label: "Anything else you want people to know about you? (optional)", placeholder: "I grew up in Reno, and my kids help out on Saturdays" },
 ] as const;
 
 type Question = (typeof QUESTIONS)[number] | (typeof OWNER_QUESTIONS)[number];
 type Answers = Record<Question["key"], string>;
-const BLANK: Answers = { offer: "", customers: "", different: "", started: "", favorite: "", outside: "" };
+const BLANK: Answers = { offer: "", customers: "", different: "", started: "", favorite: "", outside: "", more: "" };
 
 const FIELDS = {
   description: { label: "About your business", id: "about_description" },

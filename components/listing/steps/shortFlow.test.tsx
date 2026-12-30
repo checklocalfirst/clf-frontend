@@ -31,7 +31,7 @@ const press = (name: string) => fireEvent.click(screen.getByRole("button", { nam
 
 describe("the three questions", () => {
   it("join into one description, a sentence each, leaving out blanks", () => {
-    expect(describeBusiness(QUESTIONS, { offer: "Vintage furniture ", customers: "", different: "I refinish it all!", started: "", favorite: "", outside: "" })).toBe(
+    expect(describeBusiness(QUESTIONS, { offer: "Vintage furniture ", customers: "", different: "I refinish it all!", started: "", favorite: "", outside: "", more: "" })).toBe(
       "Vintage furniture. I refinish it all!"
     );
   });
@@ -45,6 +45,7 @@ describe("the three questions", () => {
 
     type("Who comes to you?", "Gift hunters");
     type("What do you do when you're not working?", "Hiking");
+    expect(screen.getByLabelText("Anything else you want people to know about you? (optional)")).toBeTruthy(); // left blank
     press("Continue");
     await waitFor(() => expect(finish).toHaveBeenCalled());
     expect(mocks.updateListing).toHaveBeenCalledWith("t", "nest", { description: "Gift hunters.", about_owner: "Hiking." });
