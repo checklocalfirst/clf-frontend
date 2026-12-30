@@ -302,6 +302,23 @@ describe("business signup", () => {
     expect(router.replace).not.toHaveBeenCalled();
   });
 
+  it("takes an owner who comes back with their listing half built to the next part of it", async () => {
+    currentUser = OWNER;
+    getMyBusiness.mockResolvedValue({
+      slug: "example-goods", name: "Example Goods Co.", billing_status: "awaiting_payment", status: "pending",
+      completeness: {
+        percent: 20, ready_to_submit: false,
+        items: [
+          { key: "basics", label: "About", hint: "", done: true, required: true, href: "/dashboard/listing/about" },
+          { key: "category", label: "Categories", hint: "", done: false, required: true, href: "/dashboard/listing/categories" },
+        ],
+      },
+    });
+    render(<BusinessSignupFlow redirectStatus={null} />);
+    await waitFor(() => expect(router.replace).toHaveBeenCalledWith("/dashboard/listing/categories"));
+    expect(screen.queryByRole("heading", { name: "Choose your plan" })).toBeNull();
+  });
+
   it("says on the plan step that nothing is charged until go-live, and what each plan gives", async () => {
     currentUser = OWNER;
     getMyBusiness.mockResolvedValue({ slug: "example-goods", name: "Example Goods Co.", billing_status: "awaiting_payment", status: "pending" });

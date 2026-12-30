@@ -122,6 +122,17 @@ export function isListingReady(listing: Pick<OwnerListing, "completeness">): boo
   return listing.completeness?.ready_to_submit === true && neededItems(listing).length === 0;
 }
 
+/**
+ * A new listing with parts still to fill in: the plan and card wait until it's built
+ * (Tessa, Dec 2026), so every way to the plan leads to the next part instead.
+ */
+export function buildFirst(
+  listing: StageHolder & Pick<OwnerListing, "business_tier" | "completeness" | "text_review_required">
+): string | null {
+  if (!listing.completeness || !isBuilding(listing) || listing.text_review_required || isListingReady(listing)) return null;
+  return stepHref(nextUnfinishedStep(listing));
+}
+
 /** Which step fixes a completeness item. */
 export function stepForItem(item: Pick<CompletenessItem, "key" | "href">): StepKey {
   const owner = STEP_KEYS.find((key) => STEPS[key].completes.includes(item.key));

@@ -9,7 +9,7 @@ import { useAuth } from "@/lib/auth";
 import { confirmBusinessPaid } from "@/lib/billing/business";
 import { getMyBusiness } from "@/lib/business-dashboard";
 import { memberSignupHref } from "@/lib/join-now";
-import { isListingReady, stepHref } from "@/lib/listing/steps";
+import { buildFirst, isListingReady, stepHref } from "@/lib/listing/steps";
 import { readOwnerListing } from "@/lib/listing/types";
 import { loginHref } from "@/lib/safeRedirect";
 import { clearDraft, readDraft, useFormDraft, writeDraft } from "@/lib/useFormDraft";
@@ -47,6 +47,7 @@ async function ownBusiness(token: string): Promise<ResumeInput["business"]> {
       // The API's own test (hasGoneLive): approved now, or published at some point.
       hasBeenLive: listing.status === "approved" || listing.text_review_required,
       ready: isListingReady(listing),
+      buildFirst: buildFirst(listing),
     };
   } catch (err) {
     if (err instanceof ApiError && err.status === 404) return null;
