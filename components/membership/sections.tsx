@@ -41,11 +41,11 @@ export function Section({ id, tone = "bg-cream-warm", children }: { id?: string;
 
 export function SectionHeading({ title, children, light = false }: { title: string; children?: ReactNode; light?: boolean }) {
   return (
-    <div className="flex flex-col gap-3 mb-8 md:mb-12 max-w-[760px]">
-      <h2 className={`font-display font-bold text-[28px] md:text-[40px] leading-[1.15] tracking-[-0.5px] ${light ? "text-cream-warm" : "text-brown"}`}>
+    <div className="mx-auto flex flex-col gap-4 not-last:mb-9 md:not-last:mb-14 max-w-[820px] text-center">
+      <h2 className={`font-display font-bold text-[28px] md:text-[40px] leading-[1.15] tracking-[-0.5px] text-balance ${light ? "text-cream-warm" : "text-brown"}`}>
         {title}
       </h2>
-      {children && <p className={`font-body text-[17px] md:text-[19px] leading-[1.6] ${light ? "text-cream-text" : "text-brown"}`}>{children}</p>}
+      {children && <p className={`font-body text-[17px] md:text-[19px] leading-[1.6] text-balance ${light ? "text-cream-text" : "text-brown"}`}>{children}</p>}
     </div>
   );
 }
@@ -85,7 +85,7 @@ export function PhotoRows({ rows }: { rows: readonly PhotoRowItem[] }) {
             )}
           </figure>
           <div className="flex flex-col gap-4">
-            <h3 className="font-display font-bold text-[24px] md:text-[32px] leading-[1.2] tracking-[-0.5px] text-brown">{heading}</h3>
+            <h3 className="font-display font-bold text-[24px] md:text-[32px] leading-[1.2] tracking-[-0.5px] text-balance text-brown">{heading}</h3>
             <p className="font-body text-[17px] md:text-[19px] leading-[1.65] text-brown">{body}</p>
           </div>
         </div>
@@ -102,20 +102,20 @@ export interface PhotoCard {
   focus?: string;
 }
 
-/** Photo cards that link to listings: two across on phones. */
-export function PhotoCards({ cards, columns }: { cards: readonly PhotoCard[]; columns: 3 | 4 }) {
+/** Photo cards that link to listings: two across on phones, or one when `tall` (big portraits). */
+export function PhotoCards({ cards, tall = false }: { cards: readonly PhotoCard[]; tall?: boolean }) {
   return (
-    <ul className={`grid grid-cols-2 gap-x-4 gap-y-7 md:gap-6 ${columns === 4 ? "md:grid-cols-4" : "md:grid-cols-3"}`}>
+    <ul className={`grid gap-x-4 gap-y-7 md:gap-6 md:grid-cols-3 ${tall ? "" : "grid-cols-2"}`}>
       {cards.map((card) => (
         <li key={card.slug}>
           <Link href={`/businesses/${card.slug}`} className="group flex flex-col gap-3">
-            <span className={`relative block overflow-hidden rounded-[12px] bg-warm-gray ${columns === 4 ? "aspect-[4/5]" : "aspect-square md:aspect-[4/3]"}`}>
+            <span className={`relative block overflow-hidden rounded-[12px] bg-warm-gray ${tall ? "aspect-square md:aspect-[4/5]" : "aspect-square md:aspect-[4/3]"}`}>
               <Image
                 src={card.photo}
                 unoptimized={skipsImageOptimiser(card.photo)}
                 alt=""
                 fill
-                sizes={columns === 4 ? "(min-width: 768px) 262px, 50vw" : "(min-width: 768px) 357px, 50vw"}
+                sizes={tall ? "(min-width: 768px) 357px, 100vw" : "(min-width: 768px) 357px, 50vw"}
                 className="object-cover"
                 style={{ objectPosition: card.focus ?? "center" }}
               />
@@ -131,19 +131,23 @@ export function PhotoCards({ cards, columns }: { cards: readonly PhotoCard[]; co
   );
 }
 
-export function Steps({ steps }: { steps: readonly { title: string; body: string }[] }) {
+/** Three points side by side; `numbered` when they happen in that order. */
+export function Steps({ steps, numbered = true }: { steps: readonly { title: string; body: string }[]; numbered?: boolean }) {
+  const List = numbered ? "ol" : "ul";
   return (
-    <ol className="grid md:grid-cols-3 gap-8 md:gap-10">
+    <List className="grid md:grid-cols-3 gap-8 md:gap-10">
       {steps.map((step, i) => (
         <li key={step.title} className="flex flex-col gap-3 border-t-2 border-forest pt-5">
-          <span aria-hidden="true" className="font-display font-bold text-[28px] leading-none text-terracotta-ink">
-            {i + 1}
-          </span>
+          {numbered && (
+            <span aria-hidden="true" className="font-display font-bold text-[28px] leading-none text-terracotta-ink">
+              {i + 1}
+            </span>
+          )}
           <h3 className="font-display font-bold text-[20px] leading-[1.3] text-brown">{step.title}</h3>
           <p className="font-body text-[16px] md:text-[17px] leading-[1.6] text-brown">{step.body}</p>
         </li>
       ))}
-    </ol>
+    </List>
   );
 }
 

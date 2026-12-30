@@ -139,7 +139,7 @@ export default async function LocalsMembershipPage() {
         {offers.length >= MIN_OFFERS && (
           <Section tone="bg-cream-muted">
             <SectionHeading title={COPY.offersHeading}>{COPY.offers}</SectionHeading>
-            <PhotoCards cards={offers} columns={3} />
+            <PhotoCards cards={offers} />
           </Section>
         )}
 

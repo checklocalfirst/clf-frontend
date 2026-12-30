@@ -31,55 +31,54 @@ export const metadata: Metadata = {
 // The neighbors section leaves out a business once its listing is gone (see currentNeighbors).
 export const revalidate = 60;
 
-// The story, in the order an owner asks the questions: what is this, is it for me, what do
-// I get, who's behind it, who else is in, how do I start, what does it cost.
+// The story, in the order an owner feels it: that's me, that's why, here's what changes,
+// people I respect are in, the founder gets it, it won't eat my day, what does it cost.
 const COPY = {
-  heading: "Someone in Reno Is Looking for What You Sell",
-  intro:
-    "Check Local First helps them find it here before they order it online. Your listing shows what you sell, who you are and how to find you.",
+  heading: "Your Next Regular Doesn't Know You Exist Yet",
+  intro: "Let's introduce you.",
   jump: "Choose your plan",
-  seeListing: "See a real listing",
-  terms: `From ${formatCents(PLANS.basic.monthlyCents)} a month. You won't pay until your listing is live.`,
-  problemHeading: "They'd Rather Buy It From a Neighbor",
+  problemHeading: "Nobody Dreams of Giving Their Money to a Billionaire",
   problem:
-    "They just don't know you have it. So they type it into a big website, and it shows up on the porch two days later. We're giving people in Reno somewhere else to look first.",
-  whatYouGet: "What Your Listing Does for You",
+    "They do it because it's easy, and because nobody told them you're ten minutes away. We're here to tell them.",
+  benefitsHeading: "You've Poured Everything Into This. People Should Know About It.",
   neighborsHeading: "You'd Be in Good Company",
-  neighbors: "Some of the people already on Check Local First. Take a look at their listings.",
+  neighbors: "Some of the Reno favorites already on Check Local First.",
   founderHeading: "From One Shop Owner to Another",
-  stepsHeading: "How It Works",
+  easyHeading: "Sign Up on Your Lunch Break",
+  easy: "This was built by a business owner who knows how precious your time is.",
   plansHeading: "Choose Your Plan",
   plans: "You'll add a card when you sign up, but you won't be charged until your listing is live.",
   questionsHeading: "Good Questions",
 };
 
-const LISTING_ALT = "The Nest's listing on Check Local First, with its logo, address, member discount, buttons to call or visit the website, and a big photo of the shop";
+const LISTING_ALT = "The Nest's listing on Check Local First, with its logo, address, buttons to call or visit the website, and a big photo of the shop";
 
 const BENEFITS: readonly PhotoRowItem[] = [
   {
-    heading: "Get Found for What You Sell",
-    body: "Most people don't know the name of the shop they need. They know they need a lampshade, a sourdough loaf or a good mechanic. We add search words for the things you sell and do, so they find you by looking for that.",
-    photo: { src: "/membership/waste-less-shop.jpg", alt: "Shelves and a long table of refillable goods at The Waste Less Shop", focus: "40% 50%" },
-    credit: { name: "The Waste Less Shop", slug: "the-waste-less-shop" },
+    heading: "Be There When They Need You",
+    body: "It's nine at night and someone is typing in \"sourdough\" or \"birthday gift\" or \"who can fix my car.\" They've never heard of you. We add the words people really search for, so your name comes up.",
+    photo: { src: "/membership/little-lupine-baking.jpg", alt: "Fresh loaves, scones and cookies from Little Lupine Bakery", focus: "50% 60%" },
+    credit: { name: "Little Lupine Bakery", slug: "little-lupine-bakery" },
   },
   {
-    heading: "Let People Meet You",
-    body: "People like knowing who they're buying from. Your listing has room for your photo and your story, so you're already a familiar face when someone walks in.",
+    heading: "Nobody Ever Got Attached to a Shopping Cart",
+    body: "People get attached to people. When they see your face and read how you got here, you stop being one more shop and start being someone they're rooting for.",
     photo: { src: "/membership/radish-hotel.jpg", alt: "The two owners of The Radish Hotel smiling behind their market table", focus: "50% 40%" },
     credit: { name: "The Radish Hotel", slug: "the-radish-hotel" },
   },
   {
-    heading: "Give Them a Reason to Come In",
-    body: "Offer our members a discount you choose. It gives them a reason to visit now instead of someday, and your dashboard shows how many people looked at your listing.",
-    photo: { src: "/breadcompany.JPG", alt: "A baker at a market stand holding a wooden crate of fresh bread", focus: "50% 45%" },
+    heading: "Turn \"Someday\" Into \"This Saturday\"",
+    body: "Everyone has a place they keep meaning to try. Offer our members a discount, big or small, and give them the nudge to finally walk in.",
+    photo: { src: "/membership/shoppe-at-hillcrest.jpg", alt: "Clothing racks and gift tables inside The Shoppe at Hillcrest", focus: "60% 50%" },
+    credit: { name: "The Shoppe at Hillcrest", slug: "the-shoppe-at-hillcrest" },
   },
 ];
 
+// Tessa's pick (Dec 2026): the best-known businesses.
 const NEIGHBORS: readonly PhotoCard[] = [
-  { title: "Little Lupine Bakery", slug: "little-lupine-bakery", photo: "/membership/little-lupine-bakery.jpg", focus: "50% 70%" },
+  { title: "Sierra Water Gardens", slug: "sierra-water", photo: "/membership/sierra-water-gardens.jpg", focus: "38% 50%" },
   { title: "Black Hole Body Piercing", slug: "black-hole-body-piercing", photo: "/membership/black-hole-body-piercing.jpg", focus: "50% 30%" },
-  { title: "Temple Yoga Reno", slug: "temple-yoga-reno", photo: "/membership/temple-yoga-reno.jpg", focus: "50% 80%" },
-  { title: "Immortal House of Skin", slug: "immortal-house-of-skin", photo: "/membership/immortal-house-of-skin.jpg", focus: "50% 60%" },
+  { title: "The Waste Less Shop", slug: "the-waste-less-shop", photo: "/membership/waste-less-shop.jpg" },
 ];
 
 // Tessa's own words, from her story on /about: keep them exactly as written.
@@ -88,10 +87,19 @@ const FOUNDER_WORDS = [
   "I believe so strongly in this, and I am not the type to go down without a fight. Supporting small businesses and my local community isn't just a schtick for me. It's a way of life.",
 ];
 
-const STEPS = [
-  { title: "Tell us about your business", body: "Your hours, some photos, and a few sentences about what you do and who you are." },
-  { title: "We look it over", body: "A real person on our team checks every listing before it goes up." },
-  { title: "You go live", body: "People can find you, and that's the day your plan starts." },
+const EASY = [
+  {
+    title: "It doesn't have to be polished",
+    body: "Give us the basics in your own words. We can do the polishing for you.",
+  },
+  {
+    title: "You can be live within a day",
+    body: "Send it in, we'll look it over, and Reno can start finding you.",
+  },
+  {
+    title: "Want a hand? We'll come to you",
+    body: "Ask us about sending someone from our team to take photos and get your listing looking its best.",
+  },
 ];
 
 // The same perks, in the same words, as signup's plan step.
@@ -117,15 +125,15 @@ const QUESTIONS = [
   },
   {
     q: "What do I need to get started?",
-    a: "Your hours, a few good photos, and a couple of sentences about you and your business.",
+    a: "Just the basics: what you do, when you're open, and a few photos. Write it the way you'd say it to a customer. It doesn't need to be polished, because we can do that part for you.",
   },
   {
     q: "When do I pay?",
     a: "The day your listing goes live, then once a month. You add your card at sign-up, and nothing is charged before that day.",
   },
   {
-    q: "Can I change my mind?",
-    a: "Yes. You can upgrade to Premium or cancel any time from your dashboard.",
+    q: "What if I change my mind?",
+    a: "Any time, right from your dashboard. Move up to Premium whenever you like, or switch to Basic starting with your next bill. If you cancel, your listing stays up through the time you've already paid for, then it comes down and we stop charging you.",
   },
 ];
 
@@ -146,39 +154,30 @@ export default async function BusinessMembershipPage() {
     <>
       <Header />
       <main>
-        {/* What it is, what it looks like, and the way straight to the plans */}
-        <section className="bg-cream-warm px-5 md:px-10 lg:px-16 pt-10 md:pt-16 pb-14 md:pb-24">
-          <div className="mx-auto w-full max-w-[1240px] grid lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] gap-10 lg:gap-14 items-center">
-            <div className="flex flex-col gap-6">
-              <h1 className="font-display font-bold text-[34px] md:text-[50px] leading-[1.1] tracking-[-1px] text-brown">{COPY.heading}</h1>
-              <p className="font-body text-[18px] md:text-[20px] leading-[1.6] text-brown">{COPY.intro}</p>
-              <div className="flex flex-col sm:flex-row gap-3">
-                <JumpToPlans>{COPY.jump}</JumpToPlans>
-                <Link href="/businesses/the-nest" className={SECONDARY_BUTTON}>
-                  {COPY.seeListing}
-                </Link>
-              </div>
-              <p className="font-body text-[15px] text-forest-body">{COPY.terms}</p>
-            </div>
+        {/* The hook, the way straight to the plans, and what they'd be getting */}
+        <section className="bg-cream-warm px-5 md:px-10 pt-12 md:pt-20 pb-14 md:pb-24">
+          <div className="mx-auto w-full max-w-[1000px] flex flex-col items-center gap-6 text-center">
+            <h1 className="font-display font-bold text-[34px] md:text-[56px] leading-[1.1] tracking-[-1px] text-balance text-brown">{COPY.heading}</h1>
+            <p className="font-body text-[20px] md:text-[24px] leading-[1.5] text-brown">{COPY.intro}</p>
+            <JumpToPlans>{COPY.jump}</JumpToPlans>
             <ListingPreview />
           </div>
         </section>
 
         <Section tone="bg-forest">
-          <div className="grid md:grid-cols-2 gap-4 md:gap-16 items-center">
-            <h2 className="font-display font-bold text-[28px] md:text-[40px] leading-[1.15] tracking-[-0.5px] text-cream-warm">{COPY.problemHeading}</h2>
-            <p className="font-body text-[17px] md:text-[20px] leading-[1.65] text-cream-text">{COPY.problem}</p>
-          </div>
+          <SectionHeading light title={COPY.problemHeading}>
+            {COPY.problem}
+          </SectionHeading>
         </Section>
 
         <Section>
-          <SectionHeading title={COPY.whatYouGet} />
+          <SectionHeading title={COPY.benefitsHeading} />
           <PhotoRows rows={BENEFITS} />
         </Section>
 
         <Section tone="bg-cream-muted">
           <SectionHeading title={COPY.neighborsHeading}>{COPY.neighbors}</SectionHeading>
-          <PhotoCards cards={neighbors} columns={4} />
+          <PhotoCards tall cards={neighbors} />
         </Section>
 
         <Section>
@@ -211,8 +210,8 @@ export default async function BusinessMembershipPage() {
         </Section>
 
         <Section tone="bg-cream-muted">
-          <SectionHeading title={COPY.stepsHeading} />
-          <Steps steps={STEPS} />
+          <SectionHeading title={COPY.easyHeading}>{COPY.easy}</SectionHeading>
+          <Steps numbered={false} steps={EASY} />
         </Section>
 
         {/* Premium first, as in signup */}
@@ -264,16 +263,16 @@ export default async function BusinessMembershipPage() {
 /** A real listing (The Nest's) as it looks on a computer and a phone; just the phone on phones. */
 function ListingPreview() {
   return (
-    <div className="relative">
-      <div className="hidden md:block mr-6 mb-10 rounded-[14px] overflow-hidden border border-warm-gray shadow-[0_20px_50px_rgba(37,48,34,0.18)]">
+    <div className="relative w-full mt-6 md:mt-8">
+      <div className="hidden md:block mx-6 mb-10 rounded-[14px] overflow-hidden border border-warm-gray shadow-[0_20px_50px_rgba(37,48,34,0.18)]">
         <div aria-hidden="true" className="flex gap-2 bg-warm-gray px-4 py-3">
           <span className="size-[10px] rounded-full bg-cream-warm" />
           <span className="size-[10px] rounded-full bg-cream-warm" />
           <span className="size-[10px] rounded-full bg-cream-warm" />
         </div>
-        <Image src="/membership/listing-desktop.jpg" alt={LISTING_ALT} width={1600} height={1206} preload sizes="(min-width: 1024px) 620px, 90vw" className="block w-full h-auto" />
+        <Image src="/membership/listing-desktop.jpg" alt={LISTING_ALT} width={1920} height={1448} preload sizes="(min-width: 1080px) 950px, 90vw" className="block w-full h-auto" />
       </div>
-      <div className="mx-auto w-[250px] md:absolute md:right-0 md:bottom-0 md:w-[170px] rounded-[28px] border-[7px] border-forest-dark bg-forest-dark overflow-hidden shadow-[0_16px_36px_rgba(37,48,34,0.3)]">
+      <div className="mx-auto w-[250px] md:absolute md:right-0 md:bottom-0 md:w-[210px] rounded-[28px] border-[7px] border-forest-dark bg-forest-dark overflow-hidden shadow-[0_16px_36px_rgba(37,48,34,0.3)]">
         <Image src="/membership/listing-phone.jpg" alt="The same listing on a phone" width={780} height={1600} sizes="250px" className="block w-full h-auto rounded-[20px]" />
       </div>
     </div>
