@@ -66,7 +66,7 @@ const LISTING_ALT = "The Nest's listing on Check Local First, with its logo, add
 const BENEFITS: readonly PhotoStory[] = [
   {
     heading: "Be Someone They Know by Name",
-    body: "We used to know the butcher, the baker and the candlestick maker. Now we know the sound of the delivery truck. People miss you. They don't even know it, because they've forgotten what it's like to have real relationships with the people in their community.",
+    body: "We used to know the butcher, the baker and the candlestick maker. Now we know the sound of the delivery truck. People miss you. They don't even know it because they've forgotten what it's like to have real relationships with the people in their community.",
     photo: { src: "/membership/little-lupine-owners.jpg", alt: "The two women behind Little Lupine Bakery at their market table", focus: "50% 58%" },
     business: { name: "Little Lupine Bakery", slug: "little-lupine-bakery" },
   },

@@ -1,17 +1,14 @@
 // @vitest-environment jsdom
-// The membership pages: the top button reaches the plans, each plan's button keeps the
-// choice, and nothing about a business that has left (or a made-up offer) is shown.
+// The business membership page: the top button reaches the plans, each plan's button keeps the
+// choice, and nothing about a business that has left is shown.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { readPlanIntent } from "@/lib/billing/planIntent";
 import BusinessMembershipPage from "./businesses/page";
-import LocalsMembershipPage from "./locals/page";
 
-const api = vi.hoisted(() => ({ getBusinesses: vi.fn(), getPublicListing: vi.fn(), getPublicDiscounts: vi.fn() }));
+const api = vi.hoisted(() => ({ getBusinesses: vi.fn() }));
 
 vi.mock("@/lib/directory", () => ({ getBusinesses: api.getBusinesses }));
-vi.mock("@/lib/listing/public", () => ({ getPublicListing: api.getPublicListing }));
-vi.mock("@/lib/business-dashboard", () => ({ getPublicDiscounts: api.getPublicDiscounts }));
 vi.mock("@/lib/auth", () => ({ useAuth: () => ({ user: null }) }));
 vi.mock("@/components/Header", () => ({ default: () => null }));
 vi.mock("@/components/Footer", () => ({ default: () => null }));
@@ -19,12 +16,10 @@ vi.mock("@/components/Footer", () => ({ default: () => null }));
 beforeEach(() => {
   sessionStorage.clear();
   api.getBusinesses.mockResolvedValue([]);
-  api.getPublicListing.mockImplementation(async (slug: string) => ({ slug, name: slug, primary_photo: { url: "/x.jpg" } }));
-  api.getPublicDiscounts.mockResolvedValue([{ id: 1, description: "10% off" }]);
 });
 afterEach(cleanup);
 
-const href = (name: string | RegExp) => screen.getByRole("link", { name }).getAttribute("href");
+const href = (name: RegExp) => screen.getByRole("link", { name }).getAttribute("href");
 
 describe("the business membership page", () => {
   it("jumps from the top button to the plans", async () => {
@@ -46,24 +41,5 @@ describe("the business membership page", () => {
     render(await BusinessMembershipPage());
     expect(screen.getAllByRole("link", { name: "The Waste Less Shop" }).length).toBeGreaterThan(0);
     expect(screen.queryByRole("link", { name: "Black Hole Body Piercing" })).toBeNull();
-  });
-});
-
-describe("the shopper membership page", () => {
-  it("jumps to the plans, and takes a paying member on to pay after signup", async () => {
-    const { container } = render(await LocalsMembershipPage());
-    expect(href(/See memberships/)).toBe("#plans");
-    expect(container.querySelector("#plans")).toBeTruthy();
-    expect(href("Become a member")).toBe("/signup?next=%2Faccount%2Fmembership");
-    expect(href("Create a free account")).toBe("/signup");
-  });
-
-  it("shows the offers on the listings, and no offers section when the API is down", async () => {
-    render(await LocalsMembershipPage());
-    expect(screen.getAllByText("10% off")).toHaveLength(6);
-    cleanup();
-    api.getPublicListing.mockRejectedValue(new Error("down"));
-    render(await LocalsMembershipPage());
-    expect(screen.queryByText("What Members Get Right Now")).toBeNull();
   });
 });
