@@ -77,20 +77,20 @@ function withPhotoSpots(Screen: ComponentType): ComponentType {
 /** Each step's heading, the line under it, and its screen (copy from the signup walkthrough). */
 /**
  * `signUp` replaces the subtitle while the listing is being built. Those lines share one voice
- * with the account and plan screens (BusinessSignupFlow): a friend who knows forms are a chore.
- * One light line a step, and anything the owner needs to know still said plainly after it.
+ * with the account and plan screens (BusinessSignupFlow): warm and a little cheeky, no puns.
+ * One light line a step (none on the links step), and anything the owner needs to know still said plainly after it.
  */
 const SCREENS: Record<StepKey, { title: string; subtitle?: string; signUp?: string; Screen: ComponentType }> = {
   business: {
     title: "Business and address",
     subtitle: "Your business name, and how customers find you.",
-    signUp: "The easy questions. You already know all the answers.",
+    signUp: "Just the basics. You could do this one with a customer at the counter.",
     Screen: BusinessStep,
   },
   about: {
     title: "Tell us about your business",
     subtitle: "A couple sentences for each is plenty. We'll polish the wording.",
-    signUp: "Go ahead, brag a little. A couple sentences for each is plenty, and we'll polish the wording.",
+    signUp: "Talk to us like we just walked into your shop. A couple sentences for each is plenty, and we'll polish the wording.",
     Screen: AboutStep,
   },
   owner: {
@@ -102,7 +102,7 @@ const SCREENS: Record<StepKey, { title: string; subtitle?: string; signUp?: stri
   categories: {
     title: "What kind of business is it?",
     subtitle: "Pick up to three. The first one you pick shows on your listing card.",
-    signUp: "Commitment is hard, so pick up to three. The first one you pick is your main category.",
+    signUp: "We know, you do a little of everything. Pick up to three, and the first one is your main category.",
     Screen: CategoriesStep,
   },
   contact: {
@@ -113,7 +113,6 @@ const SCREENS: Record<StepKey, { title: string; subtitle?: string; signUp?: stri
   hours: { title: "When are you open?", Screen: HoursStep },
   links: {
     title: "Where are you online?",
-    signUp: "The one time oversharing is encouraged.",
     Screen: LinksStep,
   },
   keywords: {
@@ -135,7 +134,7 @@ const SCREENS: Record<StepKey, { title: string; subtitle?: string; signUp?: stri
   photos: {
     title: "Add your photos",
     subtitle: "This is your listing. Add each photo right where it goes. We review them before they go live.",
-    signUp: "Time for your close-up. Add each photo right where it goes, and we'll look them over before they go live.",
+    signUp: "This is the fun part. Add each photo right where it goes, and we'll look them over before they go live.",
     Screen: withPhotoSpots(PhotosStep),
   },
   review: {
@@ -184,13 +183,13 @@ export default function ListingWizard({ step }: { step: StepKey }) {
   const { Screen, ...heading } = SCREENS[step];
   const submitted = step === "review" && listing.status === "pending" && !!listing.listing_submitted_at;
   const building = isBuilding(listing);
-  // "You made it" only once nothing is left to do: the same screen also lists what's missing.
+  // The "one button" line only once nothing is left to do: the same screen also lists what's missing.
   const allDone = building && listing.completeness?.ready_to_submit === true && listing.billing_status !== "awaiting_payment";
   const title = submitted ? `You did it! ${listing.name} is in.` : heading.title;
   const subtitle = submitted
     ? undefined
     : step === "review" && allDone
-      ? `You made it, and you didn't have to fax a single thing. ${heading.subtitle}`
+      ? `One button between you and people who are already dedicated to shopping local. ${heading.subtitle}`
       : ((building && heading.signUp) || heading.subtitle);
 
   return (
