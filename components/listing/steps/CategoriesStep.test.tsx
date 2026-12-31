@@ -37,7 +37,7 @@ afterEach(() => {
 });
 
 const starter = { id: 7, ...STANDARD_OFFER };
-const OFFER = "What would you like to offer? (optional)";
+const OFFER = "What would you like to offer?";
 const type = (label: string, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } });
 const press = (name: RegExp | string) => fireEvent.click(screen.getByRole("button", { name }));
 

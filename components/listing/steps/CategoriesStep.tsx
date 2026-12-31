@@ -144,7 +144,7 @@ export default function CategoriesStep() {
             </p>
           </div>
           <FormField
-            label="What would you like to offer? (optional)"
+            label="What would you like to offer?"
             {...form.field("offer")}
             maxLength={500}
             value={offer}
