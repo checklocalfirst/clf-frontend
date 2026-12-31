@@ -17,14 +17,22 @@ const market: Stockist = { name: "Sample Market", note: "Saturdays", url: "https
 const popups: Stockist = { name: "Local pop-ups", note: null, url: null, listing: null };
 
 describe("Find us at (top of the listing)", () => {
-  it("links CLF shops to their listing and other places to their website", () => {
-    render(<FindUsAt stockists={[hillcrest, market, popups]} hasStorefront={false} />);
+  it("puts CLF shops first as links, and names other places without sending anyone to their website", () => {
+    render(<FindUsAt stockists={[market, hillcrest, popups]} hasStorefront={false} />);
     const box = screen.getByRole("region", { name: "Find us at" });
-    expect(within(box).getByRole("link", { name: /The Shoppe at Hillcrest/ }).getAttribute("href")).toBe("/businesses/the-shoppe-at-hillcrest");
-    const site = within(box).getByRole("link", { name: /Sample Market/ });
-    expect(site.getAttribute("href")).toBe("https://samplemarket.example");
-    expect(site.getAttribute("target")).toBe("_blank");
+    const links = within(box).getAllByRole("link");
+    expect(links).toHaveLength(1);
+    expect(links[0].getAttribute("href")).toBe("/businesses/the-shoppe-at-hillcrest");
+    expect(within(box).getByText("Sample Market").closest("a")).toBeNull();
     expect(within(box).getByText("Local pop-ups").closest("a")).toBeNull();
+    expect(within(box).getAllByRole("listitem").map((li) => li.textContent)).toEqual(["The Shoppe at Hillcrest →", "Sample MarketSaturdays", "Local pop-ups"]);
+  });
+
+  it("shows CLF shops among the first four, even when listed last", () => {
+    const many = [...Array.from({ length: 5 }, (_, i) => ({ ...popups, name: `Place ${i + 1}` })), hillcrest];
+    render(<FindUsAt stockists={many} hasStorefront={false} />);
+    expect(screen.getByRole("link", { name: /The Shoppe at Hillcrest/ })).toBeTruthy();
+    expect(screen.queryByText("Place 4")).toBeNull();
   });
 
   it("says “Also find us at” for a business with its own storefront", () => {
@@ -46,14 +54,13 @@ describe("Find us at (top of the listing)", () => {
 });
 
 describe("Where to find us (one line of links)", () => {
-  it("links each place in one line, with no cards or photos, and names places with no link", () => {
-    render(<WhereToFindUs businessName="Blooming Meraki" stockists={[hillcrest, market, popups]} hasStorefront={false} />);
+  it("one line, CLF shops first as links, other places last as plain names", () => {
+    render(<WhereToFindUs businessName="Blooming Meraki" stockists={[market, hillcrest, popups]} hasStorefront={false} />);
     const section = screen.getByRole("region", { name: "Where to find us" });
     expect(section.id).toBe("where-to-find-us");
-    expect(section.textContent).toBe("Where to find us: The Shoppe at Hillcrest, Sample Market (opens their website) (Saturdays) and Local pop-ups");
+    expect(section.textContent).toBe("Where to find us: The Shoppe at Hillcrest, Sample Market (Saturdays) and Local pop-ups");
     expect(within(section).getByRole("link", { name: "The Shoppe at Hillcrest" }).getAttribute("href")).toBe("/businesses/the-shoppe-at-hillcrest");
-    expect(within(section).getByRole("link", { name: /Sample Market/ }).getAttribute("href")).toBe("https://samplemarket.example");
-    expect(within(section).getAllByRole("link")).toHaveLength(2);
+    expect(within(section).getAllByRole("link")).toHaveLength(1);
     expect(section.querySelector("img")).toBeNull();
     expect(within(section).queryAllByRole("listitem")).toHaveLength(0);
   });

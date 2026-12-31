@@ -24,11 +24,19 @@ export interface Stockist {
   listing: LinkedListing | null;
 }
 
-/** Where a place's name links to: its CLF listing, else its website, else nowhere. */
-export function stockistHref(stockist: Stockist): { href: string; external: boolean } | null {
-  if (stockist.listing) return { href: `/businesses/${encodeURIComponent(stockist.listing.slug)}`, external: false };
-  if (stockist.url) return { href: stockist.url, external: true };
+/**
+ * Where a place's name links to: its CLF listing, else nowhere. Places that aren't on CLF
+ * are named without a link, so the page never sends shoppers off to other websites (Tessa,
+ * Dec 31 2026). Their website is still stored, for when they join.
+ */
+export function stockistHref(stockist: Stockist): { href: string } | null {
+  if (stockist.listing) return { href: `/businesses/${encodeURIComponent(stockist.listing.slug)}` };
   return null;
+}
+
+/** Shops on CLF first, then everywhere else, each group in the owner's order (Tessa, Dec 31 2026). */
+export function clfFirst<T extends Pick<Stockist, "listing">>(stockists: readonly T[]): T[] {
+  return [...stockists.filter((s) => s.listing), ...stockists.filter((s) => !s.listing)];
 }
 
 /**
