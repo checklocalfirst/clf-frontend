@@ -47,8 +47,10 @@ async function open(offers: unknown[], raw: Record<string, unknown> = {}) {
 
 it("saves the brands a shop carries, and nothing when there are none", async () => {
   let finish = await open([starter]);
-  type("Or paste your list", "Acme, Fable");
+  press("Add my brands");
+  type("Or paste your list", "Acme");
   press("Add this list");
+  type("Or paste your list", "Fable"); // left in the box: still saved
   press("Continue");
   await waitFor(() => expect(finish).toHaveBeenCalled());
   expect(mocks.createServices).toHaveBeenCalledWith("t", "nest", { names: ["Acme", "Fable"], category_id: 3 });

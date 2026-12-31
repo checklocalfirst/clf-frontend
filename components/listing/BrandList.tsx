@@ -2,24 +2,27 @@
 
 import { useRef, useState, type ChangeEvent } from "react";
 import FormField from "@/components/FormField";
-import { brandNames, decodeText, fileProblem, MAX_BRANDS, mergeBrands, readBrandTable, type BrandTable } from "@/lib/listing/brandList";
+import { brandNames, decodeText, fileProblem, MAX_BRANDS, mergeBrands, readBrandTable, type BrandsValue, type BrandTable } from "@/lib/listing/brandList";
 
 /** How many names show before "Show all". */
 const PREVIEW = 24;
 
 /**
  * "Do you carry other brands?": a shop chooses a file or pastes a list, and sees the names
- * we found before anything is saved. The parent saves them as search keywords.
+ * we found before anything is saved. The parent saves them (allBrands) as search keywords.
+ * It starts closed, so businesses it's not for can go straight past.
  */
-export default function BrandList({ value, onChange }: { value: readonly string[]; onChange: (names: string[]) => void }) {
+export default function BrandList({ value: brands, onChange: change }: { value: BrandsValue; onChange: (value: BrandsValue) => void }) {
+  const { names: value, pasted } = brands;
+  const onChange = (names: string[]) => change({ ...brands, names });
+  const [open, setOpen] = useState(value.length > 0);
   const fileInput = useRef<HTMLInputElement>(null);
-  const [pasted, setPasted] = useState("");
   const [problem, setProblem] = useState<string | null>(null);
   // The last file or paste, and the list before it, so another column can be picked.
   const [source, setSource] = useState<{ table: BrandTable; before: readonly string[] } | null>(null);
   const [showAll, setShowAll] = useState(false);
 
-  function take(table: BrandTable, before: readonly string[]): boolean {
+  function take(table: BrandTable, before: readonly string[], leftInBox = pasted) {
     const merged = mergeBrands(before, brandNames(table));
     setSource(table.headers && table.headers.length > 1 ? { table, before } : null);
     setProblem(
@@ -29,8 +32,7 @@ export default function BrandList({ value, onChange }: { value: readonly string[
           ? "We didn't find any new names there. Try pasting just the brand names."
           : null
     );
-    onChange(merged.slice(0, MAX_BRANDS));
-    return merged.length > before.length;
+    change({ names: merged.slice(0, MAX_BRANDS), pasted: merged.length > before.length ? leftInBox : pasted });
   }
 
   async function choose(e: ChangeEvent<HTMLInputElement>) {
@@ -61,102 +63,109 @@ export default function BrandList({ value, onChange }: { value: readonly string[
           search keywords for you, and you can change them anytime from your dashboard.
         </p>
       </div>
-      <div className="flex flex-col gap-1">
-        <button type="button" onClick={() => fileInput.current?.click()} className={`${buttonCls} self-start`}>
-          Choose a file
+      {!open && (
+        <button type="button" onClick={() => setOpen(true)} className={`${buttonCls} self-start`}>
+          Add my brands
         </button>
-        <input
-          ref={fileInput}
-          type="file"
-          accept=".csv,.tsv,.txt,.xlsx,.xls,.numbers"
-          aria-label="Brand list file"
-          onChange={choose}
-          className="sr-only"
-          tabIndex={-1}
-        />
-        <p className="font-body text-[12px] text-[#596155]">
-          A CSV file works best. Most checkout systems, like Square or Shopify, can export your products as one.
-        </p>
-      </div>
-      <FormField
-        as="textarea"
-        id="brand_list_paste"
-        label="Or paste your list"
-        placeholder="One on each line, or separated by commas"
-        value={pasted}
-        onChange={(e) => setPasted(e.target.value)}
-      />
-      <button
-        type="button"
-        disabled={!pasted.trim()}
-        onClick={() => {
-          if (take(readBrandTable(pasted), value)) setPasted("");
-        }}
-        className={`${buttonCls} self-start`}
-      >
-        Add this list
-      </button>
-      <div role="status" className="flex flex-col gap-3">
-        {problem && <p className="font-body text-[13px] text-[#8a3b12]">{problem}</p>}
-        {value.length > 0 && (
-          <p className="font-body font-semibold text-[14px] text-[#2c4a34]">
-            {value.length === 1 ? "1 name on your list" : `${value.length} names on your list`}
-          </p>
-        )}
-      </div>
-      {source?.table.headers && (
-        <FormField
-          as="select"
-          id="brand_list_column"
-          label="Not the right names? Pick the column that has your brands"
-          value={String(source.table.column)}
-          onChange={(e) => take({ ...source.table, column: Number(e.target.value) }, source.before)}
-        >
-          {source.table.headers.map((header, i) => (
-            <option key={i} value={i}>
-              {header}
-            </option>
-          ))}
-        </FormField>
       )}
-      {value.length > 0 && (
+      {open && (
         <>
-          <ul aria-label="Brands on your list" className="flex flex-wrap gap-2">
-            {shown.map((name) => (
-              <li
-                key={name}
-                className="flex items-center gap-1 rounded-full bg-[#f0f5ee] border border-[#9ca889] pl-4 pr-1 py-1 font-body text-[13px] text-[#2c4a34]"
-              >
-                {name}
+          <div className="flex flex-col gap-1">
+            <button type="button" onClick={() => fileInput.current?.click()} className={`${buttonCls} self-start`}>
+              Choose a file
+            </button>
+            <input
+              ref={fileInput}
+              type="file"
+              accept=".csv,.tsv,.txt,.xlsx,.xls,.numbers"
+              aria-label="Brand list file"
+              onChange={choose}
+              className="sr-only"
+              tabIndex={-1}
+            />
+            <p className="font-body text-[12px] text-[#596155]">
+              A CSV file works best. Most checkout systems, like Square or Shopify, can export your products as one.
+            </p>
+          </div>
+          <FormField
+            as="textarea"
+            id="brand_list_paste"
+            label="Or paste your list"
+            placeholder="One on each line, or separated by commas"
+            value={pasted}
+            onChange={(e) => change({ ...brands, pasted: e.target.value })}
+          />
+          <button
+            type="button"
+            disabled={!pasted.trim()}
+            onClick={() => take(readBrandTable(pasted), value, "")}
+            className={`${buttonCls} self-start`}
+          >
+            Add this list
+          </button>
+          <div role="status" className="flex flex-col gap-3">
+            {problem && <p className="font-body text-[13px] text-[#8a3b12]">{problem}</p>}
+            {value.length > 0 && (
+              <p className="font-body font-semibold text-[14px] text-[#2c4a34]">
+                {value.length === 1 ? "1 name on your list" : `${value.length} names on your list`}
+              </p>
+            )}
+          </div>
+          {source?.table.headers && (
+            <FormField
+              as="select"
+              id="brand_list_column"
+              label="Not the right names? Pick the column that has your brands"
+              value={String(source.table.column)}
+              onChange={(e) => take({ ...source.table, column: Number(e.target.value) }, source.before)}
+            >
+              {source.table.headers.map((header, i) => (
+                <option key={i} value={i}>
+                  {header}
+                </option>
+              ))}
+            </FormField>
+          )}
+          {value.length > 0 && (
+            <>
+              <ul aria-label="Brands on your list" className="flex flex-wrap gap-2">
+                {shown.map((name) => (
+                  <li
+                    key={name}
+                    className="flex items-center gap-1 rounded-full bg-[#f0f5ee] border border-[#9ca889] pl-4 pr-1 py-1 font-body text-[13px] text-[#2c4a34]"
+                  >
+                    {name}
+                    <button
+                      type="button"
+                      onClick={() => onChange(value.filter((n) => n !== name))}
+                      aria-label={`Remove ${name}`}
+                      className="w-8 h-8 rounded-full flex items-center justify-center hover:bg-[#dbe0d9] cursor-pointer"
+                    >
+                      <span aria-hidden="true">×</span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+              <div className="flex gap-5 font-body text-[13px] font-semibold text-[#2c4a34]">
+                {value.length > PREVIEW && (
+                  <button type="button" onClick={() => setShowAll(!showAll)} className="underline cursor-pointer">
+                    {showAll ? "Show fewer" : `Show all ${value.length}`}
+                  </button>
+                )}
                 <button
                   type="button"
-                  onClick={() => onChange(value.filter((n) => n !== name))}
-                  aria-label={`Remove ${name}`}
-                  className="w-8 h-8 rounded-full flex items-center justify-center hover:bg-[#dbe0d9] cursor-pointer"
+                  onClick={() => {
+                    setSource(null);
+                    setProblem(null);
+                    onChange([]);
+                  }}
+                  className="underline cursor-pointer"
                 >
-                  <span aria-hidden="true">×</span>
+                  Clear the list
                 </button>
-              </li>
-            ))}
-          </ul>
-          <div className="flex gap-5 font-body text-[13px] font-semibold text-[#2c4a34]">
-            {value.length > PREVIEW && (
-              <button type="button" onClick={() => setShowAll(!showAll)} className="underline cursor-pointer">
-                {showAll ? "Show fewer" : `Show all ${value.length}`}
-              </button>
-            )}
-            <button
-              type="button"
-              onClick={() => {
-                setSource(null);
-                setProblem(null);
-                onChange([]);
-              }}
-              className="underline cursor-pointer"
-            >
-              Clear the list
-            </button>
-          </div>
+              </div>
+            </>
+          )}
         </>
       )}
     </section>

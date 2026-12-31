@@ -80,6 +80,19 @@ export function mergeBrands(current: readonly string[], added: readonly string[]
   return [...current, ...added.filter((name) => !current.some((c) => sameKeyword(c, name)))];
 }
 
+/** The list so far, and what's in the paste box but not added yet. */
+export interface BrandsValue {
+  names: readonly string[];
+  pasted: string;
+}
+
+export const EMPTY_BRANDS: BrandsValue = { names: [], pasted: "" };
+
+/** Everything to save: a list left in the paste box counts, even if "Add this list" wasn't pressed. */
+export function allBrands({ names, pasted }: BrandsValue): string[] {
+  return mergeBrands(names, brandNames(readBrandTable(pasted))).slice(0, MAX_BRANDS);
+}
+
 /** What's wrong with a chosen file, in words that say what to do; null when it can be read. */
 export function fileProblem(file: Pick<File, "name" | "size">): string | null {
   if (/\.(xlsx?|numbers|ods)$/i.test(file.name)) {

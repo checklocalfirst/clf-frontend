@@ -6,6 +6,7 @@ import FormField from "@/components/FormField";
 import { ApiError } from "@/lib/api";
 import { createDiscount, createServices, getMyCategories, getMyDiscounts, updateDiscount, type Discount } from "@/lib/business-dashboard";
 import { getCategories, type Category } from "@/lib/directory";
+import { allBrands, EMPTY_BRANDS } from "@/lib/listing/brandList";
 import { isStandardOffer, offerInput, offerProblem, STANDARD_OFFER } from "@/lib/listing/offer";
 import { updateListingCategories } from "@/lib/listing/owner";
 import { isBuilding } from "@/lib/listing/steps";
@@ -46,7 +47,7 @@ export default function CategoriesStep() {
     [listing.slug]
   );
   const [typedOffer, setOffer] = useState<string | null>(null);
-  const [brands, setBrands] = useState<string[]>([]);
+  const [brands, setBrands] = useState(EMPTY_BRANDS);
   const form = useFormSubmit({ fields: FIELDS });
 
   const currentOffer = offers.data?.find((d) => d.active) ?? offers.data?.[0] ?? null;
@@ -87,7 +88,8 @@ export default function CategoriesStep() {
     if (Object.keys(problems).length > 0) throw ApiError.validation(problems);
     // These first: a saved category marks this step as done.
     await saveOffer();
-    if (building && brands.length > 0) await createServices(token, listing.slug, { names: brands, category_id: choice.primaryId });
+    const brandsToSave = allBrands(brands);
+    if (building && brandsToSave.length > 0) await createServices(token, listing.slug, { names: brandsToSave, category_id: choice.primaryId });
     await updateListingCategories(token, listing.slug, {
       category_ids: choice.ids,
       primary_category_id: choice.primaryId,
