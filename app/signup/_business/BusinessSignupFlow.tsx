@@ -181,7 +181,7 @@ export default function BusinessSignupFlow({
     account: {
       title: "Create your account",
       // One light line a step, in the same voice as the listing's steps (ListingWizard).
-      subtitle: "We kept this short. You have a business to run.",
+      subtitle: "We kept this short. We know you have a business to run.",
       body: (
         <AccountStep
           values={values}
@@ -194,7 +194,7 @@ export default function BusinessSignupFlow({
     },
     business: {
       title: "Tell us about your business",
-      subtitle: "Just the basics. You could do this one with a customer at the counter.",
+      subtitle: "Just the basics.",
       // The account exists: on the way to the listing.
       body: state.business ? (
         <Waiting>Opening your listing…</Waiting>

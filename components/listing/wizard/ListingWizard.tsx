@@ -78,13 +78,13 @@ function withPhotoSpots(Screen: ComponentType): ComponentType {
 /**
  * `signUp` replaces the subtitle while the listing is being built. Those lines share one voice
  * with the account and plan screens (BusinessSignupFlow): warm and a little cheeky, no puns.
- * One light line a step (none on the links step), and anything the owner needs to know still said plainly after it.
+ * One light line a step, and anything the owner needs to know still said plainly after it.
  */
 const SCREENS: Record<StepKey, { title: string; subtitle?: string; signUp?: string; Screen: ComponentType }> = {
   business: {
     title: "Business and address",
     subtitle: "Your business name, and how customers find you.",
-    signUp: "Just the basics. You could do this one with a customer at the counter.",
+    signUp: "Just the basics.",
     Screen: BusinessStep,
   },
   about: {
@@ -113,6 +113,7 @@ const SCREENS: Record<StepKey, { title: string; subtitle?: string; signUp?: stri
   hours: { title: "When are you open?", Screen: HoursStep },
   links: {
     title: "Where are you online?",
+    signUp: "Share whatever you have. We promise not to scroll all the way back to 2014.",
     Screen: LinksStep,
   },
   keywords: {
