@@ -6,6 +6,7 @@ import { CalendarDays, ChartColumn, Folder, History, House, List, MessageSquare,
 import { usePathname } from "next/navigation";
 import SidebarNav, { type NavLink } from "@/components/dashboard/SidebarNav";
 import { NeedsAttentionProvider, useAdminNavCounts } from "@/components/admin/NeedsAttentionProvider";
+import FindBox from "@/components/admin/FindBox";
 import { PremiumProvider } from "@/components/admin/PremiumMark";
 import { useAuth } from "@/lib/auth";
 import { SEARCH_WORDS } from "@/components/admin/SearchWordsHeader";
@@ -82,13 +83,13 @@ function AdminFrame({ children }: { children: ReactNode }) {
   );
 
   return (
-    <Frame title="Admin" links={links}>
+    <Frame title="Admin" isAdmin links={links}>
       {children}
     </Frame>
   );
 }
 
-function Frame({ title, links, children }: { title: string; links: NavLink[]; children: ReactNode }) {
+function Frame({ title, links, isAdmin = false, children }: { title: string; links: NavLink[]; isAdmin?: boolean; children: ReactNode }) {
   // Messages to tick, and for admins write-ups to OK. No badge if the count can't load.
   const { data: counts, refetch } = useApiResource(getBoardCounts);
   useEffect(() => onBoardChanged(refetch), [refetch]);
@@ -106,7 +107,10 @@ function Frame({ title, links, children }: { title: string; links: NavLink[]; ch
           <SidebarNav links={withCount} look="grouped" activeHref={isHome ? links[0].href : currentLink(pathname)} />
         </aside>
         <div className="flex-1 min-w-0 px-4 py-8 md:px-10 md:py-10">
-          <div className="max-w-[1900px]">{children}</div>
+          <div className="flex max-w-[1900px] flex-col gap-8">
+            <FindBox isAdmin={isAdmin} menu={links} />
+            <div className="min-w-0">{children}</div>
+          </div>
         </div>
       </main>
     </>

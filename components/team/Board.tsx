@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import PremiumMark from "@/components/admin/PremiumMark";
 import { formatDate } from "@/lib/dates";
 import { normalizePhoneForDisplay } from "@/lib/normalize";
@@ -29,7 +29,8 @@ const OWNER = "Need from the owner";
 /**
  * One short row per business, one stage at a time (Tessa, 2026-12-30). "Open" shows how to
  * reach the owner, the extras and the contact history. The stage is kept in `?stage=`, so
- * coming back from a business lands on the same list.
+ * coming back from a business lands on the same list. `?open=12` starts with that business
+ * open, in its own stage (the find box links there for team accounts).
  */
 export default function Board({ isAdmin }: { isAdmin: boolean }) {
   const { data, loading, error, refetch } = useApiResource(getListingsBoard);
@@ -44,13 +45,15 @@ export default function Board({ isAdmin }: { isAdmin: boolean }) {
 
   const groups = groupByStage(data);
   const asked = STAGES.find(({ stage }) => stage === searchParams.get("stage"))?.stage;
-  const stage = asked ?? firstStage(groups, isAdmin);
+  const opened = data.find(({ business_id }) => String(business_id) === searchParams.get("open"));
+  const stage = opened?.stage ?? asked ?? firstStage(groups, isAdmin);
   const { title, about } = STAGES.find((item) => item.stage === stage)!;
   const listings = groups[stage];
 
   function show(next: BoardStage) {
     const params = new URLSearchParams(searchParams.toString());
     params.set("stage", next);
+    params.delete("open");
     router.replace(`${pathname}?${params.toString()}`, { scroll: false });
   }
 
@@ -86,7 +89,14 @@ export default function Board({ isAdmin }: { isAdmin: boolean }) {
           </div>
           <ul aria-label={title}>
             {listings.map((listing) => (
-              <Row key={listing.business_id} listing={listing} stage={stage} isAdmin={isAdmin} onChanged={refetch} />
+              <Row
+                key={`${listing.business_id}${listing === opened ? "-opened" : ""}`}
+                listing={listing}
+                stage={stage}
+                isAdmin={isAdmin}
+                startOpen={listing === opened}
+                onChanged={refetch}
+              />
             ))}
           </ul>
         </div>
@@ -95,11 +105,21 @@ export default function Board({ isAdmin }: { isAdmin: boolean }) {
   );
 }
 
-function Row({ listing, stage, isAdmin, onChanged }: { listing: BoardListing; stage: BoardStage; isAdmin: boolean; onChanged: () => void }) {
-  const [open, setOpen] = useState(false);
+function Row({ listing, stage, isAdmin, startOpen, onChanged }: {
+  listing: BoardListing;
+  stage: BoardStage;
+  isAdmin: boolean;
+  startOpen: boolean;
+  onChanged: () => void;
+}) {
+  const [open, setOpen] = useState(startOpen);
+  const row = useRef<HTMLLIElement>(null);
+  useEffect(() => {
+    if (startOpen) row.current?.scrollIntoView({ block: "center" });
+  }, [startOpen]);
   const canApprove = isAdmin && stage === "ready" && listing.submitted;
   return (
-    <li className="border-b border-[#ecece6] last:border-b-0">
+    <li ref={row} className="border-b border-[#ecece6] last:border-b-0">
       <div className={`flex flex-col gap-3 px-4 py-4 md:px-6 ${COLUMNS}`}>
         <div className="flex min-w-0 flex-col gap-1">
           <span className="font-display font-bold text-[16px] text-[#253022]">

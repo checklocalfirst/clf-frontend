@@ -44,13 +44,16 @@ export function setAdminUserAccess(token: string, id: string, level: AccessLevel
   });
 }
 
+/** One page of people, newest first. `q` keeps those whose name or email has every word of it. */
 export function listAdminUsers(
   token: string,
-  params: { page?: number; limit?: number } = {}
+  params: { page?: number; limit?: number; q?: string } = {}
 ): Promise<Paginated<AdminUser>> {
   const qs = new URLSearchParams();
   if (params.page) qs.set("page", String(params.page));
   if (params.limit) qs.set("limit", String(params.limit));
+  const q = params.q?.trim();
+  if (q) qs.set("q", q);
   const query = qs.toString();
   return apiFetch<Paginated<AdminUser>>(`/admin/users${query ? `?${query}` : ""}`, { token });
 }

@@ -41,6 +41,17 @@ afterEach(() => {
 });
 
 describe("ListingsBoardView", () => {
+  it("starts with the business from ?open= open, in its own stage", () => {
+    Element.prototype.scrollIntoView = vi.fn();
+    mocks.accountType = "team";
+    mocks.search = "open=9";
+    mocks.board = [row("Elm Books And More", {}), row("Sage Soap", { stage: "live" })];
+    render(<ListingsBoardView />);
+    expect(screen.getByText("Their history")).toBeTruthy();
+    expect(screen.queryByText("Elm Books And More")).toBeNull();
+    expect(screen.getByRole("button", { name: "Close Sage Soap" })).toBeTruthy();
+  });
+
   it("gives team accounts the board only, without the admin tabs", () => {
     mocks.accountType = "team";
     mocks.search = "tab=approve";
