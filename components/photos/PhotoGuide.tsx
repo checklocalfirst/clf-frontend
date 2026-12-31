@@ -48,7 +48,7 @@ export default function PhotoGuide() {
       <details className="group">
         {/* One line: what to use, with the examples a click away beside it. On a phone they wrap. */}
         <summary className="flex cursor-pointer list-none flex-wrap items-baseline gap-x-3 gap-y-1 [&::-webkit-details-marker]:hidden">
-          <strong className="font-semibold">Use high-quality, professional photos.</strong>
+          <span>Use high-quality, professional photos.</span>
           <span className="whitespace-nowrap font-semibold text-[#2c4a34]">
             <span className="underline">See examples and tips</span>
             <span aria-hidden="true" className="ml-1.5 inline-block transition-transform group-open:rotate-180">
