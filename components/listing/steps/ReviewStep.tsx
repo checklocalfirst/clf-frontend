@@ -83,6 +83,7 @@ function ThankYou() {
         </h2>
         <ol className="flex list-decimal flex-col gap-2 pl-5 font-body text-[14px] leading-[1.6] text-[#423926]">
           <li>We&apos;ll read through your listing and polish the wording.</li>
+          <li>We&apos;ll add the search keywords that help shoppers find you. You can change them anytime from your dashboard.</li>
           <li>If we need anything else, we&apos;ll reach out.</li>
           <li>We&apos;ll email you as soon as you&apos;re live.</li>
         </ol>

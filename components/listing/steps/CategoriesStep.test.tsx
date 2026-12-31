@@ -8,6 +8,7 @@ import CategoriesStep from "./CategoriesStep";
 
 const mocks = vi.hoisted(() => ({
   createDiscount: vi.fn(async () => ({})),
+  createServices: vi.fn(async () => ({ added: 2 })),
   updateDiscount: vi.fn(async () => ({})),
   updateListingCategories: vi.fn(async () => ({})),
   getMyDiscounts: vi.fn(),
@@ -43,6 +44,22 @@ async function open(offers: unknown[], raw: Record<string, unknown> = {}) {
   fireEvent.click(await screen.findByRole("button", { name: /Gifts & Specialty/ }));
   return finish;
 }
+
+it("saves the brands a shop carries, and nothing when there are none", async () => {
+  let finish = await open([starter]);
+  type("Or paste your list", "Acme, Fable");
+  press("Add this list");
+  press("Continue");
+  await waitFor(() => expect(finish).toHaveBeenCalled());
+  expect(mocks.createServices).toHaveBeenCalledWith("t", "nest", { names: ["Acme", "Fable"], category_id: 3 });
+
+  cleanup();
+  mocks.createServices.mockClear();
+  finish = await open([starter]);
+  press("Continue");
+  await waitFor(() => expect(finish).toHaveBeenCalled());
+  expect(mocks.createServices).not.toHaveBeenCalled();
+});
 
 describe("the member discount, on a new listing's category step", () => {
   it("left blank, stays the starter offer, or creates it when there's none", async () => {

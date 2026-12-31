@@ -4,13 +4,14 @@ import { useState } from "react";
 import ErrorSummary from "@/components/ErrorSummary";
 import FormField from "@/components/FormField";
 import { ApiError } from "@/lib/api";
-import { createDiscount, getMyCategories, getMyDiscounts, updateDiscount, type Discount } from "@/lib/business-dashboard";
+import { createDiscount, createServices, getMyCategories, getMyDiscounts, updateDiscount, type Discount } from "@/lib/business-dashboard";
 import { getCategories, type Category } from "@/lib/directory";
 import { isStandardOffer, offerInput, offerProblem, STANDARD_OFFER } from "@/lib/listing/offer";
 import { updateListingCategories } from "@/lib/listing/owner";
 import { isBuilding } from "@/lib/listing/steps";
 import { useApiResource } from "@/lib/useApiResource";
 import { useFormSubmit } from "@/lib/useFormSubmit";
+import BrandList from "../BrandList";
 import CategoryPicker, { categoryLimit, type CategoryChoice } from "../CategoryPicker";
 import StepActions from "../ui/StepActions";
 import { useWizard } from "../wizard/WizardContext";
@@ -31,7 +32,8 @@ const OFFER_CODE = "WELCOME";
  * listing with more may keep them, swap or drop some, but not add more (categoryLimit).
  *
  * While the listing is being built it also asks for the member discount, in the owner's own
- * words. Left blank, it's the starter offer signup gives everyone, 10% off one item.
+ * words (left blank, it's the starter offer signup gives everyone, 10% off one item), and
+ * for the brands a shop carries, which become search keywords.
  */
 export default function CategoriesStep() {
   const { listing, token, backHref, finish } = useWizard();
@@ -44,6 +46,7 @@ export default function CategoriesStep() {
     [listing.slug]
   );
   const [typedOffer, setOffer] = useState<string | null>(null);
+  const [brands, setBrands] = useState<string[]>([]);
   const form = useFormSubmit({ fields: FIELDS });
 
   const currentOffer = offers.data?.find((d) => d.active) ?? offers.data?.[0] ?? null;
@@ -82,8 +85,9 @@ export default function CategoriesStep() {
       throw ApiError.validation({ category_ids: "Choose at least one category.", ...problems });
     }
     if (Object.keys(problems).length > 0) throw ApiError.validation(problems);
-    // The offer first: a saved category marks this step as done.
+    // These first: a saved category marks this step as done.
     await saveOffer();
+    if (building && brands.length > 0) await createServices(token, listing.slug, { names: brands, category_id: choice.primaryId });
     await updateListingCategories(token, listing.slug, {
       category_ids: choice.ids,
       primary_category_id: choice.primaryId,
@@ -112,6 +116,7 @@ export default function CategoriesStep() {
       ) : (
         !loadError && <p className="font-body text-[14px] text-[#596155]">Loading categories…</p>
       )}
+      {building && offers.data && <BrandList value={brands} onChange={setBrands} />}
       {building && offers.data && (
         <section aria-labelledby="member-discount" className="flex flex-col gap-4 border-t border-[#dbe0d9] pt-5">
           <div className="flex flex-col gap-1">
