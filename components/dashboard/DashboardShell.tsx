@@ -6,6 +6,8 @@ import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import SidebarNav from "@/components/dashboard/SidebarNav";
 import { LOCAL_FEED_ON } from "@/lib/feed/posts";
+import { ibmPlexSans } from "@/lib/plexSans";
+import "@/components/listing/signup-look.css";
 
 const LINKS = [
   { label: "Overview", href: "/dashboard" },
@@ -22,10 +24,11 @@ const LINKS = [
 ];
 
 export default function DashboardShell({ children }: { children: ReactNode }) {
-  // The listing wizard is one task per screen, so it gets the full width without the sidebar.
+  // The listing wizard is one task per screen, so it gets the full width without the
+  // sidebar, and the same look as the sign-up steps before it.
   const focused = usePathname().startsWith("/dashboard/listing");
   return (
-    <>
+    <div className={focused ? `signup-look ${ibmPlexSans.variable} flex-1 flex flex-col` : "contents"}>
       <Header />
       <main className="bg-[#faf8f5] min-h-[calc(100vh-96px)] px-4 md:px-16 py-10 md:py-14">
         <div className="max-w-[1200px] mx-auto flex flex-col md:flex-row gap-8 md:gap-12">
@@ -41,6 +44,6 @@ export default function DashboardShell({ children }: { children: ReactNode }) {
         </div>
       </main>
       <Footer />
-    </>
+    </div>
   );
 }

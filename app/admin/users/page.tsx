@@ -31,12 +31,12 @@ export default function AdminUsersPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <h2 className="font-display font-bold text-[24px] text-[#423926]">Users</h2>
-      {loading && <p className="font-body text-[14px] text-[#596155]">Loading users…</p>}
+      <h2 className="font-display font-bold text-[24px] text-[#423926]">People</h2>
+      {loading && <p className="font-body text-[14px] text-[#596155]">Loading people…</p>}
       {error && <p className="font-body text-[14px] text-red-600">{error}</p>}
       {data && (
         <>
-          <DataTable columns={columns} rows={data.data} rowKey={(u) => u.user_id} emptyMessage="No users yet." />
+          <DataTable columns={columns} rows={data.data} rowKey={(u) => u.user_id} emptyMessage="Nobody yet." />
           <Pager page={data.pagination.page} totalPages={data.pagination.totalPages} onPageChange={setPage} />
         </>
       )}

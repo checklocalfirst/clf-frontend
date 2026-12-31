@@ -1,0 +1,51 @@
+/* Sign-up's look (Tessa, 2026-12-30): the admin area's plain, bigger, sentence-case type
+   (app/admin/admin.css), with more air and each extra question in its own soft box. For
+   /signup?type=business and the listing wizard, inside `.signup-look`. The rest of the site
+   and of the owners' dashboard keep their typewriter fonts.
+
+   As in admin.css, components keep the site's usual classes and this file changes what those
+   mean here. The listing on the photos step draws in its own frame (ListingFrame), so it
+   still looks exactly like the site. */
+
+/* `~ *` is the toasts, which ToastProvider puts right after the page. */
+:is(.signup-look, .signup-look ~ *) {
+  --font-display: var(--font-ibm-plex-sans);
+  --font-body: var(--font-ibm-plex-sans);
+  --font-ibm-plex-mono: var(--font-ibm-plex-sans);
+  --font-fragment-mono: var(--font-ibm-plex-sans);
+  font-family: var(--font-ibm-plex-sans), system-ui, sans-serif;
+  font-size: 17px;
+}
+
+.signup-look .uppercase { text-transform: none; letter-spacing: normal; }
+.signup-look .uppercase::first-letter { text-transform: uppercase; }
+.signup-look .font-display.font-bold { font-weight: 600; }
+
+/* Text sizes: what a component asks for, and what it gets here. */
+:is(.signup-look, .signup-look ~ *) .text-\[10px\] { font-size: 13px; }
+:is(.signup-look, .signup-look ~ *) .text-\[11px\] { font-size: 14px; }
+:is(.signup-look, .signup-look ~ *) .text-\[12px\] { font-size: 15px; }
+:is(.signup-look, .signup-look ~ *) .text-\[13px\] { font-size: 16px; }
+:is(.signup-look, .signup-look ~ *) .text-\[14px\] { font-size: 17px; }
+:is(.signup-look, .signup-look ~ *) .text-\[15px\] { font-size: 18px; }
+:is(.signup-look, .signup-look ~ *) .text-\[16px\] { font-size: 21px; }
+
+/* More air between questions, and bigger boxes to type in. */
+.signup-look form.gap-5 { gap: 28px; }
+.signup-look :is(input:not([type="file"]), select).h-\[44px\] { height: 52px; }
+.signup-look :is(input, select, textarea).border-\[\#dbe0d9\]:not(:focus) { border-color: #c3cabf; }
+.signup-look :is(input, select, textarea).rounded-\[8px\] { border-radius: 10px; }
+.signup-look button.min-h-\[40px\] { min-height: 46px; }
+
+/* A second question on the same step ("When are you open?", "Meet the owner") is a soft box
+   of its own instead of a thin line across a long page. */
+.signup-look form section.border-t {
+  border-top: 0;
+  border-radius: 14px;
+  background: #f7f5ee;
+  padding: 24px;
+  gap: 20px;
+}
+@media (max-width: 639px) {
+  .signup-look form section.border-t { padding: 20px 16px; margin-inline: -8px; }
+}

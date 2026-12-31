@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 
 export interface NavLink {
   label: string;
@@ -11,7 +11,28 @@ export interface NavLink {
   badge?: number | null;
   /** Read after the count by screen readers, e.g. "waiting". Defaults to "to look at". */
   badgeLabel?: string;
+  /** Shown before the label. */
+  icon?: ReactNode;
+  /** The heading this link sits under. A link in a new group starts a new heading (from md up). */
+  group?: string;
 }
+
+const PLAIN = {
+  link: "font-display font-bold text-[13px] uppercase px-4 py-3 rounded-[8px]",
+  active: "bg-[#2c4a34] text-white",
+  idle: "text-[#596155] hover:bg-[#f0f5ee] hover:text-[#253022]",
+  badge: "ml-2 bg-[#2c4a34] text-white",
+  activeBadge: "ml-2 bg-white text-[#2c4a34]",
+};
+
+/** The admin area's quieter links, with icons and group headings. */
+const GROUPED = {
+  link: "flex items-center gap-3 font-body font-medium text-[15px] px-3 py-[9px] rounded-[10px]",
+  active: "bg-[#e4ebe1] text-[#253022]",
+  idle: "text-[#41523d] hover:bg-[#f0f5ee] hover:text-[#253022]",
+  badge: "md:ml-auto bg-[#a8552f] text-white",
+  activeBadge: "md:ml-auto bg-[#a8552f] text-white",
+};
 
 /** Fades over the row's edges on a phone, in the dashboard background colour. */
 const fadeCls = "pointer-events-none absolute inset-y-0 w-10 from-[#faf8f5] to-transparent md:hidden";
@@ -48,8 +69,15 @@ function useScrollEdges<T extends HTMLElement>() {
  * scrolls sideways on a phone. There, a fade at the edge shows more links are hidden that
  * way, and the current page's link is scrolled into view (it can start off-screen).
  */
-export default function SidebarNav({ links }: { links: NavLink[] }) {
+export default function SidebarNav({ links, look = "plain", activeHref }: {
+  links: NavLink[];
+  look?: "plain" | "grouped";
+  /** The link to mark as current, when it isn't simply the one for this address. */
+  activeHref?: string;
+}) {
   const pathname = usePathname();
+  const current = activeHref ?? pathname;
+  const style = look === "grouped" ? GROUPED : PLAIN;
   const { ref: nav, edges, measure } = useScrollEdges<HTMLElement>();
 
   useEffect(() => {
@@ -66,31 +94,29 @@ export default function SidebarNav({ links }: { links: NavLink[] }) {
       {/* relative: the badges' sr-only text is absolutely positioned, and must stay inside the
           scrolling row; otherwise it sits past the screen's edge and the page scrolls sideways. */}
       <nav ref={nav} onScroll={measure} className="relative flex md:flex-col gap-1 overflow-x-auto md:overflow-visible">
-        {links.map(({ label, href, badge, badgeLabel = "to look at" }) => {
-          const active = pathname === href;
+        {links.map(({ label, href, badge, badgeLabel = "to look at", icon, group }, index) => {
+          const active = current === href;
+          const heading = group && group !== links[index - 1]?.group ? group : null;
           return (
-            <Link
-              key={href}
-              href={href}
-              aria-current={active ? "page" : undefined}
-              className={`whitespace-nowrap font-display font-bold text-[13px] uppercase px-4 py-3 rounded-[8px] transition-colors ${
-                active
-                  ? "bg-[#2c4a34] text-white"
-                  : "text-[#596155] hover:bg-[#f0f5ee] hover:text-[#253022]"
-              }`}
-            >
-              {label}
-              {badge ? (
-                <span
-                  className={`ml-2 inline-flex min-w-[20px] justify-center rounded-full px-[6px] py-[1px] text-[11px] tabular-nums ${
-                    active ? "bg-white text-[#2c4a34]" : "bg-[#2c4a34] text-white"
-                  }`}
-                >
-                  {badge}
-                  <span className="sr-only"> {badgeLabel}</span>
-                </span>
-              ) : null}
-            </Link>
+            <Fragment key={href}>
+              {heading && <p className="hidden md:block font-body font-semibold text-[12px] text-[#7a6a4d] px-3 pt-4 pb-1">{heading}</p>}
+              <Link
+                href={href}
+                aria-current={active ? "page" : undefined}
+                className={`whitespace-nowrap transition-colors ${style.link} ${active ? style.active : style.idle}`}
+              >
+                {icon}
+                {label}
+                {badge ? (
+                  <span
+                    className={`inline-flex min-w-[20px] justify-center rounded-full px-[6px] py-[1px] text-[11px] tabular-nums ${active ? style.activeBadge : style.badge}`}
+                  >
+                    {badge}
+                    <span className="sr-only"> {badgeLabel}</span>
+                  </span>
+                ) : null}
+              </Link>
+            </Fragment>
           );
         })}
       </nav>

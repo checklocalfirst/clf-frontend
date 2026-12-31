@@ -82,7 +82,7 @@ describe("business signup", () => {
   it("starts at the start when signed out", async () => {
     render(<BusinessSignupFlow redirectStatus={null} />);
     expect(await screen.findByRole("heading", { name: "Create your account" })).toBeTruthy();
-    expect(screen.getByText("1 of 8")).toBeTruthy();
+    expect(screen.getByText("Step 1 of 8")).toBeTruthy();
   });
 
   it("keeps ?next= on the shopper choice and on Log in", async () => {

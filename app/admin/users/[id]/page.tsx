@@ -40,7 +40,7 @@ export default function AdminUserDetailPage({ params }: { params: Promise<{ id: 
         href="/admin/users"
         className="font-body text-[13px] text-[#b7a78c] hover:text-[#423926] transition-colors w-fit"
       >
-        ← Back to Users
+        ← Back to People
       </Link>
 
       {loading && <p className="font-body text-[14px] text-[#596155]">Loading…</p>}

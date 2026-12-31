@@ -23,7 +23,7 @@ export default function AdminAnalyticsPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <h2 className="font-display font-bold text-[24px] text-[#423926]">Analytics Overview</h2>
+      <h2 className="font-display font-bold text-[24px] text-[#423926]">Analytics</h2>
       <p className="font-body text-[13px] text-[#596155]">Last 30 days, across every business.</p>
 
       {loading && <p className="font-body text-[14px] text-[#596155]">Loading…</p>}

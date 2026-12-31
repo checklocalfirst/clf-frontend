@@ -41,7 +41,7 @@ export default function PremiumMark({ id, slug }: { id?: number | null; slug?: s
   return (
     <>
       {" "}
-      <span className="inline-block whitespace-nowrap rounded-full bg-[#2c4a34] px-2 py-[1px] align-middle font-body text-[11px] font-semibold normal-case leading-[16px] tracking-normal text-white">
+      <span className="ml-1 inline-block whitespace-nowrap rounded-full bg-[#2c4a34] px-2 py-[1px] align-middle font-body text-[11px] font-semibold normal-case leading-[16px] tracking-normal text-white">
         <span aria-hidden="true">★ </span>Premium
       </span>
     </>
