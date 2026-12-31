@@ -345,6 +345,19 @@ async function readBody<T>(res: Response): Promise<T> {
 }
 
 export async function apiFetch<T = unknown>(path: string, options: ApiFetchOptions = {}): Promise<T> {
+  const { res, init, token } = await request(path, options);
+  return settle<T>(res, path, init, token);
+}
+
+/** Like apiFetch, for the few addresses that answer with a file instead of JSON. */
+export async function apiFetchFile(path: string, options: ApiFetchOptions = {}): Promise<Blob> {
+  const { res } = await request(path, options);
+  if (!res.ok) throw parseApiError(res.status, await res.json().catch(() => ({})));
+  return res.blob();
+}
+
+/** Sends a request, renewing the session when it has run out. `token` is the one that was used last. */
+async function request(path: string, options: ApiFetchOptions): Promise<{ res: Response; init: RequestInit; token: string | undefined }> {
   const { token: givenToken, onUploadProgress, ...init } = options;
   // Renewed first when due, sharing the one refresh in flight. (Otherwise the request goes
   // out straight away, without waiting a tick.)
@@ -359,9 +372,9 @@ export async function apiFetch<T = unknown>(path: string, options: ApiFetchOptio
     // Refresh failed, or the new token was refused too: the session is over. Only clear
     // one that still exists (not one the person just logged out of).
     if ((!retry || retry.status === 401) && readSession()) clearSession("expired");
-    if (retry) return settle<T>(retry, path, init, freshToken ?? undefined);
+    if (retry) return { res: retry, init, token: freshToken ?? undefined };
   }
-  return settle<T>(res, path, init, token);
+  return { res, init, token };
 }
 
 /**

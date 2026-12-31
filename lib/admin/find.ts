@@ -36,6 +36,8 @@ export const PAGE_WORDS: Record<string, string> = {
   [BOARD]: "needs work ready for tessa contact history",
   [SOCIAL]: "planner calendar posts captions instagram facebook",
   [`${TEAM_HOME}/appointments`]: "bookings visits schedule hours",
+  [`${TEAM_HOME}/files`]: "documents drive upload word pdf",
+  [`${TEAM_HOME}/notes`]: "meeting notes writing docs",
   "/admin/businesses": "listings directory shops",
   "/admin/users": "users accounts members owners shoppers team access",
   "/admin/analytics": "clicks views visits numbers",
