@@ -35,7 +35,6 @@ const COPY = {
   ask: "(You really should, though.) We get it, it's hard. But hard things start with changing one small habit, and then building on it.",
   askAnswer: "So start with this one: check local first.",
   storyHeading: "Tessa's Story",
-  story: "My name is Tessa and I own The Nest, a vintage boutique right here in Reno.",
   ownersHeading: "This Is Who Gets Your Money",
   owners: "Not a handful of billionaires. Your neighbors.",
   stepsHeading: "Here's All We Ask",
@@ -45,30 +44,39 @@ const COPY = {
   join: "Join the community",
 };
 
+const THE_NEST = { name: "The Nest", slug: "the-nest" };
+
 // Tessa's own words, shortened from the longer story this page used to carry. Show Tessa
 // any new wording before it goes live.
 const STORY: readonly PhotoStory[] = [
   {
     heading: "We Used to Go See People",
-    body: "I've been in business in this area for over 20 years now. I've seen us go from looking up mom and pop businesses in the phone book, and going to them in the flesh, to getting cheap crap delivered to our doors.",
-    photo: { src: "/renomarket.JPG", alt: "Shoppers strolling past the tents at a Reno street market", focus: "50% 65%" },
+    body: "I've been in business in this area for over 20 years now. I've seen us go from looking up mom and pop businesses in the phone book, and visiting them in the flesh, to getting cheap crap delivered to our doors.",
+    photo: { src: "/about-nest-inside.jpg", alt: "Vintage furniture, lamps and paintings inside The Nest" },
+    business: THE_NEST,
   },
   {
-    heading: "Then I Made a List",
-    body: "It was a local holiday shopping guide called the Reno Nice List, and people loved it. I got a boost from realizing how many of us want to support our neighbors instead of greedy billionaires.",
+    heading: "Queen of Keeping It Local",
+    body: "I never stopped. I don't have an Amazon account, and I've been in a big box store maybe a handful of times in 20 years, only in absolute emergencies. My rule of thumb: if I can't find it locally, I probably don't really need it.",
+    photo: { src: "/thenest.jpg", alt: "Tessa Miller waving in front of The Nest", focus: "50% 38%" },
+    business: THE_NEST,
+  },
+  {
+    heading: "So I Made a Nice List",
+    body: "I put everything I knew into a local holiday shopping guide called the Reno Nice List. People loved it. It really made me realize how many of us want to support our neighbors instead of greedy billionaires. We've just forgotten how to do it.",
     photo: { src: "/basket.JPG", alt: "A shopper carrying a basket of fresh vegetables", focus: "50% 60%" },
   },
   {
     heading: "Then Came the Texts",
-    body: "Toilet brushes. Non-toxic hand soap. All sorts of random necessities. It got me thinking that if you could search for these things, you'd be more likely to shop small and local.",
-    photo: { src: "/about-nest-shelves.jpg", alt: "Shelves of vintage kitchenware and household goods at The Nest" },
-    business: { name: "The Nest", slug: "the-nest" },
+    body: "After the Reno Nice List took off, friends started asking me where to get all sorts of random necessities. The toilet brush. Non-toxic hand soap. It got me thinking: if you could easily search for these things and know exactly where to go, you'd be more likely to shop small and local.",
+    photo: { src: "/the-waste-less-shop.jpg", alt: "The Waste Less Shop's wooden sign above a row of glass bottles" },
+    business: { name: "The Waste Less Shop", slug: "the-waste-less-shop" },
   },
   {
-    heading: "I Don't Go Down Easy",
-    body: "I'm a single mom and a small business owner, and I keep seeing my fellow business owner friends go out of business. I am not the type to go down without a fight. This isn't just a schtick for me. It's a way of life.",
+    heading: "This Is Me Doing Something",
+    body: "Meanwhile, I kept seeing my fellow business owners go out of business. I'm a single mom and a resilient small business owner, so I'm not going to complain about it. I'm going to do something about it. And I walk my talk: I buy local whenever I can.",
     photo: { src: "/about-nest-storefront.jpg", alt: "Tessa Miller standing in front of The Nest, hands on hips", focus: "52% 50%" },
-    business: { name: "The Nest", slug: "the-nest" },
+    business: THE_NEST,
   },
 ];
 
@@ -134,7 +142,13 @@ export default async function AboutPage() {
         </Section>
 
         <Section>
-          <SectionHeading title={COPY.storyHeading}>{COPY.story}</SectionHeading>
+          <SectionHeading title={COPY.storyHeading}>
+            My name is Tessa and I own{" "}
+            <Link href={`/businesses/${THE_NEST.slug}`} className="underline hover:text-forest-dark">
+              {THE_NEST.name}
+            </Link>
+            , a vintage boutique right here in Reno.
+          </SectionHeading>
           <PhotoStories stories={STORY} />
         </Section>
 
