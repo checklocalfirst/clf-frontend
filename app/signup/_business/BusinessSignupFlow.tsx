@@ -180,6 +180,8 @@ export default function BusinessSignupFlow({
   const screens: Record<JoinStep, { title: string; subtitle?: string; body: ReactNode }> = {
     account: {
       title: "Create your account",
+      // One light line a step, in the same voice as the listing's steps (ListingWizard).
+      subtitle: "The boring part goes first. It gets better, we promise.",
       body: (
         <AccountStep
           values={values}
@@ -192,6 +194,7 @@ export default function BusinessSignupFlow({
     },
     business: {
       title: "Tell us about your business",
+      subtitle: "The easy questions. You already know all the answers.",
       // The account exists: on the way to the listing.
       body: state.business ? (
         <Waiting>Opening your listing…</Waiting>
@@ -211,7 +214,7 @@ export default function BusinessSignupFlow({
     },
     plan: {
       title: "Choose your plan",
-      subtitle: state.business?.ready ? "Your listing is built. This is what puts it in front of locals." : undefined,
+      subtitle: state.business?.ready ? "Your listing is all dressed up. Let's give it somewhere to go." : undefined,
       body:
         state.business && token ? (
           <PlanStep
@@ -242,7 +245,7 @@ export default function BusinessSignupFlow({
     done: {
       title: "Your plan is set",
       subtitle: state.business?.ready
-        ? "One thing left: submit your listing."
+        ? "One thing left, and it's the fun one: submit your listing."
         : "Next, build your listing. Your progress is saved as you continue, so you can stop anytime.",
       body: confirming ? (
         <Waiting>Confirming your payment…</Waiting>

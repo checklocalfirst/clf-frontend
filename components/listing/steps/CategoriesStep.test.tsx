@@ -16,6 +16,15 @@ const mocks = vi.hoisted(() => ({
 }));
 vi.mock("@/lib/business-dashboard", () => mocks);
 vi.mock("@/lib/listing/owner", () => mocks);
+const shop = (id: number, name: string) => ({ id, name, slug: `s${id}`, status: "approved" });
+const market = { shop_business_id: null, shop_name: "Riverside Farmers Market", shop_url: null, note: "Sundays" };
+const stockists = vi.hoisted(() => ({
+  getMyStockists: vi.fn(),
+  getMyCarriedBrands: vi.fn(),
+  saveMyStockists: vi.fn(async () => ({})),
+  saveMyCarriedBrands: vi.fn(async () => ({})),
+}));
+vi.mock("@/lib/dashboard-stockists", () => stockists);
 vi.mock("@/lib/directory", async (original) => ({
   ...(await original<object>()),
   getCategories: async () => [{ id: 3, name: "Gifts & Specialty", slug: "gifts" }],
@@ -32,8 +41,11 @@ const OFFER = "What would you like to offer? (optional)";
 const type = (label: string, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } });
 const press = (name: RegExp | string) => fireEvent.click(screen.getByRole("button", { name }));
 
-async function open(offers: unknown[], raw: Record<string, unknown> = {}) {
+async function open(offers: unknown[], raw: Record<string, unknown> = {}, linksFail = false) {
   mocks.getMyDiscounts.mockResolvedValue(offers);
+  stockists.getMyStockists.mockResolvedValue({ stockists: [{ id: 1, shop: null, ...market }], shop_options: [shop(7, "The Nest"), shop(9, "Segara Coffee")] });
+  stockists.getMyCarriedBrands.mockResolvedValue({ brands: [], brand_options: [shop(7, "The Nest"), shop(9, "Segara Coffee")] });
+  if (linksFail) stockists.getMyStockists.mockRejectedValue(new Error("down"));
   const finish = vi.fn(async () => {});
   const listing = readOwnerListing({ slug: "nest", status: "pending", ...raw });
   render(
@@ -61,6 +73,34 @@ it("saves the brands a shop carries, and nothing when there are none", async () 
   press("Continue");
   await waitFor(() => expect(finish).toHaveBeenCalled());
   expect(mocks.createServices).not.toHaveBeenCalled();
+});
+
+it("links other Check Local First businesses both ways, keeping the markets already saved", async () => {
+  const finish = await open([starter]);
+  fireEvent.click(await screen.findByRole("button", { name: "Link a local business" }));
+  type("Local brands you carry", "9");
+  type("Shops that carry your products", "7");
+  press("Continue");
+  await waitFor(() => expect(finish).toHaveBeenCalled());
+  expect(stockists.saveMyCarriedBrands).toHaveBeenCalledWith("t", "nest", [9]);
+  expect(stockists.saveMyStockists).toHaveBeenCalledWith("t", "nest", [market, { shop_business_id: 7, shop_name: "The Nest", shop_url: null, note: null }]);
+});
+
+it("saves no links when none change, and works without them when they can't be loaded", async () => {
+  let finish = await open([starter]);
+  fireEvent.click(await screen.findByRole("button", { name: "Link a local business" }));
+  type("Local brands you carry", "9");
+  press("Remove Segara Coffee");
+  press("Continue");
+  await waitFor(() => expect(finish).toHaveBeenCalled());
+
+  cleanup();
+  finish = await open([starter], {}, true);
+  expect(screen.queryByText(/See anyone you know/)).toBeNull();
+  press("Continue");
+  await waitFor(() => expect(finish).toHaveBeenCalled());
+  expect(stockists.saveMyCarriedBrands).not.toHaveBeenCalled();
+  expect(stockists.saveMyStockists).not.toHaveBeenCalled();
 });
 
 describe("the member discount, on a new listing's category step", () => {

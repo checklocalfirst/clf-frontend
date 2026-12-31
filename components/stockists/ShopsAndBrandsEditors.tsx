@@ -92,7 +92,7 @@ function RowEditor({
       </FormField>
       {linked && linked.status !== "approved" && (
         <p className="font-body text-[12px] text-[#7a6a4d]">
-          {linked.name} isn&apos;t live yet, so the listing shows its name without a link. The link appears by itself once it goes live.
+          {linked.name} isn&apos;t live yet, so it isn&apos;t shown. It appears by itself once it goes live.
         </p>
       )}
       {!linked && (
