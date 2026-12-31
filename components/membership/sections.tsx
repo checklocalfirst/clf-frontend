@@ -4,8 +4,8 @@ import Link from "next/link";
 import { skipsImageOptimiser } from "@/lib/photos/storageUrls";
 
 /**
- * The pieces the business membership page is built from. The shopper page (/membership/locals)
- * is next to use them, so both keep the same look and the same path: a button at the top
+ * The pieces the two membership pages and the About page are built from, so all three keep the
+ * same look. The membership pages also share a path: a button at the top
  * that jumps to the plans, the story, then the plans.
  */
 
