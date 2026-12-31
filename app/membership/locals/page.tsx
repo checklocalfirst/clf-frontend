@@ -163,18 +163,11 @@ export default async function LocalsMembershipPage() {
     <>
       <Header />
       <main>
-        <section className="bg-cream-warm px-5 md:px-10 pt-12 md:pt-20 pb-14 md:pb-24">
+        <section className="bg-cream-warm px-5 md:px-10 py-14 md:py-24">
           <div className="mx-auto w-full max-w-[1120px] flex flex-col items-center gap-6 text-center">
             <h1 className="font-display font-bold text-[34px] md:text-[56px] leading-[1.1] tracking-[-1px] text-balance text-brown">{COPY.heading}</h1>
             <p className="font-body text-[20px] md:text-[24px] leading-[1.5] text-balance text-brown">{COPY.intro}</p>
             <JumpToPlans>{COPY.jump}</JumpToPlans>
-            <div className="mt-6 md:mt-8 grid w-full grid-cols-3 overflow-hidden rounded-[20px]">
-              {HERO_PHOTOS.map(({ src, alt, focus }) => (
-                <div key={src} className="relative aspect-[2/3] md:aspect-[4/5] bg-warm-gray">
-                  <Image src={src} alt={alt} fill preload sizes="(min-width: 1120px) 374px, 33vw" className="object-cover" style={{ objectPosition: focus }} />
-                </div>
-              ))}
-            </div>
           </div>
         </section>
 
@@ -185,6 +178,18 @@ export default async function LocalsMembershipPage() {
           </SectionHeading>
         </Section>
 
+        <Section>
+          <div className="mb-14 md:mb-20 grid w-full grid-cols-3 overflow-hidden rounded-[20px]">
+            {HERO_PHOTOS.map(({ src, alt, focus }) => (
+              <div key={src} className="relative aspect-[2/3] md:aspect-[4/5] bg-warm-gray">
+                <Image src={src} alt={alt} fill sizes="(min-width: 1120px) 374px, 33vw" className="object-cover" style={{ objectPosition: focus }} />
+              </div>
+            ))}
+          </div>
+          <SectionHeading title={COPY.stepsHeading} />
+          <Steps steps={STEPS} />
+        </Section>
+
         {offers.length >= MIN_OFFERS && (
           <Section tone="bg-cream-muted">
             <SectionHeading title={COPY.offersHeading}>{COPY.offers}</SectionHeading>
@@ -193,16 +198,11 @@ export default async function LocalsMembershipPage() {
         )}
 
         <Section>
-          <SectionHeading title={COPY.stepsHeading} />
-          <Steps steps={STEPS} />
-        </Section>
-
-        <Section tone="bg-cream-muted">
           <SectionHeading title={COPY.whyHeading} />
           <PhotoStories stories={REASONS} />
         </Section>
 
-        <Section id={PLANS_ID}>
+        <Section id={PLANS_ID} tone="bg-cream-muted">
           <SectionHeading title={COPY.plansHeading}>{COPY.plans}</SectionHeading>
           <div className="grid md:grid-cols-2 gap-6 md:gap-8">
             <PlanCard featured name="Member" price={PRICE} pitch="Save when you shop local." perks={MEMBER_PERKS} footnote="And everything in the free account.">
