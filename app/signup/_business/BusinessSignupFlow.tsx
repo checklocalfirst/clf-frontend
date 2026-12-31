@@ -194,7 +194,6 @@ export default function BusinessSignupFlow({
     },
     business: {
       title: "Tell us about your business",
-      subtitle: "Just the basics.",
       // The account exists: on the way to the listing.
       body: state.business ? (
         <Waiting>Opening your listing…</Waiting>
