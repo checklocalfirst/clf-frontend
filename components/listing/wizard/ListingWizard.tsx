@@ -196,7 +196,7 @@ export default function ListingWizard({ step }: { step: StepKey }) {
   return (
     <WizardContext.Provider value={value}>
       {/* The photos step is the listing itself, so it gets the room a listing needs. */}
-      <div className={`${step === "photos" ? "max-w-[1200px]" : "max-w-[600px]"} mx-auto w-full flex flex-col gap-6`}>
+      <div className={`${step === "photos" ? "max-w-[1200px]" : "max-w-[680px]"} mx-auto w-full flex flex-col gap-6`}>
         {/* Stacked on phones, so the note doesn't wrap beside the link. */}
         <div className="flex flex-col items-start gap-1 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
           <Link href="/dashboard" className="font-body text-[13px] text-[#596155] hover:text-[#423926]">
@@ -204,7 +204,7 @@ export default function ListingWizard({ step }: { step: StepKey }) {
           </Link>
           <p className="font-body text-[12px] text-[#596155]">Your progress is saved as you continue.</p>
         </div>
-        <div className={`bg-white border border-[#dbe0d9] rounded-[16px] ${step === "photos" ? "p-4 sm:p-6" : "p-5 sm:p-8"}`}>
+        <div className={`bg-white border border-[#dbe0d9] rounded-[20px] ${step === "photos" ? "p-4 sm:p-8" : "px-5 py-7 sm:p-12"}`}>
           {/* key: each step starts with fresh form state from the latest listing. */}
           <StepFrame
             phase={building ? "Sign up" : "Your listing"}
