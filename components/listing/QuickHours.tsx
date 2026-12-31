@@ -11,7 +11,7 @@ import SwitchRow from "./ui/SwitchRow";
 // Monday first: people think of their week that way when they pick days.
 const DAYS: readonly DayKey[] = [...DAY_KEYS.slice(1), DAY_KEYS[0]];
 
-/** "When are you open?" in signup: the hours once, then the days. Different days are tucked away. */
+/** "When are you open?" in signup: the hours once, then the days. Each day can be set on its own too. */
 export default function QuickHours({
   value,
   onChange,
@@ -63,16 +63,26 @@ export default function QuickHours({
             selected={DAYS.filter((day) => isOpenDay(value, day))}
             onToggle={(day) => change(toggleDay(value, day))}
           />
-          {DAYS.some((day) => isOpenDay(value, day)) && (
-            <details>
-              <summary className="cursor-pointer font-body text-[13px] text-[#2c4a34] underline">
-                Different hours on some days?
-              </summary>
-              <div className="pt-4">
-                <HoursEditor value={value.week} onChange={(week) => change({ ...value, week })} />
-              </div>
-            </details>
-          )}
+          {/* Always here, so an owner with a short Sunday sees straight away that it's possible. */}
+          <details className="group rounded-[10px] border border-[#c3cabf] bg-white">
+            <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 [&::-webkit-details-marker]:hidden">
+              <span className="flex flex-col gap-1">
+                <span className="font-body font-semibold text-[13px] text-[#2c4a34]">Different hours on some days?</span>
+                <span className="font-body text-[12px] text-[#596155]">Like a shorter Sunday. Tap here to set each day.</span>
+              </span>
+              <span aria-hidden="true" className="text-[#2c4a34] transition-transform group-open:rotate-180">
+                ▾
+              </span>
+            </summary>
+            <div className="border-t border-[#dbe0d9] px-4 py-4">
+              <HoursEditor
+                value={value.week}
+                onChange={(week) => change({ ...value, week })}
+                days={DAYS}
+                usual={{ open: value.open, close: value.close }}
+              />
+            </div>
+          </details>
         </>
       )}
       <SwitchRow

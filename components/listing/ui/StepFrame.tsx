@@ -78,7 +78,7 @@ export default function StepFrame({
         >
           {title}
         </h1>
-        {subtitle && <p className="font-body text-balance text-[18px] leading-[1.55] text-[#596155]">{subtitle}</p>}
+        {subtitle && <p className="font-body text-pretty text-[18px] leading-[1.55] text-[#596155]">{subtitle}</p>}
       </div>
 
       {children}

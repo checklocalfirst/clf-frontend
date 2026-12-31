@@ -21,17 +21,21 @@ interface HoursEditorProps {
    * link to it and focus it (a day with a problem is open, so that box is there).
    */
   idPrefix?: string;
+  /** The order the days are listed in. Sunday first unless given. */
+  days?: readonly DayKey[];
+  /** The times a day starts with when it's switched on. 9 to 5 unless given. */
+  usual?: { open: string; close: string };
 }
 
 /** 7-row weekly hours editor, shared by the business owner and admin dashboards. */
-export default function HoursEditor({ value, onChange, errors, idPrefix }: HoursEditorProps) {
+export default function HoursEditor({ value, onChange, errors, idPrefix, days = DAY_KEYS, usual }: HoursEditorProps) {
   function patchDay(day: DayKey, patch: Partial<BusinessHoursDay>) {
     onChange({ ...value, [day]: { ...value[day], ...patch } });
   }
 
   function toggleOpen(day: DayKey, open: boolean) {
     if (open) {
-      patchDay(day, { closed: false, open: value[day]?.open ?? "09:00", close: value[day]?.close ?? "17:00" });
+      patchDay(day, { closed: false, open: value[day]?.open ?? (usual?.open || "09:00"), close: value[day]?.close ?? (usual?.close || "17:00") });
     } else {
       patchDay(day, { closed: true, open: undefined, close: undefined });
     }
@@ -39,7 +43,7 @@ export default function HoursEditor({ value, onChange, errors, idPrefix }: Hours
 
   return (
     <div className="flex flex-col gap-3">
-      {DAY_KEYS.map((day) => {
+      {days.map((day) => {
         const d = value[day] ?? { closed: true };
         const error = errors?.[day];
         return (
