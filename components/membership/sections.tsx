@@ -52,7 +52,7 @@ export function SectionHeading({ title, children, light = false }: { title: stri
           </span>
         ))}
       </h2>
-      {children && <p className={`mx-auto max-w-[880px] font-body text-[17px] md:text-[19px] leading-[1.6] text-balance ${light ? "text-cream-text" : "text-brown"}`}>{children}</p>}
+      {children && <p className={`mx-auto max-w-[920px] font-body text-[17px] md:text-[19px] leading-[1.6] text-balance ${light ? "text-cream-text" : "text-brown"}`}>{children}</p>}
     </div>
   );
 }

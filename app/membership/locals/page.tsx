@@ -38,7 +38,7 @@ const COPY = {
   intro: "The one that closed before you got to say goodbye.",
   jump: "See memberships",
   problemHeading: "It Didn't Close Because Nobody Loved It",
-  problem: "We all meant to stop by. We got busy, and we figured it would always be there.",
+  problem: "We all meant to stop by, we got busy, and we figured it would always be there.",
   problemAnswer: "Let's not do that again.",
   offersHeading: "A Little Thank You for Showing Up",
   offers: "Local businesses give a little something extra to our members.",
@@ -52,34 +52,45 @@ const COPY = {
   plans: "Start free and look around, or become a member and save when you shop.",
 };
 
-// Businesses with a good photo and an offer worth showing. Only the slugs live here: the
-// photo and the offer come from each listing.
-const OFFER_SLUGS = [
-  "caliber-hair--makeup-studio",
-  "temple-yoga-reno",
-  "the-waste-less-shop",
-  "little-lupine-bakery",
-  "black-hole-body-piercing",
-  "the-nest",
+interface Offer {
+  slug: string;
+  /** Picked by eye so the six look good together. */
+  photo: string;
+  focus?: string;
+  /**
+   * Shorter wording that fits on one line on a computer. Used only while the listing still
+   * says `from` word for word, so an owner's new offer always shows as written.
+   */
+  short?: { from: string; to: string };
+}
+
+const OFFERS: readonly Offer[] = [
+  {
+    slug: "caliber-hair--makeup-studio",
+    photo: "/membership/offers/caliber.jpg",
+    short: { from: "$25 off your first haircut or color", to: "$25 off first haircut or color" },
+  },
+  { slug: "temple-yoga-reno", photo: "/membership/offers/temple-yoga.jpg", focus: "50% 38%", short: { from: "$20 OFF CLASS PASS", to: "$20 off a class pass" } },
+  {
+    slug: "the-waste-less-shop",
+    photo: "/membership/offers/waste-less.jpg",
+    short: { from: "Free first refill with a Grab n Go", to: "Free first refill with Grab n Go" },
+  },
+  { slug: "little-lupine-bakery", photo: "/membership/offers/little-lupine.jpg", focus: "50% 55%", short: { from: "10% off", to: "10% off baked goods" } },
+  {
+    slug: "black-hole-body-piercing",
+    photo: "/membership/offers/black-hole.jpg",
+    short: { from: "Redeem $5 off a new piercing!", to: "$5 off a new piercing" },
+  },
+  { slug: "the-nest", photo: "/membership/offers/the-nest.jpg" },
 ];
-/**
- * Shorter wording so each offer fits on one line on a computer. Used only while the listing
- * still says `listing` word for word, so an owner's new offer always shows as written.
- */
-const SHORT_OFFERS: Record<string, { listing: string; short: string }> = {
-  "caliber-hair--makeup-studio": { listing: "$25 off your first haircut or color", short: "$25 off first haircut or color" },
-  "temple-yoga-reno": { listing: "$20 OFF CLASS PASS", short: "$20 off a class pass" },
-  "the-waste-less-shop": { listing: "Free first refill with a Grab n Go", short: "Free first refill with Grab n Go" },
-  "little-lupine-bakery": { listing: "10% off", short: "10% off baked goods" },
-  "black-hole-body-piercing": { listing: "Redeem $5 off a new piercing!", short: "$5 off a new piercing" },
-};
 /** Fewer than this looks like nobody is taking part, so the section is left out. */
 const MIN_OFFERS = 3;
 
 const STEPS = [
   { title: "Search for what you need", body: "A birthday gift, an oil change, a haircut. Type it in and see who does it near you. You might be surprised who's been here all along." },
-  { title: "Pick your place", body: "Read about the owner, check the hours and save your favorites. You may find out you went to the same high school." },
-  { title: "Show your code", body: "Members tap to see the discount code on a listing, then use it when they buy. Stay and say hi. That part's free." },
+  { title: "Pick your place", body: "Read about the owner, check the hours and save your favorites. By the time you walk in, it'll feel like you've already met." },
+  { title: "Show your code", body: "Members tap to see the discount code on a listing, then use it when they buy. One $20 coupon pays for two months of membership." },
 ];
 
 const REASONS: readonly PhotoStory[] = [
@@ -117,27 +128,29 @@ const HERO_PHOTOS = [
 
 const MEMBER_PERKS = [
   { title: "Member discounts", detail: "Use the offers local businesses give only to our members." },
+  {
+    title: "Make your money back",
+    detail: `At places like Caliber and Temple Yoga, one visit more than covers your ${PRICE}. Imagine what you'll save when you shop local regularly.`,
+  },
   { title: "More all the time", detail: "Every business that joins brings another discount with it." },
-  { title: "A hand in what's next", detail: `Your ${PRICE} goes toward events, scavenger hunts and fun ways to meet each other.` },
+  { title: "A hand in what's next", detail: "You're helping build something Reno gets to keep." },
 ];
 const FREE_PERKS = [
-  { title: "Search everything", detail: "Look for a product, a service or a shop." },
-  { title: "Save your favorites", detail: "Keep a list of the places you want to go back to." },
+  { title: "Search everything", detail: "Look for a product, a service or a shop, and maybe make a new friend while you're at it." },
+  { title: "Save your favorites", detail: "Keep a list of the places you love, and the ones you keep meaning to try." },
 ];
 
-/** One card per business whose listing is public and has a photo and a running offer. */
+/** One card per business whose listing is public and has a running offer. */
 async function currentOffers(): Promise<PhotoCard[]> {
   const cards = await Promise.all(
-    OFFER_SLUGS.map(async (slug): Promise<PhotoCard | null> => {
+    OFFERS.map(async ({ slug, photo, focus, short }): Promise<PhotoCard | null> => {
       const [listing, discounts] = await Promise.all([
         getPublicListing(slug).catch(() => null),
         getPublicDiscounts(slug).catch(() => []),
       ]);
-      const photo = listing?.primary_photo;
       const offer = discounts[0]?.description;
-      if (!listing || !photo || !offer) return null;
-      const short = SHORT_OFFERS[slug];
-      return { title: listing.name, detail: short?.listing === offer.trim() ? short.short : offer, slug, photo: photo.url, focus: `${photo.focal_x ?? 50}% ${photo.focal_y ?? 50}%` };
+      if (!listing || !offer) return null;
+      return { title: listing.name, detail: short?.from === offer.trim() ? short.to : offer, slug, photo, focus };
     })
   );
   return cards.filter((card) => card !== null);
