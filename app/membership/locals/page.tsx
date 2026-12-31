@@ -163,7 +163,7 @@ export default async function LocalsMembershipPage() {
     <>
       <Header />
       <main>
-        <section className="bg-cream-warm px-5 md:px-10 py-14 md:py-24">
+        <section className="bg-cream-warm px-5 md:px-10 pt-12 md:pt-16 pb-9 md:pb-12">
           <div className="mx-auto w-full max-w-[1120px] flex flex-col items-center gap-6 text-center">
             <h1 className="font-display font-bold text-[34px] md:text-[56px] leading-[1.1] tracking-[-1px] text-balance text-brown">{COPY.heading}</h1>
             <p className="font-body text-[20px] md:text-[24px] leading-[1.5] text-balance text-brown">{COPY.intro}</p>
