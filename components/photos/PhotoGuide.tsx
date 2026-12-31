@@ -1,5 +1,5 @@
 import Image from "next/image";
-import SupportLink from "@/components/listing/SupportLink";
+import BookPhotos from "./BookPhotos";
 
 const WORKS_WELL = [
   "Photos taken by a photographer, or ones that look like they were",
@@ -75,7 +75,7 @@ export default function PhotoGuide() {
       </details>
       <p>
         Don&apos;t have any yet? We can come take them for you.{" "}
-        <SupportLink subject="Photos for my listing">Email us to set it up</SupportLink>.
+        <BookPhotos />
       </p>
     </div>
   );

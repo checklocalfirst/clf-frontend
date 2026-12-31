@@ -9,8 +9,9 @@ const timeInputCls =
 const timeInputErrCls =
   "h-[38px] bg-white border border-red-400 rounded-[8px] px-3 font-body text-[13px] text-[#423926] outline-none focus:border-red-500 transition-colors";
 
-/** The two times share a phone's width evenly; from sm up they keep their natural width. */
-const timeInputWidthCls = "min-w-0 flex-1 sm:flex-none";
+/** The two times share a phone's width evenly; from sm up they keep their natural width.
+ *  The clock icon goes on a phone, where tapping the box opens the picker and it hid the "AM". */
+const timeInputWidthCls = "min-w-0 flex-1 max-sm:px-2 max-sm:text-center max-sm:[&::-webkit-calendar-picker-indicator]:hidden sm:flex-none";
 
 interface HoursEditorProps {
   value: BusinessHours;
