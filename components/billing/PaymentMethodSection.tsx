@@ -8,6 +8,7 @@ import { useToken } from "@/lib/auth";
 import type { BillingStatus } from "@/lib/billing/plans";
 import type { Business } from "@/lib/directory";
 import { BUSINESS_SIGNUP_HREF } from "@/lib/join-now";
+import { buildFirst } from "@/lib/listing/steps";
 import { readOwnerListing } from "@/lib/listing/types";
 import UpdateCard from "./UpdateCard";
 
@@ -21,9 +22,21 @@ import UpdateCard from "./UpdateCard";
 export default function PaymentMethodSection() {
   const token = useToken();
   const { business, setBusiness } = useBusiness();
-  const { billing_status: status, is_comped: isComped } = readOwnerListing(business);
+  const listing = readOwnerListing(business);
+  const { billing_status: status, is_comped: isComped } = listing;
 
   if (isComped) return null;
+  const building = buildFirst(listing);
+  if (status === "awaiting_payment" && building) {
+    return (
+      <Notice>
+        <p>You&apos;ll pick a plan and add a card once your listing is built.</p>
+        <Link href={building} className="underline font-semibold">
+          Keep building
+        </Link>
+      </Notice>
+    );
+  }
   if (status === "awaiting_payment") {
     return (
       <Notice tone="warning">

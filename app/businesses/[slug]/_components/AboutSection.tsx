@@ -14,11 +14,14 @@ const FALLBACK = "No description provided yet.";
  */
 export default function AboutSection({
   description,
+  note,
   featurePhoto = null,
   featureSlot,
   businessName,
 }: {
   description: string | null;
+  /** While adding photos: says the words are an example. */
+  note?: ReactNode;
   featurePhoto?: CardPhoto | null;
   /** While adding photos: fills the photo's frame instead (EditableListing). */
   featureSlot?: ReactNode;
@@ -35,6 +38,7 @@ export default function AboutSection({
           </div>
           <div>
             {heading}
+            {note}
             <p className="font-body text-[20px] text-[rgba(66,57,38,0.8)] leading-[1.6] mt-[40px] max-w-[860px]">
               <TextWithBreaks text={text} />
             </p>
@@ -43,6 +47,7 @@ export default function AboutSection({
       ) : (
         <div className="hidden md:block bg-[#faf6e9] px-[64px] pt-[64px] pb-[48px]">
           {heading}
+          {note}
           <p className="font-body text-[20px] text-[rgba(66,57,38,0.8)] leading-[1.6] mt-[40px] columns-2 gap-[72px]">
             <TextWithBreaks text={text} />
           </p>
@@ -50,6 +55,7 @@ export default function AboutSection({
       )}
       <div className="md:hidden px-[16px] pt-[32px] pb-[32px]">
         <h2 className="font-display font-bold text-[26px] text-[#423926] tracking-[0.26px] leading-none">ABOUT</h2>
+        {note}
         <p className="font-body text-[12px] text-[rgba(66,57,38,0.8)] leading-[22px] mt-[20px]">
           <TextWithBreaks text={text} />
         </p>

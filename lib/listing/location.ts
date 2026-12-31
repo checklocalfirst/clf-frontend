@@ -26,6 +26,11 @@ export function addressNeeds(types: readonly LocationType[]): AddressNeeds {
   return { street: "optional", cityState: "required", zip: "optional" };
 }
 
+/** Signup asks only these for a street address; the others can add one later. */
+export function needsStreet(types: readonly LocationType[]): boolean {
+  return addressNeeds(types).street === "required";
+}
+
 /**
  * Adds or removes a chip, keeping the chips' own order so the saved array is stable.
  * "Online only" means exactly that, so choosing it clears the other ways, and choosing any

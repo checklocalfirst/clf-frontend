@@ -44,7 +44,7 @@ describe("owner dashboard: Shops & Brands", () => {
     expect(screen.getByRole("heading", { name: "Shops & Brands" })).toBeTruthy();
     expect(screen.getByRole("heading", { name: "Shops, markets and pop-ups that sell your products" })).toBeTruthy();
     expect(screen.getByRole("heading", { name: "Local brands you sell" })).toBeTruthy();
-    expect(await screen.findByText(/isn.t live yet, so the listing shows its name without a link/)).toBeTruthy();
+    expect(await screen.findByText(/isn.t live yet, so it isn.t shown/)).toBeTruthy();
   });
 
   it("saves the places in order, for this owner's business", async () => {

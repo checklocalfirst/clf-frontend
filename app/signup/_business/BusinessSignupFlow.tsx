@@ -10,6 +10,7 @@ import { confirmBusinessPaid } from "@/lib/billing/business";
 import { readPlanIntent } from "@/lib/billing/planIntent";
 import { getMyBusiness } from "@/lib/business-dashboard";
 import { memberSignupHref } from "@/lib/join-now";
+import { buildFirst, isListingReady, stepHref } from "@/lib/listing/steps";
 import { readOwnerListing } from "@/lib/listing/types";
 import { loginHref } from "@/lib/safeRedirect";
 import { clearDraft, readDraft, useFormDraft, writeDraft } from "@/lib/useFormDraft";
@@ -35,7 +36,6 @@ import DoneStep from "./steps/DoneStep";
 import PaymentStep, { paymentSummary } from "./steps/PaymentStep";
 import PlanStep from "./steps/PlanStep";
 import SignOutFirstStep from "./steps/SignOutFirstStep";
-import StartStep from "./steps/StartStep";
 
 /** The signed-in owner's business, if it's waiting for payment; null when there's none. */
 async function ownBusiness(token: string): Promise<ResumeInput["business"]> {
@@ -47,6 +47,8 @@ async function ownBusiness(token: string): Promise<ResumeInput["business"]> {
       billing_status: listing.billing_status,
       // The API's own test (hasGoneLive): approved now, or published at some point.
       hasBeenLive: listing.status === "approved" || listing.text_review_required,
+      ready: isListingReady(listing),
+      buildFirst: buildFirst(listing),
     };
   } catch (err) {
     if (err instanceof ApiError && err.status === 404) return null;
@@ -64,7 +66,8 @@ function Waiting({ children }: { children: ReactNode }) {
 }
 
 /**
- * /signup?type=business: Start, Account, Business, Plan, Payment, You're in (PLAN §10.1).
+ * /signup?type=business: Account and Business, then the owner builds their listing
+ * (/dashboard/listing) and comes back for Plan and Payment.
  * The step order lives in ./flow.ts; this component wires each step to the API.
  *
  * `next` (a safe path, from /signup's ?next=) is the page a shopper came from. The
@@ -114,6 +117,9 @@ export default function BusinessSignupFlow({
   async function confirmPaid(business: JoinBusiness, accessToken: string) {
     setConfirming(true);
     const synced = await confirmBusinessPaid(accessToken, business.slug);
+    // Everything's ready: straight on to submitting. (Not before the API has seen the
+    // payment, or the review page would ask for a plan again.)
+    if (synced && business.ready) return router.replace(stepHref("review"));
     setConfirming(false);
     dispatch({ type: "paid", synced });
   }
@@ -152,7 +158,7 @@ export default function BusinessSignupFlow({
 
   if (signOutHome) {
     return (
-      <StepFrame phase="Join" position={null} title="Sign out to add a business" stepKey="signOutFirst">
+      <StepFrame phase="Sign up" position={null} title="Sign out to add a business" stepKey="signOutFirst">
         <SignOutFirstStep
           email={user?.email ?? null}
           home={signOutHome}
@@ -172,14 +178,10 @@ export default function BusinessSignupFlow({
   const back = () => dispatch({ type: "back" });
 
   const screens: Record<JoinStep, { title: string; subtitle?: string; body: ReactNode }> = {
-    start: {
-      title: "Let's get your business listed",
-      subtitle: "Set up your account and your listing in one go. Your progress is saved as you continue.",
-      body: <StartStep onBusiness={() => dispatch({ type: "continue" })} onShopper={() => router.push(memberSignupHref(next))} />,
-    },
     account: {
       title: "Create your account",
-      subtitle: "You'll sign in to your dashboard with this email and password.",
+      // One light line a step, in the same voice as the listing's steps (ListingWizard).
+      subtitle: "We're keeping this short and sweet. We know you have a business to run.",
       body: (
         <AccountStep
           values={values}
@@ -187,13 +189,15 @@ export default function BusinessSignupFlow({
           taken={state.taken}
           retypePassword={state.retypePassword}
           onContinue={() => dispatch({ type: "continue" })}
-          onBack={back}
         />
       ),
     },
     business: {
       title: "Tell us about your business",
-      body: (
+      // The account exists: on the way to the listing.
+      body: state.business ? (
+        <Waiting>Opening your listing…</Waiting>
+      ) : (
         <BusinessDetailsStep
           values={values}
           onChange={change}
@@ -201,6 +205,7 @@ export default function BusinessSignupFlow({
           onSignedUp={(business) => {
             draft.clear();
             dispatch({ type: "signedUp", business });
+            router.push(stepHref("links"));
           }}
           onBack={back}
         />
@@ -208,6 +213,7 @@ export default function BusinessSignupFlow({
     },
     plan: {
       title: "Choose your plan",
+      subtitle: state.business?.ready ? "Last big decision!" : undefined,
       body:
         state.business && token ? (
           <PlanStep
@@ -217,7 +223,7 @@ export default function BusinessSignupFlow({
             choice={choice}
             onChange={setChoice}
             onReady={(intent) => dispatch({ type: "checkoutReady", intent })}
-            onAlreadyPaid={() => dispatch({ type: "paid", synced: true })}
+            onAlreadyPaid={() => state.business && void confirmPaid(state.business, token)}
           />
         ) : null,
     },
@@ -236,12 +242,14 @@ export default function BusinessSignupFlow({
         ) : null,
     },
     done: {
-      title: values.first_name.trim() ? `You're in, ${values.first_name.trim()}` : "You're in",
-      subtitle: `${state.syncPending ? "" : "Your membership is active. "}Next, build your listing. Your progress is saved as you continue, so you can stop anytime.`,
+      title: "Your plan is set",
+      subtitle: state.business?.ready
+        ? "One thing left, and it's the fun one: submit your listing."
+        : "Next, build your listing. Your progress is saved as you continue, so you can stop anytime.",
       body: confirming ? (
         <Waiting>Confirming your payment…</Waiting>
       ) : (
-        <DoneStep email={user?.email ?? null} syncPending={state.syncPending} />
+        <DoneStep ready={state.business?.ready === true} syncPending={state.syncPending} />
       ),
     },
   };
@@ -252,8 +260,8 @@ export default function BusinessSignupFlow({
   return (
     <div className="flex flex-col gap-5 w-full">
       <StepFrame
-        phase="Join"
-        position={state.step === "done" ? null : joinPosition(state.step)}
+        phase="Sign up"
+        position={joinPosition(state.step, state.business)}
         title={screen.title}
         subtitle={screen.subtitle}
         stepKey={state.step}
@@ -265,6 +273,11 @@ export default function BusinessSignupFlow({
           Already have an account?{" "}
           <Link href={loginHref({ next })} className="text-[#2c4a34] underline hover:text-[#253022]">
             Log in
+          </Link>
+          <br />
+          Just here to shop?{" "}
+          <Link href={memberSignupHref(next)} className="text-[#2c4a34] underline hover:text-[#253022]">
+            Make a free shopper account
           </Link>
         </p>
       )}

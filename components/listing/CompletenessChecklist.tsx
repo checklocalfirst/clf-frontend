@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { flowFor, stepForItem, stepHref, STEPS } from "@/lib/listing/steps";
+import { stepForItem, stepHref, stepsFor } from "@/lib/listing/steps";
 import type { CompletenessItem, OwnerListing } from "@/lib/listing/types";
 
 /** Plain-English status for one checklist line. */
@@ -31,7 +31,7 @@ export default function CompletenessChecklist({
   const items = listing.completeness?.items;
 
   if (!items) {
-    const steps = [STEPS.business, ...flowFor(listing).filter((s) => s.key !== "review")];
+    const steps = stepsFor(listing).filter((s) => s.key !== "review");
     return (
       <ul className="flex flex-col divide-y divide-[#dbe0d9]">
         {steps.map((s) => (

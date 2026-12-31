@@ -72,7 +72,7 @@ const sentPatch = () => updateListing.mock.calls.at(-1)?.[2];
 describe("listing wizard steps send only their own fields", () => {
   it("About sends just the description", async () => {
     const finish = inWizard(
-      <WritingStep name="description" label="About your business" placeholder="" minLength={120} />
+      <WritingStep name="description" label="About your business" placeholder="" />
     );
     type("Your answer", "  Vintage home goods and gifts.  ");
     fireEvent.click(screen.getByRole("button", { name: "Continue" }));

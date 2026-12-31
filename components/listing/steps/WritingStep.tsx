@@ -25,15 +25,12 @@ export default function WritingStep({
   label,
   placeholder,
   maxLength,
-  minLength,
   rows = 7,
 }: {
   name: "description" | "about_owner";
   label: string;
   placeholder: string;
   maxLength?: number;
-  /** Shown as a gentle "n to go" hint, never a block: the step can always be skipped. */
-  minLength?: number;
   rows?: number;
 }) {
   const { listing, token, nextHref, backHref, finish } = useWizard();
@@ -78,12 +75,6 @@ export default function WritingStep({
     await finish();
   });
 
-  const length = text.trim().length;
-  const hint =
-    minLength && length < minLength
-      ? `A few more sentences help: ${minLength - length} more characters to go.`
-      : undefined;
-
   return (
     <form onSubmit={submit} className="flex flex-col gap-5" noValidate>
       <ErrorSummary {...form.summary} />
@@ -95,7 +86,6 @@ export default function WritingStep({
         rows={rows}
         maxLength={maxLength}
         placeholder={placeholder}
-        hint={hint}
         value={text}
         onChange={(e) => setText(e.target.value)}
       />

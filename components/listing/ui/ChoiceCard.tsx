@@ -17,8 +17,8 @@ export default function ChoiceCard({
   onSelect: () => void;
   title: string;
   detail?: string;
-  /** What the option includes, one short line each. */
-  points?: readonly string[];
+  /** What the option includes, in one or more headed groups. A group with no items is just its heading. */
+  points?: readonly { heading: string; items: readonly { title: string; detail: string }[] }[];
   /** Right-hand text, e.g. a price. */
   aside?: ReactNode;
 }) {
@@ -42,10 +42,18 @@ export default function ChoiceCard({
       {(detail || points) && (
         <span id={`${id}-about`} className="flex flex-col gap-2">
           {detail && <span className="font-body text-[13px] text-[#596155]">{detail}</span>}
-          {points?.map((point) => (
-            <span key={point} className="flex items-start gap-2 font-body text-[14px] leading-[1.45] text-[#423926]">
-              <Check aria-hidden="true" size={16} strokeWidth={2.5} className="mt-[2px] shrink-0 text-[#2c4a34]" />
-              {point}
+          {points?.map((group) => (
+            <span key={group.heading} className="flex flex-col gap-3 border-t border-[#dbe0d9] pt-3 mt-1">
+              <span className="font-display font-bold text-[13px] text-[#2c4a34]">{group.heading}</span>
+              {group.items.map((item) => (
+                <span key={item.title} className="flex items-start gap-2 font-body text-[14px] leading-[1.45]">
+                  <Check aria-hidden="true" size={16} strokeWidth={2.5} className="mt-[2px] shrink-0 text-[#2c4a34]" />
+                  <span className="flex flex-col">
+                    <span className="font-semibold text-[#423926]">{item.title}</span>{" "}
+                    <span className="text-[13px] text-[#596155]">{item.detail}</span>
+                  </span>
+                </span>
+              ))}
             </span>
           ))}
         </span>

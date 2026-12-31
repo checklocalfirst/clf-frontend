@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useToken } from "@/lib/auth";
 import { useAdminBusiness } from "@/components/dashboard/AdminBusinessContext";
+import { amountLabel } from "@/lib/listing/offer";
 import { useApiResource } from "@/lib/useApiResource";
 import { listBusinessDiscounts, createBusinessDiscount } from "@/lib/admin/discounts";
 import type { Discount, DiscountInput } from "@/lib/business-dashboard";
@@ -144,7 +145,7 @@ export default function AdminBusinessDiscountsPage() {
           <div key={d.id} className="flex items-center justify-between gap-4 bg-white border border-[#dbe0d9] rounded-[12px] p-4">
             <div className="min-w-0">
               <p className="font-display font-bold text-[15px] text-[#253022]">
-                {d.code} — {d.discount_type === "percent" ? `${d.value}% off` : `$${d.value} off`}
+                {d.code} — {amountLabel(d) ?? d.description}
               </p>
               <p className="font-body text-[13px] text-[#596155] mt-1">{d.description}</p>
             </div>

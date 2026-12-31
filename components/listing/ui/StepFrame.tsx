@@ -42,14 +42,18 @@ export default function StepFrame({
     headingRef.current?.focus({ preventScroll: true });
   }, [stepKey]);
 
-  const percent = position ? Math.round((position.index / position.total) * 100) : 0;
-
   return (
-    <div className="flex flex-col gap-6 w-full">
-      <div className="flex items-center gap-3 font-body text-[12px] text-[#596155]">
-        <span className="font-semibold text-[#423926]">{phase}</span>
+    <div className="flex flex-col gap-8 w-full">
+      <div className="flex flex-col gap-3 font-body text-[12px] text-[#596155]">
+        <div className="flex items-baseline justify-between gap-3">
+          <span className="font-semibold text-[#2c4a34]">{phase}</span>
+          {position && (
+            <span className="whitespace-nowrap">
+              Step {position.index} of {position.total}
+            </span>
+          )}
+        </div>
         {position && (
-          <>
             <div
               role="progressbar"
               aria-label={`${phase} progress`}
@@ -57,26 +61,24 @@ export default function StepFrame({
               aria-valuemax={position.total}
               aria-valuenow={position.index}
               aria-valuetext={`Step ${position.index} of ${position.total}`}
-              className="flex-1 h-[6px] rounded-full bg-[#e8ebe6] overflow-hidden"
+              className="flex gap-[6px]"
             >
-              <div className="h-full bg-[#2c4a34] rounded-full transition-[width] duration-300" style={{ width: `${percent}%` }} />
+              {Array.from({ length: position.total }, (_, i) => (
+                <span key={i} className={`h-[8px] flex-1 rounded-full ${i < position.index ? "bg-[#2c4a34]" : "bg-[#e3e7e0]"}`} />
+              ))}
             </div>
-            <span className="whitespace-nowrap">
-              {position.index} of {position.total}
-            </span>
-          </>
         )}
       </div>
 
-      <div className="flex flex-col gap-2">
+      <div className="flex flex-col gap-3">
         <h1
           ref={headingRef}
           tabIndex={-1}
-          className="font-display font-bold text-[24px] md:text-[28px] leading-tight text-[#423926] outline-none"
+          className="font-display font-bold text-[28px] md:text-[36px] leading-[1.15] text-[#423926] outline-none"
         >
           {title}
         </h1>
-        {subtitle && <p className="font-body text-[14px] leading-[1.6] text-[#596155]">{subtitle}</p>}
+        {subtitle && <p className="font-body text-pretty text-[18px] leading-[1.55] text-[#596155]">{subtitle}</p>}
       </div>
 
       {children}

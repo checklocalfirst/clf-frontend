@@ -11,31 +11,19 @@ import {
   type Discount,
   type DiscountInput,
 } from "@/lib/business-dashboard";
+import { isStandardOffer, offerInput, offerProblem, STANDARD_OFFER } from "@/lib/listing/offer";
 import { useApiResource } from "@/lib/useApiResource";
 import { useFormSubmit } from "@/lib/useFormSubmit";
 import DiscountFields, { DISCOUNT_FIELD_LABELS } from "../DiscountFields";
 import StepActions from "../ui/StepActions";
 import { useWizard } from "../wizard/WizardContext";
 
-/** The offer every new business starts with (created at signup by the API). */
-export const STANDARD_OFFER: DiscountInput = {
-  code: "WELCOME10",
-  description: "10% off one item",
-  discount_type: "percent",
-  value: 10,
-  active: true,
-};
-
-function isStandard(d: Pick<Discount, "code" | "description">): boolean {
-  return d.code === STANDARD_OFFER.code && d.description === STANDARD_OFFER.description;
-}
-
 /** Checks a custom offer before it's sent. */
 export function checkOffer(values: DiscountInput, creating: boolean): Record<string, string> {
   const fields: Record<string, string> = {};
   if (!values.description.trim()) fields.description = 'Describe your offer, like "Free gift wrap with any purchase".';
-  if (!(values.value > 0)) fields.value = "Enter an amount greater than 0.";
-  else if (values.discount_type === "percent" && values.value > 100) fields.value = "Enter a percent from 1 to 100.";
+  const problem = offerProblem(values.description);
+  if (problem) fields.description = problem;
   if (creating && !values.code.trim()) fields.code = "Enter the code members will show, like WELCOME10.";
   return fields;
 }
@@ -47,17 +35,22 @@ export function checkOffer(values: DiscountInput, creating: boolean): Record<str
  */
 export default function DiscountStep() {
   const { listing, token, nextHref, backHref, finish } = useWizard();
-  const { data: discounts, loading, error, refetch } = useApiResource<Discount[]>(
-    (t) => getMyDiscounts(t, listing.slug),
-    [listing.slug]
-  );
-  const [mode, setMode] = useState<"keep" | "own">("keep");
+  const {
+    data: discounts,
+    loading,
+    error,
+    refetch,
+  } = useApiResource<Discount[]>((t) => getMyDiscounts(t, listing.slug), [listing.slug]);
+  // Until they choose: write their own, unless they already have. Most owners never changed
+  // the starter offer when keeping it was the default.
+  const [picked, setMode] = useState<"keep" | "own" | null>(null);
   const [draft, setDraft] = useState<DiscountInput>({ ...STANDARD_OFFER, code: "", description: "" });
   const form = useFormSubmit({ fields: DISCOUNT_FIELD_LABELS, idPrefix: "offer_" });
 
   // Only used once the offers have loaded (see below).
   const current = discounts?.find((d) => d.active) ?? discounts?.[0] ?? null;
   const shown = current ?? STANDARD_OFFER;
+  const mode = picked ?? (isStandardOffer(shown) ? "own" : "keep");
 
   const submit = form.handleSubmit(async () => {
     if (mode === "keep") {
@@ -66,7 +59,7 @@ export default function DiscountStep() {
     } else {
       const fields = checkOffer(draft, !current);
       if (Object.keys(fields).length > 0) throw ApiError.validation(fields);
-      const offer = { ...draft, description: draft.description.trim(), code: draft.code.trim(), active: true };
+      const offer = { ...draft, ...offerInput(draft.description), code: draft.code.trim(), active: true };
       if (current) {
         const { code, ...rest } = offer;
         // A blank code keeps the current one.
@@ -95,7 +88,13 @@ export default function DiscountStep() {
           <p className="font-body font-semibold text-[14px] text-red-700">We couldn&apos;t load your current offer.</p>
           {error && <p className="font-body text-[13px] text-red-700">{error}</p>}
         </div>
-        <StepActions label="Try again" busy={loading} busyLabel="Loading…" secondary={{ label: "Skip for now", href: nextHref }} backHref={backHref} />
+        <StepActions
+          label="Try again"
+          busy={loading}
+          busyLabel="Loading…"
+          secondary={{ label: "Skip for now", href: nextHref }}
+          backHref={backHref}
+        />
       </form>
     );
   }
@@ -104,16 +103,9 @@ export default function DiscountStep() {
     <form onSubmit={submit} className="flex flex-col gap-5" noValidate>
       <ErrorSummary {...form.summary} />
 
-      <div className="rounded-[12px] border border-[#9ca889] bg-[#f0f5ee] px-5 py-4 flex flex-col gap-1">
-        <p className="font-display font-bold text-[18px] text-[#2c4a34]">{shown.description}</p>
-        <p className="font-body text-[13px] text-[#596155]">
-          {isStandard(shown) ? "Our standard welcome offer" : "Your current offer"}
-        </p>
-      </div>
-
       <fieldset className="flex flex-col gap-3">
         <legend className="sr-only">Your offer</legend>
-        {(["keep", "own"] as const).map((value) => (
+        {(["own", "keep"] as const).map((value) => (
           <label key={value} className="flex items-center gap-3 font-body text-[14px] text-[#423926] cursor-pointer">
             <input
               type="radio"
@@ -123,7 +115,7 @@ export default function DiscountStep() {
               onChange={() => setMode(value)}
               className="w-5 h-5 accent-[#2c4a34]"
             />
-            {value === "keep" ? "Keep this offer" : "Write my own"}
+            {value === "own" ? "Write my own" : `Keep "${shown.description}"`}
           </label>
         ))}
       </fieldset>

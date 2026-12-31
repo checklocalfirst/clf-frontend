@@ -18,7 +18,7 @@ const FIELDS = {
   password: { label: "Password", id: "join_password" },
 };
 
-/** Where "Log in instead" goes: back here afterwards, which resumes at the plan step. */
+/** Where "Log in instead" goes: back here afterwards, which opens the plan step until they've paid. */
 const LOGIN_HREF = `/login?next=${encodeURIComponent("/signup?type=business")}`;
 
 /** A ✓ line under a field once its value is valid, showing exactly what will be saved. */
@@ -38,7 +38,6 @@ export default function AccountStep({
   taken,
   retypePassword,
   onContinue,
-  onBack,
 }: {
   values: JoinValues;
   onChange: (patch: Partial<JoinValues>) => void;
@@ -47,7 +46,6 @@ export default function AccountStep({
   /** The details came back from a draft without the password. */
   retypePassword: boolean;
   onContinue: () => void;
-  onBack: () => void;
 }) {
   const form = useFormSubmit({ fields: FIELDS });
   // A taken email or phone is marked on its field until it's changed.
@@ -103,31 +101,35 @@ export default function AccountStep({
           onChange={(e) => onChange({ last_name: e.target.value })}
         />
       </div>
-      <FormField
-        label="Email"
-        {...form.field("email")}
-        error={takenError("email")}
-        type="email"
-        autoComplete="email"
-        hint={confirmation(values.email, normalizeEmail, (v) => `You'll sign in with ${v}`)}
-        value={values.email}
-        onChange={(e) => onChange({ email: e.target.value })}
-        normalize={normalizeEmail}
-        onNormalize={(email) => onChange({ email })}
-      />
-      <FormField
-        label="Mobile phone"
-        {...form.field("phone")}
-        error={takenError("phone")}
-        type="tel"
-        autoComplete="tel"
-        placeholder="(775) 555-0142"
-        hint={confirmation(values.phone, normalizePhoneForDisplay, (v) => `Saves as ${v}`)}
-        value={values.phone}
-        onChange={(e) => onChange({ phone: e.target.value })}
-        normalize={normalizePhoneForDisplay}
-        onNormalize={(phone) => onChange({ phone })}
-      />
+      <div className="flex flex-col sm:flex-row gap-4">
+        <FormField
+          label="Email"
+          {...form.field("email")}
+          className="flex-1"
+          error={takenError("email")}
+          type="email"
+          autoComplete="email"
+          hint={confirmation(values.email, normalizeEmail, (v) => `You'll sign in with ${v}`)}
+          value={values.email}
+          onChange={(e) => onChange({ email: e.target.value })}
+          normalize={normalizeEmail}
+          onNormalize={(email) => onChange({ email })}
+        />
+        <FormField
+          label="Mobile phone"
+          {...form.field("phone")}
+          className="flex-1"
+          error={takenError("phone")}
+          type="tel"
+          autoComplete="tel"
+          placeholder="(775) 555-0142"
+          hint={confirmation(values.phone, normalizePhoneForDisplay, (v) => `Saves as ${v}`)}
+          value={values.phone}
+          onChange={(e) => onChange({ phone: e.target.value })}
+          normalize={normalizePhoneForDisplay}
+          onNormalize={(phone) => onChange({ phone })}
+        />
+      </div>
       <FormField
         label="Create a password"
         {...form.field("password")}
@@ -138,7 +140,7 @@ export default function AccountStep({
         onChange={(e) => onChange({ password: e.target.value })}
       />
 
-      <StepActions label="Continue" secondary={{ label: "Back", onClick: onBack }} />
+      <StepActions label="Continue" />
     </form>
   );
 }
