@@ -117,7 +117,8 @@ const SECTIONS: { heading: string; body: React.ReactNode }[] = [
         We use your browser&apos;s local storage to keep you signed in between visits. This
         isn&apos;t a third-party tracking cookie — it stores your session on your own device so you
         don&apos;t have to log in on every page. We also note there when you last looked at the site,
-        so one visit isn&apos;t counted twice. That time stays on your device.
+        so one visit isn&apos;t counted twice, and which businesses the home page showed you first,
+        so you see different ones next time. Both stay on your device.
       </p>
     ),
   },
