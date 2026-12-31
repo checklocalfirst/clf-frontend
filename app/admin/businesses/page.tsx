@@ -15,6 +15,7 @@ import { placeLine } from "@/lib/listing/address";
 import DataTable, { type Column } from "@/components/dashboard/DataTable";
 import Pager from "@/components/dashboard/Pager";
 import PremiumCheckinPanel from "@/components/admin/PremiumCheckinPanel";
+import PremiumMark from "@/components/admin/PremiumMark";
 
 const STATUS_BADGE: Record<BusinessStatus, string> = {
   pending: "bg-[#faf6e9] text-[#8a6d1f] border-[#e0c56b]",
@@ -107,12 +108,15 @@ function AdminBusinessesList() {
       key: "name",
       header: "Name",
       render: (b) => (
-        <Link
-          href={`/admin/businesses/${b.id}`}
-          className="font-display font-bold text-[13px] text-[#253022] hover:underline"
-        >
-          {b.name}
-        </Link>
+        <>
+          <Link
+            href={`/admin/businesses/${b.id}`}
+            className="font-display font-bold text-[13px] text-[#253022] hover:underline"
+          >
+            {b.name}
+          </Link>
+          <PremiumMark id={b.id} />
+        </>
       ),
     },
     {

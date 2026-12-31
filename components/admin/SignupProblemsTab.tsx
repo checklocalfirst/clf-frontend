@@ -10,6 +10,7 @@ import {
   type SignupProblem,
   type SignupProblemGroup,
 } from "@/lib/admin/signupProblems";
+import PremiumMark from "@/components/admin/PremiumMark";
 import OutreachPanel from "./OutreachPanel";
 import TimeAgo from "./TimeAgo";
 import { RowCheckbox, SelectAllCheckbox, useSelection } from "./useSelection";
@@ -67,9 +68,12 @@ function baseColumns(rows: readonly SignupProblem[]): Column<SignupProblem>[] {
       header: "Account",
       render: (row) =>
         row.business ? (
-          <Link href={`/admin/businesses/${row.business.id}`} className="text-[#2c4a34] underline">
-            {row.business.name}
-          </Link>
+          <>
+            <Link href={`/admin/businesses/${row.business.id}`} className="text-[#2c4a34] underline">
+              {row.business.name}
+            </Link>
+            <PremiumMark id={row.business.id} />
+          </>
         ) : (
           <span className="text-[#596155]">{row.user_id ? "Account, no business" : "No account"}</span>
         ),

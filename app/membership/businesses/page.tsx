@@ -40,7 +40,8 @@ const COPY = {
   jump: "Choose your plan",
   problemHeading: "The Billionaires Will Be Fine Without This Sale",
   problem:
-    "People buy from them because it's convenient. Nobody told them you're ten minutes away and a whole lot more interesting. We will.",
+    "People buy from them because it's convenient. Nobody told them you're ten minutes away and a whole lot more interesting.",
+  problemAnswer: "We will.",
   benefitsHeading: ["You've Poured Everything Into Your Business.", "People Should Know About It."],
   neighborsHeading: "You'd Be in Good Company",
   neighbors: "Some of Reno's favorite businesses, already on Check Local First.",
@@ -65,25 +66,25 @@ const LISTING_ALT = "The Nest's listing on Check Local First, with its logo, add
 const BENEFITS: readonly PhotoStory[] = [
   {
     heading: "Be Someone They Know by Name",
-    body: "We used to know the butcher, the baker and the candlestick maker. Now we know the sound of the delivery truck. People miss you. They just haven't met you yet.",
+    body: "We used to know the butcher, the baker and the candlestick maker. Now we know the sound of the delivery truck. People miss you, but they don't even know it because they've forgotten what it's like to have real relationships with people in their community.",
     photo: { src: "/membership/little-lupine-owners.jpg", alt: "The two women behind Little Lupine Bakery at their market table", focus: "50% 58%" },
     business: { name: "Little Lupine Bakery", slug: "little-lupine-bakery" },
   },
   {
     heading: "Be There When They Need You",
-    body: "Right now, somebody in Reno is looking for exactly what you do. They can't choose you if they can't find you. Let's fix that.",
+    body: "Right now, somebody in Reno is looking for exactly what you do. They can't choose you if you're buried on page 13, behind all the Amazon, Walmart and Temu listings. Let's fix that.",
     photo: { src: "/membership/sierra-water-gardens-shop.jpg", alt: "Plants and pots filling the shop at Sierra Water Gardens" },
     business: { name: "Sierra Water Gardens", slug: "sierra-water" },
   },
   {
     heading: "Be Their Plan for Saturday",
-    body: "The best Saturdays don't come in a cardboard box. They start with \"let's go see that little shop.\" Offer our members a discount to give them that extra little nudge.",
+    body: "The best Saturdays don't come in a cardboard box. They start with \"let's go see that little shop\" and end with a fun new treasure, a great cup of coffee and an unexpected new friend.",
     photo: { src: "/membership/waste-less-shop-inside.jpg", alt: "Refill bottles and dried flowers on a long wood table at The Waste Less Shop", focus: "40% 50%" },
     business: { name: "The Waste Less Shop", slug: "the-waste-less-shop" },
   },
   {
     heading: "Be More Than a Shopping Cart",
-    body: "Nobody ever hugged an online shopping cart. You stayed up late getting it right, and you put intention and love into it. Let people see the face and the story behind it.",
+    body: "Nobody ever hugged an online shopping cart. You stayed up late getting your product just right, and you put intention and love into it. Let people see the face and the story behind it.",
     photo: { src: "/membership/radish-hotel.jpg", alt: "The two owners of The Radish Hotel smiling behind their market table", focus: "50% 32%" },
     business: { name: "The Radish Hotel", slug: "the-radish-hotel" },
   },
@@ -99,7 +100,7 @@ const NEIGHBORS: readonly PhotoCard[] = [
 // Tessa's note for this page (Dec 30 2026), polished at Tessa's request. It's signed by
 // Tessa, so show Tessa any new wording before it goes live.
 const FOUNDER_WORDS = [
-  "I started Check Local First because I kept watching my friends close their doors. These are amazing, hardworking small business owners, and big box stores and Amazon were taking everything they'd built. Their income, their life's work, gone.",
+  "I started Check Local First because I kept watching my friends close their doors. These are amazing, hardworking small business owners, and big box stores and Amazon were taking everything they'd built. Their income, their life's work, the thing they were so passionate about, gone.",
   "I don't want to live in a world where our only option is cheap junk that falls apart in a month. So I did what small business owners do: I got creative. I dreamed up Check Local First and then I built it, in hopes that it would be the antidote to whatever a few billionaires are spoon-feeding us.",
   "Change starts with one person and ripples outward. That's how a movement begins. Join us.",
 ];
@@ -184,6 +185,7 @@ export default async function BusinessMembershipPage() {
         <Section tone="bg-forest">
           <SectionHeading light title={COPY.problemHeading}>
             {COPY.problem}
+            <strong className="block mt-4 font-bold">{COPY.problemAnswer}</strong>
           </SectionHeading>
         </Section>
 

@@ -5,6 +5,7 @@ import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import SidebarNav, { type NavLink } from "@/components/dashboard/SidebarNav";
 import { NeedsAttentionProvider, useAdminNavCounts } from "@/components/admin/NeedsAttentionProvider";
+import { PremiumProvider } from "@/components/admin/PremiumMark";
 import { useAuth } from "@/lib/auth";
 import { TEAM_HOME } from "@/lib/accountAreas";
 import { LOCAL_FEED_ON } from "@/lib/feed/posts";
@@ -45,14 +46,18 @@ export default function AdminShell({ children }: { children: ReactNode }) {
   const { user } = useAuth();
   if (user?.accountType === "team") {
     return (
-      <Frame title="Team" links={TEAM_LINKS}>
-        {children}
-      </Frame>
+      <PremiumProvider>
+        <Frame title="Team" links={TEAM_LINKS}>
+          {children}
+        </Frame>
+      </PremiumProvider>
     );
   }
   return (
     <NeedsAttentionProvider>
-      <AdminFrame>{children}</AdminFrame>
+      <PremiumProvider>
+        <AdminFrame>{children}</AdminFrame>
+      </PremiumProvider>
     </NeedsAttentionProvider>
   );
 }
