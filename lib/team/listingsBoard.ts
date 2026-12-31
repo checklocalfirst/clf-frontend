@@ -27,7 +27,7 @@ export interface BoardListing {
   /** To-dos only the owner can give: photos, their own story, a real discount. Required first. */
   need_from_owner: BoardTodo[];
   /** The newest contact, logged by the team or emailed by the website. Missing from older APIs. */
-  last_contact?: { channel: ContactChannel; at: string; source: "team" | "website" } | null;
+  last_contact?: LastContact | null;
   contact_count?: number;
   /** The business's public Instagram link, for a quick DM. */
   instagram_url?: string | null;
@@ -75,6 +75,17 @@ export const CHANNEL_LABELS: Record<ContactChannel, string> = {
   in_person: "In person",
   other: "Other",
 };
+
+/** A business's newest contact: logged by the team, or an email the website sent. */
+export interface LastContact {
+  channel: ContactChannel;
+  at: string;
+  source: "team" | "website";
+}
+
+export function lastContactLabel(last: LastContact): string {
+  return last.source === "website" ? "Website email" : CHANNEL_LABELS[last.channel];
+}
 
 export interface ContactEntry {
   /** Set for team entries (so they can be removed); null for an email the website sent. */

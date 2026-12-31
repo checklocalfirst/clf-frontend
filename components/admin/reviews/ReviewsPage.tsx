@@ -426,6 +426,7 @@ export default function ReviewsPage({ initialType = "all" }: { initialType?: Rev
                       error={itemErrors[key] ?? null}
                       notice={changedSince.get(key) ?? null}
                       disabled={form.submitting}
+                      canRewrite={queue?.can_rewrite}
                     />
                   </div>
                 );

@@ -5,6 +5,7 @@
  * fetches it once for the whole admin area.
  */
 import { apiFetch } from "../api";
+import type { LastContact } from "../team/listingsBoard";
 
 export interface IncompleteListing {
   business_id: number;
@@ -20,6 +21,8 @@ export interface IncompleteListing {
   /** Completeness item keys (`basics`, `category`, …) or labels. */
   missing: string[];
   last_reminder_at: string | null;
+  /** The newest contact of any kind. Missing from older APIs. */
+  last_contact?: LastContact | null;
 }
 
 export interface NeverSignedIn {

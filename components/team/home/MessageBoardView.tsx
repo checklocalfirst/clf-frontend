@@ -6,7 +6,7 @@ import ConfirmDialog from "@/components/dashboard/ConfirmDialog";
 import FormField from "@/components/FormField";
 import ErrorSummary from "@/components/ErrorSummary";
 import { linkClass, primaryButton, secondaryButton, sectionTitle } from "@/components/team/social/shared";
-import { inlineParts } from "@/lib/team/guide";
+import Words from "@/components/team/Words";
 import {
   addReply,
   editMessage,
@@ -257,24 +257,5 @@ function ReplyForm({ id, title, act, onClose }: { id: number; title: string; act
         </button>
       </div>
     </form>
-  );
-}
-
-/** A message's words, with its line breaks, **bold** and [links](https://…). */
-function Words({ text }: { text: string }) {
-  return (
-    <p className="font-body text-[15px] leading-relaxed whitespace-pre-wrap break-words text-[#423926]">
-      {inlineParts(text).map((part, index) =>
-        part.href ? (
-          <a key={index} href={part.href} target="_blank" rel="noopener noreferrer" className={linkClass}>
-            {part.text}
-          </a>
-        ) : part.bold ? (
-          <strong key={index}>{part.text}</strong>
-        ) : (
-          part.text
-        ),
-      )}
-    </p>
   );
 }

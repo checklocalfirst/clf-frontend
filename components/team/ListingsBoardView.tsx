@@ -106,9 +106,6 @@ function AdminTabs({ active, onChange }: { active: BoardTab; onChange: (id: stri
       <div className="flex flex-col gap-10">
         <section className="flex flex-col gap-3">
           <h3 className="font-display font-bold text-[18px] text-[#423926]">Unfinished listings</h3>
-          <p className="font-body text-[13px] text-[#596155]">
-            Check the board&apos;s contact history first so nobody gets a reminder twice.
-          </p>
           <IncompleteListingsTab rows={data.incomplete} onSent={needs.refetch} />
         </section>
         <section className="flex flex-col gap-3">
