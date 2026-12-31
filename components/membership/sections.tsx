@@ -168,20 +168,23 @@ export function BoldList({ items }: { items: readonly { title: string; body: str
   );
 }
 
-/** Three steps side by side, in order. */
-export function Steps({ steps }: { steps: readonly { title: string; body: string }[] }) {
+/** Three steps side by side, in order. Without `numbered`, three points in no order. */
+export function Steps({ steps, numbered = true }: { steps: readonly { title: string; body: string }[]; numbered?: boolean }) {
+  const List = numbered ? "ol" : "ul";
   return (
-    <ol className="grid md:grid-cols-3 gap-8 md:gap-10">
+    <List className="grid md:grid-cols-3 gap-8 md:gap-10">
       {steps.map((step, i) => (
         <li key={step.title} className="flex flex-col gap-3 border-t-2 border-forest pt-5">
-          <span aria-hidden="true" className="font-display font-bold text-[28px] leading-none text-terracotta-ink">
-            {i + 1}
-          </span>
+          {numbered && (
+            <span aria-hidden="true" className="font-display font-bold text-[28px] leading-none text-terracotta-ink">
+              {i + 1}
+            </span>
+          )}
           <h3 className="font-display font-bold text-[20px] leading-[1.3] text-brown">{step.title}</h3>
           <p className="font-body text-[16px] md:text-[17px] leading-[1.6] text-brown">{step.body}</p>
         </li>
       ))}
-    </ol>
+    </List>
   );
 }
 

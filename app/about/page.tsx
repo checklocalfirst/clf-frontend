@@ -32,12 +32,12 @@ const COPY = {
   intro: "Friends kept texting me to ask where to buy certain products locally. So I built a place to look.",
   search: "Find something local",
   askHeading: "You Don't Have to Quit Amazon",
-  ask: "(You really should, though.) We get it, it's hard. But hard things start with changing one small habit, and then building on it.",
+  ask: "(You really should, though.) I get it, it's hard. But hard things start with changing one small habit, and then building on it.",
   askAnswer: "So start with this one: Check Local First.",
   storyHeading: "Tessa's Story",
   ownersHeading: "This Is Who Gets Your Money",
   owners: "Not a handful of billionaires. Your neighbors.",
-  stepsHeading: "Here's All We Ask",
+  perksHeading: "You're Going to Like This Better",
   closingHeading: "Call Me a Crazy Optimist",
   closing: "But I believe a lot of the world's problems can be solved by shifting our focus to our local communities. I hope you'll join me.",
   signature: "Tessa Miller, Founder",
@@ -86,10 +86,11 @@ const OWNERS: readonly PhotoCard[] = [
   { title: "The Radish Hotel", slug: "the-radish-hotel", photo: "/membership/radish-hotel.jpg", focus: "50% 32%" },
 ];
 
-const STEPS = [
-  { title: "Look here first", body: "Need something? Search for it here before you order it." },
-  { title: "If we have it, go", body: "Walk in, say hi, and meet the person who made it or picked it out." },
-  { title: "If we don't, no guilt", body: "Buy it wherever you need to. Then check here again next time." },
+// Tessa doesn't want this to feel like asking for anything: it's why you'd want to.
+const PERKS = [
+  { title: "You'll have it today", body: "No tracking number. No waiting around for a truck. You walk out with it in your hand." },
+  { title: "You'll make a friend", body: "The first time, you're a customer. A few visits in, they're asking how your dog is doing." },
+  { title: "You'll feel good about it", body: "Your money went to somebody you've met, in the town you both live in." },
 ];
 
 /** OWNERS whose listing is still public, or all of them when the API can't say. */
@@ -158,8 +159,8 @@ export default async function AboutPage() {
         </Section>
 
         <Section>
-          <SectionHeading title={COPY.stepsHeading} />
-          <Steps steps={STEPS} />
+          <SectionHeading title={COPY.perksHeading} />
+          <Steps numbered={false} steps={PERKS} />
         </Section>
 
         <Section tone="bg-terracotta-ink">
