@@ -17,16 +17,19 @@ import {
   type AdminPhoto,
   type QueuedPhoto,
 } from "@/lib/admin/photos";
-import type { PhotoType } from "@/lib/directory";
-import FileUpload from "@/components/dashboard/FileUpload";
+import { listBusinessDiscounts } from "@/lib/admin/discounts";
+import { isDiscountRunning, type Discount } from "@/lib/business-dashboard";
+import { offeringNames } from "@/lib/listing/offerings";
 import PhotoReviewQueue from "@/components/admin/PhotoReviewQueue";
 import PhotosFromWebsite from "@/components/admin/PhotosFromWebsite";
-import AdminPhotoBoard, { arrangeAdminPhotos } from "@/components/admin/AdminPhotoBoard";
+import AdminListingEditor, { arrangeAdminPhotos, type AddingPhoto } from "@/components/admin/AdminListingEditor";
+import AdminPhotosOffListing from "@/components/admin/AdminPhotosOffListing";
 import { useConfirm } from "@/components/dashboard/ConfirmDialog";
 import { useToast } from "@/components/dashboard/ToastProvider";
 import { ApiError } from "@/lib/api";
 import { compressImageIfNeeded, describePhoto, MAX_UPLOAD_BYTES } from "@/lib/compressImage";
 import { focalColumns, type FocalPoint } from "@/lib/photos/focus";
+import { logoColumns } from "@/lib/photos/logoShape";
 import { photoTypeOfSpot, spotLabel, type PhotoSpot } from "@/lib/photos/model";
 import { reviewsHref } from "@/lib/admin/reviews";
 
@@ -60,37 +63,19 @@ export default function AdminBusinessPhotosPage() {
     refetchPhotos(); // approved photos now have a public URL and a placement
   }
 
-  const [uploading, setUploading] = useState(false);
+  // The offer across the top of the listing, for the preview. It does without if this fails.
+  const { data: discounts } = useApiResource<Discount[]>((t) => listBusinessDiscounts(t, business.id).catch(() => []), [business.id]);
 
-  /** True once the photo is saved, so the form empties itself (no duplicate on a second click). */
-  async function handleUpload(file: File, photoType: PhotoType, displayOrder?: number, timelineSlot?: 1 | 2 | 3): Promise<boolean> {
-    if (!token) return false;
-    setUploading(true);
-    try {
-      // Size, thumbnail and blur preview (null if this browser can't make them).
-      const details = await describePhoto(file);
-      // A new gallery photo goes at the end of the gallery; drag it elsewhere afterwards.
-      const order = displayOrder ?? (photoType === "gallery" ? nextGalleryOrder() : undefined);
-      const photo = await uploadPhoto(token, business.id, file, photoType, order, timelineSlot, details);
-      setPhotos((prev) => [...(prev ?? []), photo]);
-      // A photo already in that spot moved to the gallery (API migration 052): show where it is now.
-      refetchPhotos();
-      toast.success("Photo uploaded.");
-      return true;
-    } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "Upload failed.");
-      return false;
-    } finally {
-      setUploading(false);
-    }
-  }
+  const [uploading, setUploading] = useState(false);
+  /** The photo being uploaded, shown in its place meanwhile. */
+  const [adding, setAdding] = useState<AddingPhoto | null>(null);
 
   /**
-   * Photo files dragged in from the computer onto the board: uploaded into the spot they
-   * were dropped on (one photo; a spot holds one), or into the gallery where they were
-   * dropped. Large photos are shrunk first, as the upload form does.
+   * Photo files dropped on, or picked for, a place on the listing: uploaded into it (one
+   * photo; a spot holds one), or into the gallery, at the end or where they were dropped.
+   * Large photos are shrunk first.
    */
-  async function handleDroppedFiles(files: File[], spot: PhotoSpot, beforeIndex?: number) {
+  async function addFiles(files: File[], spot: PhotoSpot, beforeIndex?: number): Promise<void> {
     if (!token) return;
     const images = files.filter((file) => DROPPABLE_TYPES.includes(file.type));
     if (images.length === 0) {
@@ -105,15 +90,21 @@ export default function AdminBusinessPhotosPage() {
     const added: number[] = [];
     try {
       for (const original of single ? images.slice(0, 1) : images) {
+        let url: string | null = null;
         try {
           const file = original.size > MAX_UPLOAD_BYTES ? await compressImageIfNeeded(original) : original;
           const details = await describePhoto(file);
+          url = URL.createObjectURL(file);
+          setAdding({ spot, url, width: details?.width ?? null, height: details?.height ?? null });
           const order = photo_type === "gallery" ? nextGalleryOrder() + added.length : undefined;
           const photo = await uploadPhoto(token, business.id, file, photo_type, order, timeline_slot ?? undefined, details);
           added.push(photo.id);
           setPhotos((prev) => [...(prev ?? []), photo]);
         } catch (err) {
           toast.error(`${original.name}: ${err instanceof ApiError || err instanceof Error ? err.message : "upload failed."}`);
+        } finally {
+          setAdding(null);
+          if (url) URL.revokeObjectURL(url);
         }
       }
       if (added.length === 0) return;
@@ -169,10 +160,13 @@ export default function AdminBusinessPhotosPage() {
   /** Saves where the listing's frames center a photo. Throws on failure so the Adjust window stays open. */
   async function handleFocus(photo: AdminPhoto, point: FocalPoint | null) {
     if (!token) return;
+    const logo = photo.photo_type === "logo";
     try {
-      const updated = await updatePhoto(token, photo.id, focalColumns(point));
+      const updated = await updatePhoto(token, photo.id, logo ? logoColumns(point) : focalColumns(point));
       setPhotos((prev) => (prev ?? []).map((p) => (p.id === photo.id ? { ...p, ...updated } : p)));
-      toast.success(point ? "Saved. The listing now shows this part of the photo." : "Saved. The photo is centered again.");
+      toast.success(
+        logo ? "Saved. The listing now shows the logo this way." : point ? "Saved. The listing now shows this part of the photo." : "Saved. The photo is centered again."
+      );
     } catch (err) {
       toast.error(err instanceof ApiError ? err.message : "Couldn't save. Try again.");
       throw err;
@@ -233,8 +227,17 @@ export default function AdminBusinessPhotosPage() {
   }
 
   return (
-    <div className="flex flex-col gap-6 max-w-[720px]">
-      <h3 className="font-display font-bold text-[18px] text-[#423926]">Photos</h3>
+    <div className="flex flex-col gap-6">
+      <div>
+        <h3 className="font-display font-bold text-[18px] text-[#423926]">Photos</h3>
+        <p className="font-body text-[13px] text-[#596155]">
+          This is the listing. Drop each photo right where it goes, or{" "}
+          <a href="#from-website-heading" className="font-semibold text-[#2c4a34] underline">
+            add photos from a website
+          </a>
+          .
+        </p>
+      </div>
 
       {(inReview.length > 0 || reviewedHere) && (
         <section aria-labelledby="in-review-heading" className="flex flex-col gap-3">
@@ -260,6 +263,25 @@ export default function AdminBusinessPhotosPage() {
         <p className="font-body text-[13px] text-amber-800">Couldn&apos;t load photos waiting for review: {queueError}</p>
       )}
 
+      {loading && !photos && <p className="font-body text-[14px] text-[#596155]">Loading photos…</p>}
+      {error && <p className="font-body text-[14px] text-red-600">{error}</p>}
+      {photos && (
+        <AdminListingEditor
+          listing={business}
+          offerings={offeringNames(business.services)}
+          discount={discounts?.find((d) => isDiscountRunning(d)) ?? null}
+          photos={photos}
+          adding={adding}
+          uploading={uploading}
+          onMoveToSpot={handleTypeChange}
+          onReorder={handleReorder}
+          onFocus={handleFocus}
+          onHide={(photo) => void handleApproveToggle(photo, false)}
+          onDelete={handleDelete}
+          onFiles={(files, spot, beforeIndex) => void addFiles(files, spot, beforeIndex)}
+        />
+      )}
+
       <PhotosFromWebsite
         token={token}
         businessId={business.id}
@@ -273,25 +295,8 @@ export default function AdminBusinessPhotosPage() {
         }}
       />
 
-      <FileUpload
-        onUpload={handleUpload}
-        uploading={uploading}
-        existingPhotos={(photos ?? []).filter((photo) => adminPhotoStatus(photo) === "approved")}
-      />
-
-      {loading && <p className="font-body text-[14px] text-[#596155]">Loading photos…</p>}
-      {error && <p className="font-body text-[14px] text-red-600">{error}</p>}
-
       {photos && (
-        <AdminPhotoBoard
-          photos={photos}
-          onMoveToSpot={handleTypeChange}
-          onReorder={handleReorder}
-          onFocus={handleFocus}
-          onApproveToggle={handleApproveToggle}
-          onDelete={handleDelete}
-          onFiles={uploading ? undefined : handleDroppedFiles}
-        />
+        <AdminPhotosOffListing photos={photos} onApproveToggle={handleApproveToggle} onDelete={handleDelete} />
       )}
 
       {confirm.dialog}

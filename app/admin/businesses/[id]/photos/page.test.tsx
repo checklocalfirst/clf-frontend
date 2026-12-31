@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 // A business's Photos tab (admin): uploading, moving photos between spots, hiding a live
 // photo, and what the notes under declined or hidden photos say.
+import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { ToastProvider } from "@/components/dashboard/ToastProvider";
@@ -22,9 +23,13 @@ vi.mock("@/lib/auth", () => ({
   // useApiResource follows who is signed in.
   useAuth: () => ({ user: { user_id: "admin-1", access_token: "admin-token" } }),
 }));
-vi.mock("@/components/dashboard/AdminBusinessContext", () => ({ useAdminBusiness: () => ({ business: { id: 12, name: "Juniper Lane" } }) }));
+vi.mock("@/components/dashboard/AdminBusinessContext", () => ({ useAdminBusiness: () => ({ business: { id: 12, name: "Juniper Lane", slug: "juniper", business_tier: "premium", timeline_year_2: 2019, timeline_description_2: "A bigger shop", services: [] } }) }));
 vi.mock("@/lib/compressImage", async (importOriginal) => ({ ...(await importOriginal<object>()), describePhoto: vi.fn().mockResolvedValue(null) }));
 vi.mock("@/lib/admin/photos", async (importOriginal) => ({ ...(await importOriginal<typeof import("@/lib/admin/photos")>()), ...api }));
+vi.mock("@/lib/admin/discounts", () => ({ listBusinessDiscounts: vi.fn().mockResolvedValue([]) }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }), usePathname: () => "/", useSearchParams: () => new URLSearchParams() }));
+// The frame draws into an <iframe>, which jsdom doesn't lay out: here the listing is on the page itself.
+vi.mock("@/components/listing/ListingFrame", () => ({ default: ({ children }: { children: ReactNode }) => <div>{children}</div> }));
 
 function photo(overrides: Partial<AdminPhoto>): AdminPhoto {
   return {
@@ -75,8 +80,10 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
-/** The board's tile for the photo named `name` (its picture's alt text). */
-const tile = (name: string) => screen.getByRole("img", { name }).closest("div.bg-white") as HTMLElement;
+/** A place on the listing. */
+const place = (name: string) => within(screen.getByRole("group", { name }));
+/** Opens a photo's "Adjust, move or delete". */
+const change = (name: string) => fireEvent.click(screen.getByRole("button", { name: new RegExp(`delete: ${name}$`) }));
 const galleryOrder = () =>
   [...screen.getByRole("list", { name: "Gallery, in listing order" }).querySelectorAll("[data-photo-id]")].map((el) => Number(el.getAttribute("data-photo-id")));
 
@@ -86,15 +93,15 @@ function dragData(id: number) {
 }
 
 describe("AdminBusinessPhotosPage", () => {
-  it("lays the photos out like the listing: main photo, gallery in order, owner photo, timeline", () => {
-    const board = ["Main photo", "Gallery (3)", "Owner photo", "Timeline", "Not on the listing (2)"];
-    const headings = screen.getAllByRole("heading", { level: 4 }).map((h) => h.textContent ?? "");
-    expect(headings.filter((heading) => board.includes(heading))).toEqual(board);
-    expect(screen.getByRole("img", { name: "Main photo" })).toBeTruthy();
-    expect(screen.getByRole("img", { name: "Milestone 2 photo" })).toBeTruthy();
+  it("shows the listing with each photo in its place, and a box where one is missing", () => {
+    expect(place("Main photo").getByRole("img", { name: "Main photo" })).toBeTruthy();
+    expect(place("Milestone 2 photo").getByRole("img", { name: "Milestone 2 photo" })).toBeTruthy();
     expect(galleryOrder()).toEqual([6, 5, 7]);
-    // No order number to type in any more.
-    expect(screen.queryByLabelText(/Display Order/)).toBeNull();
+    expect(place("Logo").getByText(/Drag logo here/).textContent).toBe("Drag logo here, or browse");
+    expect(place("Logo").getByLabelText("Choose your logo")).toBeTruthy();
+    // Examples where photos are missing, as owners see them: here the feature photo.
+    expect(place("Feature photo").getByText("Example")).toBeTruthy();
+    expect(screen.getByText("Not on the listing (2)")).toBeTruthy();
   });
 
   it("moves a photo between gallery photos by dragging, and saves the whole order", async () => {
@@ -111,6 +118,8 @@ describe("AdminBusinessPhotosPage", () => {
 
   it("moves a gallery photo with its Earlier and Later buttons too", async () => {
     api.reorderAdminPhotos.mockResolvedValue(PHOTOS);
+    change("Gallery photo 1");
+    change("Gallery photo 2");
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: "Move Gallery photo 2 later" }));
     });
@@ -145,7 +154,8 @@ describe("AdminBusinessPhotosPage", () => {
 
   it("Adjust saves where the frame centers the photo, and Back to the middle clears it", async () => {
     api.updatePhoto.mockResolvedValue(photo({ id: 6, focal_x: 46, focal_y: 50 }));
-    fireEvent.click(within(tile("Gallery photo 1")).getByRole("button", { name: "Adjust Gallery photo 1" }));
+    change("Gallery photo 1");
+    fireEvent.click(screen.getByRole("button", { name: "Adjust Gallery photo 1" }));
     const dialog = screen.getByRole("dialog", { name: "Adjust Gallery photo 1" });
     const frame = within(dialog).getByRole("img", { name: /Gallery photo 1, shown square/ });
     // The arrow moves the photo left, showing more of its right side.
@@ -157,7 +167,7 @@ describe("AdminBusinessPhotosPage", () => {
     expect(api.updatePhoto).toHaveBeenCalledWith("admin-token", 6, { focal_x: 62, focal_y: 50, focal_zoom: null });
     expect(screen.queryByRole("dialog")).toBeNull();
 
-    fireEvent.click(within(tile("Gallery photo 1")).getByRole("button", { name: "Adjust Gallery photo 1" }));
+    fireEvent.click(screen.getByRole("button", { name: "Adjust Gallery photo 1" }));
     const again = screen.getByRole("dialog");
     fireEvent.click(within(again).getByRole("button", { name: "Back to the middle" }));
     await act(async () => {
@@ -168,7 +178,8 @@ describe("AdminBusinessPhotosPage", () => {
 
   it("Adjust zooms in, so even a photo the frame's shape can be moved inside it", async () => {
     api.updatePhoto.mockResolvedValue(photo({ id: 6 }));
-    fireEvent.click(within(tile("Gallery photo 1")).getByRole("button", { name: "Adjust Gallery photo 1" }));
+    change("Gallery photo 1");
+    fireEvent.click(screen.getByRole("button", { name: "Adjust Gallery photo 1" }));
     const dialog = screen.getByRole("dialog", { name: "Adjust Gallery photo 1" });
     fireEvent.change(within(dialog).getByRole("slider", { name: /Zoom/ }), { target: { value: "200" } });
     fireEvent.keyDown(within(dialog).getByRole("img", { name: /Gallery photo 1/ }), { key: "ArrowUp", shiftKey: true });
@@ -215,11 +226,31 @@ describe("AdminBusinessPhotosPage", () => {
     expect(screen.getByText("That isn't a photo this page can use. Drop a JPEG, PNG, WebP or GIF image.")).toBeTruthy();
   });
 
+  it("adds several chosen photos to the gallery, showing each in place while it uploads", async () => {
+    vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:a");
+    vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => {});
+    let finish = () => {};
+    api.uploadPhoto
+      .mockImplementationOnce(() => new Promise((resolve) => (finish = () => resolve(photo({ id: 30 })))))
+      .mockResolvedValueOnce(photo({ id: 31 }));
+    const files = ["a.jpg", "b.jpg"].map((name) => new File([new Uint8Array(10)], name, { type: "image/jpeg" }));
+    await act(async () => {
+      fireEvent.change(screen.getByLabelText("Choose photos"), { target: { files } });
+    });
+    expect(place("Gallery").getByText("Adding…")).toBeTruthy();
+    await act(async () => finish());
+    expect(api.uploadPhoto.mock.calls.map((call) => [(call[2] as File).name, call[3], call[4]])).toEqual([
+      ["a.jpg", "gallery", 3],
+      ["b.jpg", "gallery", 4],
+    ]);
+    expect(screen.queryByText("Adding…")).toBeNull();
+  });
+
   it("asks before hiding a live photo, and only hides it once confirmed", async () => {
     api.approvePhoto.mockResolvedValue(photo({ id: 1, approved: false, status: "rejected" }));
-    const toggle = within(tile("Main photo")).getByRole("switch");
+    change("Main photo");
     await act(async () => {
-      fireEvent.click(toggle);
+      fireEvent.click(screen.getByRole("button", { name: "Hide Main photo" }));
     });
     expect(api.approvePhoto).not.toHaveBeenCalled();
     // The app's in-page confirm (ConfirmDialog), not window.confirm.

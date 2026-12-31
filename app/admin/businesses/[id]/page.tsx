@@ -22,6 +22,7 @@ import type { BusinessHours, BusinessStatus, BusinessTier, DayKey } from "@/lib/
 import { hoursProblemFields, mapFieldErrorsToDays, validateHours } from "@/lib/hours";
 import FormField from "@/components/FormField";
 import OptionalHoursEditor from "@/components/OptionalHoursEditor";
+import { useRefreshPremium } from "@/components/admin/PremiumMark";
 import ReviewedFieldHistory from "@/components/admin/business/ReviewedFieldHistory";
 import ChipGroup from "@/components/listing/ui/ChipGroup";
 import SwitchRow from "@/components/listing/ui/SwitchRow";
@@ -134,6 +135,7 @@ export default function AdminBusinessProfilePage() {
   const token = useToken();
   const router = useRouter();
   const { business, setBusiness, refetch } = useAdminBusiness();
+  const refreshPremium = useRefreshPremium();
   const toast = useToast();
   const confirm = useConfirm();
 
@@ -237,6 +239,7 @@ export default function AdminBusinessProfilePage() {
       await updateBusinessFull(token, business.id, cleaned);
       // Re-read the whole business: a change to reviewed words adds to their history.
       refetch();
+      refreshPremium();
       toast.success("Business updated.");
     } catch (err) {
       // Day-specific hours problems also show on their rows; the summary lists them all.

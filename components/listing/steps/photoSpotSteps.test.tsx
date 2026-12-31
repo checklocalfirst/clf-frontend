@@ -34,6 +34,8 @@ vi.mock("@/lib/compressImage", async (importOriginal) => ({
     details: { width: 2000, height: 1500, thumbnail: null, blurDataUrl: null },
   }),
 }));
+// The live preview draws the whole listing; it has its own tests.
+vi.mock("@/components/photos/OwnerDraftPreview", () => ({ default: () => null }));
 
 afterEach(() => {
   cleanup();

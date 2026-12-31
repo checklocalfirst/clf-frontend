@@ -1,0 +1,36 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+
+/** Where "Search words" in the menu opens. */
+export const SEARCH_WORDS = "/admin/search-misses";
+
+const PAGES = [
+  { label: "Missed searches", href: SEARCH_WORDS },
+  { label: "Synonyms", href: "/admin/search-synonyms" },
+];
+
+/** The top of both search pages: what shoppers couldn't find, and the synonyms that fix it. */
+export default function SearchWordsHeader() {
+  const pathname = usePathname();
+  return (
+    <div className="flex flex-col gap-4">
+      <h2 className="font-display font-bold text-[24px] text-[#423926]">Search words</h2>
+      <nav aria-label="Search words" className="flex gap-1 border-b border-[#dbe0d9]">
+        {PAGES.map(({ label, href }) => (
+          <Link
+            key={href}
+            href={href}
+            aria-current={pathname === href ? "page" : undefined}
+            className={`-mb-px whitespace-nowrap border-b-2 px-4 py-3 font-display font-bold text-[14px] transition-colors ${
+              pathname === href ? "border-[#2c4a34] text-[#253022]" : "border-transparent text-[#596155] hover:text-[#253022]"
+            }`}
+          >
+            {label}
+          </Link>
+        ))}
+      </nav>
+    </div>
+  );
+}

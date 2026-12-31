@@ -530,7 +530,7 @@ describe("ReviewsPage: two photos for one spot", () => {
     await click(ready().getByRole("button", { name: "Save 2 decisions and email owners" }));
 
     expect(mocks.submitReviewBatch).not.toHaveBeenCalled();
-    expect(within(screen.getByRole("status")).getByText(/Two photos of one business are set for the same spot/)).toBeTruthy();
+    expect(within(screen.getByRole("status")).getByText(/Two photos of one business are set for the same location/)).toBeTruthy();
     expect(within(ready().getByRole("listitem", { name: readyPhoto("Counter") })).getByText(/Not saved: Another photo of this business/)).toBeTruthy();
   });
 });

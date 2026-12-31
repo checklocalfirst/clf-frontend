@@ -1,305 +1,308 @@
 import type { Metadata } from "next";
 import Image from "next/image";
+import Link from "next/link";
 import Header from "@/components/Header";
-import SearchBar from "@/components/SearchBar";
 import Footer from "@/components/Footer";
-import FeatureAccordion from "@/components/FeatureAccordion";
 import JoinNowLink from "@/components/JoinNowLink";
+import {
+  BoldList,
+  JumpToPlans,
+  PhotoCards,
+  PhotoStories,
+  PlanCard,
+  PLANS_ID,
+  PRIMARY_BUTTON,
+  SECONDARY_BUTTON,
+  Section,
+  SectionHeading,
+  type PhotoCard,
+  type PhotoStory,
+} from "@/components/membership/sections";
+import { SUPPORT_EMAIL } from "@/components/listing/SupportLink";
+import { formatCents, PLANS } from "@/lib/billing/plans";
+import { getBusinesses } from "@/lib/directory";
 
 export const metadata: Metadata = {
   title: "Business Membership",
   description:
-    "Compare Check Local First's Basic and Premium business membership tiers — directory listing, homepage rotation, featured placement, and more.",
+    "Help Reno shoppers find your business. See what a Check Local First listing looks like, what's in the Basic and Premium plans, and sign up.",
   alternates: { canonical: "/membership/businesses" },
 };
 
-const COMMUNITY_FEATURES = [
-  {
-    label: "Directory Listing",
-    description:
-      "Your business gets a dedicated page on the Check Local First directory, complete with your name, address, hours, photos, and a link to your website — all in one place for locals to find you.",
-  },
-  {
-    label: "Meet the Owner",
-    description:
-      "Introduce yourself with a short bio and photo. People love knowing who they're supporting, and a familiar face turns a listing into a connection.",
-  },
-  {
-    label: "Contact & Hours",
-    description:
-      "Display your phone number, email, social links, and weekly hours so customers can find and reach you easily — no more missed calls from people who couldn't figure out when you're open.",
-  },
-  {
-    label: "Offer Discounts",
-    description:
-      "Incentivize looky loo's to actually visit your shop with a discount of your choice.",
-  },
-  {
-    label: "Track Analytics",
-    description:
-      "View interactions with your local supporters in your business dashboard.",
-  },
-];
+// The neighbors section leaves out a business once its listing is gone (see currentNeighbors).
+export const revalidate = 60;
 
-const PREMIUM_FEATURES = [
-  {
-    label: "Homepage Rotation",
-    description:
-      "Your business appears on the Check Local First homepage, rotating with other premium members. It's the first thing visitors see — before they've even searched for anything.",
-  },
-  {
-    label: "Featured Business Placement",
-    description:
-      "Get highlighted at the top of search results and category pages, putting you in front of shoppers before they scroll past anyone else.",
-  },
-  {
-    label: "Personal Shopper Account",
-    description:
-      "As a premium member you also get a free personal shopper account, so you can discover, save, and support other local businesses as a member of the community yourself.",
-  },
-];
-
-const IMG = {
-  intro: "/farmers1.JPG",
-  reach: "/breadcompany.JPG",
-  owner: "/thenest.jpg",
-  story: "/modestmix.JPG",
-  content: "/sasquatchsnacks.jpg",
-};
-
-const REASONS = [
-  {
-    heading: ["REACH SHOPPERS", "ALREADY LOOKING", "FOR YOU"],
-    body: "No ads or algorithms to compete with. Every visitor to Check Local First came here on purpose, looking to shop local.",
-    photo: IMG.reach,
-    photoRight: true,
-    mobilePhotoPosition: "object-[center_8%]",
-  },
-  {
-    heading: ["LET THEM MEET", "THE PERSON", "BEHIND IT"],
-    body: "People want to know who they're supporting. Your profile puts a face and a story behind the storefront, so customers feel like they're shopping with a neighbor, not a stranger.",
-    photo: IMG.owner,
-    photoRight: false,
-    mobilePhotoPosition: "object-[center_20%]",
-  },
-  {
-    heading: ["TELL YOUR STORY,", "NOT JUST YOUR", "HOURS"],
-    body: "A professional business profile that goes beyond a pin on a map — what makes your business yours, why you started it, and what customers can expect when they walk in.",
-    photo: IMG.story,
-    photoRight: true,
-  },
-  {
-    heading: ["WE'RE STRONGER", "TOGETHER"],
-    body: "Owning a small business can feel overwhelming. Join a community of like-minded business owners who share the goal of lifting each other up to strengthen Reno's local economy.",
-    photo: IMG.content,
-    photoRight: false,
-    mobilePhotoPosition: "object-top",
-  },
-];
-
+// The story, in the order an owner feels it: that's me, that's why, here's what changes,
+// people I respect are in, the founder gets it, it won't eat my day, what does it cost.
 const COPY = {
-  heroHeading: "JOIN RENO'S LOCAL-FIRST MOVEMENT",
-  heroSubheading: "Become part of the community people trust.",
-  introPhotoAlt: "Reno local community",
-  whyHeading: "WHY DO BUSINESSES JOIN?",
-  whySubheading: "A few reasons local business owners say yes.",
-  pricingHeading: "PRICING & PACKAGES",
-  pricingSubheading:
-    "Every membership includes a directory profile. Choose a tier that fits how visible you want your business to be.",
-  pricingCta: "Join Now →",
-  community: {
-    tier: "BASIC",
-  },
-  premium: {
-    tier: "PREMIUM",
-    everythingLine: "Everything in Basic",
-  },
+  heading: "Your Next Regular Doesn't Know You Exist Yet",
+  intro: "Let's introduce you.",
+  jump: "Choose your plan",
+  problemHeading: "The Billionaires Will Be Fine Without This Sale",
+  problem:
+    "People buy from them because it's convenient. Nobody told them you're ten minutes away and a whole lot more interesting.",
+  problemAnswer: "We will.",
+  benefitsHeading: ["You've Poured Everything Into Your Business.", "People Should Know About It."],
+  neighborsHeading: "You'd Be in Good Company",
+  neighbors: "Some of Reno's favorite businesses, already on Check Local First.",
+  founderHeading: "From One Shop Owner to Another",
+  easyHeading: "Sign Up on Your Lunch Break",
+  easy: "This was built by a business owner who knows how precious your time is.",
+  plansHeading: "Choose Your Plan",
+  plans: "Two simple plans. Cancel anytime.",
+  questionsHeading: "Good Questions",
+  visitHeading: "Rather Talk It Through in Person?",
+  visit:
+    "We're all about community and connection. Someone from our team can come sit down with you and walk you through the whole thing.",
+  visitButton: "Set up a visit",
 };
 
-const PRICING_CARDS = {
-  community: {
-    price: "$19.99",
-    tier: COPY.community.tier,
-    features: COMMUNITY_FEATURES,
+/** Asks for a visit by email until our own booking page exists: Picktime offers times nobody is free. */
+const BOOK_A_VISIT_URL = `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent("Can we meet in person?")}`;
+
+const LISTING_ALT = "The Nest's listing on Check Local First, with its logo, address, buttons to call or visit the website, and a big photo of the shop";
+
+// Headings all start with "Be" and stay on one line on a computer (30 characters at most).
+const BENEFITS: readonly PhotoStory[] = [
+  {
+    heading: "Be Someone They Know by Name",
+    body: "We used to know the butcher, the baker and the candlestick maker. Now we know the sound of the delivery truck. People miss you, but they don't even know it because they've forgotten what it's like to have real relationships with people in their community.",
+    photo: { src: "/membership/little-lupine-owners.jpg", alt: "The two women behind Little Lupine Bakery at their market table", focus: "50% 58%" },
+    business: { name: "Little Lupine Bakery", slug: "little-lupine-bakery" },
   },
-  premium: {
-    price: "$49.99",
-    tier: COPY.premium.tier,
-    extraLine: COPY.premium.everythingLine,
-    features: PREMIUM_FEATURES,
+  {
+    heading: "Be There When They Need You",
+    body: "Right now, somebody in Reno is looking for exactly what you do. They can't choose you if you're buried on page 13, behind all the Amazon, Walmart and Temu listings. Let's fix that.",
+    photo: { src: "/membership/sierra-water-gardens-shop.jpg", alt: "Plants and pots filling the shop at Sierra Water Gardens" },
+    business: { name: "Sierra Water Gardens", slug: "sierra-water" },
   },
-};
+  {
+    heading: "Be Their Plan for Saturday",
+    body: "The best Saturdays don't come in a cardboard box. They start with \"let's go see that little shop\" and end with a fun new treasure, a great cup of coffee and an unexpected new friend.",
+    photo: { src: "/membership/waste-less-shop-inside.jpg", alt: "Refill bottles and dried flowers on a long wood table at The Waste Less Shop", focus: "40% 50%" },
+    business: { name: "The Waste Less Shop", slug: "the-waste-less-shop" },
+  },
+  {
+    heading: "Be More Than a Shopping Cart",
+    body: "Nobody ever hugged an online shopping cart. You stayed up late getting your product just right, and you put intention and love into it. Let people see the face and the story behind it.",
+    photo: { src: "/membership/radish-hotel.jpg", alt: "The two owners of The Radish Hotel smiling behind their market table", focus: "50% 32%" },
+    business: { name: "The Radish Hotel", slug: "the-radish-hotel" },
+  },
+];
 
-function PricingCard({
-  bg,
-  price,
-  tier,
-  features,
-  extraLine,
-}: {
-  bg: string;
-  price: string;
-  tier: string;
-  features: { label: string; description: string }[];
-  extraLine?: string;
-}) {
-  return (
-    <div
-      className={`${bg} rounded-[20px] px-7 py-8 flex flex-col gap-5 w-full md:w-[392px]`}
-    >
-      {/* Price row */}
-      <div className="flex items-baseline gap-1 text-[#faf6e9]">
-        <span className="font-body italic font-bold text-[34px] leading-none">{price}</span>
-        <span className="font-body text-[15px]">/ Month</span>
-      </div>
+// Tessa's pick (Dec 2026): the best-known businesses, each shown by a photo of its owner.
+const NEIGHBORS: readonly PhotoCard[] = [
+  { title: "Sierra Water Gardens", slug: "sierra-water", photo: "/membership/sierra-water-gardens.jpg", focus: "38% 50%" },
+  { title: "Black Hole Body Piercing", slug: "black-hole-body-piercing", photo: "/membership/black-hole-body-piercing.jpg", focus: "50% 30%" },
+  { title: "The Waste Less Shop", slug: "the-waste-less-shop", photo: "/membership/waste-less-shop.jpg" },
+];
 
-      {/* Tier name */}
-      <p className="font-display font-bold text-[15px] text-[#faf6e9] uppercase tracking-wide">
-        {tier}
-      </p>
+// Tessa's note for this page (Dec 30 2026), polished at Tessa's request. It's signed by
+// Tessa, so show Tessa any new wording before it goes live.
+const FOUNDER_WORDS = [
+  "I started Check Local First because I kept watching my friends close their doors. These are amazing, hardworking small business owners, and big box stores and Amazon were taking everything they'd built. Their income, their life's work, the thing they were so passionate about, gone.",
+  "I don't want to live in a world where our only option is cheap junk that falls apart in a month. So I did what small business owners do: I got creative. I dreamed up Check Local First and then I built it, in hopes that it would be the antidote to whatever a few billionaires are spoon-feeding us.",
+  "Change starts with one person and ripples outward. That's how a movement begins. Join us.",
+];
 
-      {/* Features — tap one to see what it includes */}
-      <div className="flex flex-col">
-        {extraLine && (
-          <p className="font-body text-[14px] text-[#faf6e9] pb-[14px] border-b border-[rgba(250,246,233,0.35)]">
-            {extraLine}
-          </p>
-        )}
-        <FeatureAccordion
-          features={features}
-          labelColor="text-[#faf6e9]"
-          descColor="text-[rgba(250,246,233,0.8)]"
-          dividerColor="border-[rgba(250,246,233,0.35)]"
-          plusColor="text-[#faf6e9]"
-        />
-      </div>
+const EASY = [
+  {
+    title: "It doesn't have to be polished",
+    body: "Give us the basics in your own words. We can do that part for you.",
+  },
+  {
+    title: "You can be live within a day",
+    body: "Send it in, we'll look it over, and Reno can start finding you.",
+  },
+  {
+    title: "Want a hand? We'll come to you",
+    body: "Ask us about sending someone from our team to take photos and get your listing looking its best.",
+  },
+];
 
-      {/* CTA */}
-      <JoinNowLink audience="business" className="mt-auto bg-[#2c4a34] rounded-full flex items-center justify-center px-7 py-3 text-[#faf6e9] font-body font-semibold text-[15px] hover:bg-[#253022] transition-colors">
-        {COPY.pricingCta}
-      </JoinNowLink>
-    </div>
-  );
+// The same perks, in the same words, as signup's plan step.
+const PREMIUM_PERKS = [
+  { title: "Higher up in search", detail: "You show up higher when people search and browse." },
+  { title: "A spot on our home page", detail: "Premium businesses take turns there, where visitors look first." },
+  { title: "Instagram", detail: "We share your posts on our stories, plus a business spotlight on our feed." },
+  { title: "Your story timeline", detail: "Show how you started and how you've grown, with photos." },
+  { title: "Discounts for you, too", detail: "Use the offers other local businesses give our members." },
+];
+const BASIC_PERKS = [
+  { title: "Your own page", detail: "Your story, photos, hours and links, all in one place." },
+  { title: "Found by locals", detail: "People find you by searching for what you sell or do." },
+  { title: "Meet the Owner", detail: "A photo and a short story, so people know who they're supporting." },
+  { title: "Your own discount", detail: "Give people a reason to come in. You choose the offer." },
+  { title: "See what's working", detail: "Your dashboard shows how people use your listing." },
+];
+
+const QUESTIONS = [
+  {
+    q: "What if I don't have a storefront?",
+    a: "You still belong here. We list home-based, mobile, online, appointment-only and market businesses too. Your listing can link to the local shops that carry your products, and tell people where to find your next pop-up.",
+  },
+  {
+    q: "What do I need to get started?",
+    a: "Just the basics: what you do, when you're open, a little of your story and a handful of good photos. Write it the way you'd say it to a customer, and we can polish it for you.",
+  },
+  {
+    q: "When do I pay?",
+    a: "The day your listing goes live, then once a month. You add your card at sign-up, and nothing is charged before that day.",
+  },
+  {
+    q: "What if I change my mind?",
+    a: "Any time, right from your dashboard. Move up to Premium whenever you like, or switch to Basic starting with your next bill. If you cancel, your listing stays up through the time you've already paid for, then it comes down and we stop charging you.",
+  },
+];
+
+/**
+ * NEIGHBORS whose listing is still public. When the API can't say (it's down, or it's the
+ * test API, which has none of them), all of them.
+ */
+async function currentNeighbors(): Promise<readonly PhotoCard[]> {
+  const live = new Set((await getBusinesses().catch(() => [])).map((b) => b.slug));
+  const current = NEIGHBORS.filter((n) => live.has(n.slug));
+  return current.length > 0 ? current : NEIGHBORS;
 }
 
-export default function BusinessMembershipPage() {
+export default async function BusinessMembershipPage() {
+  const neighbors = await currentNeighbors();
+
   return (
     <>
       <Header />
+      <main>
+        {/* The hook, the way straight to the plans, and what they'd be getting */}
+        <section className="bg-cream-warm px-5 md:px-10 pt-12 md:pt-20 pb-14 md:pb-24">
+          <div className="mx-auto w-full max-w-[1000px] flex flex-col items-center gap-6 text-center">
+            <h1 className="font-display font-bold text-[34px] md:text-[56px] leading-[1.1] tracking-[-1px] text-balance text-brown">{COPY.heading}</h1>
+            <p className="font-body text-[20px] md:text-[24px] leading-[1.5] text-brown">{COPY.intro}</p>
+            <JumpToPlans>{COPY.jump}</JumpToPlans>
+            <ListingPreview />
+          </div>
+        </section>
 
-      {/* ── Search Row ── */}
-      <div className="bg-[#faf6e9] border-b border-[#dbe0d9]">
-        <div className="hidden md:flex items-center justify-center h-[112px] px-[280px]">
-          <SearchBar className="w-[880px]" />
-        </div>
-        <div className="md:hidden flex items-center h-[72px] px-[16px]">
-          <SearchBar className="w-full" />
-        </div>
-      </div>
+        <Section tone="bg-forest">
+          <SectionHeading light title={COPY.problemHeading}>
+            {COPY.problem}
+            <strong className="block mt-4 font-bold">{COPY.problemAnswer}</strong>
+          </SectionHeading>
+        </Section>
 
-      {/* ── Hero ── */}
-      <div className="bg-[#faf6e9] px-[16px] md:px-[64px] pt-[24px] md:pt-[56px] pb-[24px] md:pb-[40px] flex flex-col gap-[24px]">
-        <h1 className="font-display font-bold text-[30px] md:text-[52px] text-[#423926] tracking-[-1px] leading-tight md:leading-none">
-          {COPY.heroHeading}
-        </h1>
-        <p className="font-body text-[20px] text-[#423926]">
-          {COPY.heroSubheading}
-        </p>
-        <div className="hidden md:block bg-[#b7a78c] h-[3px] w-full" />
-      </div>
+        <Section>
+          <SectionHeading title={COPY.benefitsHeading} />
+          <PhotoStories stories={BENEFITS} />
+        </Section>
 
-      {/* ── Intro Photo ── */}
-      <div className="bg-[#faf6e9] px-[16px] md:px-[64px] pb-[48px] md:pb-[64px]">
-        <div className="relative h-[220px] md:h-[360px] bg-[#c9d2cf] rounded-[4px] overflow-hidden">
-          <Image src={IMG.intro} alt={COPY.introPhotoAlt} fill priority sizes="100vw" className="object-cover" />
-        </div>
-      </div>
+        <Section tone="bg-cream-muted">
+          <SectionHeading title={COPY.neighborsHeading}>{COPY.neighbors}</SectionHeading>
+          <PhotoCards portraits cards={neighbors} />
+        </Section>
 
-      {/* ── Why Businesses Join ── */}
-      <section className="bg-[#faf6e9] pb-[48px] md:pb-[64px]">
-        {/* Section header */}
-        <div className="px-[16px] md:px-[64px] pt-[40px] md:pt-[56px] pb-[24px] flex flex-col items-start md:items-center gap-[12px]">
-          <h2 className="font-display font-bold text-[24px] md:text-[40px] text-[#423926]">
-            {COPY.whyHeading}
-          </h2>
-          <p className="font-body text-[20px] text-[#423926]">
-            {COPY.whySubheading}
-          </p>
-        </div>
-
-        {/* Reason splits */}
-        <div className="flex flex-col gap-[40px] md:gap-0 px-[16px] md:px-0">
-          {REASONS.map(({ heading, body, photo, photoRight, mobilePhotoPosition }, i) => (
-            <div key={i}>
-              {/* Mobile: photo → heading → body */}
-              <div className="md:hidden flex flex-col gap-[20px]">
-                <div className="relative h-[220px] rounded-[4px] overflow-hidden bg-[#c9d2cf]">
-                  <Image
-                    src={photo}
-                    alt=""
-                    fill
-                    sizes="100vw"
-                    className={`object-cover ${mobilePhotoPosition ?? ""}`}
-                  />
-                </div>
-                <div className="font-display font-bold text-[22px] text-[#423926] tracking-[-1px]">
-                  {heading.map((line, j) => (
-                    <p key={j} className="leading-tight">
-                      {line}
-                    </p>
-                  ))}
-                </div>
-                <p className="font-body text-[20px] text-[#423926] leading-[1.6]">{body}</p>
-              </div>
-
-              {/* Desktop: text + photo, alternating sides */}
-              <div className="hidden md:flex h-[620px]">
-                {!photoRight && (
-                  <div className="relative w-1/2 h-full bg-[#c9d2cf] overflow-hidden flex-shrink-0">
-                    <Image src={photo} alt="" fill sizes="50vw" className="object-cover" />
-                  </div>
-                )}
-                <div className="flex flex-col gap-[20px] justify-center w-1/2 px-[72px]">
-                  <div className="font-display font-bold text-[40px] text-[#423926] tracking-[-1px]">
-                    {heading.map((line, j) => (
-                      <p key={j} className="leading-tight">
-                        {line}
-                      </p>
-                    ))}
-                  </div>
-                  <p className="font-body text-[20px] text-[#423926] leading-[1.6]">{body}</p>
-                </div>
-                {photoRight && (
-                  <div className="relative w-1/2 h-full bg-[#c9d2cf] overflow-hidden flex-shrink-0">
-                    <Image src={photo} alt="" fill sizes="50vw" className="object-cover" />
-                  </div>
-                )}
-              </div>
+        <Section>
+          <div className="grid md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-8 md:gap-14">
+            <div className="relative aspect-square md:aspect-auto rounded-[12px] overflow-hidden">
+              <Image
+                src="/thenest.jpg"
+                alt="Tessa Miller waving in front of The Nest"
+                fill
+                sizes="(min-width: 768px) 420px, 100vw"
+                className="object-cover"
+                style={{ objectPosition: "50% 45%" }}
+              />
             </div>
-          ))}
-        </div>
-      </section>
+            <div className="flex flex-col gap-5 md:py-4">
+              <h2 className="font-display font-bold text-[28px] md:text-[36px] leading-[1.15] tracking-[-0.5px] text-brown">{COPY.founderHeading}</h2>
+              <blockquote className="flex flex-col gap-4 font-body text-[17px] md:text-[19px] leading-[1.65] text-brown">
+                {FOUNDER_WORDS.map((p) => (
+                  <p key={p}>{p}</p>
+                ))}
+              </blockquote>
+              <p className="font-body text-[16px] text-brown">
+                <strong className="font-bold">Tessa Miller</strong>, founder of Check Local First and owner of The Nest.{" "}
+                <Link href="/about" className="underline hover:text-forest-dark">
+                  Read Tessa&apos;s story
+                </Link>
+              </p>
+            </div>
+          </div>
+        </Section>
 
-      {/* ── Pricing & Packages ── */}
-      <section className="bg-[#faf6e9] px-4 pt-0 pb-12 md:px-[64px] md:pt-[48px] md:pb-[96px]">
-        {/* Heading */}
-        <div className="flex flex-col items-center gap-3 text-center mb-8 md:mb-12">
-          <h2 className="font-display font-bold text-[26px] md:text-[64px] text-[#423926] leading-none">
-            {COPY.pricingHeading}
-          </h2>
-          <p className="font-body text-[15px] md:text-[16px] text-[#423926] max-w-[620px] leading-snug">
-            {COPY.pricingSubheading}
+        <Section tone="bg-cream-muted">
+          <SectionHeading title={COPY.easyHeading}>{COPY.easy}</SectionHeading>
+          <BoldList items={EASY} />
+        </Section>
+
+        {/* Premium first, as in signup */}
+        <Section id={PLANS_ID}>
+          <SectionHeading title={COPY.plansHeading}>{COPY.plans}</SectionHeading>
+          <div className="grid md:grid-cols-2 gap-6 md:gap-8">
+            <PlanCard
+              featured
+              name={PLANS.premium.name}
+              price={formatCents(PLANS.premium.monthlyCents)}
+              pitch="We help you get seen."
+              perks={PREMIUM_PERKS}
+              footnote="And everything in Basic."
+            >
+              <JoinNowLink audience="business" plan="premium" className={PRIMARY_BUTTON}>
+                Sign up for Premium
+              </JoinNowLink>
+            </PlanCard>
+            <PlanCard
+              name={PLANS.basic.name}
+              price={formatCents(PLANS.basic.monthlyCents)}
+              pitch="A full listing people can find."
+              perks={BASIC_PERKS}
+            >
+              <JoinNowLink audience="business" plan="basic" className={SECONDARY_BUTTON}>
+                Sign up for Basic
+              </JoinNowLink>
+            </PlanCard>
+          </div>
+        </Section>
+
+        <Section tone="bg-cream-muted">
+          <SectionHeading title={COPY.questionsHeading} />
+          <dl className="grid md:grid-cols-2 gap-x-16 gap-y-8">
+            {QUESTIONS.map(({ q, a }) => (
+              <div key={q} className="flex flex-col gap-2">
+                <dt className="font-display font-bold text-[18px] md:text-[20px] text-brown">{q}</dt>
+                <dd className="font-body text-[16px] md:text-[17px] leading-[1.6] text-brown">{a}</dd>
+              </div>
+            ))}
+          </dl>
+        </Section>
+
+        <Section>
+          <SectionHeading title={COPY.visitHeading}>{COPY.visit}</SectionHeading>
+          <p className="mt-8 text-center">
+            <a href={BOOK_A_VISIT_URL} className={PRIMARY_BUTTON}>
+              {COPY.visitButton}
+            </a>
           </p>
-        </div>
-
-        {/* Cards */}
-        <div className="flex flex-col gap-4 md:flex-row md:gap-7 md:justify-center">
-          <PricingCard bg="bg-[#9ca889]" {...PRICING_CARDS.community} />
-          <PricingCard bg="bg-terracotta-ink" {...PRICING_CARDS.premium} />
-        </div>
-      </section>
-
+        </Section>
+      </main>
       <Footer />
     </>
+  );
+}
+
+/** A real listing (The Nest's) as it looks on a computer and a phone; just the phone on phones. */
+function ListingPreview() {
+  return (
+    <div className="relative w-full mt-6 md:mt-8">
+      <div className="hidden md:block mx-6 mb-10 rounded-[14px] overflow-hidden border border-warm-gray shadow-[0_20px_50px_rgba(37,48,34,0.18)]">
+        <div aria-hidden="true" className="flex gap-2 bg-warm-gray px-4 py-3">
+          <span className="size-[10px] rounded-full bg-cream-warm" />
+          <span className="size-[10px] rounded-full bg-cream-warm" />
+          <span className="size-[10px] rounded-full bg-cream-warm" />
+        </div>
+        <Image src="/membership/listing-desktop.jpg" alt={LISTING_ALT} width={1920} height={1448} preload sizes="(min-width: 1080px) 950px, 90vw" className="block w-full h-auto" />
+      </div>
+      <div className="mx-auto w-[250px] md:absolute md:right-0 md:bottom-0 md:w-[210px] rounded-[28px] border-[7px] border-forest-dark bg-forest-dark overflow-hidden shadow-[0_16px_36px_rgba(37,48,34,0.3)]">
+        <Image src="/membership/listing-phone.jpg" alt="The same listing on a phone" width={780} height={1600} sizes="250px" className="block w-full h-auto rounded-[20px]" />
+      </div>
+    </div>
   );
 }

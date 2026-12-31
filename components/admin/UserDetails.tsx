@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ACCOUNT_TYPE_LABELS, type AdminUserDetail } from "@/lib/admin/users";
 import { formatDate } from "@/lib/dates";
 import { formatPhone } from "@/lib/normalize";
+import PremiumMark from "@/components/admin/PremiumMark";
 
 const linkClass = "text-[#2c4a34] underline hover:text-[#253022]";
 
@@ -36,6 +37,7 @@ export default function UserDetails({ user }: { user: AdminUserDetail }) {
                   <Link href={`/admin/businesses/${business.id}`} className={linkClass}>
                     {business.name}
                   </Link>
+                  <PremiumMark id={business.id} />
                 </span>
               ))}
             </>

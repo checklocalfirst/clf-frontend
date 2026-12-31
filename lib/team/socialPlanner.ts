@@ -7,6 +7,7 @@
  * touches the viewer's time zone. The rules (two business features a week, the standard
  * week, caption advice) come from the CLF social media guide.
  */
+import type { ReelVideo } from "./socialVideo";
 import { apiFetch } from "../api";
 import { BUSINESS_TIME_ZONE } from "../hours";
 
@@ -43,6 +44,17 @@ export interface SocialPost {
   instagram_posted_at: string | null;
   /** That post's own picture, which it shows in place of listing photos. */
   cover_url: string | null;
+  /** A reel's uploaded video. Cleared away a day after it's up. */
+  video: ReelVideo | null;
+  /** While scheduled: it goes up by itself at its time, instead of by hand. */
+  auto_post: boolean;
+  /** It's going up right now. */
+  publishing: boolean;
+  /** Why it didn't go up. It waits for a person. */
+  publish_problem: string | null;
+  /** Something to finish by hand after it went up. */
+  publish_note: string | null;
+  facebook_url: string | null;
   /** Sent back with every change, so nobody overwrites or approves words they haven't seen. */
   version: number;
   created_by: string | null;
@@ -79,6 +91,8 @@ export interface PostInput {
   caption: string | null;
   photo_ids: number[];
   media_link: string | null;
+  video_path: string | null;
+  video_seconds: number | null;
 }
 
 /* ── Labels ───────────────────────────────────────────────────────────── */
@@ -119,11 +133,31 @@ export function listPosts(token: string, from: string, to: string): Promise<Soci
   return apiFetch<SocialPost[]>(`/team/social/posts?from=${from}&to=${to}`, { token });
 }
 
+/** Whether scheduled posts go up by themselves. "practice" does everything except send them. */
+export type PostingMode = "off" | "practice" | "live";
+
+export async function getPostingMode(token: string): Promise<PostingMode> {
+  return (await apiFetch<{ mode: PostingMode }>("/team/social/posting", { token })).mode;
+}
+
+/** Formats that can go up by themselves. Stories are posted by hand. */
+export const canAutoPost = ({ format }: Pick<SocialPost, "format">): boolean => format !== "story";
+
+/** True once a post set to go up by itself should be on its way. */
+export function isGoingUp(post: SocialPost, clock: string): boolean {
+  return post.status === "scheduled" && post.auto_post && !post.publish_problem && (post.publishing || `${post.post_date} ${post.post_time}` <= clock);
+}
+
+const RENO_CLOCK = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Los_Angeles", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+
+/** Reno's clock now, "2026-12-22 09:05", to compare with a post's day and time. */
+export const renoClock = (now = new Date()): string => RENO_CLOCK.format(now).replace(", ", " ");
+
 export function getPost(token: string, id: number): Promise<SocialPost> {
   return apiFetch<SocialPost>(`/team/social/posts/${id}`, { token });
 }
 
-/** Live businesses in the order they're due a feature: Premium first, evened out by the API. */
+/** Live businesses in the order they're due a feature, evened out by the API. Only Premium members get posts and stories. */
 export function listSocialBusinesses(token: string): Promise<SocialBusiness[]> {
   return apiFetch<SocialBusiness[]>("/team/social/businesses", { token });
 }
@@ -160,10 +194,13 @@ export function updatePost(token: string, id: number, version: number, input: Po
   return apiFetch<SocialPost>(`/team/social/posts/${id}`, { method: "PUT", token, body: JSON.stringify({ ...input, version }) });
 }
 
+/** Goes with a step: Tessa's note, a posted link, or `auto` to have a scheduled post go up by itself. */
+export type StepExtra = { note?: string; posted_url?: string; auto?: "at_time" | "now" };
+
 export function setPostStatus(
   token: string,
   id: number,
-  input: { status: PostStatus; version: number; note?: string; posted_url?: string }
+  input: { status: PostStatus; version: number } & StepExtra
 ): Promise<SocialPost> {
   return apiFetch<SocialPost>(`/team/social/posts/${id}/status`, { method: "PUT", token, body: JSON.stringify(input) });
 }
@@ -250,7 +287,7 @@ export const formatWeek = (monday: string) => `${formatShort(monday)} to ${forma
 
 /* ── The week ─────────────────────────────────────────────────────────── */
 
-/** Tessa's rule: feature at least this many local businesses every week. */
+/** Tessa's rule: feature at least this many Premium members every week. */
 export const FEATURES_PER_WEEK = 2;
 
 /** The businesses featured in a week, each once. Stories don't count (the guide's rule). */

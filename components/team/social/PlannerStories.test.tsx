@@ -38,7 +38,8 @@ describe("PlannerStories", () => {
     expect(screen.getByRole("status").textContent).toContain("0 stories today");
     expect(screen.getByRole("link", { name: "@shop1" }).getAttribute("href")).toBe("https://www.instagram.com/shop1/");
     expect(screen.getByText(/No Instagram link on their listing: Fig Cafe\./)).toBeTruthy();
-    expect(screen.getByText("Need more? Basic members (1)")).toBeTruthy();
+    // On Basic: never reshared, and not a place to make a story about.
+    expect(screen.queryByText("Oak Yoga")).toBeNull();
 
     mocks.listStories.mockResolvedValue([{ id: 9, story_date: today, kind: "reshare", business_id: 1, post_id: null }]);
     fireEvent.click(screen.getByRole("checkbox", { name: "Elm Books: on our story today" }));
@@ -49,6 +50,29 @@ describe("PlannerStories", () => {
     await waitFor(() => expect(mocks.removeStory).toHaveBeenCalledWith("token", 9));
   });
 
+  it("finds a business by name, past the first ten", async () => {
+    const many = Array.from({ length: 12 }, (_, index) => shop(index + 1, `Shop ${String(index + 1).padStart(2, "0")}`));
+    render(<PlannerStories month="2026-12" businesses={[...many, shop(20, "Zed's Café"), shop(21, "Fig Cafe", { instagram_url: null })]} businessesError={null} reloadBusinesses={vi.fn()} />);
+    const search = await screen.findByLabelText("Find a business");
+    expect(screen.queryByRole("checkbox", { name: "Zed's Café: on our story today" })).toBeNull();
+
+    fireEvent.change(search, { target: { value: "zeds cafe" } });
+    expect(screen.getByRole("checkbox", { name: "Zed's Café: on our story today" })).toBeTruthy();
+    expect(screen.queryByRole("checkbox", { name: "Shop 01: on our story today" })).toBeNull();
+    expect(screen.queryByRole("button", { name: /Show all/ })).toBeNull();
+
+    fireEvent.change(search, { target: { value: "fig" } });
+    expect(screen.getByText(/No Instagram link on their listing: Fig Cafe\./)).toBeTruthy();
+    expect(screen.queryByText(/No Premium member has that name/)).toBeNull();
+
+    fireEvent.change(search, { target: { value: "nobody" } });
+    expect(screen.getByText(/No Premium member has that name/)).toBeTruthy();
+
+    fireEvent.change(search, { target: { value: "" } });
+    expect(screen.getByRole("checkbox", { name: "Shop 01: on our story today" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Show all 13" })).toBeTruthy();
+  });
+
   it("offers today's own posts and counts out and about ones", async () => {
     const post = { id: 5, post_date: today, format: "carousel", platforms: ["instagram"], title: "Elm Books spotlight", status: "posted", photos: [], cover_url: null };
     mocks.listPosts.mockResolvedValue([post, { ...post, id: 6, title: "An idea", post_date: null }]);
@@ -57,12 +81,12 @@ describe("PlannerStories", () => {
     await waitFor(() => expect(mocks.logStory).toHaveBeenCalledWith("token", { kind: "own_post", post_id: 5 }));
     expect(screen.queryByText("An idea")).toBeNull();
 
-    mocks.listStories.mockResolvedValue([{ id: 10, story_date: today, kind: "out_and_about", business_id: 3, post_id: null }]);
-    fireEvent.change(screen.getByLabelText("Where were you?"), { target: { value: "3" } });
+    mocks.listStories.mockResolvedValue([{ id: 10, story_date: today, kind: "out_and_about", business_id: 1, post_id: null }]);
+    fireEvent.change(screen.getByLabelText("Where were you?"), { target: { value: "1" } });
     await waitFor(() => expect(screen.getByRole<HTMLButtonElement>("button", { name: "Count this story" }).disabled).toBe(false));
     fireEvent.click(screen.getByRole("button", { name: "Count this story" }));
-    await waitFor(() => expect(mocks.logStory).toHaveBeenCalledWith("token", { kind: "out_and_about", business_id: 3 }));
-    expect(within(screen.getByRole("region", { name: "3. Out and about" })).getByRole("button", { name: "Remove the story from Oak Yoga" })).toBeTruthy();
+    await waitFor(() => expect(mocks.logStory).toHaveBeenCalledWith("token", { kind: "out_and_about", business_id: 1 }));
+    expect(within(screen.getByRole("region", { name: "3. Out and about" })).getByRole("button", { name: "Remove the story from Elm Books" })).toBeTruthy();
   });
 
   it("says so when a tick doesn't save", async () => {

@@ -2,7 +2,8 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { ApiError } from "@/lib/api";
-import type { SocialBusiness, SocialPost } from "@/lib/team/socialPlanner";
+import type { PostingMode, SocialBusiness, SocialPost } from "@/lib/team/socialPlanner";
+import { VideoError } from "@/lib/team/socialVideo";
 import PostEditor from "./PostEditor";
 
 const mocks = vi.hoisted(() => ({
@@ -13,10 +14,15 @@ const mocks = vi.hoisted(() => ({
   createPost: vi.fn(),
   updatePost: vi.fn(),
   setPostStatus: vi.fn(),
+  uploadReelVideo: vi.fn(),
 }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ replace: mocks.replace }) }));
 vi.mock("@/lib/auth", () => ({ useToken: () => "token", useAuth: () => ({ user: { accountType: mocks.accountType } }) }));
 vi.mock("@/components/dashboard/ToastProvider", () => ({ useToast: () => ({ success: mocks.success, error: mocks.error }) }));
+vi.mock("@/lib/team/socialVideo", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/team/socialVideo")>()),
+  uploadReelVideo: mocks.uploadReelVideo,
+}));
 vi.mock("@/lib/team/socialPlanner", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/team/socialPlanner")>()),
   createPost: mocks.createPost,
@@ -34,7 +40,7 @@ const shop: SocialBusiness = {
   description: "Second-hand books and a reading nook.",
   about_owner: null,
   instagram_url: null,
-  premium: false,
+  premium: true,
   last_featured: null,
   features: 0,
   photos: [11, 12].map((id) => ({ id, url: `/p${id}.webp`, thumb: `/p${id}.webp`, type: "gallery" })),
@@ -58,12 +64,18 @@ const saved: SocialPost = {
   grid_order: 1,
   instagram_posted_at: null,
   cover_url: null,
+  video: null,
+  auto_post: false,
+  publishing: false,
+  publish_problem: null,
+  publish_note: null,
+  facebook_url: null,
   version: 3,
   created_by: "Caitlin",
 };
 
-const open = (post: SocialPost | null, onSaved = vi.fn()) => {
-  render(<PostEditor post={post} businesses={[shop]} month="2026-12" onSaved={post ? onSaved : undefined} />);
+const open = (post: SocialPost | null, onSaved = vi.fn(), posting: PostingMode = "off") => {
+  render(<PostEditor post={post} posting={posting} businesses={[shop]} month="2026-12" onSaved={post ? onSaved : undefined} />);
   return onSaved;
 };
 const press = (name: string) => fireEvent.click(screen.getByRole("button", { name }));
@@ -103,6 +115,20 @@ describe("PostEditor", () => {
     fireEvent.change(screen.getByLabelText("Business"), { target: { value: "1" } });
     fireEvent.change(screen.getByLabelText("What it's about"), { target: { value: "welcome" } });
     expect(caption().value).toBe("My words.");
+  });
+
+  it("offers Premium members only, and says so when a planned post's business moved to Basic", () => {
+    const basic = { ...shop, id: 2, name: "Quiet Desk", premium: false };
+    const view = render(<PostEditor post={null} start={{ post_date: null, post_time: null, kind: "spotlight", format: "carousel", business_id: 2 }} businesses={[shop, basic]} month="2026-12" />);
+    const picker = screen.getByLabelText("Business") as HTMLSelectElement;
+    expect([...picker.options].map(({ text }) => text)).toEqual(["Choose a business", "Elm Books"]);
+    expect(picker.value).toBe("");
+    expect(caption().value).toBe("");
+    view.unmount();
+
+    render(<PostEditor post={saved} businesses={[{ ...shop, premium: false }]} month="2026-12" onSaved={vi.fn()} />);
+    expect(screen.getByText(/Elm Books is on Basic now/)).toBeTruthy();
+    expect(screen.getByRole("option", { name: "Elm Books (on Basic)" })).toBeTruthy();
   });
 
   it("taps hashtags in and out, up to Instagram's 5", () => {
@@ -170,5 +196,96 @@ describe("PostEditor", () => {
     open({ ...saved, status: "posted", posted_url: "https://www.instagram.com/p/abc/" });
     expect(caption().closest("fieldset")?.disabled).toBe(true);
     expect(screen.getByRole("link", { name: "See the post" }).getAttribute("href")).toBe("https://www.instagram.com/p/abc/");
+  });
+
+  describe("posting by itself", () => {
+    const planned: SocialPost = { ...saved, status: "approved", post_date: "2099-12-29" };
+    const auto = (post: SocialPost, posting: PostingMode = "live") => open(post, vi.fn(), posting);
+
+    it("isn't offered until it's connected, or for a story", () => {
+      auto(planned, "off");
+      expect(screen.queryByRole("button", { name: "Schedule it" })).toBeNull();
+      cleanup();
+      auto({ ...planned, format: "story" });
+      expect(screen.queryByRole("button", { name: "Schedule it" })).toBeNull();
+      expect(screen.getByRole("button", { name: "Mark as posted" })).toBeTruthy();
+    });
+
+    it("schedules an approved post, and lets a scheduled one come off again", async () => {
+      mocks.setPostStatus.mockResolvedValue({ ...planned, status: "scheduled", auto_post: true });
+      auto(planned);
+      press("Schedule it");
+      await waitFor(() => expect(mocks.setPostStatus).toHaveBeenCalledWith("token", 5, { status: "scheduled", version: 3, auto: "at_time" }));
+      cleanup();
+      auto({ ...planned, status: "scheduled", auto_post: true });
+      expect(screen.getByText(/It goes up by itself on Instagram, .* at 9/)).toBeTruthy();
+      expect(screen.queryByRole("button", { name: "Schedule it" })).toBeNull();
+      press("Take it off the schedule");
+      await waitFor(() => expect(mocks.setPostStatus).toHaveBeenLastCalledWith("token", 5, { status: "approved", version: 3 }));
+    });
+
+    it("lets Tessa approve and schedule in one tap", async () => {
+      mocks.accountType = "admin";
+      mocks.setPostStatus.mockResolvedValueOnce({ ...planned, version: 4 }).mockResolvedValueOnce({ ...planned, status: "scheduled", auto_post: true, version: 5 });
+      auto({ ...planned, status: "ready" });
+      press("Approve and schedule");
+      await waitFor(() => expect(mocks.setPostStatus.mock.calls.map(([, , input]) => input)).toEqual([
+        { status: "approved", version: 3 },
+        { status: "scheduled", version: 4, auto: "at_time" },
+      ]));
+    });
+
+    it("asks before posting now", async () => {
+      mocks.setPostStatus.mockResolvedValue({ ...planned, status: "scheduled", auto_post: true });
+      auto(planned);
+      press("Post it now");
+      expect(mocks.setPostStatus).not.toHaveBeenCalled();
+      const [, confirmButton] = screen.getAllByRole("button", { name: "Post it now", hidden: true });
+      fireEvent.click(confirmButton);
+      await waitFor(() => expect(mocks.setPostStatus).toHaveBeenCalledWith("token", 5, { status: "scheduled", version: 3, auto: "now" }));
+    });
+
+    it("says why a post didn't go up, and to look first when it may be up", () => {
+      auto({ ...planned, status: "scheduled", auto_post: true, publish_problem: "Meta didn't answer. It may be up, so look before you try again." });
+      expect(screen.getByRole("alert").textContent).toContain("Meta didn't answer.");
+      press("Try again now");
+      expect(screen.getByText("Did you check Instagram?")).toBeTruthy();
+    });
+
+    it("locks a post while it goes up, and says when it's only practice", () => {
+      auto({ ...planned, status: "scheduled", auto_post: true, publishing: true });
+      expect(screen.getByRole("status").textContent).toContain("going up now");
+      expect(caption().closest("fieldset")?.disabled).toBe(true);
+      expect(screen.queryByRole("button", { name: "Post it now" })).toBeNull();
+      cleanup();
+      auto(planned, "practice");
+      expect(screen.getByText("Practice mode.")).toBeTruthy();
+    });
+
+    it("uploads a reel's video, saves it with the post, and schedules it", async () => {
+      const video = { path: "a.mp4", url: "blob:a", seconds: 31.2 };
+      const upload = Promise.withResolvers<typeof video>();
+      mocks.uploadReelVideo.mockReturnValue(upload.promise);
+      mocks.updatePost.mockResolvedValue({ ...planned, format: "reel", video, version: 4 });
+      const reel: SocialPost = { ...planned, status: "draft", format: "reel", photos: [] };
+      auto(reel);
+      fireEvent.change(screen.getByLabelText("Choose a video"), { target: { files: [new File(["x"], "reel.mp4", { type: "video/mp4" })] } });
+      expect(screen.getByRole("status").textContent).toContain("Uploading");
+      expect((screen.getByRole("button", { name: "Send to Tessa" }) as HTMLButtonElement).disabled).toBe(true);
+      upload.resolve(video);
+      expect(await screen.findByText("31 seconds long")).toBeTruthy();
+      press("Save draft");
+      await waitFor(() => expect(mocks.updatePost).toHaveBeenCalledWith("token", 5, 3, expect.objectContaining({ video_path: "a.mp4", video_seconds: 31.2 })));
+      cleanup();
+      auto({ ...reel, status: "approved", video });
+      expect(screen.getByRole("button", { name: "Schedule it" })).toBeTruthy();
+    });
+
+    it("says why a video can't be used", async () => {
+      mocks.uploadReelVideo.mockRejectedValue(new VideoError("This video is 80 MB."));
+      auto({ ...planned, format: "reel" });
+      fireEvent.change(screen.getByLabelText("Choose a video"), { target: { files: [new File(["x"], "reel.mp4", { type: "video/mp4" })] } });
+      expect((await screen.findByRole("alert")).textContent).toBe("This video is 80 MB.");
+    });
   });
 });

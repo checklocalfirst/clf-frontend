@@ -165,7 +165,7 @@ export interface EnrichedBusiness extends Business {
   isNew: boolean;
 }
 
-export type PhotoType = "listing" | "owner" | "gallery" | "timeline" | "feature";
+export type PhotoType = "listing" | "owner" | "gallery" | "timeline" | "feature" | "logo";
 
 export interface Photo {
   id: number;
@@ -203,9 +203,9 @@ export function getBusinessPhotos(slug: string): Promise<Photo[]> {
   return apiFetch<Photo[]>(`/businesses/${encodeURIComponent(slug)}/photos`, publicBusinessRead(slug));
 }
 
-/** The main ("listing") photo, else the first in display order: the rule the API uses too. */
+/** The main ("listing") photo, else the first in display order, never the logo: the rule the API uses too. */
 export function choosePrimaryPhoto(photos: Photo[]): CardPhoto | null {
-  const approved = photos.filter((p) => p.approved).sort((a, b) => a.display_order - b.display_order);
+  const approved = photos.filter((p) => p.approved && p.photo_type !== "logo").sort((a, b) => a.display_order - b.display_order);
   const chosen = approved.find((p) => p.photo_type === "listing") ?? approved[0];
   return chosen ? toCardPhoto(chosen) : null;
 }

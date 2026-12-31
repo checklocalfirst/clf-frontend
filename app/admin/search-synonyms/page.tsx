@@ -9,6 +9,7 @@ import {
   deleteSearchSynonym,
   type SearchSynonym,
 } from "@/lib/admin/synonyms";
+import SearchWordsHeader from "@/components/admin/SearchWordsHeader";
 import FormField from "@/components/FormField";
 import { useConfirm } from "@/components/dashboard/ConfirmDialog";
 import { useToast } from "@/components/dashboard/ToastProvider";
@@ -68,8 +69,8 @@ export default function AdminSearchSynonymsPage({
 
   return (
     <div className="flex flex-col gap-6 max-w-[560px]">
-      <div className="flex flex-col gap-2">
-        <h2 className="font-display font-bold text-[24px] text-[#423926]">Search synonyms</h2>
+      <SearchWordsHeader />
+      <div>
         <p className="font-body text-[13px] text-[#596155]">
           Each pair works in both directions: adding &ldquo;chili crunch&rdquo; &harr; &ldquo;chili crisp&rdquo; means a
           search for either one also finds businesses that list the other. You only need to add a pair once.

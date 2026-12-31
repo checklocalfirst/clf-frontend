@@ -10,6 +10,7 @@ import type { AdminStockist, CarriedBrandsData, ShopOption, StockistInput, Stock
 import FormField from "@/components/FormField";
 import { useToast } from "@/components/dashboard/ToastProvider";
 import { ApiError } from "@/lib/api";
+import PremiumMark from "@/components/admin/PremiumMark";
 
 /** One row being edited. `key` keeps React's rows steady while they move. */
 interface Row extends StockistInput {
@@ -337,6 +338,7 @@ export function BrandsSoldAtThisShop({
                   <li key={id} className="flex items-center justify-between gap-3 border border-[#dbe0d9] rounded-[10px] px-4 py-2">
                     <span className="font-body text-[14px] text-[#423926]">
                       {brand?.name ?? `Business #${id}`}
+                      <PremiumMark id={id} />
                       {brand && brand.status !== "approved" && <span className="text-[#7a6a4d]"> (not live yet, so it isn&apos;t shown until it goes live)</span>}
                     </span>
                     <button type="button" className={smallBtn} onClick={() => setIds((xs) => xs && xs.filter((x) => x !== id))}>

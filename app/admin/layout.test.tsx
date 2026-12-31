@@ -3,6 +3,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render, screen } from "@testing-library/react";
 import AdminLayout from "./layout";
 
+vi.mock("next/font/google", () => ({ IBM_Plex_Sans: () => ({ variable: "font" }) }));
+
 // Every admin page, the Reviews page included, renders inside this layout.
 const auth = vi.hoisted(() => ({ user: null as { accountType: string } | null, replace: vi.fn(), pathname: "/admin/reviews" }));
 vi.mock("@/lib/auth", () => ({

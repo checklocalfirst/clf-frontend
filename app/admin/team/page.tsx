@@ -25,6 +25,11 @@ const PARTS: Part[] = [
     about: "Plan posts and reels, line up a business feature for most days, and draft captions for Tessa to approve.",
     href: "/admin/team/social",
   },
+  {
+    title: "Appointments",
+    about: "Owners who booked a visit with us, and your own hours and days off.",
+    href: "/admin/team/appointments",
+  },
   { title: "Money", about: "Members paying now, money in this month, and when each free Premium ends. Straight from Stripe.", adminsOnly: true },
   { title: "How-tos", about: "The training pack and step-by-step guides in one place." },
 ];
@@ -86,7 +91,7 @@ export default function TeamHomePage() {
           <p className="font-body text-[14px] text-[#596155]">
             Ask them to make an ordinary account on the website first. Then find them in{" "}
             <Link href="/admin/users" className="text-[#2c4a34] underline hover:text-[#253022]">
-              Users
+              People
             </Link>
             , open their name, and choose Team. Team accounts see only this page, not owners&apos; private details,
             money, or the rest of the admin area.

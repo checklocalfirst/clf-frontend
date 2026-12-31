@@ -9,6 +9,7 @@ import { notifyAdminCountsChanged } from "@/lib/admin/needsAttention";
 import { submitPhotoReview, type QueuedPhoto, type ReviewOutcome } from "@/lib/admin/photos";
 import { isSingleSpot, spotKey, spotLabel } from "@/lib/photos/model";
 import { useFormSubmit, type FieldSpec } from "@/lib/useFormSubmit";
+import PremiumMark from "@/components/admin/PremiumMark";
 import PhotoReviewCard, { draftToDecision, type DecisionDraft } from "./PhotoReviewCard";
 
 export const NOTE_REQUIRED = "Write a note so the owner knows what to change.";
@@ -49,7 +50,7 @@ export function placementConflicts(photos: readonly QueuedPhoto[], drafts: Recor
     if (ids.length < 2) continue;
     const label = spotLabel(drafts[ids[0]].spot).toLowerCase();
     for (const id of ids) {
-      warnings.set(id, `Another photo of this business is also set as the ${label}. Only one photo can be the ${label}: choose another spot for one of them.`);
+      warnings.set(id, `Another photo of this business is also set as the ${label}. Only one photo can be the ${label}: choose another location for one of them.`);
     }
   }
   return warnings;
@@ -227,6 +228,7 @@ export default function PhotoReviewQueue({
             <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
               <h3 id={`review-business-${business.id}`} className="font-display text-[18px] font-bold text-[#423926]">
                 {business.name} ({list.length})
+                <PremiumMark id={business.id} />
               </h3>
               <Link
                 href={`/admin/businesses/${business.id}/photos`}

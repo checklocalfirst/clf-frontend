@@ -12,6 +12,9 @@ import { linkClass, LoadError, PLANNER_PATH, PlannerHeader, plannerHref, seconda
 
 const TURNS_SHOWN = 10;
 
+/** Only letters and numbers count, so "brucatos" finds "Brucato's". */
+const plain = (text: string) => text.toLowerCase().normalize("NFD").replace(/[^\p{L}\p{N}]/gu, "");
+
 /** Today's stories: whose posts to reshare, our own posts to share, and the count. */
 export default function PlannerStories({ month, businesses, businessesError, reloadBusinesses }: { month: string; businesses: SocialBusiness[] | null; businessesError: string | null; reloadBusinesses: () => void }) {
   const today = todayInReno();
@@ -22,6 +25,7 @@ export default function PlannerStories({ month, businesses, businessesError, rel
   const [saving, setSaving] = useState(false);
   const [all, setAll] = useState(false);
   const [place, setPlace] = useState("");
+  const [search, setSearch] = useState("");
 
   async function change(action: (signedIn: string) => Promise<void>) {
     if (!token || saving) return;
@@ -63,10 +67,13 @@ export default function PlannerStories({ month, businesses, businessesError, rel
 
   const done = stories.filter(({ story_date }) => story_date === today);
   const nameOf = new Map(businesses.map(({ id, name }) => [id, name.trim()]));
-  const turns = reshareTurns(businesses, stories, today);
-  const premium = turns.filter(({ business }) => business.premium);
-  const basic = turns.filter(({ business }) => !business.premium);
-  const noInstagram = businesses.filter(({ id, premium }) => premium && !turns.some(({ business }) => business.id === id));
+  // Stories are part of Premium: Basic members' posts are never reshared.
+  const premium = businesses.filter((business) => business.premium);
+  const turns = reshareTurns(premium, stories, today);
+  const noInstagram = premium.filter(({ id }) => !turns.some(({ business }) => business.id === id));
+  const wanted = plain(search);
+  const found = wanted ? turns.filter(({ business, handle }) => plain(business.name).includes(wanted) || plain(handle).includes(wanted)) : null;
+  const foundWithoutInstagram = wanted ? noInstagram.filter(({ name }) => plain(name).includes(wanted)) : noInstagram;
   const ourPosts = posts.data?.filter((post) => post.post_date === today && post.format !== "story" && post.platforms.includes("instagram")) ?? [];
   const outAndAbout = done.filter(({ kind }) => kind === "out_and_about");
 
@@ -150,20 +157,19 @@ export default function PlannerStories({ month, businesses, businessesError, rel
             tag them and add a few words. Nothing worth sharing? Skip to the next one.
           </p>
         </div>
-        <ul className="flex flex-col gap-2">{(all ? premium : premium.slice(0, TURNS_SHOWN)).map(turnRow)}</ul>
-        {premium.length > TURNS_SHOWN && (
+        <label className="flex max-w-[360px] flex-col gap-1 font-body font-semibold text-[13px] text-[#423926]">
+          Find a business
+          <input type="search" value={search} onChange={(event) => setSearch(event.target.value)} className="h-[44px] rounded-[8px] border border-[#9ca889] bg-white px-3 font-normal text-[14px]" />
+        </label>
+        {found?.length === 0 && foundWithoutInstagram.length === 0 && <p className="font-body text-[14px] text-[#596155]">No Premium member has that name. Check the spelling, or try part of the name.</p>}
+        <ul className="flex flex-col gap-2">{(found ?? (all ? turns : turns.slice(0, TURNS_SHOWN))).map(turnRow)}</ul>
+        {!found && turns.length > TURNS_SHOWN && (
           <button type="button" onClick={() => setAll((value) => !value)} className={`${linkClass} w-fit cursor-pointer font-body text-[14px]`}>
-            {all ? "Show fewer" : `Show all ${premium.length}`}
+            {all ? "Show fewer" : `Show all ${turns.length}`}
           </button>
         )}
-        {noInstagram.length > 0 && (
-          <p className="font-body text-[14px] text-[#596155]">No Instagram link on their listing: {noInstagram.map(({ name }) => name.trim()).join(", ")}.</p>
-        )}
-        {basic.length > 0 && (
-          <details>
-            <summary className="cursor-pointer font-body font-semibold text-[14px] text-[#2c4a34]">Need more? Basic members ({basic.length})</summary>
-            <ul className="flex flex-col gap-2 pt-2">{basic.map(turnRow)}</ul>
-          </details>
+        {foundWithoutInstagram.length > 0 && (
+          <p className="font-body text-[14px] text-[#596155]">No Instagram link on their listing: {foundWithoutInstagram.map(({ name }) => name.trim()).join(", ")}.</p>
         )}
       </section>
 
@@ -173,7 +179,7 @@ export default function PlannerStories({ month, businesses, businessesError, rel
             3. Out and about
           </h3>
           <p className="font-body text-[14px] text-[#596155]">
-            Stopping by a local shop anyway? Film a few seconds of it. “I needed laundry detergent, so I came to The Waste Less Shop”
+            Stopping by a Premium member&apos;s shop anyway? Film a few seconds of it. “I needed laundry detergent, so I came to The Waste Less Shop”
             is all it takes.
           </p>
         </div>
@@ -191,7 +197,7 @@ export default function PlannerStories({ month, businesses, businessesError, rel
             Where were you?
             <select value={place} onChange={(event) => setPlace(event.target.value)} className="h-[44px] w-[280px] max-w-full rounded-[8px] border border-[#9ca889] bg-white px-3 font-normal text-[14px]">
               <option value="">Somewhere else in Reno</option>
-              {[...businesses]
+              {[...premium]
                 .sort((a, b) => a.name.trim().localeCompare(b.name.trim()))
                 .map(({ id, name }) => (
                   <option key={id} value={id}>
