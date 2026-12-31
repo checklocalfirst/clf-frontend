@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { stockistHref, type Stockist } from "@/lib/listing/stockists";
+import { clfFirst, stockistHref, type Stockist } from "@/lib/listing/stockists";
 
 /** The box shows this many places; more get a "See all" link down to the cards. */
 const MAX_SHOWN = 4;
@@ -11,15 +11,6 @@ const linkCls = "underline underline-offset-[3px] text-terracotta-ink hover:text
 function Place({ stockist }: { stockist: Stockist }) {
   const target = stockistHref(stockist);
   if (!target) return <span className="text-[rgba(66,57,38,0.8)]">{stockist.name}</span>;
-  if (target.external) {
-    return (
-      <a href={target.href} target="_blank" rel="noopener noreferrer" className={linkCls}>
-        {stockist.name}
-        <span aria-hidden="true"> ↗</span>
-        <span className="sr-only"> (opens their website)</span>
-      </a>
-    );
-  }
   return (
     <Link href={target.href} className={linkCls}>
       {stockist.name}
@@ -31,8 +22,8 @@ function Place({ stockist }: { stockist: Stockist }) {
 /**
  * "Find us at": the local shops that carry this business, near the top of the listing, where a
  * storefront's address would be (Tessa, Dec 2026). A business that also has its own address
- * says "Also find us at". Each shop links to its CLF listing, or its website when it isn't on
- * CLF, and a note says where and when (a market's address and hours). The full list is the "Where to find us" line further down.
+ * says "Also find us at". Shops on CLF come first and link to their listing; other places follow
+ * as plain names (Tessa, Dec 31 2026), and a note says where and when (a market's address and hours). The full list is the "Where to find us" line further down.
  */
 export default function FindUsAt({
   stockists,
@@ -46,7 +37,7 @@ export default function FindUsAt({
   className?: string;
 }) {
   if (stockists.length === 0) return null;
-  const shown = stockists.slice(0, MAX_SHOWN);
+  const shown = clfFirst(stockists).slice(0, MAX_SHOWN);
   const more = stockists.length - shown.length;
   return (
     <section
