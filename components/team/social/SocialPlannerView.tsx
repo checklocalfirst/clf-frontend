@@ -116,7 +116,7 @@ function newPostFrom(params: URLSearchParams): NewPost {
     post_date: isDay(day) ? day : null,
     post_time: isDay(day) && time && /^\d\d:\d\d$/.test(time) ? time : null,
     kind: kind && Object.hasOwn(KIND_LABELS, kind) ? (kind as PostKind) : "spotlight",
-    format: format && Object.hasOwn(FORMAT_LABELS, format) ? (format as PostFormat) : "carousel",
+    format: format && Object.hasOwn(FORMAT_LABELS, format) ? (format as PostFormat) : "undecided",
     business_id: Number.isInteger(business) && business > 0 ? business : null,
   };
 }
