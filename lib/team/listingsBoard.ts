@@ -48,6 +48,12 @@ export const STAGES: { stage: BoardStage; title: string; about: string }[] = [
   { stage: "not_paid", title: "Not paid yet", about: "Signed up but hasn't paid. Nobody works on these until they do." },
 ];
 
+/** The stage to open the board on: the first with listings to act on. Only admins act on "Ready for Tessa". */
+export function firstStage(groups: Record<BoardStage, readonly BoardListing[]>, isAdmin: boolean): BoardStage {
+  const order: BoardStage[] = isAdmin ? ["ready", "needs_work", "live"] : ["needs_work", "ready", "live"];
+  return order.find((stage) => groups[stage].length > 0) ?? "needs_work";
+}
+
 /** The board's listings grouped by stage, in STAGES order. */
 export function groupByStage(listings: readonly BoardListing[]): Record<BoardStage, BoardListing[]> {
   const groups: Record<BoardStage, BoardListing[]> = { ready: [], needs_work: [], live: [], not_paid: [] };
