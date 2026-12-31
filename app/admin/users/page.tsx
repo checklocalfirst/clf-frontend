@@ -32,6 +32,10 @@ export default function AdminUsersPage() {
   return (
     <div className="flex flex-col gap-6">
       <h2 className="font-display font-bold text-[24px] text-[#423926]">People</h2>
+      <p className="font-body text-[14px] text-[#596155] max-w-[720px]">
+        To give someone team access, ask them to make an ordinary account on the website first. Then open their name here
+        and choose Team. They&apos;ll see only the team pages, not owners&apos; private details, money or the rest of admin.
+      </p>
       {loading && <p className="font-body text-[14px] text-[#596155]">Loading people…</p>}
       {error && <p className="font-body text-[14px] text-red-600">{error}</p>}
       {data && (
