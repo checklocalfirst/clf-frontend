@@ -33,7 +33,7 @@ const COPY = {
   search: "Find something local",
   askHeading: "You Don't Have to Quit Amazon",
   ask: "(You really should, though.) We get it, it's hard. But hard things start with changing one small habit, and then building on it.",
-  askAnswer: "So start with this one: check local first.",
+  askAnswer: "So start with this one: Check Local First.",
   storyHeading: "Tessa's Story",
   ownersHeading: "This Is Who Gets Your Money",
   owners: "Not a handful of billionaires. Your neighbors.",
