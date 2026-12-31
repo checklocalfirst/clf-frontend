@@ -6,7 +6,6 @@ vi.mock("@/components/Header", () => ({ default: () => null }));
 describe("currentLink", () => {
   it("marks the page's own link", () => {
     expect(currentLink("/admin")).toBe("/admin");
-    expect(currentLink("/admin/team")).toBe("/admin/team");
     expect(currentLink("/admin/team/social")).toBe("/admin/team/social");
   });
 

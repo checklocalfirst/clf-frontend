@@ -8,7 +8,7 @@ import { useToast } from "@/components/dashboard/ToastProvider";
 
 const LEVELS: { value: AccessLevel; label: string; about: string }[] = [
   { value: "user", label: "Member", about: "An ordinary account: favorites and their membership." },
-  { value: "team", label: "Team", about: "Staff and interns: Team home only. No owners' private details, no money." },
+  { value: "team", label: "Team", about: "Staff and interns: the team pages only. No owners' private details, no money." },
   { value: "admin", label: "Admin", about: "Everything, including users, money and the live site." },
 ];
 

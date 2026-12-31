@@ -238,7 +238,7 @@ function Month({
   turns: Map<string, SocialBusiness>;
   href: (query: string) => string;
 }) {
-  const columns = "grid grid-cols-7 md:grid-cols-[repeat(7,minmax(0,1fr))_72px]";
+  const columns = "grid grid-cols-7 md:grid-cols-[repeat(7,minmax(0,1fr))_104px]";
   const days = weeks.flatMap(weekDays);
   const on = (day: string) => posts.filter((post) => post.post_date === day);
   const listed = days.filter((day) => day.startsWith(month) && (on(day).length > 0 || suggestedSlot(day, posts, today)));

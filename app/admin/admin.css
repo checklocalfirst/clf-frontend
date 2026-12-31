@@ -14,7 +14,19 @@
   --font-ibm-plex-mono: var(--font-ibm-plex-sans);
   --font-fragment-mono: var(--font-ibm-plex-sans);
   font-family: var(--font-ibm-plex-sans), system-ui, sans-serif;
-  font-size: 17px;
+  --bigger: 1.06;
+  font-size: calc(17px * var(--bigger));
+}
+
+/* Bigger screens get bigger text, so a page fills a desktop monitor instead of a corner of it. */
+@media (max-width: 767px) {
+  :is(.admin-look, .admin-look ~ *) { --bigger: 1; }
+}
+@media (min-width: 1600px) {
+  :is(.admin-look, .admin-look ~ *) { --bigger: 1.15; }
+}
+@media (min-width: 1900px) {
+  :is(.admin-look, .admin-look ~ *) { --bigger: 1.25; }
 }
 
 /* Sentence case instead of capitals. The first letter stays a capital for words that are
@@ -36,33 +48,35 @@
 }
 
 /* Text sizes: what a page asks for, and what it gets here. */
-:is(.admin-look, .admin-look ~ *) .text-\[10px\] { font-size: 13px; }
-:is(.admin-look, .admin-look ~ *) .text-\[11px\] { font-size: 14px; }
-:is(.admin-look, .admin-look ~ *) .text-\[12px\] { font-size: 15px; }
-:is(.admin-look, .admin-look ~ *) .text-\[13px\] { font-size: 16px; }
-:is(.admin-look, .admin-look ~ *) .text-\[14px\] { font-size: 16px; }
-:is(.admin-look, .admin-look ~ *) .text-\[15px\] { font-size: 17px; }
-:is(.admin-look, .admin-look ~ *) .text-\[16px\] { font-size: 18px; }
-:is(.admin-look, .admin-look ~ *) .text-\[17px\] { font-size: 19px; }
-:is(.admin-look, .admin-look ~ *) .text-\[18px\] { font-size: 21px; }
-:is(.admin-look, .admin-look ~ *) .text-\[20px\] { font-size: 22px; }
-:is(.admin-look, .admin-look ~ *) .text-\[22px\] { font-size: 24px; }
-:is(.admin-look, .admin-look ~ *) .text-\[24px\] { font-size: 32px; }
+:is(.admin-look, .admin-look ~ *) .text-\[10px\] { font-size: calc(13px * var(--bigger)); }
+:is(.admin-look, .admin-look ~ *) .text-\[11px\] { font-size: calc(14px * var(--bigger)); }
+:is(.admin-look, .admin-look ~ *) .text-\[12px\] { font-size: calc(15px * var(--bigger)); }
+:is(.admin-look, .admin-look ~ *) .text-\[13px\] { font-size: calc(16px * var(--bigger)); }
+:is(.admin-look, .admin-look ~ *) .text-\[14px\] { font-size: calc(16px * var(--bigger)); }
+:is(.admin-look, .admin-look ~ *) .text-\[15px\] { font-size: calc(17px * var(--bigger)); }
+:is(.admin-look, .admin-look ~ *) .text-\[16px\] { font-size: calc(18px * var(--bigger)); }
+:is(.admin-look, .admin-look ~ *) .text-\[17px\] { font-size: calc(19px * var(--bigger)); }
+:is(.admin-look, .admin-look ~ *) .text-\[18px\] { font-size: calc(21px * var(--bigger)); }
+:is(.admin-look, .admin-look ~ *) .text-\[20px\] { font-size: calc(22px * var(--bigger)); }
+:is(.admin-look, .admin-look ~ *) .text-\[22px\] { font-size: calc(24px * var(--bigger)); }
+:is(.admin-look, .admin-look ~ *) .text-\[24px\] { font-size: calc(32px * var(--bigger)); }
 @media (min-width: 640px) {
-  .admin-look .sm\:text-\[32px\] { font-size: 34px; }
+  .admin-look .sm\:text-\[32px\] { font-size: calc(34px * var(--bigger)); }
+  .admin-look .text-\[32px\] { font-size: calc(34px * var(--bigger)); }
 }
 @media (max-width: 639px) {
-  .admin-look .text-\[24px\] { font-size: 27px; }
+  .admin-look .text-\[24px\] { font-size: calc(27px * var(--bigger)); }
 }
 
-/* Column widths grow with the text. */
-.admin-look .max-w-\[480px\] { max-width: 580px; }
-.admin-look .max-w-\[520px\] { max-width: 640px; }
-.admin-look .max-w-\[560px\] { max-width: 680px; }
-.admin-look .max-w-\[640px\] { max-width: 780px; }
-.admin-look .max-w-\[680px\] { max-width: 820px; }
-.admin-look .max-w-\[720px\] { max-width: 860px; }
-.admin-look .max-w-\[760px\] { max-width: 960px; }
-.admin-look .max-w-\[880px\] { max-width: 1060px; }
-.admin-look .max-w-\[1000px\] { max-width: 1240px; }
-.admin-look .max-w-\[1100px\] { max-width: 1240px; }
+/* Column widths. Boards, tables and calendars use the whole page; forms and reading text keep
+   a width that's comfortable to read, growing with the text. */
+.admin-look .max-w-\[480px\] { max-width: calc(580px * var(--bigger)); }
+.admin-look .max-w-\[520px\] { max-width: calc(640px * var(--bigger)); }
+.admin-look .max-w-\[560px\] { max-width: calc(680px * var(--bigger)); }
+.admin-look .max-w-\[640px\] { max-width: calc(780px * var(--bigger)); }
+.admin-look .max-w-\[680px\] { max-width: calc(820px * var(--bigger)); }
+.admin-look .max-w-\[720px\] { max-width: calc(860px * var(--bigger)); }
+.admin-look .max-w-\[760px\] { max-width: calc(960px * var(--bigger)); }
+.admin-look .max-w-\[880px\] { max-width: calc(1140px * var(--bigger)); }
+.admin-look .max-w-\[1000px\] { max-width: none; }
+.admin-look .max-w-\[1100px\] { max-width: none; }
