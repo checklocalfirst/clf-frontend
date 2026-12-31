@@ -18,7 +18,6 @@ import {
   type PhotoCard,
   type PhotoStory,
 } from "@/components/membership/sections";
-import { SUPPORT_EMAIL } from "@/components/listing/SupportLink";
 import { formatCents, PLANS } from "@/lib/billing/plans";
 import { getBusinesses } from "@/lib/directory";
 
@@ -57,8 +56,7 @@ const COPY = {
   visitButton: "Set up a visit",
 };
 
-/** Asks for a visit by email until our own booking page exists: Picktime offers times nobody is free. */
-const BOOK_A_VISIT_URL = `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent("Can we meet in person?")}`;
+const BOOK_A_VISIT_URL = "/visit";
 
 const LISTING_ALT = "The Nest's listing on Check Local First, with its logo, address, buttons to call or visit the website, and a big photo of the shop";
 
@@ -277,9 +275,9 @@ export default async function BusinessMembershipPage() {
         <Section>
           <SectionHeading title={COPY.visitHeading}>{COPY.visit}</SectionHeading>
           <p className="mt-8 text-center">
-            <a href={BOOK_A_VISIT_URL} className={PRIMARY_BUTTON}>
+            <Link href={BOOK_A_VISIT_URL} className={PRIMARY_BUTTON}>
               {COPY.visitButton}
-            </a>
+            </Link>
           </p>
         </Section>
       </main>
