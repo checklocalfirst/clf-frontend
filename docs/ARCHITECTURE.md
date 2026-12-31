@@ -26,6 +26,8 @@ The website never talks to the database. Everything goes through the API, except
 
 **The admin area's look.** `/admin` is a workspace, so it uses IBM Plex Sans, bigger text and sentence case instead of the site's typewriter fonts and capitals. Pages there are written with the usual classes; `app/admin/admin.css` is the one place that maps them (inside `.admin-look`), so components shared with the owners' dashboard suit both. The menu, its groups and which link is current are in `components/dashboard/AdminShell.tsx`.
 
+**Sign-up's look.** `/signup?type=business` and the listing wizard (`/dashboard/listing/*`) use the same plain font and larger text as admin, mapped in `components/listing/signup-look.css` (inside `.signup-look`, set by the sign-up page and `DashboardShell`).
+
 **`lib/api.ts` (`apiFetch`)** is the only way to call the API:
 - It adds `Content-Type` and `Authorization: Bearer <token>`.
 - It unwraps `{ success, data }`.

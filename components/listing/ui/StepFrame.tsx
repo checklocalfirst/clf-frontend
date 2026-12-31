@@ -70,7 +70,7 @@ export default function StepFrame({
         )}
       </div>
 
-      <div className="flex flex-col gap-2">
+      <div className="flex flex-col gap-3">
         <h1
           ref={headingRef}
           tabIndex={-1}
@@ -78,7 +78,7 @@ export default function StepFrame({
         >
           {title}
         </h1>
-        {subtitle && <p className="font-body text-[18px] leading-[1.55] text-[#596155]">{subtitle}</p>}
+        {subtitle && <p className="font-body text-balance text-[18px] leading-[1.55] text-[#596155]">{subtitle}</p>}
       </div>
 
       {children}
