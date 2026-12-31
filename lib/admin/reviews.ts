@@ -4,7 +4,7 @@
  * filter chips; POST /admin/reviews saves a whole batch, and the API sends each person one
  * email about everything decided for them.
  */
-import { apiFetch } from "../api";
+import { ApiError, apiFetch } from "../api";
 import { readCompleteness, type Completeness } from "../listing/types";
 import { isReviewedField, type ReviewedField } from "../listing/textReview";
 import { isTimelineSlot, PLACEMENT_LABELS, type PhotoPlacement } from "../photos/model";
@@ -84,6 +84,8 @@ export type ReviewCounts = Record<ReviewType, number>;
 export interface ReviewQueue {
   cards: ReviewCard[];
   counts: ReviewCounts;
+  /** Whether "Rewrite with Claude" is set up on the API. */
+  can_rewrite: boolean;
 }
 
 type Raw = Record<string, unknown>;
@@ -163,6 +165,7 @@ export function readReviewQueue(data: unknown): ReviewQueue {
   return {
     cards,
     counts: { all: num(counts.all), listings: num(counts.listings), photos: num(counts.photos), text: num(counts.text) },
+    can_rewrite: root.can_rewrite === true,
   };
 }
 
@@ -264,6 +267,23 @@ export async function submitReviewBatch(token: string, batch: ReviewBatch): Prom
   return readReviewBatchOutcome(await apiFetch<unknown>("/admin/reviews", { method: "POST", token, body: JSON.stringify(body) }));
 }
 
+export interface Rewrite {
+  text: string;
+  /** What Claude changed, and anything to check. */
+  note: string;
+}
+
+/**
+ * Asks Claude for a new version of the text in the box. `request` is what to change, in plain
+ * words; empty asks for a livelier version. Saves nothing.
+ */
+export async function rewriteTextEdit(token: string, id: number, body: { text: string; request: string }, signal?: AbortSignal): Promise<Rewrite> {
+  const data = await apiFetch<unknown>(`/admin/text-edits/${id}/rewrite`, { method: "POST", token, body: JSON.stringify(body), signal });
+  const text = isRecord(data) ? str(data.text) : null;
+  if (!text) throw new ApiError(502, "Claude didn't send a new version. Try again.");
+  return { text, note: (isRecord(data) && str(data.note)) || "" };
+}
+
 /** The queue without the items that were saved, with the counts brought down to match. */
 export function withoutReviewed(
   queue: ReviewQueue,
@@ -287,7 +307,7 @@ export function withoutReviewed(
     photos: Math.max(0, queue.counts.photos - photos),
     text: Math.max(0, queue.counts.text - text),
   };
-  return { cards, counts: { ...counts, all: counts.listings + counts.photos + counts.text } };
+  return { ...queue, cards, counts: { ...counts, all: counts.listings + counts.photos + counts.text } };
 }
 
 /**

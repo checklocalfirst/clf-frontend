@@ -2,7 +2,7 @@
 
 import { useEffect, type ReactNode } from "react";
 import Header from "@/components/Header";
-import { CalendarDays, ChartColumn, Folder, History, House, Images, List, MessageSquare, Search, SquareKanban, Store, Tag, Users, type LucideIcon } from "lucide-react";
+import { CalendarDays, ChartColumn, FolderClosed, House, Images, MessageSquare, NotebookPen, Search, SquareKanban, Store, Users, type LucideIcon } from "lucide-react";
 import { usePathname } from "next/navigation";
 import SidebarNav, { type NavLink } from "@/components/dashboard/SidebarNav";
 import { NeedsAttentionProvider, useAdminNavCounts } from "@/components/admin/NeedsAttentionProvider";
@@ -28,26 +28,30 @@ const DAY_TO_DAY: NavLink[] = [
   link(CalendarDays, "Appointments", `${TEAM_HOME}/appointments`, "Day to day"),
 ];
 
+const KEPT: NavLink[] = [
+  link(FolderClosed, "Files", `${TEAM_HOME}/files`, "Files and notes"),
+  link(NotebookPen, "Notes", `${TEAM_HOME}/notes`, "Files and notes"),
+];
+
 const LINKS: NavLink[] = [
   link(House, "Home", "/admin"),
   ...DAY_TO_DAY,
+  ...KEPT,
   link(Store, "Businesses", "/admin/businesses", "Directory"),
   ...(LOCAL_FEED_ON ? [link(Images, "Local Feed", "/admin/feed", "Directory")] : []),
-  link(List, "Services", "/admin/services", "Directory"),
-  link(Tag, "Discounts", "/admin/discounts", "Directory"),
   link(Users, "People", "/admin/users", "Directory"),
   link(ChartColumn, "Analytics", "/admin/analytics", "What shoppers do"),
   link(Search, "Search words", SEARCH_WORDS, "What shoppers do"),
-  link(Folder, "Categories", "/admin/categories", "Behind the scenes"),
-  link(History, "Activity history", "/admin/activity", "Behind the scenes"),
 ];
 
 /** What team accounts (staff and interns) see in the sidebar: only the team pages. */
-const TEAM_LINKS: NavLink[] = [link(House, "Home", TEAM_HOME), ...DAY_TO_DAY];
+const TEAM_LINKS: NavLink[] = [link(House, "Home", TEAM_HOME), ...DAY_TO_DAY, ...KEPT];
 
 /** The link for the page that's open, or for the page it's part of: one business is under Businesses. */
 export function currentLink(pathname: string): string {
   if (pathname === "/admin/search-synonyms") return SEARCH_WORDS;
+  // The menu only has pages that lead to something to do (Tessa, 2026-12-30). These are linked from Businesses.
+  if (/^\/admin\/(services|discounts|categories|activity)(\/|$)/.test(pathname)) return "/admin/businesses";
   const part = LINKS.filter(({ href }) => href !== "/admin").find(({ href }) => pathname.startsWith(`${href}/`));
   return part?.href ?? pathname;
 }
