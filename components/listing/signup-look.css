@@ -32,6 +32,7 @@
 
 /* More air between questions, and bigger boxes to type in. */
 .signup-look form.gap-5 { gap: 28px; }
+.signup-look form .flex-col.gap-4 { row-gap: 24px; }
 .signup-look :is(input:not([type="file"]), select).h-\[44px\] { height: 52px; }
 .signup-look :is(input, select, textarea).border-\[\#dbe0d9\]:not(:focus) { border-color: #c3cabf; }
 .signup-look :is(input, select, textarea).rounded-\[8px\] { border-radius: 10px; }
