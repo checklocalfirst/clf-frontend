@@ -14,11 +14,13 @@ import {
   postMessage,
   removeMessage,
   removeReply,
+  setStarted,
   shareDraft,
   skipDraft,
   tickMessage,
   untickMessage,
   type BoardDraft,
+  type BoardPerson,
   type BoardUpdate,
   type MessageBoard,
 } from "@/lib/team/messageBoard";
@@ -94,14 +96,8 @@ export default function MessageBoardView({ board, act }: { board: MessageBoard; 
         <div className="rounded-[16px] border border-[#dbe0d9] bg-white p-4">
           <h4 className="pb-2 font-display font-bold text-[16px] text-[#423926]">Who&apos;s caught up</h4>
           <ul className="flex flex-col gap-1 font-body text-[14px] text-[#423926]">
-            {people.map((person, index) => (
-              <li key={index} className="flex flex-wrap gap-x-2">
-                <span className="font-semibold">{person.name}</span>
-                <span>{person.to_read === 0 ? "All caught up" : `${person.to_read} left to read`}</span>
-                <span className="text-[#596155]">
-                  Last ticked something: <TimeAgo iso={person.last_checked_in} fallback="never" />
-                </span>
-              </li>
+            {people.map((person) => (
+              <Person key={person.user_id} person={person} act={act} />
             ))}
           </ul>
         </div>
@@ -110,6 +106,37 @@ export default function MessageBoardView({ board, act }: { board: MessageBoard; 
       <ReadMessages label="Waiting for others to read" updates={earlier} act={act} />
       <ReadMessages label="Old messages everyone has read" updates={finished} act={act} />
     </section>
+  );
+}
+
+function Person({ person, act }: { person: BoardPerson; act: Act }) {
+  const { busy, press } = usePress(act);
+  const { user_id: id, name, started } = person;
+  const mark = (value: boolean, done: string) => press((t) => setStarted(t, id, value), done);
+  return (
+    <li className="flex flex-wrap items-baseline gap-x-2">
+      <span className="font-semibold">{name}</span>
+      {started === false ? (
+        <>
+          <span>Hasn&apos;t started yet, so messages don&apos;t wait for them</span>
+          <button type="button" disabled={busy} aria-label={`${name} has started`} onClick={() => mark(true, `New messages will wait for ${name} from now on.`)} className={smallLink}>
+            They&apos;ve started
+          </button>
+        </>
+      ) : (
+        <>
+          <span>{person.to_read === 0 ? "All caught up" : `${person.to_read} left to read`}</span>
+          <span className="text-[#596155]">
+            Last ticked something: <TimeAgo iso={person.last_checked_in} fallback="never" />
+          </span>
+          {started && person.last_checked_in === null && (
+            <button type="button" disabled={busy} aria-label={`${name} hasn't started yet`} onClick={() => mark(false, `Messages won't wait for ${name} until they start.`)} className={smallLink}>
+              Hasn&apos;t started yet?
+            </button>
+          )}
+        </>
+      )}
+    </li>
   );
 }
 
