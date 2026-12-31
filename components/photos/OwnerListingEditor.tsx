@@ -6,7 +6,10 @@ import EditableListing from "@/components/listing/edit/EditableListing";
 import type { PhotoEditing, SlotAction, SlotPhoto } from "@/components/listing/edit/photoEditing";
 import { getMyDiscounts, getMyServices, isDiscountRunning, type Discount } from "@/lib/business-dashboard";
 import type { Service } from "@/lib/directory";
+import { exampleWords } from "@/components/listing/edit/exampleWords";
+import { isBuilding } from "@/lib/listing/steps";
 import { offeringNames } from "@/lib/listing/offerings";
+import { readOwnerListing } from "@/lib/listing/types";
 import {
   countLabel,
   FEATURE_SPOT,
@@ -171,6 +174,7 @@ export default function OwnerListingEditor() {
       <EditableListing
         editing={editing}
         examples
+        words={isBuilding(readOwnerListing(business)) ? exampleWords(business) : undefined}
         listing={business}
         offerings={offeringNames(services ?? [])}
         discount={(discounts ?? []).find((d) => isDiscountRunning(d)) ?? null}

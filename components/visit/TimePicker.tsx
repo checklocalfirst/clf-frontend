@@ -8,7 +8,7 @@ import { addDays, formatLongDay } from "@/lib/team/socialPlanner";
 import { getOpenTimes, weekLabel, type Slot, type VisitKind, type VisitPlace, type WeekOfTimes } from "@/lib/visits";
 
 const stepButton =
-  "border border-[#9ca889] rounded-full px-4 py-2 font-body text-[14px] text-[#2c4a34] bg-white cursor-pointer hover:border-[#2c4a34] disabled:opacity-40 disabled:cursor-default disabled:hover:border-[#9ca889]";
+  "whitespace-nowrap border border-[#9ca889] rounded-full px-3 sm:px-4 py-2 font-body text-[14px] text-[#2c4a34] bg-white cursor-pointer hover:border-[#2c4a34] disabled:opacity-40 disabled:cursor-default disabled:hover:border-[#9ca889]";
 const weekday = new Intl.DateTimeFormat("en-US", { weekday: "short", timeZone: "UTC" });
 
 /**
