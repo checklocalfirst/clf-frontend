@@ -12,7 +12,8 @@ import { apiFetch } from "../api";
 import { BUSINESS_TIME_ZONE } from "../hours";
 
 export type PostKind = "spotlight" | "meet_owner" | "welcome" | "info" | "reno" | "recruiting" | "other";
-export type PostFormat = "photo" | "carousel" | "reel" | "story";
+/** "undecided" is a reel or a carousel, and whoever makes it picks. Only a draft can be. */
+export type PostFormat = "undecided" | "photo" | "carousel" | "reel" | "story";
 export type PostPlatform = "instagram" | "facebook";
 export type PostStatus = "draft" | "ready" | "approved" | "scheduled" | "posted";
 
@@ -46,6 +47,8 @@ export interface SocialPost {
   cover_url: string | null;
   /** A reel's uploaded video. Cleared away a day after it's up. */
   video: ReelVideo | null;
+  /** On Instagram, a trial first: only people who don't follow us see it until it's shared with everyone. */
+  trial_reel: boolean;
   /** While scheduled: it goes up by itself at its time, instead of by hand. */
   auto_post: boolean;
   /** It's going up right now. */
@@ -93,6 +96,7 @@ export interface PostInput {
   media_link: string | null;
   video_path: string | null;
   video_seconds: number | null;
+  trial_reel: boolean;
 }
 
 /* ── Labels ───────────────────────────────────────────────────────────── */
@@ -108,11 +112,17 @@ export const KIND_LABELS: Record<PostKind, string> = {
 };
 
 export const FORMAT_LABELS: Record<PostFormat, string> = {
-  carousel: "Several photos",
+  undecided: "Reel or carousel, team picks",
+  carousel: "Carousel (several photos)",
   photo: "One photo",
   reel: "Reel (video)",
   story: "Story",
 };
+
+/** What a planned post can be. We don't do one-photo posts (Tessa, 2026-12-30); older ones keep that name. */
+export const FORMATS_TO_PLAN: readonly PostFormat[] = ["undecided", "carousel", "reel", "story"];
+
+export const formatLabel = ({ format, trial_reel }: Pick<SocialPost, "format" | "trial_reel">): string => (trial_reel ? "Trial reel" : FORMAT_LABELS[format]);
 
 export const PLATFORM_LABELS: Record<PostPlatform, string> = { instagram: "Instagram", facebook: "Facebook" };
 
@@ -141,7 +151,7 @@ export async function getPostingMode(token: string): Promise<PostingMode> {
 }
 
 /** Formats that can go up by themselves. Stories are posted by hand. */
-export const canAutoPost = ({ format }: Pick<SocialPost, "format">): boolean => format !== "story";
+export const canAutoPost = ({ format }: Pick<SocialPost, "format">): boolean => format !== "story" && format !== "undecided";
 
 /** True once a post set to go up by itself should be on its way. */
 export function isGoingUp(post: SocialPost, clock: string): boolean {
@@ -312,13 +322,13 @@ export interface Slot {
  * are suggestions: an open day can stay open as long as the week has its two features.
  */
 export const STANDARD_WEEK: readonly Slot[] = [
-  { label: "Business feature", kind: "spotlight", format: "carousel", time: "09:00" },
-  { label: "Business feature", kind: "spotlight", format: "carousel", time: "09:00" },
-  { label: "Tip", kind: "info", format: "carousel", time: "18:00" },
+  { label: "Business feature", kind: "spotlight", format: "undecided", time: "09:00" },
+  { label: "Business feature", kind: "spotlight", format: "undecided", time: "09:00" },
+  { label: "Tip", kind: "info", format: "undecided", time: "18:00" },
   { label: "Business reel", kind: "spotlight", format: "reel", time: "09:00" },
-  { label: "Reno post", kind: "reno", format: "photo", time: "09:00" },
-  { label: "Meet the owner", kind: "meet_owner", format: "photo", time: "10:00" },
-  { label: "Business feature", kind: "spotlight", format: "carousel", time: "10:00" },
+  { label: "Reno post", kind: "reno", format: "undecided", time: "09:00" },
+  { label: "Meet the owner", kind: "meet_owner", format: "undecided", time: "10:00" },
+  { label: "Business feature", kind: "spotlight", format: "undecided", time: "10:00" },
 ];
 
 /** The standard week's post for `day`. */
@@ -428,7 +438,7 @@ export function photoStarter(business: SocialBusiness, kind: PostKind, format: P
   if (format === "reel") return [];
   const photos = business.photos.filter(({ type }) => type !== "timeline");
   if (kind === "meet_owner") photos.sort((a, b) => Number(b.type === "owner") - Number(a.type === "owner"));
-  return photos.slice(0, format === "carousel" ? 5 : 1).map(({ id }) => id);
+  return photos.slice(0, format === "photo" || format === "story" ? 1 : 5).map(({ id }) => id);
 }
 
 /** Instagram takes at most 5 hashtags in a post or reel (since December 2025). */
@@ -488,7 +498,7 @@ export function captionTips(caption: string, post: { kind: PostKind; format: Pos
     const handle = instagramHandle(business.instagram_url);
     if (handle && !plain.includes(`@${handle.toLowerCase()}`)) tips.push(`Tag them in the caption: @${handle}`);
     if (!plain.includes("checklocalfirst.com")) tips.push("Tell people to find them on checklocalfirst.com.");
-    if (post.format !== "reel" && words > 150) tips.push(`It's ${words} words. Business posts read best at 50 to 150.`);
+    if ((post.format === "carousel" || post.format === "photo") && words > 150) tips.push(`It's ${words} words. Business posts read best at 50 to 150.`);
   }
   if (post.format !== "story") {
     if (hashtags.length < 3) tips.push(`Use 3 to ${HASHTAGS_MAX} hashtags (${hashtags.length} now).`);

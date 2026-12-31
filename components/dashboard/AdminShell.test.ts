@@ -11,6 +11,9 @@ describe("currentLink", () => {
 
   it("marks the link a page is part of", () => {
     expect(currentLink("/admin/businesses/7/photos")).toBe("/admin/businesses");
+    expect(currentLink("/admin/services")).toBe("/admin/businesses");
+    expect(currentLink("/admin/activity")).toBe("/admin/businesses");
+    expect(currentLink("/admin/discounts/3/redemptions")).toBe("/admin/businesses");
     expect(currentLink("/admin/search-synonyms")).toBe("/admin/search-misses");
   });
 });

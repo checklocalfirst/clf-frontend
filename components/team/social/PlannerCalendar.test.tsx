@@ -28,6 +28,7 @@ const post = (extra: Partial<SocialPost>): SocialPost => ({
   instagram_posted_at: null,
   cover_url: null,
   video: null,
+  trial_reel: false,
   auto_post: false,
   publishing: false,
   publish_problem: null,
@@ -65,7 +66,7 @@ describe("PlannerCalendar", () => {
     mocks.posts = [];
     render(<PlannerCalendar month="2026-12" businesses={[]} businessesError={null} reloadBusinesses={vi.fn()} />);
     expect(screen.getAllByRole("link", { name: "Plan this: Business feature, Tuesday, December 29 at 9:00 AM" })[0].getAttribute("href")).toBe(
-      "/admin/team/social?new=2026-12-29&kind=spotlight&format=carousel&time=09:00&month=2026-12"
+      "/admin/team/social?new=2026-12-29&kind=spotlight&format=undecided&time=09:00&month=2026-12"
     );
     expect(screen.queryByRole("link", { name: /December 22/ })).toBeNull();
   });

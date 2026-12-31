@@ -43,7 +43,10 @@ export default function ListingsBoardView() {
     if (id === "board") params.delete("tab");
     else params.set("tab", id);
     if (id !== "approve") params.delete("type");
-    if (id !== "board") params.delete("stage");
+    if (id !== "board") {
+      params.delete("stage");
+      params.delete("open");
+    }
     const query = params.toString();
     router.replace(query ? `${pathname}?${query}` : pathname, { scroll: false });
   }

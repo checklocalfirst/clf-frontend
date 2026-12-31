@@ -5,6 +5,7 @@ import { useAdminBusiness } from "@/components/dashboard/AdminBusinessContext";
 import { useApiResource } from "@/lib/useApiResource";
 import { getAdminBusinessAnalytics } from "@/lib/admin/analytics";
 import type { AnalyticsSeries } from "@/lib/business-dashboard";
+import OurInstagramCard from "@/components/dashboard/OurInstagramCard";
 import TimeSeriesChart from "@/components/dashboard/TimeSeriesChart";
 
 const PRESETS = [
@@ -56,6 +57,7 @@ export default function AdminBusinessAnalyticsPage() {
       </div>
       {loading && <p className="font-body text-[14px] text-[#596155]">Loading analytics…</p>}
       {error && <p className="font-body text-[14px] text-red-600">{error}</p>}
+      {series && <OurInstagramCard series={series} />}
       {series && <TimeSeriesChart series={series} />}
     </div>
   );

@@ -15,9 +15,9 @@ export interface SocialStory {
   post_id: number | null;
 }
 
-/** Tessa's goal for a day (December 2026). */
-export const STORIES_MIN = 3;
-export const STORIES_MAX = 8;
+/** Tessa's goal for a day (December 2026): at least 5, usually up to 10, and never a cap. */
+export const STORIES_MIN = 5;
+export const STORIES_USUAL_MAX = 10;
 
 /** The past 90 days, newest first. */
 export function listStories(token: string): Promise<SocialStory[]> {
@@ -36,8 +36,7 @@ export async function removeStory(token: string, id: number): Promise<void> {
 /** How today is going, in words. */
 export function storyGoal(count: number): string {
   if (count < STORIES_MIN) return `${STORIES_MIN - count} more to reach ${STORIES_MIN}.`;
-  if (count < STORIES_MAX) return `The goal is met. There's room for up to ${STORIES_MAX - count} more.`;
-  return "That's plenty for one day.";
+  return "The goal is met. Extra ones count too.";
 }
 
 /** How many went up on each of the past `days` days, oldest first, today last. */
@@ -50,14 +49,15 @@ export function storiesByDay(stories: readonly SocialStory[], today: string, day
 
 export interface ReshareTurn {
   business: SocialBusiness;
-  handle: string;
+  /** Null when their listing has no Instagram link. */
+  handle: string | null;
   /** The last day they were on our story before today. */
   last: string | null;
 }
 
 /**
  * Whose posts to look at first: whoever has waited longest. Today's ticks don't count, so
- * the list holds still while someone works down it. Leaves out businesses with no Instagram.
+ * the list holds still while someone works down it.
  */
 export function reshareTurns(businesses: readonly SocialBusiness[], stories: readonly SocialStory[], today: string): ReshareTurn[] {
   const last = new Map<number, string>();
@@ -65,9 +65,6 @@ export function reshareTurns(businesses: readonly SocialBusiness[], stories: rea
     if (business_id && story_date < today && story_date > (last.get(business_id) ?? "")) last.set(business_id, story_date);
   }
   return businesses
-    .flatMap((business) => {
-      const handle = instagramHandle(business.instagram_url);
-      return handle ? [{ business, handle, last: last.get(business.id) ?? null }] : [];
-    })
+    .map((business) => ({ business, handle: instagramHandle(business.instagram_url), last: last.get(business.id) ?? null }))
     .sort((a, b) => (a.last ?? "").localeCompare(b.last ?? "") || a.business.name.trim().localeCompare(b.business.name.trim()));
 }
