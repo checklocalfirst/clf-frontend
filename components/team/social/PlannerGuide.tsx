@@ -17,7 +17,7 @@ export default function PlannerGuide({ month }: { month: string }) {
   }, [sections]);
 
   return (
-    <div className="flex flex-col gap-6 max-w-[1100px]">
+    <div className="flex flex-col gap-6 max-w-[880px]">
       <PlannerHeader month={month} view="guide" newPostHref={`${PLANNER_PATH}?new=${todayInReno()}&month=${month}`}>
         How we do social media, from choosing who to feature to answering comments. Tap a topic to jump to it. You can tick the checklists as
         you go, and they start fresh each time you open this page.

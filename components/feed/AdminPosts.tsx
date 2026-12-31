@@ -116,7 +116,7 @@ export default function AdminPosts() {
   const tab = TABS.find((t) => t.status === status)!;
 
   return (
-    <div className="flex flex-col gap-6 max-w-[820px]">
+    <div className="flex flex-col gap-6 max-w-[760px]">
       <div className="flex flex-col gap-2">
         <h2 className="font-display font-bold text-[24px] text-[#423926]">Local Feed</h2>
         <p className="font-body text-[14px] text-[#596155]">Posts that businesses send in. Shoppers only see the ones you put on the feed.</p>

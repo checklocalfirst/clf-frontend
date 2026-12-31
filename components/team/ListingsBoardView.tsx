@@ -67,7 +67,7 @@ export default function ListingsBoardView() {
     <div className="flex flex-col gap-6 max-w-[1000px]">
       <div className="flex flex-col gap-2">
         <Link href="/admin/team" className="font-body text-[13px] text-[#b7a78c] hover:text-[#423926] transition-colors w-fit">
-          ← Back to Team home
+          ← Back to Home
         </Link>
         <h2 className="font-display font-bold text-[24px] text-[#423926]">Listings board</h2>
       </div>
