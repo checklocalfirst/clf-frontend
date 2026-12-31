@@ -30,6 +30,7 @@ import {
   toggleHashtag,
   deletePost,
   FORMAT_LABELS,
+  FORMATS_TO_PLAN,
   KIND_LABELS,
   PLATFORM_LABELS,
   setPostStatus,
@@ -80,6 +81,7 @@ interface Values {
   photo_ids: number[];
   media_link: string;
   video: ReelVideo | null;
+  trial_reel: boolean;
   caption: string;
   title: string;
 }
@@ -96,18 +98,20 @@ function initialValues(post: SocialPost | null, start: NewPost | undefined, busi
   const fresh = startFrom(
     asked,
     start?.kind ?? "spotlight",
-    start?.format ?? "carousel"
+    start?.format ?? "undecided"
   );
   return {
     kind: post?.kind ?? start?.kind ?? "spotlight",
     business_id: post ? (post.business?.id ?? null) : (asked?.id ?? null),
-    format: post?.format ?? start?.format ?? "carousel",
+    format: post?.format ?? start?.format ?? "undecided",
     platforms: post?.platforms ?? ["instagram", "facebook"],
     post_date: post?.post_date ?? start?.post_date ?? "",
     post_time: post?.post_time ?? start?.post_time ?? "",
     photo_ids: post?.photos.map(({ id }) => id) ?? fresh.photo_ids,
     media_link: post?.media_link ?? "",
     video: post?.video ?? null,
+    // Starting a reel ticks this, unless a business would lose its place as collaborator.
+    trial_reel: post?.trial_reel ?? (start?.format === "reel" && !asked),
     caption: post ? (post.caption ?? "") : fresh.caption,
     title: post?.title ?? "",
   };
@@ -164,10 +168,13 @@ export default function PostEditor({
   const photoById = new Map(photos.map((photo) => [photo.id, photo]));
   const chosen = values.photo_ids.flatMap((id) => photoById.get(id) ?? post?.photos.find((photo) => photo.id === id) ?? []);
   const tips = locked ? [] : captionTips(values.caption, values, business);
-  const collaborate = !!business && values.format !== "story" && values.platforms.includes("instagram");
+  const reel = values.format === "reel";
+  const trial = reel && values.trial_reel && values.platforms.includes("instagram");
+  const collaborate = !!business && values.format !== "story" && !trial && values.platforms.includes("instagram");
   const handle = business && instagramHandle(business.instagram_url);
   const collaborator = handle ? `@${handle}` : "the business";
-  const reel = values.format === "reel";
+  const undecided = values.format === "undecided";
+  const idea = !values.post_date;
   const autoTitle = defaultTitle(values.kind, business?.name ?? null);
 
   // Closing the tab or reloading with unsaved words asks first.
@@ -186,7 +193,9 @@ export default function PostEditor({
       video_seconds: reel ? (video?.seconds ?? null) : null,
       title: values.title.trim() || autoTitle,
       post_date: values.post_date || null,
-      post_time: values.post_time || null,
+      // An idea has no day yet, so it has no time either.
+      post_time: (values.post_date && values.post_time) || null,
+      trial_reel: trial,
       media_link: values.media_link.trim() || null,
       caption: values.caption.trim() || null,
     };
@@ -235,6 +244,7 @@ export default function PostEditor({
     const next = { ...values, ...changes };
     const switched = next.business_id !== values.business_id;
     if (switched) next.photo_ids = [];
+    if (switched || (next.format === "reel" && !reel)) next.trial_reel = next.format === "reel" && !next.business_id;
     if (!post) {
       const fresh = startFrom(businesses.find(({ id }) => id === next.business_id), next.kind, next.format);
       if (!values.caption.trim() || values.caption === filled.caption) next.caption = fresh.caption;
@@ -318,6 +328,7 @@ export default function PostEditor({
             collaborators. A tag alone doesn&apos;t put the post on their page.
           </li>
         )}
+        {trial && <li>Turn on Trial before you share it on Instagram. Later, if it does well, open it there and share it with everyone.</li>}
         <li>Come back and mark it here.</li>
       </ol>
       <div className="flex flex-wrap items-end gap-3 border-t border-[#dbe0d9] pt-4">
@@ -402,8 +413,8 @@ export default function PostEditor({
                   </option>
                 ))}
             </FormField>
-            <FormField as="select" label={FIELDS.format} {...form.field("format")} value={values.format} onChange={(e) => choose({ format: e.target.value as PostFormat })}>
-              {(Object.keys(FORMAT_LABELS) as PostFormat[]).map((format) => (
+            <FormField as="select" label={FIELDS.format} {...form.field("format")} value={values.format} onChange={(e) => choose({ format: e.target.value as PostFormat })} hint={undecided ? "Whoever makes it picks. Choose one before it goes to Tessa." : undefined}>
+              {(initial.format === "photo" ? [...FORMATS_TO_PLAN, "photo" as const] : FORMATS_TO_PLAN).map((format) => (
                 <option key={format} value={format}>
                   {FORMAT_LABELS[format]}
                 </option>
@@ -429,9 +440,28 @@ export default function PostEditor({
               </div>
               <FieldError message={form.errors.fields.platforms} />
             </fieldset>
-            <FormField label={FIELDS.post_date} type="date" {...form.field("post_date")} value={values.post_date} onChange={(e) => set({ post_date: e.target.value })} hint="Leave it empty to keep this as an idea." />
-            <FormField label={FIELDS.post_time} type="time" {...form.field("post_time")} value={values.post_time} onChange={(e) => set({ post_time: e.target.value })} hint="Reno time. Mornings around 9 and evenings around 6 do best." />
+            <FormField label={FIELDS.post_date} type="date" {...form.field("post_date")} value={values.post_date} onChange={(e) => set({ post_date: e.target.value })} hint={idea ? "No day, so this is saved as an idea." : undefined} />
+            <FormField label={FIELDS.post_time} type="time" {...form.field("post_time")} value={values.post_time} onChange={(e) => set({ post_time: e.target.value })} hint={idea && values.post_time ? "Without a day, the time isn't saved." : "Reno time. Mornings around 9 and evenings around 6 do best."} />
           </div>
+
+          {!idea && !locked && (
+            <button type="button" onClick={() => { form.clearFieldError("post_date"); set({ post_date: "", post_time: "" }); }} className={`${linkClass} -mt-2 self-start cursor-pointer font-body text-[14px]`}>
+              No day yet? Keep it as an idea
+            </button>
+          )}
+
+          {reel && values.platforms.includes("instagram") && (
+            <label className="flex items-start gap-2 font-body text-[14px] text-[#423926]">
+              <input type="checkbox" checked={values.trial_reel} onChange={(e) => set({ trial_reel: e.target.checked })} className="mt-[3px] w-4 h-4 accent-[#2c4a34]" />
+              <span>
+                <span className="font-semibold">Try it as a trial reel first</span>
+                <span className="block text-[13px] text-[#596155]">
+                  Only people who don&apos;t follow us see it, until it&apos;s shared with everyone.
+                  {business && ` Instagram doesn't allow collaborators on a trial, so ${collaborator} can't be invited to this one.`}
+                </span>
+              </span>
+            </label>
+          )}
 
           {reel && !(locked && !values.video) && (
             <ReelVideoPicker
@@ -572,20 +602,25 @@ export default function PostEditor({
                   Approve and schedule
                 </button>
               )}
-              {isAdmin && (
+              {isAdmin && !idea && !undecided && (
                 <button {...button} onClick={() => run("approved", "Approved.")} className={posting === "off" ? primaryButton : secondaryButton}>
                   {dirty || !post ? "Save and approve" : "Approve"}
                 </button>
               )}
-              {!isAdmin && status === "draft" && (
+              {!isAdmin && !idea && !undecided && status === "draft" && (
                 <button {...button} onClick={() => run("ready", "Sent to Tessa.")} className={primaryButton}>
                   Send to Tessa
                 </button>
               )}
-              <button {...button} onClick={() => run(null, "Saved.")} disabled={button.disabled || (!!post && !dirty)} className={secondaryButton}>
-                {status === "ready" ? "Save changes" : "Save draft"}
+              <button {...button} onClick={() => run(null, "Saved.")} disabled={button.disabled || (!!post && !dirty)} className={idea || undecided ? primaryButton : secondaryButton}>
+                {status === "ready" ? "Save changes" : idea ? "Save idea" : "Save draft"}
               </button>
             </div>
+            {(idea || undecided) && (
+              <p className="font-body text-[14px] text-[#596155]">
+                {isAdmin ? "To approve it" : "To send it to Tessa"}, choose {[idea && "a day", undecided && "a reel or a carousel"].filter(Boolean).join(" and ")}.
+              </p>
+            )}
             {!isAdmin && status === "ready" && <p className="font-body text-[14px] text-[#596155]">Tessa has this one. You can still fix it until she approves it.</p>}
             {isAdmin && status === "ready" && (
               <div className="flex flex-col gap-3 border-t border-[#dbe0d9] pt-4">
@@ -603,14 +638,14 @@ export default function PostEditor({
             {dirty ? (
               <div className="flex flex-col gap-3">
                 <p className="font-body text-[14px] text-[#596155]">
-                  {isAdmin ? "Save your changes before posting." : "Tessa approved the earlier version, so a change needs her OK again."}
+                  {idea || undecided ? "With no day or format, this goes back to being a draft." : isAdmin ? "Save your changes before posting." : "Tessa approved the earlier version, so a change needs her OK again."}
                 </p>
                 <button
                   {...button}
-                  onClick={() => (isAdmin ? run(null, "Saved.") : run("ready", "Sent to Tessa."))}
+                  onClick={() => (isAdmin || idea || undecided ? run(null, "Saved.") : run("ready", "Sent to Tessa."))}
                   className={`${primaryButton} self-start`}
                 >
-                  {isAdmin ? "Save changes" : "Save and send to Tessa"}
+                  {isAdmin || idea || undecided ? "Save changes" : "Save and send to Tessa"}
                 </button>
               </div>
             ) : (

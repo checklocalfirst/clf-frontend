@@ -9,7 +9,7 @@ import { useAuth, useToken } from "@/lib/auth";
 import { formatTime12h } from "@/lib/hours";
 import { skipsImageOptimiser } from "@/lib/photos/storageUrls";
 import { useApiResource } from "@/lib/useApiResource";
-import { addDays, coverOf, FORMAT_LABELS, formatDay, gridPosts, listPosts, moveOnGrid, STATUS_LABELS, stuckBecause, todayInReno, type SocialPost } from "@/lib/team/socialPlanner";
+import { addDays, coverOf, formatLabel, formatDay, gridPosts, listPosts, moveOnGrid, STATUS_LABELS, stuckBecause, todayInReno, type SocialPost } from "@/lib/team/socialPlanner";
 import ImportPastPosts from "./ImportPastPosts";
 import { linkClass, LoadError, PLANNER_PATH, PlannerHeader, primaryButton, secondaryButton, STATUS_COLORS, StatusPill } from "./shared";
 
@@ -193,7 +193,7 @@ function Board({ posts, today, month, loading, reload }: { posts: SocialPost[]; 
                     )}
                     {(post.format === "reel" || post.photos.length > 1 || (post.cover_url && post.format === "carousel")) && (
                       <span className="absolute top-1 right-1 rounded-full bg-black/60 px-2 py-[1px] font-body text-[10px] text-white">
-                        {post.format === "reel" ? "Reel" : post.cover_url ? "Album" : `1 of ${post.photos.length}`}
+                        {post.format === "reel" ? formatLabel(post).replace(" (video)", "") : post.cover_url ? "Album" : `1 of ${post.photos.length}`}
                       </span>
                     )}
                     {showDays && (
@@ -227,7 +227,7 @@ function Board({ posts, today, month, loading, reload }: { posts: SocialPost[]; 
           <div className="flex flex-col gap-1" role="status">
             <span className="font-display font-bold text-[16px] text-[#423926]">{pickedPost.title}</span>
             <span className="flex flex-wrap items-center gap-2 font-body text-[13px] text-[#596155]">
-              {placeLabel(posts[picked])} · {FORMAT_LABELS[pickedPost.format]} <StatusPill status={pickedPost.status} />
+              {placeLabel(posts[picked])} · {formatLabel(pickedPost)} <StatusPill status={pickedPost.status} />
             </span>
             <span className="font-body text-[14px] text-[#423926]">{stuck ? `This one stays put. ${stuck}` : "Now tap the picture it should trade places with."}</span>
             {!dirty && (
