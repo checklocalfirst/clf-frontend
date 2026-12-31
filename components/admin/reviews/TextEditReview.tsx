@@ -2,8 +2,10 @@
 
 import FormField from "@/components/FormField";
 import { ADMIN_FIELD_LABELS, type SuggestedEdit } from "@/lib/admin/reviews";
+import { useState } from "react";
 import TimeAgo from "../TimeAgo";
 import { choiceButton, confirmButton, linkButton } from "./buttons";
+import AskClaude from "./AskClaude";
 import DiffText from "./DiffText";
 import type { TextDraft } from "./drafts";
 
@@ -34,6 +36,7 @@ export default function TextEditReview({
   error,
   notice = null,
   disabled,
+  canRewrite = false,
 }: {
   edit: SuggestedEdit;
   draft: TextDraft;
@@ -48,7 +51,11 @@ export default function TextEditReview({
   /** Why the decision can't go to Ready yet. */
   error: string | null;
   disabled: boolean;
+  /** Offer "Rewrite with Claude". */
+  canRewrite?: boolean;
 }) {
+  // While Claude writes, the text and the decision wait, so a late answer can't replace newer work.
+  const [writing, setWriting] = useState(false);
   const label = ADMIN_FIELD_LABELS[edit.field];
   const live = edit.live_value ?? "";
   const polished = draft.value.trim() !== edit.owner_value.trim();
@@ -87,15 +94,24 @@ export default function TextEditReview({
         <DiffText before={live} after={edit.owner_value} />
       </div>
 
-      <fieldset disabled={disabled} className="flex flex-col gap-3">
+      <fieldset disabled={disabled || writing} className="flex flex-col gap-3">
         <legend className="sr-only">Decision for {label}</legend>
+        {canRewrite && edit.field !== "name" && (
+          <AskClaude
+            editId={edit.id}
+            text={draft.value}
+            onText={(value) => onDraft({ ...draft, action: null, value })}
+            onWriting={setWriting}
+          />
+        )}
+
         <FormField
           as="textarea"
-          label="Text to publish"
+          label="Text to publish (click in the box to edit)"
           id={valueId}
           error={draft.action !== "dismiss" ? (error ?? undefined) : undefined}
-          hint={polished ? "Polished. The owner's own words are kept with the edit." : "The owner's words. Polish them here if they need it; a preview appears."}
-          rows={Math.min(10, Math.max(3, Math.ceil(draft.value.length / 90)))}
+          hint={polished ? "Polished. The owner's own words are kept with the edit." : "These are the owner's words. Click in the box and type to change them."}
+          rows={Math.min(14, Math.max(3, Math.ceil(draft.value.length / 90) + draft.value.split("\n").length - 1))}
           maxLength={MAX_LENGTH[edit.field]}
           value={draft.value}
           onChange={(e) => onDraft({ ...draft, value: e.target.value })}

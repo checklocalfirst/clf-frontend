@@ -27,7 +27,7 @@ describe("readReviewQueue", () => {
     expect(queue.cards.map((card) => card.business.id)).toEqual([12, 20]);
     expect(queue.cards[1].text_edits).toEqual([]);
     expect(queue.counts).toEqual({ all: 3, listings: 1, photos: 1, text: 1 });
-    expect(readReviewQueue(null)).toEqual({ cards: [], counts: { all: 0, listings: 0, photos: 0, text: 0 } });
+    expect(readReviewQueue(null)).toEqual({ cards: [], counts: { all: 0, listings: 0, photos: 0, text: 0 }, can_rewrite: false });
   });
 });
 

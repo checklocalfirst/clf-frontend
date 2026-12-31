@@ -2,9 +2,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import type { ReviewQueue } from "@/lib/admin/reviews";
+import { ApiError } from "@/lib/api";
 import ReviewsPage from "./ReviewsPage";
 
-const mocks = vi.hoisted(() => ({ getReviewQueue: vi.fn(), submitReviewBatch: vi.fn(), replace: vi.fn() }));
+const mocks = vi.hoisted(() => ({ getReviewQueue: vi.fn(), submitReviewBatch: vi.fn(), rewriteTextEdit: vi.fn(), replace: vi.fn() }));
 
 vi.mock("@/lib/auth", () => ({
   useToken: () => "admin-token",
@@ -16,6 +17,7 @@ vi.mock("@/lib/admin/reviews", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/admin/reviews")>()),
   getReviewQueue: mocks.getReviewQueue,
   submitReviewBatch: mocks.submitReviewBatch,
+  rewriteTextEdit: mocks.rewriteTextEdit,
 }));
 
 const juniper = { id: 12, name: "Juniper Lane", slug: "juniper", status: "approved" };
@@ -45,6 +47,7 @@ function queue(): ReviewQueue {
       },
     ],
     counts: { all: 3, listings: 1, photos: 1, text: 1 },
+    can_rewrite: true,
   };
 }
 
@@ -108,7 +111,7 @@ describe("ReviewsPage: the Waiting list", () => {
 
   it("shows the owner's edit against the live text, and previews a rewrite", () => {
     expect(editItem().getByText("Live text was changed by an admin after this was suggested.")).toBeTruthy();
-    const box = editItem().getByLabelText("Text to publish");
+    const box = editItem().getByLabelText(/^Text to publish/);
     expect(box).toHaveProperty("value", OWNER);
     expect(editItem().queryByText(/Preview: what publishing changes/)).toBeNull();
 
@@ -117,6 +120,45 @@ describe("ReviewsPage: the Waiting list", () => {
     expect(preview.querySelector("ins")?.textContent).toBe("[added: by hand]");
     expect(editItem().getByText(/^Polished\./)).toBeTruthy();
     expect(editItem().getByRole("button", { name: "Publish polished text" })).toBeTruthy();
+  });
+});
+
+describe("ReviewsPage: Rewrite with Claude", () => {
+  const box = () => editItem().getByLabelText(/^Text to publish/);
+
+  it("puts Claude's version in the box to check, and can undo it", async () => {
+    mocks.rewriteTextEdit.mockResolvedValue({ text: "Old chairs get a second life here.", note: "Cut the location." });
+    fireEvent.change(editItem().getByLabelText("What should Claude change?"), { target: { value: "Lead with the chairs" } });
+    await click(editItem().getByRole("button", { name: "Rewrite with Claude" }));
+
+    expect(mocks.rewriteTextEdit).toHaveBeenCalledWith("admin-token", 100, { text: OWNER, request: "Lead with the chairs" }, expect.any(AbortSignal));
+    expect(box()).toHaveProperty("value", "Old chairs get a second life here.");
+    expect(editItem().getByText(/Cut the location/)).toBeTruthy();
+    // Still waiting: only Publish decides.
+    expect(screen.queryByRole("region", { name: /^Ready to send/ })).toBeNull();
+
+    await click(editItem().getByRole("button", { name: "Undo Claude's version" }));
+    expect(box()).toHaveProperty("value", OWNER);
+  });
+
+  it("holds the text and the decision while Claude writes, and keeps the text if it fails", async () => {
+    let fail = (_: Error) => {};
+    mocks.rewriteTextEdit.mockReturnValue(new Promise((_, reject) => (fail = reject)));
+    await click(editItem().getByRole("button", { name: "Rewrite with Claude" }));
+    expect(editItem().getByRole("group").hasAttribute("disabled")).toBe(true);
+
+    await act(async () => fail(new ApiError(502, "The Claude credit has run out.")));
+    expect(editItem().getByText("The Claude credit has run out.")).toBeTruthy();
+    expect(editItem().getByRole("group").hasAttribute("disabled")).toBe(false);
+    expect(box()).toHaveProperty("value", OWNER);
+  });
+
+  it("isn't offered until the API has it set up", async () => {
+    cleanup();
+    mocks.getReviewQueue.mockResolvedValue({ ...queue(), can_rewrite: false });
+    await renderPage();
+    expect(editItem().queryByRole("button", { name: "Rewrite with Claude" })).toBeNull();
+    expect(box()).toBeTruthy();
   });
 });
 
@@ -252,7 +294,7 @@ describe("ReviewsPage: saving", () => {
   async function decideAll() {
     await approveComstock();
     await click(photoItem().getByLabelText("Approve"));
-    fireEvent.change(editItem().getByLabelText("Text to publish"), { target: { value: "We restore furniture by hand." } });
+    fireEvent.change(editItem().getByLabelText(/^Text to publish/), { target: { value: "We restore furniture by hand." } });
     await click(editItem().getByRole("button", { name: "Publish polished text" }));
   }
 
@@ -464,7 +506,7 @@ describe("ReviewsPage: something changed after the page opened", () => {
   });
 
   it("keeps a rewrite of words the owner changed since, flagged, out of Ready, and sends their new version once decided again", async () => {
-    fireEvent.change(editItem().getByLabelText("Text to publish"), { target: { value: "We restore furniture by hand." } });
+    fireEvent.change(editItem().getByLabelText(/^Text to publish/), { target: { value: "We restore furniture by hand." } });
     await click(editItem().getByRole("button", { name: "Publish polished text" }));
     expect(ready().getByRole("listitem", { name: "Juniper Lane: About the business" })).toBeTruthy();
 
@@ -474,7 +516,7 @@ describe("ReviewsPage: something changed after the page opened", () => {
 
     expect(screen.queryByRole("listitem", { name: "Juniper Lane: About the business" })).toBeNull();
     expect(editItem().getByText(/The owner changed this text after you started/)).toBeTruthy();
-    expect(editItem().getByLabelText("Text to publish")).toHaveProperty("value", "We restore furniture by hand.");
+    expect(editItem().getByLabelText(/^Text to publish/)).toHaveProperty("value", "We restore furniture by hand.");
 
     mocks.submitReviewBatch.mockResolvedValue(refused({ text_edits: [{ key: 100, ok: true, error: null, code: null }] }));
     await click(editItem().getByRole("button", { name: "Publish polished text" }));
@@ -488,7 +530,7 @@ describe("ReviewsPage: something changed after the page opened", () => {
 
   it("sends a draft started on the owner's older words with that older version (the API then refuses it)", async () => {
     // A rewrite started, not yet decided; the page then loads newer words: flagged, never silently re-based.
-    fireEvent.change(editItem().getByLabelText("Text to publish"), { target: { value: "We restore furniture by hand." } });
+    fireEvent.change(editItem().getByLabelText(/^Text to publish/), { target: { value: "We restore furniture by hand." } });
     const newer = queue();
     newer.cards[0].text_edits[0] = { ...newer.cards[0].text_edits[0], submitted_at: "2026-12-05T08:00:00Z" };
     await reloadWith(newer);
