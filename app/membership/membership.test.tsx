@@ -20,7 +20,7 @@ beforeEach(() => {
   sessionStorage.clear();
   api.getBusinesses.mockResolvedValue([]);
   api.getPublicListing.mockImplementation(async (slug: string) => ({ slug, name: slug, primary_photo: { url: "/x.jpg" } }));
-  api.getPublicDiscounts.mockResolvedValue([{ id: 1, description: "10% off" }]);
+  api.getPublicDiscounts.mockResolvedValue([{ id: 1, description: "15% off" }]);
 });
 afterEach(cleanup);
 
@@ -60,10 +60,17 @@ describe("the shopper membership page", () => {
 
   it("shows the offers on the listings, and no offers section when the API is down", async () => {
     render(await LocalsMembershipPage());
-    expect(screen.getAllByText("10% off")).toHaveLength(6);
+    expect(screen.getAllByText("15% off")).toHaveLength(6);
     cleanup();
     api.getPublicListing.mockRejectedValue(new Error("down"));
     render(await LocalsMembershipPage());
     expect(screen.queryByText("A Little Thank You for Showing Up")).toBeNull();
+  });
+
+  it("shortens an offer only while the listing still says the same thing", async () => {
+    api.getPublicDiscounts.mockResolvedValue([{ id: 1, description: "Redeem $5 off a new piercing!" }]);
+    render(await LocalsMembershipPage());
+    expect(screen.getAllByText("$5 off a new piercing")).toHaveLength(1);
+    expect(screen.getAllByText("Redeem $5 off a new piercing!")).toHaveLength(5);
   });
 });

@@ -95,7 +95,7 @@ export function PhotoStories({ stories }: { stories: readonly PhotoStory[] }) {
 }
 
 function StoryPhoto({ story: { photo, business }, className }: { story: PhotoStory; className: string }) {
-  const frame = `relative block overflow-hidden aspect-[4/3] md:aspect-auto md:min-h-[420px] bg-warm-gray ${className}`;
+  const frame = `relative block overflow-hidden aspect-[4/3] md:aspect-auto md:min-h-[420px] bg-forest-dark ${className}`;
   const image = (
     <Image
       src={photo.src}
@@ -142,7 +142,7 @@ export function PhotoCards({ cards, portraits = false }: { cards: readonly Photo
               />
               {portraits && <PhotoName>{card.title}</PhotoName>}
             </span>
-            {card.detail && <span className="font-display font-bold text-[16px] md:text-[20px] leading-[1.3] text-terracotta-ink">{card.detail}</span>}
+            {card.detail && <span className="font-display font-bold text-[16px] lg:text-[18px] lg:tracking-[-0.4px] leading-[1.3] text-terracotta-ink">{card.detail}</span>}
             {!portraits && (
               <span className="font-body text-[15px] md:text-[16px] text-brown underline decoration-transparent group-hover:decoration-current">
                 {card.title}
