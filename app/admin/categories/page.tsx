@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { useToken } from "@/lib/auth";
 import { useApiResource } from "@/lib/useApiResource";
 import { getCategories, type Category } from "@/lib/directory";
@@ -68,6 +69,9 @@ export default function AdminCategoriesPage() {
 
   return (
     <div className="flex flex-col gap-6 max-w-[560px]">
+      <Link href="/admin/businesses" className="font-body text-[13px] text-[#b7a78c] hover:text-[#423926] transition-colors w-fit">
+        ← Back to Businesses
+      </Link>
       <div className="flex items-center justify-between">
         <h2 className="font-display font-bold text-[24px] text-[#423926]">Categories</h2>
         {editingId === null && (
