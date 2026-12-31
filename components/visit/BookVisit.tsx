@@ -12,7 +12,8 @@ import TimePicker from "./TimePicker";
 const heading = "font-display font-bold text-[19px] text-[#423926]";
 const EMPTY = { name: "", business_name: "", phone: "", email: "", address: "" };
 
-const SETUP_INCLUDES = [
+/** What the setup visit covers. Also in the photo window once it costs $195 (BookPhotos). */
+export const SETUP_INCLUDES = [
   ["A photo shoot of your business.", "10 to 20 professional photos, yours to keep and use anywhere."],
   ["Your story, written for you.", "Just talk to us. We'll put it into words."],
   ["Your whole listing, finished.", "Including the words shoppers search for, so they find you."],

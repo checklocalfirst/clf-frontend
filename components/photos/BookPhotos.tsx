@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 import { useBusiness } from "@/components/dashboard/BusinessContext";
-import BookVisit, { type PhotoVisit } from "@/components/visit/BookVisit";
+import BookVisit, { SETUP_INCLUDES, type PhotoVisit } from "@/components/visit/BookVisit";
 import { useToken } from "@/lib/auth";
 import type { Business } from "@/lib/directory";
 import { getMe, type UserProfile } from "@/lib/users";
@@ -85,9 +85,23 @@ function BookingWindow({ onClose }: { onClose: () => void }) {
               Let us take your photos
             </h2>
             <p className="font-body text-[15px] leading-[1.5] text-[#596155]">
-              Pick a time, and we&apos;ll take 10 to 20 professional photos and finish your listing for you.{" "}
-              <strong className="font-semibold text-[#423926]">{SETUP_FEE_ON ? "It's $195, paid once." : "It's free during the pilot."}</strong>
+              Pick a time, and we&apos;ll take 10 to 20 professional photos and finish your listing for you.
+              {!SETUP_FEE_ON && <strong className="font-semibold text-[#423926]"> It&apos;s free during the pilot.</strong>}
             </p>
+            {/* After the pilot: what it costs and all it covers, before they pick a time. */}
+            {SETUP_FEE_ON && (
+              <div className="mt-2 flex flex-col gap-2 rounded-[12px] bg-[#f8f4ed] p-4 font-body text-[15px] leading-[1.5] text-[#423926]">
+                <p className="font-semibold">Here&apos;s everything you get for $195:</p>
+                <ul className="flex list-disc flex-col gap-1 pl-5">
+                  {SETUP_INCLUDES.map(([what, more]) => (
+                    <li key={what}>
+                      <strong className="font-semibold">{what}</strong> {more}
+                    </li>
+                  ))}
+                </ul>
+                <p>You pay once. It&apos;s separate from your monthly plan.</p>
+              </div>
+            )}
           </div>
           <button type="button" onClick={onClose} aria-label="Close" className="flex size-[44px] shrink-0 cursor-pointer items-center justify-center rounded-full text-[22px] text-[#423926] hover:bg-[#f8f4ed]">
             ×
