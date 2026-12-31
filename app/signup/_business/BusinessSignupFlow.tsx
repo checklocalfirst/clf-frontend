@@ -181,7 +181,7 @@ export default function BusinessSignupFlow({
     account: {
       title: "Create your account",
       // One light line a step, in the same voice as the listing's steps (ListingWizard).
-      subtitle: "We kept this short. We know you have a business to run.",
+      subtitle: "We're keeping this short and sweet. We know you have a business to run.",
       body: (
         <AccountStep
           values={values}
