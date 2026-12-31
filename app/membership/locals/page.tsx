@@ -38,7 +38,7 @@ const COPY = {
   intro: "The one that closed before you got to say goodbye.",
   jump: "See memberships",
   problemHeading: "It Didn't Close Because Nobody Loved It",
-  problem: "We all meant to stop by, we got busy, and we figured it would always be there.",
+  problem: "We all meant to stop by. We got busy, and we figured it would always be there.",
   problemAnswer: "Let's not do that again.",
   offersHeading: "A Little Thank You for Showing Up",
   offers: "Local businesses give a little something extra to our members.",
@@ -46,7 +46,7 @@ const COPY = {
   whyHeading: "Some Things Can't Be Shipped",
   investHeading: `Where Your ${PRICE} Goes`,
   invest:
-    "We're a small startup, and there's no billionaire behind us. There's you. You're helping us put on events, scavenger hunts and other excuses to get out and meet each other. The more of us there are, the bigger and better it gets.",
+    "We're a small startup, and there's no billionaire behind us. There's you. You're helping us put on events, scavenger hunts and other excuses to get you out to meet each other. The more of us there are, the bigger and better it gets.",
   investThanks: "And you'll get to say you were here from the start.",
   plansHeading: "Be the Reason They Stay Open",
   plans: "Start free and look around, or become a member and save when you shop.",
@@ -130,7 +130,7 @@ const MEMBER_PERKS = [
   { title: "Member discounts", detail: "Use the offers local businesses give only to our members." },
   {
     title: "Make your money back",
-    detail: `At places like Caliber and Temple Yoga, one visit more than covers your ${PRICE}. Imagine what you'll save when you shop local regularly.`,
+    detail: `At some places, one visit more than covers your ${PRICE}. Imagine what you'll save when you shop local regularly.`,
   },
   { title: "More all the time", detail: "Every business that joins brings another discount with it." },
   { title: "A hand in what's next", detail: "You're helping build something Reno gets to keep." },
