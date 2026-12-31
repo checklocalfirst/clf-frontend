@@ -89,8 +89,8 @@ const SCREENS: Record<StepKey, { title: string; subtitle?: string; signUp?: stri
   },
   about: {
     title: "Tell us about your business",
-    subtitle: "A couple sentences for each is plenty. We'll polish the wording.",
-    signUp: "Talk to us like we just walked into your shop. A couple sentences for each is plenty, and we'll polish the wording.",
+    subtitle: "A couple sentences for each totally works. We'll polish the wording.",
+    signUp: "Talk to us like we just walked into your shop. A couple sentences for each totally works, and we'll polish the wording.",
     Screen: AboutStep,
   },
   owner: {
