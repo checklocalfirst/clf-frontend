@@ -46,8 +46,7 @@ export default function PhotoGuide() {
   return (
     <div className="flex flex-col gap-2 font-body text-[14px] leading-[1.5] text-[#423926]">
       <p>
-        <strong className="font-semibold">Use high-quality, professional photos.</strong> Don&apos;t have any yet? We can come take them for you.{" "}
-        <SupportLink subject="Photos for my listing">Email us to set it up</SupportLink>.
+        <strong className="font-semibold">Use high-quality, professional photos.</strong>
       </p>
       <details>
         <summary className="cursor-pointer font-semibold text-[#2c4a34] underline">See examples and tips</summary>
@@ -68,6 +67,10 @@ export default function PhotoGuide() {
           </p>
         </div>
       </details>
+      <p>
+        Don&apos;t have any yet? We can come take them for you.{" "}
+        <SupportLink subject="Photos for my listing">Email us to set it up</SupportLink>.
+      </p>
     </div>
   );
 }

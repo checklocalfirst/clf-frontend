@@ -76,8 +76,8 @@ export default function PlanStep({
       <ErrorSummary {...form.summary} />
       {startsAtGoLive && (
         <Notice tone="success">
-          <span className="font-semibold">You won&apos;t pay anything today.</span> Your plan starts the day your
-          listing goes live.
+          <span className="font-semibold">Your card won&apos;t be charged until your listing goes live.</span> Your plan
+          starts that day.
         </Notice>
       )}
       <div role="group" aria-label="Plan" id={FIELDS.plan.id} tabIndex={-1} className="flex flex-col gap-3">
