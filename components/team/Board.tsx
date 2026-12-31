@@ -8,7 +8,7 @@ import { formatDate } from "@/lib/dates";
 import { normalizePhoneForDisplay } from "@/lib/normalize";
 import { useApiResource } from "@/lib/useApiResource";
 import {
-  CHANNEL_LABELS,
+  lastContactLabel,
   daysAgo,
   firstStage,
   getListingsBoard,
@@ -178,7 +178,7 @@ function LastContact({ last }: { last: BoardListing["last_contact"] }) {
       <span className="text-[#596155] md:sr-only">Last contact: </span>
       {last ? (
         <>
-          {last.source === "website" ? "Website email" : CHANNEL_LABELS[last.channel]}
+          {lastContactLabel(last)}
           <span className="text-[#596155] md:block" title={formatDate(last.at)}>
             {" "}
             {daysAgo(last.at)}
