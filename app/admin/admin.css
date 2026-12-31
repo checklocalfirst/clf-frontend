@@ -1,0 +1,68 @@
+/* The admin area's look (Tessa, 2026-12-30): a plain, bigger, sentence-case workspace. The
+   public site and the owners' dashboard keep their typewriter fonts.
+
+   Admin pages are written with the same classes as the rest of the site; this file is the one
+   place that changes what those classes mean inside `.admin-look` (app/admin/layout.tsx), so
+   components shared with the owners' dashboard look right in both. Write new admin pages as
+   before, with the sizes listed here. Listing previews draw in their own frame
+   (ListingFrame), so they still look exactly like the site. */
+
+/* `~ *` is the toasts, which ToastProvider puts right after the page. */
+:is(.admin-look, .admin-look ~ *) {
+  --font-display: var(--font-ibm-plex-sans);
+  --font-body: var(--font-ibm-plex-sans);
+  --font-ibm-plex-mono: var(--font-ibm-plex-sans);
+  --font-fragment-mono: var(--font-ibm-plex-sans);
+  font-family: var(--font-ibm-plex-sans), system-ui, sans-serif;
+  font-size: 17px;
+}
+
+/* Sentence case instead of capitals. The first letter stays a capital for words that are
+   stored in lowercase, such as "admin". */
+.admin-look .uppercase {
+  text-transform: none;
+  letter-spacing: normal;
+}
+.admin-look .uppercase::first-letter {
+  text-transform: uppercase;
+}
+.admin-look .font-display.font-bold {
+  font-weight: 600;
+}
+
+/* Pale tan is too faint to read as text (2.2:1), so labels use --color-tan-ink. */
+.admin-look .text-\[\#b7a78c\]:not(:hover) {
+  color: var(--color-tan-ink);
+}
+
+/* Text sizes: what a page asks for, and what it gets here. */
+:is(.admin-look, .admin-look ~ *) .text-\[10px\] { font-size: 13px; }
+:is(.admin-look, .admin-look ~ *) .text-\[11px\] { font-size: 14px; }
+:is(.admin-look, .admin-look ~ *) .text-\[12px\] { font-size: 15px; }
+:is(.admin-look, .admin-look ~ *) .text-\[13px\] { font-size: 16px; }
+:is(.admin-look, .admin-look ~ *) .text-\[14px\] { font-size: 16px; }
+:is(.admin-look, .admin-look ~ *) .text-\[15px\] { font-size: 17px; }
+:is(.admin-look, .admin-look ~ *) .text-\[16px\] { font-size: 18px; }
+:is(.admin-look, .admin-look ~ *) .text-\[17px\] { font-size: 19px; }
+:is(.admin-look, .admin-look ~ *) .text-\[18px\] { font-size: 21px; }
+:is(.admin-look, .admin-look ~ *) .text-\[20px\] { font-size: 22px; }
+:is(.admin-look, .admin-look ~ *) .text-\[22px\] { font-size: 24px; }
+:is(.admin-look, .admin-look ~ *) .text-\[24px\] { font-size: 32px; }
+@media (min-width: 640px) {
+  .admin-look .sm\:text-\[32px\] { font-size: 34px; }
+}
+@media (max-width: 639px) {
+  .admin-look .text-\[24px\] { font-size: 27px; }
+}
+
+/* Column widths grow with the text. */
+.admin-look .max-w-\[480px\] { max-width: 580px; }
+.admin-look .max-w-\[520px\] { max-width: 640px; }
+.admin-look .max-w-\[560px\] { max-width: 680px; }
+.admin-look .max-w-\[640px\] { max-width: 780px; }
+.admin-look .max-w-\[680px\] { max-width: 820px; }
+.admin-look .max-w-\[720px\] { max-width: 860px; }
+.admin-look .max-w-\[760px\] { max-width: 960px; }
+.admin-look .max-w-\[880px\] { max-width: 1060px; }
+.admin-look .max-w-\[1000px\] { max-width: 1240px; }
+.admin-look .max-w-\[1100px\] { max-width: 1240px; }

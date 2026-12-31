@@ -11,6 +11,7 @@ import {
 } from "@/lib/admin/searchMisses";
 import DataTable, { type Column } from "@/components/dashboard/DataTable";
 import Pager from "@/components/dashboard/Pager";
+import SearchWordsHeader from "@/components/admin/SearchWordsHeader";
 import SearchMissLabel from "@/components/admin/SearchMissLabel";
 
 const DAY_OPTIONS = [7, 30, 90] as const;
@@ -76,8 +77,8 @@ export default function AdminSearchMissesPage() {
 
   return (
     <div className="flex flex-col gap-8">
-      <div className="flex flex-col gap-2">
-        <h2 className="font-display font-bold text-[24px] text-[#423926]">Missed searches</h2>
+      <SearchWordsHeader />
+      <div>
         <p className="font-body text-[13px] text-[#596155] max-w-[640px]">
           Searches that returned no results. Common misses are good candidates for a synonym, a new category, or a
           nudge to a business to list that offering.
