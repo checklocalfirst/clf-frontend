@@ -70,12 +70,12 @@ const OFFERS: readonly Offer[] = [
     photo: "/membership/offers/caliber.jpg",
     short: { from: "$25 off your first haircut or color", to: "$25 off first haircut or color" },
   },
-  { slug: "temple-yoga-reno", photo: "/membership/offers/temple-yoga.jpg", focus: "50% 38%", short: { from: "$20 OFF CLASS PASS", to: "$20 off a class pass" } },
   {
     slug: "the-waste-less-shop",
     photo: "/membership/offers/waste-less.jpg",
     short: { from: "Free first refill with a Grab n Go", to: "Free first refill with Grab n Go" },
   },
+  { slug: "temple-yoga-reno", photo: "/membership/offers/temple-yoga.jpg", focus: "50% 38%", short: { from: "$20 OFF CLASS PASS", to: "$20 off a class pass" } },
   { slug: "little-lupine-bakery", photo: "/membership/offers/little-lupine.jpg", focus: "50% 55%", short: { from: "10% off", to: "10% off baked goods" } },
   {
     slug: "black-hole-body-piercing",
