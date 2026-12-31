@@ -123,7 +123,8 @@ export default function AboutQuestions() {
               Meet the owner
             </h2>
             <p className="font-body text-[13px] text-[#596155]">
-              People love knowing who they&apos;re supporting. This gets its own spot on your listing.
+              People love knowing who they&apos;re supporting. Again, a couple sentences will do, and
+              we&apos;ll polish the wording.
             </p>
           </div>
           {asks.ownerQuestions ? boxes(OWNER_QUESTIONS) : box("about_owner", "Your story")}

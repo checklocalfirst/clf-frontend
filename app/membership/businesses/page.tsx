@@ -126,7 +126,7 @@ const PREMIUM_PERKS = [
   { title: "A spot on our home page", detail: "Premium businesses take turns there, where visitors look first." },
   { title: "Instagram", detail: "We share your posts on our stories, plus a business spotlight on our feed." },
   { title: "Your story timeline", detail: "Show how you started and how you've grown, with photos." },
-  { title: "Discounts for you, too", detail: "Use the offers other local businesses give our members. Shoppers pay $10 a month for this." },
+  { title: "Discounts for you, too", detail: "Use the offers other local businesses give our members." },
 ];
 const BASIC_PERKS = [
   { title: "Your own page", detail: "Your story, photos, hours and links, all in one place." },

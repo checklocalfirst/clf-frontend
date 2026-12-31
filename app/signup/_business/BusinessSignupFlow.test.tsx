@@ -339,7 +339,7 @@ describe("business signup", () => {
     getMyBusiness.mockResolvedValue({ slug: "example-goods", name: "Example Goods Co.", billing_status: "awaiting_payment", status: "pending" });
     render(<BusinessSignupFlow redirectStatus={null} />);
     await screen.findByRole("heading", { name: "Choose your plan" });
-    expect(screen.getByText("You won't pay anything today.")).toBeTruthy();
+    expect(screen.getByText("Your card won't be charged until your listing goes live.")).toBeTruthy();
     expect(screen.getByRole("button", { name: /^Premium ?\$49\.99 ?\/ month$/ })).toBeTruthy();
     expect(screen.getByText("A spot on our home page")).toBeTruthy();
   });
@@ -351,7 +351,7 @@ describe("business signup", () => {
     });
     render(<BusinessSignupFlow redirectStatus={null} />);
     await screen.findByRole("heading", { name: "Choose your plan" });
-    expect(screen.queryByText("You won't pay anything today.")).toBeNull();
+    expect(screen.queryByText("Your card won't be charged until your listing goes live.")).toBeNull();
   });
 
   describe("the plan and promo, across a reload", () => {
