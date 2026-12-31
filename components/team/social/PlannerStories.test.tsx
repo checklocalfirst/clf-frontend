@@ -37,7 +37,7 @@ describe("PlannerStories", () => {
     await open();
     expect(screen.getByRole("status").textContent).toContain("0 stories today");
     expect(screen.getByRole("link", { name: "@shop1" }).getAttribute("href")).toBe("https://www.instagram.com/shop1/");
-    expect(screen.getByText(/No Instagram link on their listing: Fig Cafe\./)).toBeTruthy();
+    expect(screen.getByText("No Instagram link on their listing")).toBeTruthy();
     // On Basic: never reshared, and not a place to make a story about.
     expect(screen.queryByText("Oak Yoga")).toBeNull();
 
@@ -62,7 +62,8 @@ describe("PlannerStories", () => {
     expect(screen.queryByRole("button", { name: /Show all/ })).toBeNull();
 
     fireEvent.change(search, { target: { value: "fig" } });
-    expect(screen.getByText(/No Instagram link on their listing: Fig Cafe\./)).toBeTruthy();
+    fireEvent.click(screen.getByRole("checkbox", { name: "Fig Cafe: on our story today" }));
+    await waitFor(() => expect(mocks.logStory).toHaveBeenCalledWith("token", { kind: "reshare", business_id: 21 }));
     expect(screen.queryByText(/No Premium member has that name/)).toBeNull();
 
     fireEvent.change(search, { target: { value: "nobody" } });
@@ -70,7 +71,7 @@ describe("PlannerStories", () => {
 
     fireEvent.change(search, { target: { value: "" } });
     expect(screen.getByRole("checkbox", { name: "Shop 01: on our story today" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Show all 13" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Show all 14" })).toBeTruthy();
   });
 
   it("offers today's own posts and counts out and about ones", async () => {
@@ -87,6 +88,17 @@ describe("PlannerStories", () => {
     fireEvent.click(screen.getByRole("button", { name: "Count this story" }));
     await waitFor(() => expect(mocks.logStory).toHaveBeenCalledWith("token", { kind: "out_and_about", business_id: 1 }));
     expect(within(screen.getByRole("region", { name: "3. Out and about" })).getByRole("button", { name: "Remove the story from Elm Books" })).toBeTruthy();
+  });
+
+  it("counts a post of ours that isn't planned for today, past ten stories, and takes it back", async () => {
+    mocks.listStories.mockResolvedValue(Array.from({ length: 11 }, (_, i) => ({ id: i + 1, story_date: today, kind: i ? "out_and_about" : "own_post", business_id: null, post_id: null })));
+    await open();
+    expect(screen.getByRole("status").textContent).toContain("11 stories today");
+    fireEvent.click(screen.getByRole("button", { name: "Count our post" }));
+    await waitFor(() => expect(mocks.logStory).toHaveBeenCalledWith("token", { kind: "own_post" }));
+    await waitFor(() => expect(screen.getByRole<HTMLButtonElement>("button", { name: "Remove another post of ours" }).disabled).toBe(false));
+    fireEvent.click(screen.getByRole("button", { name: "Remove another post of ours" }));
+    await waitFor(() => expect(mocks.removeStory).toHaveBeenCalledWith("token", 1));
   });
 
   it("says so when a tick doesn't save", async () => {
