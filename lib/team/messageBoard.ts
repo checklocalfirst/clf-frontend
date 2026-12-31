@@ -41,8 +41,10 @@ export interface BoardDraft {
 export interface MessageBoard {
   /** Oldest first. */
   to_read: BoardUpdate[];
-  /** Ticked, or your own. Newest first. */
+  /** Ticked, or your own, but somebody else still has to read it. Newest first. */
   earlier: BoardUpdate[];
+  /** Read by everyone, so off the board. Newest first. */
+  finished: BoardUpdate[];
   last_checked_in: string | null;
   /** Write-ups waiting for an OK. Empty for team accounts. */
   drafts: BoardDraft[];
