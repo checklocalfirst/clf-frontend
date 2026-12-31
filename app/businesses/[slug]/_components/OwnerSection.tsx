@@ -19,6 +19,7 @@ function OwnerPortrait({ photoUrl, photoStyle, alt, slot }: { photoUrl: string |
  */
 export default function OwnerSection({
   bio,
+  note,
   photoUrl,
   photoStyle,
   photoSlot,
@@ -26,6 +27,8 @@ export default function OwnerSection({
   multipleOwners = false,
 }: {
   bio: string;
+  /** While adding photos: says the words are an example. */
+  note?: ReactNode;
   photoUrl: string | null;
   /** How the square frame shows the portrait (focusStyle: focal point and zoom; API 056/057). */
   photoStyle?: CSSProperties;
@@ -63,6 +66,7 @@ export default function OwnerSection({
       <div className="hidden md:grid grid-cols-2 items-center gap-[72px] bg-[#9ca889] px-[64px] py-[67px]">
         <div className="min-w-0">
           <h2 className="font-display font-bold text-[64px] text-[#253022] tracking-[0.64px] leading-none">{HEADING}</h2>
+          {note}
           <p className="font-body text-[20px] text-[#253022] leading-[1.6] mt-[48px]">{bioText}</p>
         </div>
         <OwnerPortrait photoUrl={photoUrl} photoStyle={photoStyle} alt={photoAlt} slot={photoSlot?.("computer")} />
@@ -73,6 +77,7 @@ export default function OwnerSection({
         <div className="relative mt-[16px] aspect-square bg-[#c9d2cf] rounded-[12px] overflow-hidden">
           {photoSlot ? photoSlot("phone") : photoUrl && <Image src={photoUrl} unoptimized={skipsImageOptimiser(photoUrl)} alt={photoAlt} fill sizes="calc(100vw - 32px)" className="object-cover" style={photoStyle} />}
         </div>
+        {note}
         <p className="font-body text-[12px] text-[#666b61] leading-[22px] mt-[16px]">{bioText}</p>
       </div>
     </>

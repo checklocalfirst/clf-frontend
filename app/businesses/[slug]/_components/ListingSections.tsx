@@ -33,6 +33,12 @@ export interface ListingSlots {
   timeline: (where: Where, slot: 1 | 2 | 3) => ReactNode;
 }
 
+/** Words shown in place of the owner's own, with a line above them saying what they are. */
+export interface ListingWords {
+  about?: { text: string; note: ReactNode };
+  owner?: { text: string; note: ReactNode };
+}
+
 /** Where the owner's story goes, while there's none and photos are being added. */
 const NO_STORY_YET = "Your story shows here once you've written it.";
 
@@ -47,6 +53,8 @@ export interface ListingSectionsProps {
   /** Shown under the hero: the public page's owner-only photo prompt, or the preview's. */
   afterHero?: ReactNode;
   slots?: ListingSlots;
+  /** While adding photos to a new listing: example write-ups (components/listing/edit/exampleWords.tsx). */
+  words?: ListingWords;
 }
 
 /** The Premium timeline's entries, each with its milestone's approved photo if there is one. */
@@ -86,7 +94,7 @@ function milestone(year: string, description: string, photo: Photo | undefined):
  * drift apart. It shows only what the owner shows (publicDetails: phone, email, hours, the
  * street address) and only the photos it's given.
  */
-export default function ListingSections({ listing, photos, offerings, discount, afterHero, slots }: ListingSectionsProps) {
+export default function ListingSections({ listing, photos, offerings, discount, afterHero, slots, words }: ListingSectionsProps) {
   const details = publicDetails(listing);
   const mapsUrl = details.streetAddress ? mapsSearchUrl(details.streetAddress) : null;
   // The main photo leads the page (or the first gallery photo); the gallery doesn't repeat it.
@@ -103,7 +111,7 @@ export default function ListingSections({ listing, photos, offerings, discount, 
   const featurePhoto = photos.find((p) => p.photo_type === "feature") ?? gallery[0];
   const rowPhotos = featurePhoto ? gallery.filter((p) => p.id !== featurePhoto.id) : gallery;
   const timeline = timelineEntries(listing, photos, slots);
-  const ownerBio = listing.about_owner?.trim() || (slots && NO_STORY_YET);
+  const ownerBio = words?.owner?.text || listing.about_owner?.trim() || (slots && NO_STORY_YET);
 
   return (
     <>
@@ -122,7 +130,8 @@ export default function ListingSections({ listing, photos, offerings, discount, 
       {afterHero}
 
       <AboutSection
-        description={listing.description}
+        description={words?.about?.text ?? listing.description}
+        note={words?.about?.note}
         featurePhoto={featurePhoto ? toCardPhoto(featurePhoto) : null}
         featureSlot={slots?.feature || undefined}
         businessName={listing.name}
@@ -146,6 +155,7 @@ export default function ListingSections({ listing, photos, offerings, discount, 
       {ownerBio && (
         <OwnerSection
           bio={ownerBio}
+          note={words?.owner?.note}
           photoUrl={ownerPhoto?.photo_url ?? null}
           photoStyle={focusStyle(ownerPhoto)}
           photoSlot={slots?.portrait}
