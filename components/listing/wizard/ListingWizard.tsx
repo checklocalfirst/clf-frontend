@@ -196,7 +196,7 @@ export default function ListingWizard({ step }: { step: StepKey }) {
   return (
     <WizardContext.Provider value={value}>
       {/* The photos step is the listing itself, so it gets the room a listing needs. */}
-      <div className={`${step === "photos" ? "max-w-[1200px]" : "max-w-[680px]"} mx-auto w-full flex flex-col gap-6`}>
+      <div className={`${step === "photos" ? "max-w-[1200px]" : "max-w-[900px]"} mx-auto w-full flex flex-col gap-6`}>
         {/* Stacked on phones, so the note doesn't wrap beside the link. */}
         <div className="flex flex-col items-start gap-1 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
           <Link href="/dashboard" className="font-body text-[13px] text-[#596155] hover:text-[#423926]">

@@ -33,7 +33,7 @@ export default async function SignupPage({ searchParams }: { searchParams: Searc
       <Header />
       <main className={`${business ? "bg-[#faf8f5]" : "bg-[#faf6e9]"} min-h-[calc(100vh-96px)] flex flex-col items-center py-8 px-4 md:py-14`}>
         {business ? (
-          <div className="bg-white border border-[#dbe0d9] rounded-[20px] px-5 py-7 sm:p-12 w-full max-w-[680px]">
+          <div className="bg-white border border-[#dbe0d9] rounded-[20px] px-5 py-7 sm:p-12 w-full max-w-[900px]">
             <BusinessSignupFlow redirectStatus={one(params.redirect_status)} next={next} />
           </div>
         ) : (
