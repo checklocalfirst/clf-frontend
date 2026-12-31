@@ -2,39 +2,53 @@
 
 import { useEffect, type ReactNode } from "react";
 import Header from "@/components/Header";
-import Footer from "@/components/Footer";
+import { CalendarDays, ChartColumn, Folder, History, House, LayoutDashboard, List, MessageSquare, Search, SquareKanban, Store, Tag, Users, type LucideIcon } from "lucide-react";
+import { usePathname } from "next/navigation";
 import SidebarNav, { type NavLink } from "@/components/dashboard/SidebarNav";
 import { NeedsAttentionProvider, useAdminNavCounts } from "@/components/admin/NeedsAttentionProvider";
 import { PremiumProvider } from "@/components/admin/PremiumMark";
 import { useAuth } from "@/lib/auth";
+import { SEARCH_WORDS } from "@/components/admin/SearchWordsHeader";
 import { TEAM_HOME } from "@/lib/accountAreas";
 import { getBoardCounts, onBoardChanged } from "@/lib/team/messageBoard";
 import { useApiResource } from "@/lib/useApiResource";
 
+const link = (Icon: LucideIcon, label: string, href: string, group?: string): NavLink => ({
+  label,
+  href,
+  group,
+  icon: <Icon aria-hidden size={20} strokeWidth={1.8} className="flex-shrink-0 text-[#6b7d67]" />,
+});
+
+const DAY_TO_DAY: NavLink[] = [
+  link(SquareKanban, "Listings board", `${TEAM_HOME}/listings`, "Day to day"),
+  link(MessageSquare, "Social media", `${TEAM_HOME}/social`, "Day to day"),
+  link(CalendarDays, "Appointments", `${TEAM_HOME}/appointments`, "Day to day"),
+];
+
 const LINKS: NavLink[] = [
-  { label: "Overview", href: "/admin" },
-  { label: "Team home", href: TEAM_HOME },
-  { label: "Listings board", href: `${TEAM_HOME}/listings` },
-  { label: "Social media planner", href: `${TEAM_HOME}/social` },
-  { label: "Appointments", href: `${TEAM_HOME}/appointments` },
-  { label: "Businesses", href: "/admin/businesses" },
-  { label: "Discounts", href: "/admin/discounts" },
-  { label: "Analytics", href: "/admin/analytics" },
-  { label: "Users", href: "/admin/users" },
-  { label: "Services", href: "/admin/services" },
-  { label: "Categories", href: "/admin/categories" },
-  { label: "Search synonyms", href: "/admin/search-synonyms" },
-  { label: "Missed searches", href: "/admin/search-misses" },
-  { label: "Activity", href: "/admin/activity" },
+  link(LayoutDashboard, "Overview", "/admin"),
+  link(House, "Team home", TEAM_HOME),
+  ...DAY_TO_DAY,
+  link(Store, "Businesses", "/admin/businesses", "Directory"),
+  link(List, "Services", "/admin/services", "Directory"),
+  link(Tag, "Discounts", "/admin/discounts", "Directory"),
+  link(Users, "People", "/admin/users", "Directory"),
+  link(ChartColumn, "Analytics", "/admin/analytics", "What shoppers do"),
+  link(Search, "Search words", SEARCH_WORDS, "What shoppers do"),
+  link(Folder, "Categories", "/admin/categories", "Behind the scenes"),
+  link(History, "Activity history", "/admin/activity", "Behind the scenes"),
 ];
 
 /** What team accounts (staff and interns) see in the sidebar: only the team pages. */
-const TEAM_LINKS: NavLink[] = [
-  { label: "Team home", href: TEAM_HOME },
-  { label: "Listings board", href: `${TEAM_HOME}/listings` },
-  { label: "Social media planner", href: `${TEAM_HOME}/social` },
-  { label: "Appointments", href: `${TEAM_HOME}/appointments` },
-];
+const TEAM_LINKS: NavLink[] = [link(House, "Team home", TEAM_HOME), ...DAY_TO_DAY];
+
+/** The link for the page that's open, or for the page it's part of: one business is under Businesses. */
+export function currentLink(pathname: string): string {
+  if (pathname === "/admin/search-synonyms") return SEARCH_WORDS;
+  const part = LINKS.filter(({ href }) => href !== "/admin" && href !== TEAM_HOME).find(({ href }) => pathname.startsWith(`${href}/`));
+  return part?.href ?? pathname;
+}
 
 /**
  * The admin area's frame. Its NeedsAttentionProvider is the one needs-attention fetch for the
@@ -79,23 +93,21 @@ function Frame({ title, links, children }: { title: string; links: NavLink[]; ch
   // Messages to tick, and for admins write-ups to OK. No badge if the count can't load.
   const { data: counts, refetch } = useApiResource(getBoardCounts);
   useEffect(() => onBoardChanged(refetch), [refetch]);
+  const pathname = usePathname();
   const withCount = links.map((link) => (link.href === TEAM_HOME && counts ? { ...link, badge: counts.to_read + counts.drafts, badgeLabel: "to read" } : link));
 
   return (
     <>
       <Header />
-      <main className="bg-[#faf8f5] min-h-[calc(100vh-96px)] px-4 md:px-16 py-10 md:py-14">
-        <div className="max-w-[1280px] mx-auto flex flex-col md:flex-row gap-8 md:gap-12">
-          <aside className="md:w-[220px] flex-shrink-0">
-            <h1 className="font-display font-bold text-[13px] text-[#b7a78c] uppercase tracking-widest mb-4 px-4 md:px-0">
-              {title}
-            </h1>
-            <SidebarNav links={withCount} />
-          </aside>
-          <div className="flex-1 min-w-0">{children}</div>
+      <main className="flex-1 bg-[#faf8f5] min-h-[calc(100vh-96px)] flex flex-col md:flex-row">
+        <aside className="px-4 pt-6 md:w-[256px] md:flex-shrink-0 md:pb-10 md:bg-[#fdfcfa] md:border-r md:border-[#dbe0d9]">
+          <h1 className="font-display font-bold text-[13px] text-[#7a6a4d] px-3 mb-3">{title}</h1>
+          <SidebarNav links={withCount} look="grouped" activeHref={currentLink(pathname)} />
+        </aside>
+        <div className="flex-1 min-w-0 px-4 py-8 md:px-10 md:py-10">
+          <div className="max-w-[1240px]">{children}</div>
         </div>
       </main>
-      <Footer />
     </>
   );
 }
