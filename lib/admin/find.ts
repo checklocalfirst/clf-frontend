@@ -56,7 +56,7 @@ const ADMIN_PAGES: FindPage[] = [
   { label: "Approve", detail: "Listings board", href: `${BOARD}?tab=approve`, words: "reviews photos wording edits waiting" },
   { label: "Reminders", detail: "Listings board", href: `${BOARD}?tab=reminders`, words: "emails unfinished never signed in" },
   { label: "Signup problems", detail: "Listings board", href: `${BOARD}?tab=signup-problems`, words: "sign up checkout payment" },
-  { label: "Missed searches", detail: "Search words", href: "/admin/search-misses", words: "not found" },
+  { label: "Missed searches", detail: "Search words", href: "/admin/search-misses", words: "not found reach out invite outreach leads" },
 ];
 
 export function insidePages(isAdmin: boolean): FindPage[] {
