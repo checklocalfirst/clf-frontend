@@ -80,7 +80,7 @@ describe("TeamToday", () => {
 
   it("shows an admin who has read what, and hands someone a to-do", async () => {
     board.earlier = [update(7, "New planner", { can_edit: true, readers: { read: ["Bella"], waiting: ["Caitlyn", "Justyce"] } })];
-    board.people = [{ name: "Caitlyn", to_read: 1, last_checked_in: null }];
+    board.people = [{ user_id: "c1", name: "Caitlyn", to_read: 1, last_checked_in: null, started: true }];
     todos.others = [{ user_id: "c1", name: "Caitlyn", todos: [] }];
     await open();
     expect(screen.getByText("Read by Bella. Still to read it: Caitlyn and Justyce.")).toBeTruthy();
@@ -89,6 +89,18 @@ describe("TeamToday", () => {
     fireEvent.change(within(form).getByLabelText("Add to Caitlyn's list"), { target: { value: "Pick photos" } });
     fireEvent.submit(form);
     await waitFor(() => expect(sent).toEqual([["POST", "/team/todos", { title: "Pick photos", assigned_to: "c1" }]]));
+  });
+
+  it("lets an admin say who hasn't started yet, and when they have", async () => {
+    const justyce = { user_id: "j1", name: "Justyce", to_read: 3, last_checked_in: null, started: true };
+    board.people = [justyce, { user_id: "a1", name: "Clay", to_read: 0, last_checked_in: null, started: null }];
+    await open();
+    expect(screen.queryByRole("button", { name: /Clay/ })).toBeNull();
+    board = { ...board, people: [{ ...justyce, started: false }] };
+    fireEvent.click(screen.getByRole("button", { name: "Justyce hasn't started yet" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Justyce has started" }));
+    expect(screen.queryByText("3 left to read")).toBeNull();
+    await waitFor(() => expect(sent).toEqual([["PUT", "/team/members/j1/started", { started: false }], ["PUT", "/team/members/j1/started", { started: true }]]));
   });
 
   it("says to read first, and tucks away what everyone has read", async () => {
