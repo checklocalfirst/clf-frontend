@@ -24,6 +24,8 @@ The website never talks to the database. Everything goes through the API, except
 - It follows who is signed in, not the token: a session refresh (hourly, or from another tab) changes the token and must not refetch, or every dashboard would flash a spinner and lose what the person was doing.
 - `loading` is also true during a refetch while `data` still holds the last answer. Show a full-page spinner only for `loading && !data`, as `BusinessProvider` and `AdminBusinessProvider` do, so uploads, unsaved text and dialogs survive a refetch.
 
+**The admin area's look.** `/admin` is a workspace, so it uses IBM Plex Sans, bigger text and sentence case instead of the site's typewriter fonts and capitals. Pages there are written with the usual classes; `app/admin/admin.css` is the one place that maps them (inside `.admin-look`), so components shared with the owners' dashboard suit both. The menu, its groups and which link is current are in `components/dashboard/AdminShell.tsx`.
+
 **`lib/api.ts` (`apiFetch`)** is the only way to call the API:
 - It adds `Content-Type` and `Authorization: Bearer <token>`.
 - It unwraps `{ success, data }`.

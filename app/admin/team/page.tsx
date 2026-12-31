@@ -91,7 +91,7 @@ export default function TeamHomePage() {
           <p className="font-body text-[14px] text-[#596155]">
             Ask them to make an ordinary account on the website first. Then find them in{" "}
             <Link href="/admin/users" className="text-[#2c4a34] underline hover:text-[#253022]">
-              Users
+              People
             </Link>
             , open their name, and choose Team. Team accounts see only this page, not owners&apos; private details,
             money, or the rest of the admin area.
