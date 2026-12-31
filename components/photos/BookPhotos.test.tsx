@@ -3,8 +3,8 @@ import { afterEach, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import BookPhotos from "./BookPhotos";
 
-const mocks = vi.hoisted(() => ({ getOpenTimes: vi.fn(), bookVisit: vi.fn(), getMe: vi.fn() }));
-vi.mock("@/lib/visits", async (original) => ({ ...(await original<object>()), getOpenTimes: mocks.getOpenTimes, bookVisit: mocks.bookVisit }));
+const mocks = vi.hoisted(() => ({ getOpenTimes: vi.fn(), bookVisit: vi.fn(), getMe: vi.fn(), feeOn: false }));
+vi.mock("@/lib/visits", async (original) => ({ ...(await original<object>()), getOpenTimes: mocks.getOpenTimes, bookVisit: mocks.bookVisit, get SETUP_FEE_ON() { return mocks.feeOn; } }));
 vi.mock("@/lib/users", () => ({ getMe: mocks.getMe }));
 vi.mock("@/lib/auth", () => ({ useToken: () => "t" }));
 vi.mock("@/components/dashboard/BusinessContext", () => ({
@@ -16,6 +16,7 @@ vi.mock("@/components/dashboard/BusinessContext", () => ({
 afterEach(() => {
   cleanup();
   vi.resetAllMocks();
+  mocks.feeOn = false;
 });
 
 it("books a photo visit in a window, with everything but the time filled in", async () => {
@@ -50,4 +51,20 @@ it("books a photo visit in a window, with everything but the time filled in", as
 
   fireEvent.click(screen.getByRole("button", { name: "Back to my listing" }));
   expect(screen.queryByRole("dialog")).toBeNull();
+});
+
+it("says it's free during the pilot, then what the $195 covers", () => {
+  mocks.getMe.mockReturnValue(new Promise(() => {}));
+  render(<BookPhotos />);
+  fireEvent.click(screen.getByRole("button", { name: "Pick a time" }));
+  expect(screen.getByText(/free during the pilot/)).toBeTruthy();
+  expect(document.body.textContent).not.toContain("$195");
+  cleanup();
+
+  mocks.feeOn = true;
+  render(<BookPhotos />);
+  fireEvent.click(screen.getByRole("button", { name: "Pick a time" }));
+  expect(screen.getByText("Here's everything you get for $195:")).toBeTruthy();
+  expect(screen.getByText("Your story, written for you.")).toBeTruthy();
+  expect(document.body.textContent).not.toContain("free during the pilot");
 });

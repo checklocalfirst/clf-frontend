@@ -11,7 +11,8 @@ export type VisitPlace = "zoom" | "phone" | "nest" | "business";
 
 /**
  * Whether the setup visit costs $195 yet. Off while the pilot runs: Tessa decides when it
- * ends. Turning it on only changes the words here; taking payment isn't built.
+ * ends. Turning it on only changes the words, here and in the photo window at sign-up
+ * (BookPhotos); taking payment isn't built.
  */
 export const SETUP_FEE_ON = false;
 
