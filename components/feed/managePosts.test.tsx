@@ -58,8 +58,9 @@ describe("owner's Local Feed page", () => {
     fireEvent.click(screen.getByRole("button", { name: "Post it" }));
     await waitFor(() => expect(m.success).toHaveBeenCalledWith(expect.stringMatching(/quick look/)));
     expect(m.createPost).toHaveBeenCalledWith("token", "the-nest", expect.objectContaining({ photo: file, caption: "Coat weather", altText: "" }));
-    expect(caption.value).toBe("");
-    expect(m.getMyPosts).toHaveBeenCalledTimes(2);
+    // The form empties and the list reloads just after the message.
+    await waitFor(() => expect(caption.value).toBe(""));
+    await waitFor(() => expect(m.getMyPosts).toHaveBeenCalledTimes(2));
   });
 
   it("shows where a post stands, with our note, and deletes after asking", async () => {
