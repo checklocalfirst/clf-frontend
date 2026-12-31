@@ -65,6 +65,7 @@ const saved: SocialPost = {
   instagram_posted_at: null,
   cover_url: null,
   video: null,
+  trial_reel: false,
   auto_post: false,
   publishing: false,
   publish_problem: null,
@@ -92,7 +93,7 @@ describe("PostEditor", () => {
     mocks.createPost.mockResolvedValue(saved);
     render(<PostEditor post={null} start={{ post_date: null, post_time: null, kind: "reno", format: "photo", business_id: null }} businesses={[shop]} generalPhotos={[{ id: -2, url: "/t2.jpg", thumb: "/t2_thumb.jpg" }]} month="2026-12" />);
     press("Photo 1");
-    press("Save draft");
+    press("Save idea");
     await waitFor(() => expect(mocks.createPost).toHaveBeenCalledWith("token", expect.objectContaining({ business_id: null, photo_ids: [-2] })));
   });
 
@@ -104,7 +105,7 @@ describe("PostEditor", () => {
     expect(caption().value).toContain("Second-hand books and a reading nook.");
     press("Photo 1, number 1 in the post");
     press("Photo 1");
-    press("Save draft");
+    press("Save idea");
     await waitFor(() => expect(mocks.replace).toHaveBeenCalledWith("/admin/team/social?post=5&month=2026-12"));
     expect(mocks.createPost.mock.calls[0][1]).toMatchObject({ business_id: 1, photo_ids: [12, 11], title: "Elm Books: Business spotlight", post_date: null });
   });
@@ -181,12 +182,52 @@ describe("PostEditor", () => {
 
   it("keeps a new post's words when it can't be sent yet, and says what's missing", async () => {
     mocks.createPost.mockResolvedValue({ ...saved, version: 1 });
-    mocks.setPostStatus.mockRejectedValue(ApiError.validation({ post_date: "Choose the day it should go up." }));
-    open(null);
+    mocks.setPostStatus.mockRejectedValue(ApiError.validation({ caption: "Write the caption." }));
+    render(<PostEditor post={null} start={{ post_date: "2026-12-29", post_time: null, kind: "info", format: "carousel", business_id: null }} businesses={[shop]} month="2026-12" />);
     press("Send to Tessa");
     await waitFor(() => expect(mocks.replace).toHaveBeenCalledWith("/admin/team/social?post=5&month=2026-12"));
-    expect(mocks.error).toHaveBeenCalledWith(expect.stringContaining("Choose the day it should go up."));
+    expect(mocks.error).toHaveBeenCalledWith(expect.stringContaining("Write the caption."));
     expect(mocks.success).not.toHaveBeenCalled();
+  });
+
+  it("turns a planned post into an idea, without its time, and asks for a day before approval", async () => {
+    mocks.accountType = "admin";
+    mocks.updatePost.mockResolvedValue({ ...saved, post_date: null, post_time: null, version: 4 });
+    open(saved);
+    fireEvent.change(screen.getByLabelText("Day"), { target: { value: "" } });
+    expect(screen.queryByRole("button", { name: /approve/i })).toBeNull();
+    expect(screen.getByText("To approve it, choose a day.")).toBeTruthy();
+    press("Save idea");
+    await waitFor(() => expect(mocks.updatePost).toHaveBeenCalledWith("token", 5, 3, expect.objectContaining({ post_date: null, post_time: null })));
+  });
+
+  it("starts with no format picked and never offers one photo, except on a post that is one", () => {
+    const formats = () => [...(screen.getByLabelText("Format") as HTMLSelectElement).options].map(({ value }) => value);
+    open(null);
+    expect((screen.getByLabelText("Format") as HTMLSelectElement).value).toBe("undecided");
+    expect(formats()).toEqual(["undecided", "carousel", "reel", "story"]);
+    cleanup();
+    open({ ...saved, format: "photo" });
+    expect(formats()).toContain("photo");
+  });
+
+  it("makes a new reel a trial first, unless it features a business, who'd miss being a collaborator", async () => {
+    mocks.updatePost.mockResolvedValue({ ...saved, version: 4 });
+    const trial = () => screen.getByRole("checkbox", { name: /Try it as a trial reel first/ }) as HTMLInputElement;
+    open({ ...saved, kind: "info", business: null, photos: [] });
+    expect(screen.queryByRole("checkbox", { name: /trial/ })).toBeNull();
+    fireEvent.change(screen.getByLabelText("Format"), { target: { value: "reel" } });
+    expect(trial().checked).toBe(true);
+    press("Save draft");
+    await waitFor(() => expect(mocks.updatePost).toHaveBeenCalledWith("token", 5, 3, expect.objectContaining({ format: "reel", trial_reel: true })));
+    cleanup();
+
+    open(saved);
+    fireEvent.change(screen.getByLabelText("Format"), { target: { value: "reel" } });
+    expect(trial().checked).toBe(false);
+    expect(screen.getByText(/add them as a collaborator/)).toBeTruthy();
+    fireEvent.click(trial());
+    expect(screen.queryByText(/add them as a collaborator/)).toBeNull();
   });
 
   it("shows Tessa's note, and locks a post that's up", () => {
