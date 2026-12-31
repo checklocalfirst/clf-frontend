@@ -5,8 +5,8 @@ import { ApiError } from "@/lib/api";
 import type { BoardUpdate, MessageBoard, TodoLists } from "@/lib/team/messageBoard";
 import TeamToday from "./TeamToday";
 
-const mocks = vi.hoisted(() => ({ apiFetch: vi.fn(), success: vi.fn(), error: vi.fn() }));
-vi.mock("@/lib/auth", () => ({ useToken: () => "token", useAuth: () => ({ user: { user_id: "u1", access_token: "token" } }) }));
+const mocks = vi.hoisted(() => ({ apiFetch: vi.fn(), success: vi.fn(), error: vi.fn(), type: "team" }));
+vi.mock("@/lib/auth", () => ({ useToken: () => "token", useAuth: () => ({ user: { user_id: "u1", access_token: "token", accountType: mocks.type } }) }));
 vi.mock("@/components/dashboard/ToastProvider", () => ({ useToast: () => ({ success: mocks.success, error: mocks.error }) }));
 vi.mock("@/lib/api", async (original) => ({ ...(await original<object>()), apiFetch: mocks.apiFetch }));
 
@@ -20,7 +20,7 @@ let fail: Error | null;
 let sent: [string, string, unknown][];
 
 beforeEach(() => {
-  board = { to_read: [], earlier: [], last_checked_in: null, drafts: [], people: [] };
+  board = { to_read: [], earlier: [], finished: [], last_checked_in: null, drafts: [], people: [] };
   todos = { locked: false, open_count: 0, mine: [], others: [] };
   sent = [];
   fail = null;
@@ -37,7 +37,7 @@ afterEach(() => {
 
 const open = async () => {
   render(<TeamToday />);
-  await screen.findByText("Messages and updates");
+  await screen.findByText("Team message board");
 };
 
 describe("TeamToday", () => {
@@ -89,6 +89,24 @@ describe("TeamToday", () => {
     fireEvent.change(within(form).getByLabelText("Add to Caitlyn's list"), { target: { value: "Pick photos" } });
     fireEvent.submit(form);
     await waitFor(() => expect(sent).toEqual([["POST", "/team/todos", { title: "Pick photos", assigned_to: "c1" }]]));
+  });
+
+  it("says to read first, and tucks away what everyone has read", async () => {
+    board.earlier = [update(7, "New planner", { ticked: true })];
+    board.finished = [update(5, "Old news", { ticked: true }), update(4, "Older news", { ticked: true })];
+    await open();
+    expect(screen.getByText("Read these first. Your to-do list won't show up until you do.")).toBeTruthy();
+    expect(screen.getByText("Waiting for others to read (1)")).toBeTruthy();
+    const old = screen.getByText("Old messages everyone has read (2)").closest("details")!;
+    expect(old.open).toBe(false);
+    expect(within(old).getByText("Old news")).toBeTruthy();
+    cleanup();
+
+    // Admins are never locked out, so theirs says what happens for the team.
+    mocks.type = "admin";
+    await open();
+    expect(screen.getByText(/The team's to-do lists won't show up until they've read theirs\./)).toBeTruthy();
+    mocks.type = "team";
   });
 
   it("posts a message and a reply", async () => {

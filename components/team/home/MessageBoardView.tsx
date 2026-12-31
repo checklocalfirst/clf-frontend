@@ -7,6 +7,7 @@ import FormField from "@/components/FormField";
 import ErrorSummary from "@/components/ErrorSummary";
 import { linkClass, primaryButton, secondaryButton, sectionTitle } from "@/components/team/social/shared";
 import Words from "@/components/team/Words";
+import { useAuth } from "@/lib/auth";
 import {
   addReply,
   editMessage,
@@ -28,17 +29,23 @@ import MessageForm, { PrivateWarning } from "./MessageForm";
 const smallLink = `${linkClass} cursor-pointer font-body text-[13px] disabled:opacity-60`;
 const names = new Intl.ListFormat("en");
 
-/** Messages to read and tick, oldest first, then the ones already read. */
+/** Messages to read and tick, oldest first. Ones read by everyone drop off, into a closed list at the bottom. */
 export default function MessageBoardView({ board, act }: { board: MessageBoard; act: Act }) {
   const [writing, setWriting] = useState(false);
-  const { to_read: toRead, earlier, drafts, people } = board;
+  const isAdmin = useAuth().user?.accountType === "admin";
+  const { to_read: toRead, earlier, finished, drafts, people } = board;
 
   return (
     <section aria-labelledby="board-title" className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h3 id="board-title" className={sectionTitle}>
-          Messages and updates
-        </h3>
+        <div className="flex min-w-0 flex-1 basis-[280px] flex-col gap-1">
+          <h3 id="board-title" className={sectionTitle}>
+            Team message board
+          </h3>
+          <p className="font-body font-semibold text-[15px] text-[#423926]">
+            {isAdmin ? "Read these first. The team's to-do lists won't show up until they've read theirs." : "Read these first. Your to-do list won't show up until you do."}
+          </p>
+        </div>
         {!writing && (
           <button type="button" onClick={() => setWriting(true)} className={secondaryButton}>
             Write a message
@@ -100,19 +107,27 @@ export default function MessageBoardView({ board, act }: { board: MessageBoard; 
         </div>
       )}
 
-      {earlier.length > 0 && (
-        <details>
-          <summary className="w-fit cursor-pointer font-body text-[14px] text-[#2c4a34] underline">Earlier messages ({earlier.length})</summary>
-          <ul className="flex flex-col gap-3 pt-3">
-            {earlier.map((update) => (
-              <li key={update.id}>
-                <Update update={update} act={act} />
-              </li>
-            ))}
-          </ul>
-        </details>
-      )}
+      <ReadMessages label="Waiting for others to read" updates={earlier} act={act} />
+      <ReadMessages label="Old messages everyone has read" updates={finished} act={act} />
     </section>
+  );
+}
+
+function ReadMessages({ label, updates, act }: { label: string; updates: BoardUpdate[]; act: Act }) {
+  if (updates.length === 0) return null;
+  return (
+    <details>
+      <summary className="w-fit cursor-pointer font-body text-[14px] text-[#2c4a34] underline">
+        {label} ({updates.length})
+      </summary>
+      <ul className="flex flex-col gap-3 pt-3">
+        {updates.map((update) => (
+          <li key={update.id}>
+            <Update update={update} act={act} />
+          </li>
+        ))}
+      </ul>
+    </details>
   );
 }
 
