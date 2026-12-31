@@ -2,12 +2,13 @@
 import { useState } from "react";
 import { afterEach, expect, it } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { EMPTY_BRANDS } from "@/lib/listing/brandList";
 import BrandList from "./BrandList";
 
 afterEach(cleanup);
 
 function Page() {
-  const [names, setNames] = useState<string[]>([]);
+  const [names, setNames] = useState(EMPTY_BRANDS);
   return <BrandList value={names} onChange={setNames} />;
 }
 
@@ -20,6 +21,7 @@ function choose(name: string, text: string) {
 
 it("shows the names from a file, and lets one be taken off or another column be picked", async () => {
   render(<Page />);
+  fireEvent.click(screen.getByRole("button", { name: "Add my brands" }));
   choose("products.csv", "Title,Vendor\nMug,Acme\nCup,Fable\nBowl,Acme");
   expect(await screen.findByText("2 names on your list")).toBeTruthy();
 
@@ -33,6 +35,7 @@ it("shows the names from a file, and lets one be taken off or another column be 
 
 it("takes a pasted list, and explains a spreadsheet file", async () => {
   render(<Page />);
+  fireEvent.click(screen.getByRole("button", { name: "Add my brands" }));
   choose("Brands.xlsx", "PK");
   expect(await screen.findByText(/That's a spreadsheet file/)).toBeTruthy();
 
