@@ -84,7 +84,7 @@ const SCREENS: Record<StepKey, { title: string; subtitle?: string; signUp?: stri
   business: {
     title: "Business and address",
     subtitle: "Your business name, and how customers find you.",
-    signUp: "Just the basics.",
+    signUp: "", // no line here, as on the same step in BusinessSignupFlow
     Screen: BusinessStep,
   },
   about: {
@@ -191,7 +191,7 @@ export default function ListingWizard({ step }: { step: StepKey }) {
     ? undefined
     : step === "review" && allDone
       ? `One button between you and people who are already dedicated to shopping local. ${heading.subtitle}`
-      : ((building && heading.signUp) || heading.subtitle);
+      : ((building ? heading.signUp : undefined) ?? heading.subtitle);
 
   return (
     <WizardContext.Provider value={value}>
