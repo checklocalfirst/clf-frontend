@@ -3,6 +3,7 @@
 import Link from "next/link";
 import DataTable, { type Column } from "@/components/dashboard/DataTable";
 import type { NeverSignedIn } from "@/lib/admin/needsAttention";
+import PremiumMark from "@/components/admin/PremiumMark";
 import OutreachPanel from "./OutreachPanel";
 import TimeAgo from "./TimeAgo";
 import { RowCheckbox, SelectAllCheckbox, useSelection } from "./useSelection";
@@ -33,9 +34,12 @@ export default function NeverSignedInTab({ rows, onSent }: { rows: NeverSignedIn
       header: "Business",
       render: (row) =>
         row.business_id ? (
-          <Link href={`/admin/businesses/${row.business_id}`} className="text-[#2c4a34] underline">
-            {row.business_name ?? `Business #${row.business_id}`}
-          </Link>
+          <>
+            <Link href={`/admin/businesses/${row.business_id}`} className="text-[#2c4a34] underline">
+              {row.business_name ?? `Business #${row.business_id}`}
+            </Link>
+            <PremiumMark id={row.business_id} />
+          </>
         ) : (
           <span className="text-[#596155]">None</span>
         ),

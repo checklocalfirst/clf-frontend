@@ -27,6 +27,7 @@ import { prefersReducedMotion } from "@/lib/useMediaQuery";
 import PhotoReviewCard, { type DecisionDraft } from "../PhotoReviewCard";
 import { placementConflicts } from "../PhotoReviewQueue";
 import TimeAgo from "../TimeAgo";
+import PremiumMark from "@/components/admin/PremiumMark";
 import { confirmButton, saveButton } from "./buttons";
 import {
   changedSinceDecided,
@@ -358,6 +359,7 @@ export default function ReviewsPage({ initialType = "all" }: { initialType?: Rev
             <Link href={`/admin/businesses/${business.id}`} className="hover:underline">
               {business.name}
             </Link>
+            <PremiumMark id={business.id} />
           </h3>
           <span className="font-body text-[12px] text-[#596155]">
             {business.status === "approved" ? "Live" : business.status === "pending" ? "Not live yet" : business.status} · waiting since{" "}

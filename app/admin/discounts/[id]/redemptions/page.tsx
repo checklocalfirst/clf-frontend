@@ -6,6 +6,7 @@ import { useApiResource } from "@/lib/useApiResource";
 import { getAdminDiscount, getAdminDiscountRedemptions } from "@/lib/admin/discounts";
 import type { Redemption } from "@/lib/business-dashboard";
 import DataTable, { type Column } from "@/components/dashboard/DataTable";
+import PremiumMark from "@/components/admin/PremiumMark";
 
 export default function AdminDiscountRedemptionsPage({
   params,
@@ -69,7 +70,7 @@ export default function AdminDiscountRedemptionsPage({
         <h2 className="font-display font-bold text-[24px] text-[#423926]">Redemptions</h2>
         {discount && (
           <p className="font-body text-[13px] text-[#596155] mt-1">
-            {discount.businesses.name} — {discount.description}
+            {discount.businesses.name}<PremiumMark slug={discount.businesses.slug} /> — {discount.description}
           </p>
         )}
         <p className="font-body text-[12px] text-[#b7a78c] mt-1">

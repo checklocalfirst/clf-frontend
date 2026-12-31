@@ -18,6 +18,7 @@ import FormField from "@/components/FormField";
 import { useConfirm } from "@/components/dashboard/ConfirmDialog";
 import { useToast } from "@/components/dashboard/ToastProvider";
 import { ApiError } from "@/lib/api";
+import PremiumMark from "@/components/admin/PremiumMark";
 
 export default function AdminDiscountsPage() {
   const token = useToken();
@@ -77,7 +78,7 @@ export default function AdminDiscountsPage() {
   }
 
   const columns: Column<AdminDiscount>[] = [
-    { key: "business", header: "Business", render: (d) => d.businesses.name },
+    { key: "business", header: "Business", render: (d) => <>{d.businesses.name}<PremiumMark slug={d.businesses.slug} /></> },
     { key: "description", header: "Description", render: (d) => d.description },
     {
       key: "value",

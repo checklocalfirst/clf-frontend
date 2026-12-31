@@ -3,6 +3,7 @@
 import Link from "next/link";
 import DataTable, { type Column } from "@/components/dashboard/DataTable";
 import { missingItemLabel, type IncompleteListing } from "@/lib/admin/needsAttention";
+import PremiumMark from "@/components/admin/PremiumMark";
 import OutreachPanel from "./OutreachPanel";
 import PercentBar from "./PercentBar";
 import TimeAgo from "./TimeAgo";
@@ -35,9 +36,12 @@ export default function IncompleteListingsTab({ rows, onSent }: { rows: Incomple
       header: "Business",
       render: (row) => (
         <div className="flex flex-col">
-          <Link href={`/admin/businesses/${row.business_id}`} className="font-semibold text-[#2c4a34] underline">
-            {row.name}
-          </Link>
+          <span>
+            <Link href={`/admin/businesses/${row.business_id}`} className="font-semibold text-[#2c4a34] underline">
+              {row.name}
+            </Link>
+            <PremiumMark id={row.business_id} />
+          </span>
           <span className="text-[12px] text-[#596155]">{ownerName(row)}</span>
         </div>
       ),
