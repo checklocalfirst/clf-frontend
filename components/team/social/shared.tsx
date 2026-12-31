@@ -67,7 +67,7 @@ export function PlannerHeader({ month, view, newPostHref, children }: { month: s
   return (
     <div className="flex flex-col gap-2">
       <Link href="/admin/team" className="font-body text-[13px] text-[#7a6a4d] hover:text-[#423926] transition-colors w-fit">
-        ← Back to Team home
+        ← Back to Home
       </Link>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="font-display font-bold text-[24px] text-[#423926]">Social media planner</h2>

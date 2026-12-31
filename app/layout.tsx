@@ -4,6 +4,7 @@ import { AuthProvider } from "@/lib/auth";
 import { ToastProvider } from "@/components/dashboard/ToastProvider";
 import ScrollToTop from "@/components/ScrollToTop";
 import SpeedInsights from "@/components/SpeedInsights";
+import VisitCounter from "@/components/VisitCounter";
 import { getSiteUrl } from "@/lib/site";
 import "./globals.css";
 
@@ -64,6 +65,7 @@ export default function RootLayout({
     >
       <body className="min-h-full flex flex-col bg-[#faf8f5]">
         <ScrollToTop />
+        <VisitCounter />
         <AuthProvider>
           <ToastProvider>{children}</ToastProvider>
         </AuthProvider>
