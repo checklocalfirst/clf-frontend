@@ -8,12 +8,14 @@ import { createDiscount, createServices, getMyCategories, getMyDiscounts, update
 import { getCategories, type Category } from "@/lib/directory";
 import { allBrands, EMPTY_BRANDS } from "@/lib/listing/brandList";
 import { isStandardOffer, offerInput, offerProblem, STANDARD_OFFER } from "@/lib/listing/offer";
+import { linkChoice, loadLocalLinks, saveLocalLinks, type LocalLinksData, type LinkChoice } from "@/lib/listing/localLinks";
 import { updateListingCategories } from "@/lib/listing/owner";
 import { isBuilding } from "@/lib/listing/steps";
 import { useApiResource } from "@/lib/useApiResource";
 import { useFormSubmit } from "@/lib/useFormSubmit";
 import BrandList from "../BrandList";
 import CategoryPicker, { categoryLimit, type CategoryChoice } from "../CategoryPicker";
+import LocalLinks from "../LocalLinks";
 import StepActions from "../ui/StepActions";
 import { useWizard } from "../wizard/WizardContext";
 
@@ -34,7 +36,8 @@ const OFFER_CODE = "WELCOME";
  *
  * While the listing is being built it also asks for the member discount, in the owner's own
  * words (left blank, it's the starter offer signup gives everyone, 10% off one item), and
- * for the brands a shop carries, which become search keywords.
+ * for the brands a shop carries, which become search keywords, and for links to other
+ * Check Local First businesses.
  */
 export default function CategoriesStep() {
   const { listing, token, backHref, finish } = useWizard();
@@ -48,6 +51,12 @@ export default function CategoriesStep() {
   );
   const [typedOffer, setOffer] = useState<string | null>(null);
   const [brands, setBrands] = useState(EMPTY_BRANDS);
+  // Optional: if these can't be loaded, the step works without them.
+  const links = useApiResource<LocalLinksData | null>(
+    (t) => (building ? loadLocalLinks(t, listing.slug) : Promise.resolve(null)),
+    [listing.slug]
+  );
+  const [pickedLinks, setLinks] = useState<LinkChoice | null>(null);
   const form = useFormSubmit({ fields: FIELDS });
 
   const currentOffer = offers.data?.find((d) => d.active) ?? offers.data?.[0] ?? null;
@@ -90,6 +99,7 @@ export default function CategoriesStep() {
     await saveOffer();
     const brandsToSave = allBrands(brands);
     if (building && brandsToSave.length > 0) await createServices(token, listing.slug, { names: brandsToSave, category_id: choice.primaryId });
+    if (links.data && pickedLinks) await saveLocalLinks(token, listing.slug, links.data, pickedLinks);
     await updateListingCategories(token, listing.slug, {
       category_ids: choice.ids,
       primary_category_id: choice.primaryId,
@@ -119,6 +129,9 @@ export default function CategoriesStep() {
         !loadError && <p className="font-body text-[14px] text-[#596155]">Loading categories…</p>
       )}
       {building && offers.data && <BrandList value={brands} onChange={setBrands} />}
+      {building && offers.data && links.data && (
+        <LocalLinks data={links.data} value={pickedLinks ?? linkChoice(links.data)} onChange={setLinks} />
+      )}
       {building && offers.data && (
         <section aria-labelledby="member-discount" className="flex flex-col gap-4 border-t border-[#dbe0d9] pt-5">
           <div className="flex flex-col gap-1">
@@ -126,8 +139,8 @@ export default function CategoriesStep() {
               Your member discount
             </h2>
             <p className="font-body text-[13px] text-[#596155]">
-              An exclusive offer for Check Local First members. It gives them a reason to choose you, and your dashboard
-              shows each time a member claims it, so you can measure what&apos;s bringing people in.
+              An exclusive offer for Check Local First members. It gives them a little nudge to come in, and your
+              dashboard shows each time a member claims it, so you can measure what&apos;s bringing people in.
             </p>
           </div>
           <FormField

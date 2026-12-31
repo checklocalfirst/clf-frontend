@@ -15,6 +15,7 @@ export const QUESTIONS = [
   { key: "offer", label: "What do you sell or offer?", placeholder: "Vintage furniture and handmade gifts" },
   { key: "customers", label: "Who comes to you?", placeholder: "People furnishing a first place" },
   { key: "different", label: "What makes you different?", placeholder: "I refinish every piece myself" },
+  { key: "moreBusiness", label: "Anything else you want people to know about your business? (optional)", placeholder: "We're dog friendly, and there's parking out back" },
 ] as const;
 
 const OWNER_QUESTIONS = [
@@ -26,7 +27,7 @@ const OWNER_QUESTIONS = [
 
 type Question = (typeof QUESTIONS)[number] | (typeof OWNER_QUESTIONS)[number];
 type Answers = Record<Question["key"], string>;
-const BLANK: Answers = { offer: "", customers: "", different: "", started: "", favorite: "", outside: "", more: "" };
+const BLANK: Answers = { offer: "", customers: "", different: "", moreBusiness: "", started: "", favorite: "", outside: "", more: "" };
 
 const FIELDS = {
   description: { label: "About your business", id: "about_description" },
@@ -46,7 +47,7 @@ export function describe(questions: readonly Question[], answers: Answers): stri
 }
 
 /**
- * "About your business" while the listing is being built: three small boxes, not one big one
+ * "About your business" while the listing is being built: a few small boxes, not one big one
  * (or what they wrote, once there is something), and the same for Meet the owner.
  */
 export default function AboutQuestions() {

@@ -31,7 +31,7 @@ const press = (name: string) => fireEvent.click(screen.getByRole("button", { nam
 
 describe("the three questions", () => {
   it("join into one description, a sentence each, leaving out blanks", () => {
-    expect(describeBusiness(QUESTIONS, { offer: "Vintage furniture ", customers: "", different: "I refinish it all!", started: "", favorite: "", outside: "", more: "" })).toBe(
+    expect(describeBusiness(QUESTIONS, { offer: "Vintage furniture ", customers: "", different: "I refinish it all!", moreBusiness: "", started: "", favorite: "", outside: "", more: "" })).toBe(
       "Vintage furniture. I refinish it all!"
     );
   });
