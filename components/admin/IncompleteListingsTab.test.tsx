@@ -1,11 +1,16 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { ToastProvider } from "@/components/dashboard/ToastProvider";
 import type { IncompleteListing } from "@/lib/admin/needsAttention";
 import IncompleteListingsTab from "./IncompleteListingsTab";
 
 vi.mock("@/lib/auth", () => ({ useToken: () => "admin-token" }));
+
+vi.mock("@/components/team/ContactHistory", () => ({ default: ({ businessId }: { businessId: number }) => <p>History of {businessId}</p> }));
+// jsdom has no modal dialogs.
+HTMLDialogElement.prototype.showModal = function () { this.open = true; };
+HTMLDialogElement.prototype.close = function () { this.open = false; this.dispatchEvent(new Event("close")); };
 
 afterEach(cleanup);
 
@@ -32,5 +37,19 @@ describe("IncompleteListingsTab", () => {
     const headers = screen.getAllByRole("columnheader").map((th) => th.textContent);
     expect(headers.slice(0, 4)).toEqual(["Select", "Business", "Missing", "Complete"]);
     expect(screen.getByText("Hours, Photos")).toBeTruthy();
+  });
+
+  it("shows the last contact of any kind, and opens the whole history from it", () => {
+    render(
+      <ToastProvider>
+        <IncompleteListingsTab rows={[{ ...row, last_contact: { channel: "email", at: "2026-12-20T18:00:00Z", source: "team" } }]} onSent={vi.fn()} />
+      </ToastProvider>
+    );
+    const button = screen.getByRole("button", { name: "Sierra Bakes's contact history" });
+    expect(button.textContent).toMatch(/^Email, /);
+    fireEvent.click(button);
+    expect(screen.getByRole("dialog", { name: "Sierra Bakes" }).textContent).toContain("History of 10");
+    fireEvent.click(screen.getByRole("button", { name: "Close" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 });
