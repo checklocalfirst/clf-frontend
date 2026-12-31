@@ -39,8 +39,6 @@ export const PAGE_WORDS: Record<string, string> = {
   "/admin/businesses": "listings directory shops",
   "/admin/users": "users accounts members owners shoppers team access",
   "/admin/analytics": "clicks views visits numbers",
-  "/admin/categories": "sections",
-  "/admin/activity": "changes log",
 };
 
 /** Pages inside a page, which the menu doesn't list. */
@@ -56,6 +54,10 @@ const ADMIN_PAGES: FindPage[] = [
   { label: "Approve", detail: "Listings board", href: `${BOARD}?tab=approve`, words: "reviews photos wording edits waiting" },
   { label: "Reminders", detail: "Listings board", href: `${BOARD}?tab=reminders`, words: "emails unfinished never signed in" },
   { label: "Signup problems", detail: "Listings board", href: `${BOARD}?tab=signup-problems`, words: "sign up checkout payment" },
+  { label: "All services", detail: "Businesses", href: "/admin/services", words: "keywords" },
+  { label: "All discounts", detail: "Businesses", href: "/admin/discounts", words: "deals codes redemptions" },
+  { label: "Categories", detail: "Businesses", href: "/admin/categories", words: "sections" },
+  { label: "Activity history", detail: "Businesses", href: "/admin/activity", words: "changes log" },
   { label: "Missed searches", detail: "Search words", href: "/admin/search-misses", words: "not found reach out invite outreach leads" },
 ];
 

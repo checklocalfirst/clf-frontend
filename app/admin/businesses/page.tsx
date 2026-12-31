@@ -24,6 +24,13 @@ const STATUS_BADGE: Record<BusinessStatus, string> = {
   rejected: "bg-[#f4f3ee] text-[#596155] border-[#dbe0d9]",
 };
 
+/** Lists across every business. They used to be in the menu. */
+const NOW_AND_THEN = [
+  ["All services", "/admin/services"],
+  ["All discounts", "/admin/discounts"],
+  ["Categories", "/admin/categories"],
+  ["Activity history", "/admin/activity"],
+] as const;
 /** How long typing pauses before the list searches, so each letter isn't its own search. */
 const SEARCH_DELAY_MS = 300;
 
@@ -223,6 +230,20 @@ function AdminBusinessesList() {
       )}
 
       <PremiumCheckinPanel />
+
+      <div className="flex flex-col gap-2 font-body text-[14px] text-[#596155]">
+        <h3 className="font-display font-bold text-[18px] text-[#423926]">Now and then</h3>
+        <p>You won&apos;t need these often. A business&apos;s own services, discounts and changes are on its page.</p>
+        <ul className="flex flex-wrap gap-x-6 gap-y-2">
+          {NOW_AND_THEN.map(([label, href]) => (
+            <li key={href}>
+              <Link href={href} className="text-[#2c4a34] underline hover:text-[#253022]">
+                {label}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </div>
     </div>
   );
 }
