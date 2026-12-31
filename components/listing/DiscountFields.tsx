@@ -3,13 +3,11 @@
 import FormField from "@/components/FormField";
 import type { DiscountInput } from "@/lib/business-dashboard";
 
-export type DiscountFieldName = "description" | "discount_type" | "value" | "code" | "starts_at" | "max_redemptions";
+export type DiscountFieldName = "description" | "code" | "starts_at" | "max_redemptions";
 
 /** The labels useFormSubmit needs for the summary, keyed by the API's field names. */
 export const DISCOUNT_FIELD_LABELS = {
   description: "Your offer",
-  discount_type: "Type",
-  value: "Amount",
   code: "Code",
   starts_at: "Starts",
   max_redemptions: "Max redemptions",
@@ -27,7 +25,8 @@ export const EMPTY_DISCOUNT: DiscountInput = {
 
 /**
  * The fields of one member discount. The one editor for discounts: /dashboard/discounts
- * shows every field, and the wizard's "Write my own" shows the offer, amount and code.
+ * shows every field, and the wizard's "Write my own" shows the offer and code.
+ * The amount is read from the offer's own words (offerInput), so owners never fill it in.
  */
 export default function DiscountFields({
   values,
@@ -49,35 +48,11 @@ export default function DiscountFields({
       <FormField
         label={DISCOUNT_FIELD_LABELS.description}
         {...field("description")}
-        placeholder="e.g. 10% off one item"
+        placeholder="e.g. 10% off one item, or free gift wrap"
         maxLength={500}
         value={values.description}
         onChange={(e) => onChange({ description: e.target.value })}
       />
-      <div className="flex gap-3">
-        <FormField
-          as="select"
-          label={DISCOUNT_FIELD_LABELS.discount_type}
-          {...field("discount_type")}
-          className="flex-1"
-          value={values.discount_type}
-          onChange={(e) => onChange({ discount_type: e.target.value === "fixed" ? "fixed" : "percent" })}
-        >
-          <option value="percent">Percent off</option>
-          <option value="fixed">Dollar amount off</option>
-        </FormField>
-        <FormField
-          label={values.discount_type === "percent" ? "Percent" : "Dollars"}
-          {...field("value")}
-          className="flex-1"
-          type="number"
-          inputMode="decimal"
-          min={0}
-          max={values.discount_type === "percent" ? 100 : undefined}
-          value={values.value || ""}
-          onChange={(e) => onChange({ value: Number(e.target.value) })}
-        />
-      </div>
       <FormField
         label={editing ? "New code (leave blank to keep the current one)" : DISCOUNT_FIELD_LABELS.code}
         {...field("code")}

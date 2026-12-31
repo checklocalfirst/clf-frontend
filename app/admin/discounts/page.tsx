@@ -3,6 +3,7 @@
 import { useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useToken } from "@/lib/auth";
+import { amountLabel } from "@/lib/listing/offer";
 import { useApiResource } from "@/lib/useApiResource";
 import {
   listAdminDiscounts,
@@ -82,7 +83,7 @@ export default function AdminDiscountsPage() {
     {
       key: "value",
       header: "Value",
-      render: (d) => (d.discount_type === "percent" ? `${d.value}%` : `$${d.value}`),
+      render: (d) => amountLabel(d) ?? "No set amount",
     },
     { key: "redeemed", header: "Redeemed", render: (d) => d.times_redeemed },
     {

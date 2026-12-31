@@ -120,6 +120,15 @@ export function createService(token: string, slug: string, input: ServiceInput):
   });
 }
 
+/** Adds a list in one go; names already on the listing are skipped. */
+export function createServices(token: string, slug: string, input: { names: string[]; category_id: number }): Promise<{ added: number }> {
+  return apiFetch<{ added: number }>(`/businesses/${encodeURIComponent(slug)}/services/bulk`, {
+    method: "POST",
+    token,
+    body: JSON.stringify(input),
+  });
+}
+
 export function updateService(
   token: string,
   slug: string,

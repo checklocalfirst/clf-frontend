@@ -2,15 +2,16 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import type { ComponentType } from "react";
+import { useState, type ComponentType } from "react";
 import { useBusiness } from "@/components/dashboard/BusinessContext";
 import PhotoSpot from "@/components/photos/PhotoSpot";
 import PhotoSpotsProvider from "@/components/photos/PhotoSpotsProvider";
 import { useToken } from "@/lib/auth";
 import { getMyBusiness } from "@/lib/business-dashboard";
 import { PORTRAIT_SPOT } from "@/lib/photos/model";
-import { neighbours, stepHref, stepPosition, type StepKey } from "@/lib/listing/steps";
+import { isBuilding, stepPosition, wizardLinks, type StepKey } from "@/lib/listing/steps";
 import { readOwnerListing } from "@/lib/listing/types";
+import AboutQuestions from "../steps/AboutQuestions";
 import BusinessStep from "../steps/BusinessStep";
 import CategoriesStep from "../steps/CategoriesStep";
 import ContactStep from "../steps/ContactStep";
@@ -27,14 +28,19 @@ import StepFrame from "../ui/StepFrame";
 import StepList from "./StepList";
 import { useWizard, WizardContext, type WizardValue } from "./WizardContext";
 
+/** Short questions while the listing is being built; what they wrote, in one box, after that. */
 function AboutStep() {
+  const { listing } = useWizard();
+  // Decided once: saving the answers fills in the description just before moving on.
+  const [short] = useState(
+    () => isBuilding(listing) || (!listing.description?.trim() && !listing.text_edits.description)
+  );
+  if (short) return <AboutQuestions />;
   return (
     <WritingStep
       name="description"
       label="About your business"
       placeholder={"• What you sell or offer\n• Who your customers are\n• What makes you different"}
-      // The completeness check wants 120 characters for "basics" (PLAN §10.2).
-      minLength={120}
     />
   );
 }
@@ -69,16 +75,22 @@ function withPhotoSpots(Screen: ComponentType): ComponentType {
 }
 
 /** Each step's heading, the line under it, and its screen (copy from the signup walkthrough). */
-const SCREENS: Record<StepKey, { title: string; subtitle?: string; Screen: ComponentType }> = {
+/**
+ * `signUp` replaces the subtitle while the listing is being built. Those lines share one voice
+ * with the account and plan screens (BusinessSignupFlow): warm and a little cheeky, no puns.
+ * One light line a step, and anything the owner needs to know still said plainly after it.
+ */
+const SCREENS: Record<StepKey, { title: string; subtitle?: string; signUp?: string; Screen: ComponentType }> = {
   business: {
     title: "Business and address",
     subtitle: "Your business name, and how customers find you.",
+    signUp: "", // no line here, as on the same step in BusinessSignupFlow
     Screen: BusinessStep,
   },
   about: {
-    title: "About your business",
-    subtitle:
-      "What do you offer, who do you serve, and what makes you different? Bullet points are fine. We'll polish the wording so every listing reads consistently, and the more you tell us, the more we have to work with.",
+    title: "Tell us about your business",
+    subtitle: "A couple sentences for each totally works. We'll polish the wording.",
+    signUp: "Talk to us like we just walked into your shop. A couple sentences for each totally works, and we'll polish the wording.",
     Screen: AboutStep,
   },
   owner: {
@@ -88,8 +100,9 @@ const SCREENS: Record<StepKey, { title: string; subtitle?: string; Screen: Compo
     Screen: withPhotoSpots(OwnerStep),
   },
   categories: {
-    title: "Choose your categories",
-    subtitle: "Pick the ones that fit best, up to three.",
+    title: "What kind of business is it?",
+    subtitle: "Pick up to three. The first one you pick shows on your listing card.",
+    signUp: "We know, you do a little of everything. Pick up to three, and the first one is your main category.",
     Screen: CategoriesStep,
   },
   contact: {
@@ -99,8 +112,8 @@ const SCREENS: Record<StepKey, { title: string; subtitle?: string; Screen: Compo
   },
   hours: { title: "When are you open?", Screen: HoursStep },
   links: {
-    title: "Where can people find you online?",
-    subtitle: "All optional. Type them however you know them.",
+    title: "Where are you online?",
+    signUp: "Share whatever you have. We promise not to scroll all the way back to 2014.",
     Screen: LinksStep,
   },
   keywords: {
@@ -115,18 +128,19 @@ const SCREENS: Record<StepKey, { title: string; subtitle?: string; Screen: Compo
     Screen: withPhotoSpots(TimelineStep),
   },
   discount: {
-    title: "Your member discount",
-    subtitle: "Check Local First members see this offer on your listing.",
+    title: "What would you like to offer?",
+    subtitle: "Check Local First members see this on your listing.",
     Screen: DiscountStep,
   },
   photos: {
     title: "Add your photos",
     subtitle: "This is your listing. Add each photo right where it goes. We review them before they go live.",
+    signUp: "This is the fun part. Add each photo right where it goes, and we'll look them over before they go live.",
     Screen: withPhotoSpots(PhotosStep),
   },
   review: {
-    title: "Review and submit",
-    subtitle: "Check everything once. You can edit any of it later from your dashboard.",
+    title: "Submit your listing",
+    subtitle: "You can change anything later from your dashboard.",
     Screen: ReviewStep,
   },
 };
@@ -144,33 +158,45 @@ export default function ListingWizard({ step }: { step: StepKey }) {
   if (!token) return null;
 
   const listing = readOwnerListing(business);
-  const { prev, next } = neighbours(step, listing);
-  const nextHref = stepHref(next ?? "review");
+  const { back, next } = wizardLinks(step, listing);
 
   async function refresh() {
     if (token) setBusiness(await getMyBusiness(token));
   }
 
   async function finish() {
-    await refresh();
-    router.push(nextHref);
+    if (!token) return;
+    const fresh = await getMyBusiness(token);
+    setBusiness(fresh);
+    // From the saved listing, so a step that finished it goes on to the plan.
+    router.push(wizardLinks(step, readOwnerListing(fresh)).next);
   }
 
   const value: WizardValue = {
     listing,
     token,
     step,
-    nextHref,
-    backHref: prev ? stepHref(prev) : null,
+    nextHref: next,
+    backHref: back,
     refresh,
     finish,
   };
-  const { title, subtitle, Screen } = SCREENS[step];
+  const { Screen, ...heading } = SCREENS[step];
+  const submitted = step === "review" && listing.status === "pending" && !!listing.listing_submitted_at;
+  const building = isBuilding(listing);
+  // The "one button" line only once nothing is left to do: the same screen also lists what's missing.
+  const allDone = building && listing.completeness?.ready_to_submit === true && listing.billing_status !== "awaiting_payment";
+  const title = submitted ? `You did it! ${listing.name} is in.` : heading.title;
+  const subtitle = submitted
+    ? undefined
+    : step === "review" && allDone
+      ? `One button between you and people who are already dedicated to shopping local. ${heading.subtitle}`
+      : ((building ? heading.signUp : undefined) ?? heading.subtitle);
 
   return (
     <WizardContext.Provider value={value}>
       {/* The photos step is the listing itself, so it gets the room a listing needs. */}
-      <div className={`${step === "photos" ? "max-w-[1200px]" : "max-w-[600px]"} mx-auto w-full flex flex-col gap-6`}>
+      <div className={`${step === "photos" ? "max-w-[1200px]" : "max-w-[900px]"} mx-auto w-full flex flex-col gap-6`}>
         {/* Stacked on phones, so the note doesn't wrap beside the link. */}
         <div className="flex flex-col items-start gap-1 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
           <Link href="/dashboard" className="font-body text-[13px] text-[#596155] hover:text-[#423926]">
@@ -178,10 +204,10 @@ export default function ListingWizard({ step }: { step: StepKey }) {
           </Link>
           <p className="font-body text-[12px] text-[#596155]">Your progress is saved as you continue.</p>
         </div>
-        <div className={`bg-white border border-[#dbe0d9] rounded-[16px] ${step === "photos" ? "p-4 sm:p-6" : "p-5 sm:p-8"}`}>
+        <div className={`bg-white border border-[#dbe0d9] rounded-[20px] ${step === "photos" ? "p-4 sm:p-8" : "px-5 py-7 sm:p-12"}`}>
           {/* key: each step starts with fresh form state from the latest listing. */}
           <StepFrame
-            phase="Build your listing"
+            phase={building ? "Sign up" : "Your listing"}
             position={stepPosition(step, listing)}
             title={title}
             subtitle={subtitle}

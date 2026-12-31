@@ -2,27 +2,37 @@
  * Business signup ("Join", PLAN §10.1) as a small state machine, kept free of React so the
  * order of steps and the resume rules can be tested on their own.
  *
- *   start → account → business ─(POST /auth/signup/business)→ plan → payment → done
+ *   account → business ─(POST /auth/signup/business)→ build the listing → plan → payment
+ *   → submit
  *
- * The account and its draft business are created at the end of the business step, so from
- * the plan step on the owner is signed in. A reload, or signing in later, resumes at the
- * plan step until the business has paid.
+ * The account and its draft business are created at the end of the business step, and the
+ * owner goes straight on to /dashboard/listing (lib/listing/steps.ts), signed in. They come
+ * back here for the plan and card once the listing is built (Tessa, Dec 2026: people who
+ * were asked to pay before seeing anything left). Opening this page signed in, unpaid,
+ * always lands on the plan step: the sign-up emails link here to pick a plan.
  */
 import { ApiError } from "@/lib/api";
 import type { BusinessSignupInput, CheckoutIntent } from "@/lib/billing/business";
 import { isPlan, type BillingStatus, type Plan } from "@/lib/billing/plans";
 import type { AccountType } from "@/lib/session";
 import { accountHomeFor } from "@/lib/accountAreas";
-import { cleanLocation, type LocationValues } from "@/lib/listing/location";
+import { cleanLocation, needsStreet, type LocationValues } from "@/lib/listing/location";
+import { PLAN_POSITION, SIGNUP_TOTAL } from "@/lib/listing/steps";
+import { asksForMarkets, EMPTY_MARKETS, marketProblems, type MarketsValue } from "@/lib/listing/markets";
+import { asksForHours, EMPTY_QUICK_HOURS, quickHoursProblem, type QuickHoursValue } from "@/lib/listing/quickHours";
 import { normalizeEmail, normalizePhone } from "@/lib/normalize";
 import { passwordProblem } from "@/lib/password";
 
-export const JOIN_STEPS = ["start", "account", "business", "plan", "payment", "done"] as const;
+export const JOIN_STEPS = ["account", "business", "plan", "payment", "done"] as const;
 export type JoinStep = (typeof JOIN_STEPS)[number];
 
-/** "Join 3 of 6". */
-export function joinPosition(step: JoinStep): { index: number; total: number } {
-  return { index: JOIN_STEPS.indexOf(step) + 1, total: JOIN_STEPS.length };
+/** "7 of 8": one count from the account to submitting, shared with the listing's steps. */
+export function joinPosition(step: JoinStep, business: JoinBusiness | null): { index: number; total: number } | null {
+  if (step === "account") return { index: 1, total: SIGNUP_TOTAL };
+  if (step === "business") return { index: 2, total: SIGNUP_TOTAL };
+  // The card is part of picking a plan. Someone who came to pay before building their
+  // listing (from an email, say) isn't on step 7 of anything yet.
+  return step !== "done" && business?.ready ? { index: PLAN_POSITION, total: SIGNUP_TOTAL } : null;
 }
 
 /** The business this signup created (or the signed-in owner's unpaid one). */
@@ -31,6 +41,8 @@ export interface JoinBusiness {
   name: string;
   /** Its listing has been public before, so its billing doesn't wait for go-live. */
   hasBeenLive?: boolean;
+  /** Its listing has everything it needs to be submitted. */
+  ready?: boolean;
 }
 
 /**
@@ -68,7 +80,7 @@ export interface JoinState {
 }
 
 export const INITIAL_JOIN: JoinState = {
-  step: "start",
+  step: "account",
   business: null,
   intent: null,
   taken: null,
@@ -91,8 +103,6 @@ export type JoinEvent =
 /** Where Back goes. None once the account exists: those details are edited in the dashboard. */
 export function previousStep(step: JoinStep): JoinStep | null {
   switch (step) {
-    case "account":
-      return "start";
     case "business":
       return "account";
     case "payment":
@@ -106,7 +116,6 @@ export function joinReducer(state: JoinState, event: JoinEvent): JoinState {
   switch (event.type) {
     case "continue":
       // Only the steps that don't call the API move on by themselves.
-      if (state.step === "start") return { ...state, step: "account" };
       if (state.step === "account") return { ...state, step: "business" };
       return state;
     case "back": {
@@ -118,7 +127,8 @@ export function joinReducer(state: JoinState, event: JoinEvent): JoinState {
     case "fieldChanged":
       return state.taken?.field === event.field ? { ...state, taken: null } : state;
     case "signedUp":
-      return { ...state, step: "plan", business: event.business, taken: null, retypePassword: false };
+      // Still "business" here: the page is on its way to building the listing.
+      return { ...state, business: event.business, taken: null, retypePassword: false };
     case "checkoutReady":
       return state.business ? { ...state, step: "payment", intent: event.intent } : state;
     case "paid":
@@ -126,7 +136,7 @@ export function joinReducer(state: JoinState, event: JoinEvent): JoinState {
     case "draftRestored":
       // This tab typed some details before a reload: carry on from the account step (the
       // password isn't kept, so it has to be typed again there).
-      return state.step === "start" && !state.business ? { ...state, step: "account", retypePassword: true } : state;
+      return state.step === "account" && !state.business ? { ...state, retypePassword: true } : state;
     case "resume":
       // Back from a Stripe redirect, the payment still has to be confirmed with the API.
       return { ...state, step: event.step, business: event.business, syncPending: event.step === "done" };
@@ -146,15 +156,16 @@ export interface ResumeInput {
   /** Null when signed out. */
   accountType: AccountType | null;
   /** The signed-in owner's business (GET /businesses/me); null when there's none. */
-  business: (JoinBusiness & { billing_status: BillingStatus }) | null;
+  business: (JoinBusiness & { billing_status: BillingStatus; buildFirst?: string | null }) | null;
   /** Stripe's `redirect_status` when a payment method sent the owner away and back. */
   redirectStatus: string | null;
 }
 
 /**
  * Where a freshly opened /signup?type=business starts.
- *  - Signed out: the start (a draft in this tab may move it on; see "draftRestored").
- *  - A business owner who hasn't paid: the plan step, or "done" after a Stripe redirect.
+ *  - Signed out: the account step (with this tab's draft filled in, if there is one).
+ *  - A business owner who hasn't paid: the next part of their listing until it's built, then
+ *    the plan step. After a Stripe redirect: "done", or the plan step to try again.
  *  - Admins, team accounts and shoppers: asked to sign out first, because each business gets its own login.
  *    An admin signing an owner up on their own phone is the usual case. (The old site sent
  *    them home, but its sign-ins expired within the hour, so they rarely got that far.)
@@ -168,8 +179,10 @@ export function decideResume({ accountType, business, redirectStatus }: ResumeIn
     slug: business.slug,
     name: business.name,
     ...(business.hasBeenLive ? { hasBeenLive: true } : {}),
+    ...(business.ready ? { ready: true } : {}),
   };
   if (redirectStatus === "succeeded") return { kind: "step", step: "done", business: owned };
+  if (business.buildFirst && !redirectStatus) return { kind: "leave", href: business.buildFirst };
   return { kind: "step", step: "plan", business: owned };
 }
 
@@ -180,7 +193,7 @@ export interface PlanChoice {
   coupon: string;
 }
 
-export const DEFAULT_PLAN_CHOICE: PlanChoice = { plan: "basic", coupon: "" };
+export const DEFAULT_PLAN_CHOICE: PlanChoice = { plan: "premium", coupon: "" };
 
 /**
  * The plan and promo code are kept in this tab's drafts (lib/useFormDraft.ts) from the
@@ -214,6 +227,8 @@ export type JoinValues = Flat<LocationValues> & {
   phone: string;
   password: string;
   business_name: string;
+  markets: MarketsValue;
+  hours: QuickHoursValue;
 };
 
 export const EMPTY_JOIN_VALUES: JoinValues = {
@@ -230,6 +245,8 @@ export const EMPTY_JOIN_VALUES: JoinValues = {
   zip: "",
   show_address: true,
   address_label: "",
+  markets: EMPTY_MARKETS,
+  hours: EMPTY_QUICK_HOURS,
 };
 
 export { MIN_PASSWORD } from "@/lib/password";
@@ -271,9 +288,13 @@ export function signupPayload(
   values: JoinValues
 ): { ok: true; body: BusinessSignupInput } | { ok: false; fields: Record<string, string> } {
   const fields = checkAccount(values);
-  const location = cleanLocation(values);
+  // Only a storefront is asked for a street and ZIP. Drop any typed before the chips changed.
+  const location = cleanLocation(needsStreet(values.location_types) ? values : { ...values, address: "", zip: "" });
   Object.assign(fields, location.fields);
   if (!values.business_name.trim()) fields.business_name = ACCOUNT_MESSAGES.business_name;
+  if (asksForMarkets(values.location_types)) Object.assign(fields, marketProblems(values.markets));
+  const hoursProblem = asksForHours(values.location_types) ? quickHoursProblem(values.hours) : null;
+  if (hoursProblem) fields.hours = hoursProblem;
   if (Object.keys(fields).length > 0) return { ok: false, fields };
 
   const email = normalizeEmail(values.email);

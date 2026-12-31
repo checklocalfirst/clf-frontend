@@ -3,22 +3,29 @@
 import ErrorSummary from "@/components/ErrorSummary";
 import FormField from "@/components/FormField";
 import LocationFields, { LOCATION_FIELD_LABELS, type LocationFieldName } from "@/components/listing/LocationFields";
+import MarketPicker, { MARKET_FIELD_LABELS } from "@/components/listing/MarketPicker";
+import QuickHours from "@/components/listing/QuickHours";
 import StepActions from "@/components/listing/ui/StepActions";
 import { ApiError, ERROR_MESSAGES } from "@/lib/api";
 import { signupBusiness } from "@/lib/billing/business";
-import { updateListing } from "@/lib/listing/owner";
-import { emptyToNull } from "@/lib/normalize";
+import { updateMyBusinessHours } from "@/lib/business-dashboard";
+import { saveMyStockists } from "@/lib/dashboard-stockists";
+import { asksForMarkets, marketPlaces } from "@/lib/listing/markets";
+import { asksForHours } from "@/lib/listing/quickHours";
+import { updateListing, type ListingPatch } from "@/lib/listing/owner";
 import { sessionFromAuthResponse, writeSession } from "@/lib/session";
 import { useFormSubmit } from "@/lib/useFormSubmit";
 import { signupPayload, takenFrom, type JoinBusiness, type JoinValues, type Taken } from "../flow";
 
-const FIELDS: Record<"business_name" | LocationFieldName, string> = {
+const FIELDS: Record<"business_name" | "hours" | keyof typeof MARKET_FIELD_LABELS | LocationFieldName, string> = {
   business_name: "Business name",
   ...LOCATION_FIELD_LABELS,
+  ...MARKET_FIELD_LABELS,
+  hours: "Hours",
 };
 
 /**
- * The business name and how customers find it, then "Continue" creates the account and a
+ * The business name, how customers find it and when it's open, then "Continue" creates the account and a
  * draft business together (POST /auth/signup/business) and signs the owner in.
  */
 export default function BusinessDetailsStep({
@@ -55,15 +62,21 @@ export default function BusinessDetailsStep({
     if (!session) throw new ApiError(500, ERROR_MESSAGES.generic);
     writeSession(session);
 
-    // Signup doesn't take these two yet, so set them straight after. If this fails the
-    // owner can change them in "Business and address"; it mustn't stop the signup.
-    const label = emptyToNull(values.address_label);
-    if (!values.show_address || label) {
-      await updateListing(session.access_token, result.business.slug, {
-        hide_address: !values.show_address,
-        address_label: label,
-      }).catch(() => undefined);
-    }
+    // Signup doesn't take these, so save them straight after. A failure mustn't stop the
+    // signup: missing hours are asked for again before submitting, and the address switch
+    // is in "Business and address", and markets in "Shops & Brands".
+    const { access_token: token } = session;
+    const { slug } = result.business;
+    const showsHours = asksForHours(values.location_types) && !values.hours.none;
+    const patch: ListingPatch = {
+      ...(values.show_address ? {} : { hide_address: true }),
+      ...(showsHours ? {} : { show_hours: false }),
+    };
+    await Promise.allSettled([
+      Object.keys(patch).length > 0 && updateListing(token, slug, patch),
+      asksForMarkets(values.location_types) && saveMyStockists(token, slug, marketPlaces(values.markets)),
+      showsHours && updateMyBusinessHours(token, slug, values.hours.week),
+    ]);
 
     onSignedUp({ slug: result.business.slug, name: result.business.name });
   });
@@ -78,7 +91,13 @@ export default function BusinessDetailsStep({
         value={values.business_name}
         onChange={(e) => onChange({ business_name: e.target.value })}
       />
-      <LocationFields values={values} onChange={onChange} field={form.field} />
+      <LocationFields values={values} onChange={onChange} field={form.field} brief />
+      {asksForMarkets(values.location_types) && (
+        <MarketPicker value={values.markets} onChange={(markets) => onChange({ markets })} field={form.field} />
+      )}
+      {asksForHours(values.location_types) && (
+        <QuickHours value={values.hours} onChange={(hours) => onChange({ hours })} field={form.field("hours")} />
+      )}
       <StepActions
         label="Continue"
         busyLabel="Creating your account…"

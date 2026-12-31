@@ -4,7 +4,8 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import type { Discount } from "@/lib/business-dashboard";
 import { readOwnerListing } from "@/lib/listing/types";
 import { WizardContext, type WizardValue } from "../wizard/WizardContext";
-import DiscountStep, { STANDARD_OFFER } from "./DiscountStep";
+import { STANDARD_OFFER } from "@/lib/listing/offer";
+import DiscountStep from "./DiscountStep";
 
 const mocks = vi.hoisted(() => ({
   createDiscount: vi.fn(async () => ({})),
@@ -39,6 +40,7 @@ function renderStep() {
   return finish;
 }
 
+const KEEP = `Keep "10% off one item"`;
 const welcome = { id: 7, ...STANDARD_OFFER } as unknown as Discount;
 
 describe("DiscountStep", () => {
@@ -46,7 +48,7 @@ describe("DiscountStep", () => {
     mocks.resource = { data: null, loading: false, error: "We couldn't reach Check Local First." };
     const finish = renderStep();
     expect(screen.getByRole("alert").textContent).toContain("We couldn't load your current offer.");
-    expect(screen.queryByText("Keep this offer")).toBeNull();
+    expect(screen.queryByText(KEEP)).toBeNull();
 
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
     expect(mocks.refetch).toHaveBeenCalled();
@@ -58,6 +60,7 @@ describe("DiscountStep", () => {
   it("Keep changes nothing when there's already an offer", async () => {
     mocks.resource = { data: [welcome], loading: false, error: null };
     const finish = renderStep();
+    fireEvent.click(screen.getByLabelText(KEEP));
     fireEvent.click(screen.getByRole("button", { name: "Continue" }));
     await waitFor(() => expect(finish).toHaveBeenCalled());
     expect(mocks.createDiscount).not.toHaveBeenCalled();
@@ -66,14 +69,25 @@ describe("DiscountStep", () => {
   it("Keep creates the welcome offer only when the business has none", async () => {
     mocks.resource = { data: [], loading: false, error: null };
     const finish = renderStep();
+    fireEvent.click(screen.getByLabelText(KEEP));
     fireEvent.click(screen.getByRole("button", { name: "Continue" }));
     await waitFor(() => expect(finish).toHaveBeenCalled());
     expect(mocks.createDiscount).toHaveBeenCalledTimes(1);
   });
 
+  it("starts on writing their own while they only have the starter offer, and on keeping a real one", () => {
+    mocks.resource = { data: [welcome], loading: false, error: null };
+    renderStep();
+    expect((screen.getByLabelText("Write my own") as HTMLInputElement).checked).toBe(true);
+    cleanup();
+    mocks.resource = { data: [{ ...welcome, code: "NEST5", description: "$5 off your first visit" }], loading: false, error: null };
+    renderStep();
+    expect((screen.getByLabelText('Keep "$5 off your first visit"') as HTMLInputElement).checked).toBe(true);
+  });
+
   it("stays on screen while the offers are fetched again", () => {
     mocks.resource = { data: [welcome], loading: true, error: null };
     renderStep();
-    expect(screen.getByText("Keep this offer")).toBeTruthy();
+    expect(screen.getByText(KEEP)).toBeTruthy();
   });
 });

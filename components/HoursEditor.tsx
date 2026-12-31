@@ -9,8 +9,9 @@ const timeInputCls =
 const timeInputErrCls =
   "h-[38px] bg-white border border-red-400 rounded-[8px] px-3 font-body text-[13px] text-[#423926] outline-none focus:border-red-500 transition-colors";
 
-/** The two times share a phone's width evenly; from sm up they keep their natural width. */
-const timeInputWidthCls = "min-w-0 flex-1 sm:flex-none";
+/** The two times share a phone's width evenly; from sm up they keep their natural width.
+ *  The clock icon goes on a phone, where tapping the box opens the picker and it hid the "AM". */
+const timeInputWidthCls = "min-w-0 flex-1 max-sm:px-2 max-sm:text-center max-sm:[&::-webkit-calendar-picker-indicator]:hidden sm:flex-none";
 
 interface HoursEditorProps {
   value: BusinessHours;
@@ -21,17 +22,21 @@ interface HoursEditorProps {
    * link to it and focus it (a day with a problem is open, so that box is there).
    */
   idPrefix?: string;
+  /** The order the days are listed in. Sunday first unless given. */
+  days?: readonly DayKey[];
+  /** The times a day starts with when it's switched on. 9 to 5 unless given. */
+  usual?: { open: string; close: string };
 }
 
 /** 7-row weekly hours editor, shared by the business owner and admin dashboards. */
-export default function HoursEditor({ value, onChange, errors, idPrefix }: HoursEditorProps) {
+export default function HoursEditor({ value, onChange, errors, idPrefix, days = DAY_KEYS, usual }: HoursEditorProps) {
   function patchDay(day: DayKey, patch: Partial<BusinessHoursDay>) {
     onChange({ ...value, [day]: { ...value[day], ...patch } });
   }
 
   function toggleOpen(day: DayKey, open: boolean) {
     if (open) {
-      patchDay(day, { closed: false, open: value[day]?.open ?? "09:00", close: value[day]?.close ?? "17:00" });
+      patchDay(day, { closed: false, open: value[day]?.open ?? (usual?.open || "09:00"), close: value[day]?.close ?? (usual?.close || "17:00") });
     } else {
       patchDay(day, { closed: true, open: undefined, close: undefined });
     }
@@ -39,7 +44,7 @@ export default function HoursEditor({ value, onChange, errors, idPrefix }: Hours
 
   return (
     <div className="flex flex-col gap-3">
-      {DAY_KEYS.map((day) => {
+      {days.map((day) => {
         const d = value[day] ?? { closed: true };
         const error = errors?.[day];
         return (

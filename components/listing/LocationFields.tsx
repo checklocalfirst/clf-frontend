@@ -34,12 +34,16 @@ export default function LocationFields({
   values,
   onChange,
   field,
+  brief = false,
 }: {
   values: LocationValues;
   onChange: (patch: Partial<LocationValues>) => void;
   field: (name: LocationFieldName) => FieldProps;
+  /** Signup: only what's required. The rest is in "Business and address" afterwards. */
+  brief?: boolean;
 }) {
   const needs = addressNeeds(values.location_types);
+  const showStreet = brief ? needs.street === "required" : needs.street !== "hidden";
   const label = (text: string, need: "required" | "optional" | "hidden") =>
     need === "optional" ? `${text} (optional)` : text;
   const typesField = field("location_types");
@@ -59,7 +63,7 @@ export default function LocationFields({
         <Notice role="status">No street address needed. Shoppers will see your website and links instead.</Notice>
       ) : (
         <div className="flex flex-col gap-4">
-          {needs.street !== "hidden" && (
+          {showStreet && (
             <FormField
               label={label("Street address", needs.street)}
               {...field("address")}
@@ -68,7 +72,9 @@ export default function LocationFields({
               onChange={(e) => onChange({ address: e.target.value })}
             />
           )}
-          <div className="grid grid-cols-1 sm:grid-cols-[2fr_1fr_1fr] gap-4">
+          <div
+            className={`grid grid-cols-1 gap-4 ${showStreet || !brief ? "sm:grid-cols-[2fr_1fr_1fr]" : "sm:grid-cols-[2fr_1fr]"}`}
+          >
             <FormField
               label="City"
               {...field("city")}
@@ -86,18 +92,20 @@ export default function LocationFields({
               normalize={normalizeState}
               onNormalize={(state) => onChange({ state })}
             />
-            <FormField
-              label={label("ZIP", needs.zip)}
-              {...field("zip")}
-              autoComplete="postal-code"
-              inputMode="numeric"
-              value={values.zip}
-              onChange={(e) => onChange({ zip: e.target.value })}
-              normalize={normalizeZip}
-              onNormalize={(zip) => onChange({ zip })}
-            />
+            {(showStreet || !brief) && (
+              <FormField
+                label={label("ZIP", needs.zip)}
+                {...field("zip")}
+                autoComplete="postal-code"
+                inputMode="numeric"
+                value={values.zip}
+                onChange={(e) => onChange({ zip: e.target.value })}
+                normalize={normalizeZip}
+                onNormalize={(zip) => onChange({ zip })}
+              />
+            )}
           </div>
-          {needs.street !== "hidden" && (
+          {showStreet && (
             <SwitchRow
               label="Show street address on listing"
               detail="When it's off, shoppers see your city but not your street or a map pin."
@@ -105,14 +113,16 @@ export default function LocationFields({
               onChange={(show_address) => onChange({ show_address })}
             />
           )}
-          <FormField
-            label="Address label (optional)"
-            {...field("address_label")}
-            placeholder="e.g. Inside the Midtown Market"
-            maxLength={100}
-            value={values.address_label}
-            onChange={(e) => onChange({ address_label: e.target.value })}
-          />
+          {!brief && (
+            <FormField
+              label="Address label (optional)"
+              {...field("address_label")}
+              placeholder="e.g. Inside the Midtown Market"
+              maxLength={100}
+              value={values.address_label}
+              onChange={(e) => onChange({ address_label: e.target.value })}
+            />
+          )}
         </div>
       )}
     </div>

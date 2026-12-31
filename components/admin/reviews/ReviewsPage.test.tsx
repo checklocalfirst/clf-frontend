@@ -21,6 +21,7 @@ vi.mock("@/lib/admin/reviews", async (importOriginal) => ({
 const juniper = { id: 12, name: "Juniper Lane", slug: "juniper", status: "approved" };
 const comstock = { id: 20, name: "Comstock Clay", slug: "comstock", status: "pending" };
 const LIVE = "We restore furniture.";
+const EMAIL = "Good news! Your listing is live!";
 const OWNER = "We restore old furniture by hand in Reno.";
 
 function queue(): ReviewQueue {
@@ -37,7 +38,7 @@ function queue(): ReviewQueue {
       },
       {
         business: comstock,
-        listing: { submitted_at: "2026-12-03T09:00:00Z", billing_status: "active", text_version: "a1b2c3", completeness: { percent: 80, ready_to_submit: true, items: [{ key: "hours", label: "Hours", done: false, required: false, href: "" }] } },
+        listing: { submitted_at: "2026-12-03T09:00:00Z", billing_status: "active", text_version: "a1b2c3", approval_message: EMAIL, completeness: { percent: 80, ready_to_submit: true, items: [{ key: "hours", label: "Hours", done: false, required: false, href: "" }] } },
         photos: [],
         text_edits: [],
         waiting_since: "2026-12-03T09:00:00Z",
@@ -58,6 +59,12 @@ const click = async (element: HTMLElement) => {
     fireEvent.click(element);
   });
 };
+
+/** Approve, then the email as it is. */
+async function approveComstock() {
+  await click(cardOf("Comstock Clay").getByRole("button", { name: "Approve" }));
+  await click(cardOf("Comstock Clay").getByRole("button", { name: "Approve with this email" }));
+}
 
 async function renderPage() {
   await act(async () => {
@@ -115,7 +122,7 @@ describe("ReviewsPage: the Waiting list", () => {
 
 describe("ReviewsPage: deciding moves items to Ready to send", () => {
   it("moves a decided item to Ready and out of the Waiting counts", async () => {
-    await click(cardOf("Comstock Clay").getByRole("button", { name: "Approve" }));
+    await approveComstock();
 
     expect(ready().getByRole("heading", { name: "Ready to send (1)" })).toBeTruthy();
     expect(ready().getByRole("listitem", { name: "Comstock Clay: New listing" }).textContent).toContain("Approved: the listing goes live");
@@ -124,6 +131,30 @@ describe("ReviewsPage: deciding moves items to Ready to send", () => {
     expect(screen.getByRole("button", { name: "New listings (0)" })).toBeTruthy();
     expect(screen.getAllByRole("button", { name: "Save 1 decision and email owners" })).toHaveLength(2);
     expect(mocks.submitReviewBatch).not.toHaveBeenCalled();
+  });
+
+  it("shows the approval email first, and sends it as the admin left it", async () => {
+    mocks.submitReviewBatch.mockResolvedValue({ listings: [{ key: 20, ok: true, error: null, code: null }], photos: [], text_edits: [], emails: [] });
+    await click(cardOf("Comstock Clay").getByRole("button", { name: "Approve" }));
+    expect(screen.queryByRole("region", { name: /^Ready to send/ })).toBeNull();
+    const box = cardOf("Comstock Clay").getByLabelText("Email to the owner");
+    expect(box).toHaveProperty("value", EMAIL);
+
+    fireEvent.change(box, { target: { value: " " } });
+    await click(cardOf("Comstock Clay").getByRole("button", { name: "Approve with this email" }));
+    expect(cardOf("Comstock Clay").getByText("Write the email to the owner.")).toBeTruthy();
+
+    const words = `${EMAIL}\n\nCould you send a brighter photo?`;
+    fireEvent.change(cardOf("Comstock Clay").getByLabelText("Email to the owner"), { target: { value: words } });
+    await click(cardOf("Comstock Clay").getByRole("button", { name: "Approve with this email" }));
+    expect(ready().getByRole("listitem", { name: "Comstock Clay: New listing" }).textContent).toContain("Could you send a brighter photo?");
+
+    await click(ready().getByRole("button", { name: "Save 1 decision and email owners" }));
+    expect(mocks.submitReviewBatch).toHaveBeenCalledWith("admin-token", {
+      listings: [{ business_id: 20, decision: "approve", text_version: "a1b2c3", message: words }],
+      photos: [],
+      text_edits: [],
+    });
   });
 
   it("never moves a decline without a note: the note shows why", async () => {
@@ -219,7 +250,7 @@ describe("ReviewsPage: photo spots", () => {
 
 describe("ReviewsPage: saving", () => {
   async function decideAll() {
-    await click(cardOf("Comstock Clay").getByRole("button", { name: "Approve" }));
+    await approveComstock();
     await click(photoItem().getByLabelText("Approve"));
     fireEvent.change(editItem().getByLabelText("Text to publish"), { target: { value: "We restore furniture by hand." } });
     await click(editItem().getByRole("button", { name: "Publish polished text" }));
@@ -241,7 +272,7 @@ describe("ReviewsPage: saving", () => {
     expect(mocks.submitReviewBatch).toHaveBeenCalledTimes(1);
     expect(mocks.submitReviewBatch).toHaveBeenCalledWith("admin-token", {
       // The versions the admin decided on: the API refuses them if the owner changed anything since.
-      listings: [{ business_id: 20, decision: "approve", text_version: "a1b2c3" }],
+      listings: [{ business_id: 20, decision: "approve", text_version: "a1b2c3", message: EMAIL }],
       photos: [{ photo_id: 41, decision: "approve", placement: "gallery" }],
       text_edits: [{ id: 100, action: "publish", value: "We restore furniture by hand.", submitted_at: "2026-12-01T09:00:00Z" }],
     });
@@ -273,7 +304,7 @@ describe("ReviewsPage: saving", () => {
   });
 
   it("keeps Ready decisions and drafted notes through a reload", async () => {
-    await click(cardOf("Comstock Clay").getByRole("button", { name: "Approve" }));
+    await approveComstock();
     await click(editItem().getByRole("button", { name: "Dismiss" }));
     fireEvent.change(editItem().getByLabelText("Reason for the owner (required)"), { target: { value: "Please keep it about" } });
 
@@ -289,7 +320,7 @@ describe("ReviewsPage: saving", () => {
     window.dispatchEvent(event);
     expect(event.defaultPrevented).toBe(false);
 
-    await click(cardOf("Comstock Clay").getByRole("button", { name: "Approve" }));
+    await approveComstock();
     const leaving = new Event("beforeunload", { cancelable: true });
     window.dispatchEvent(leaving);
     expect(leaving.defaultPrevented).toBe(true);
@@ -352,7 +383,7 @@ describe("ReviewsPage: something changed after the page opened", () => {
         photos: [{ photo_id: 41, ok: true, error: null, code: null }],
       })
     );
-    await click(cardOf("Comstock Clay").getByRole("button", { name: "Approve" }));
+    await approveComstock();
     await click(photoItem().getByLabelText("Approve"));
     await click(ready().getByRole("button", { name: "Save 2 decisions and email owners" }));
 
@@ -374,10 +405,10 @@ describe("ReviewsPage: something changed after the page opened", () => {
     // Approving again is a decision on the listing as it is now.
     mocks.submitReviewBatch.mockClear();
     mocks.submitReviewBatch.mockResolvedValue(refused({ listings: [{ key: 20, ok: true, error: null, code: null }] }));
-    await click(cardOf("Comstock Clay").getByRole("button", { name: "Approve" }));
+    await approveComstock();
     await click(ready().getByRole("button", { name: "Save 1 decision and email owners" }));
     expect(mocks.submitReviewBatch).toHaveBeenCalledWith("admin-token", {
-      listings: [{ business_id: 20, decision: "approve", text_version: "d4e5f6" }],
+      listings: [{ business_id: 20, decision: "approve", text_version: "d4e5f6", message: EMAIL }],
       photos: [],
       text_edits: [],
     });

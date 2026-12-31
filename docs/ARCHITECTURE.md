@@ -26,6 +26,8 @@ The website never talks to the database. Everything goes through the API, except
 
 **The admin area's look.** `/admin` is a workspace, so it uses IBM Plex Sans, bigger text and sentence case instead of the site's typewriter fonts and capitals. Pages there are written with the usual classes; `app/admin/admin.css` is the one place that maps them (inside `.admin-look`), so components shared with the owners' dashboard suit both. The menu, its groups and which link is current are in `components/dashboard/AdminShell.tsx`.
 
+**Sign-up's look.** `/signup?type=business` and the listing wizard (`/dashboard/listing/*`) use the same plain font and larger text as admin, mapped in `components/listing/signup-look.css` (inside `.signup-look`, set by the sign-up page and `DashboardShell`).
+
 **`lib/api.ts` (`apiFetch`)** is the only way to call the API:
 - It adds `Content-Type` and `Authorization: Bearer <token>`.
 - It unwraps `{ success, data }`.
@@ -102,20 +104,20 @@ Every response carries a few security headers (`lib/securityHeaders.ts`, sent by
 
 ## Signup and billing
 
-- **Members:** `/signup` → `POST /auth/signup/user` → `/login?registered=1`. The form (`app/signup/_member/`) checks every field at once with the API's own messages (`checkMemberSignup`), and `EMAIL_TAKEN` shows "Log in instead" and "reset your password" under the Email field. `?next=` (e.g. from a listing's Save button) survives every link away: "Log in" (`loginHref`), the Business account toggle (`businessSignupHref`) and, from the business signup, back again ("I'm a local shopper", `memberSignupHref`) and its own "Log in", login's "Sign up" (`memberSignupHref`), and the redirect after signing up.
+- **Members:** `/signup` → `POST /auth/signup/user` → `/login?registered=1`. The form (`app/signup/_member/`) checks every field at once with the API's own messages (`checkMemberSignup`), and `EMAIL_TAKEN` shows "Log in instead" and "reset your password" under the Email field. `?next=` (e.g. from a listing's Save button) survives every link away: "Log in" (`loginHref`), the Business account toggle (`businessSignupHref`) and, from the business signup, back again ("Make a free shopper account", `memberSignupHref`) and its own "Log in", login's "Sign up" (`memberSignupHref`), and the redirect after signing up.
 - **A member's Premium** (`/account/membership`, `lib/premium.ts`): Stripe is the source of truth, read through `POST /stripe/premium-user/sync` when the page opens and whenever its tab gets focus.
   - The card form says what is charged today ("$10/month, billed today.") and has Back. Starting checkout again (another tab, or after Back) gets the same open checkout from the API, so only one payment can go through.
   - After paying: "Payment received. Activating your membership…", polling sync every 1.5 s until Premium is on (`usePremiumMembership`), never the offer again meanwhile. "Already Premium" (`ALREADY_ACTIVE`) shows the membership.
   - Cancel and keep work like the owner billing page: "Cancel your membership?" sets it to end with the paid period, a pending end shows after a reload with "Keep my membership", and dates are `formatBillingDate` (Pacific time, like the emails).
-- **Businesses** sign up account-first at `/signup?type=business` (code in `app/signup/_business/`): Start, Account, Business, Plan, Payment, You're in ("Join 1 of 6" … "6 of 6").
-  1. **Start** asks "I own a local business" or "I'm a local shopper" (shoppers go to `/signup`).
-  2. **Account**: name, email, mobile phone and password. Checked in the browser; nothing is sent yet.
-  3. **Business**: name, how customers find them (`components/listing/LocationFields`; online-only hides the address), then `POST /auth/signup/business`. That creates the login, the user and a draft business with `billing_status: "awaiting_payment"` and returns a session, which is stored, so the owner is now signed in. `EMAIL_TAKEN` sends them back to Account with "Log in instead" and "reset your password" links (never with the email in the URL), with the email field marked; `BUSINESS_EMAIL_TAKEN` (another listing shows that email publicly, and has no login) and `PHONE_TAKEN` send them back with the API's message on that field (the business step has neither field). A reload before the account exists restores the details from this tab's draft, never the password, and the account step asks for it again.
-  4. **Plan**: Basic or Premium and an optional promo code → `POST /billing/business/checkout`, which checks the code (`INVALID_COUPON` shows under the field) and returns `client_secret`, `intent_type`, `amount_due_cents` and `discount`. The plan and code are kept in this tab's drafts (`PLAN_DRAFT_KEY`) with the business they were chosen for, so a reload of the plan or payment step brings them back; they are cleared once the business is paid.
-  5. **Payment**: shows the discount and "Due today", then `StripeCheckout` confirms a PaymentIntent, or a SetupIntent when nothing is due today (e.g. `PILOTBUSINESS`). Then `POST /billing/business/sync`, retried briefly, so the dashboard doesn't wait for the webhook.
-  6. **You're in**: "Build your listing" or "Go to my dashboard".
+- **Businesses** sign up at `/signup?type=business` (code in `app/signup/_business/`), build their listing, then pick a plan. One count runs through it, "1 of 8" to "8 of 8": account, business, then links, about, categories, photos (`/dashboard/listing`), then plan and card back at `/signup?type=business`, then submit (`/dashboard/listing/review`).
+  1. **Account**: name, email, mobile phone and password. Checked in the browser; nothing is sent yet. Shoppers have a link to `/signup`.
+  2. **Business**: name, how customers find them (`components/listing/LocationFields`; `brief`: only a storefront is asked for a street and ZIP), then `POST /auth/signup/business`. That creates the login, the user and a draft business with `billing_status: "awaiting_payment"` and returns a session, which is stored, so the owner is now signed in. `EMAIL_TAKEN` sends them back to Account with "Log in instead" and "reset your password" links (never with the email in the URL), with the email field marked; `BUSINESS_EMAIL_TAKEN` (another listing shows that email publicly, and has no login) and `PHONE_TAKEN` send them back with the API's message on that field (the business step has neither field). A reload before the account exists restores the details from this tab's draft, never the password, and the account step asks for it again. Then on to `/dashboard/listing/links`.
+  3. **Plan**: Premium (first, and picked to start with) or Basic, every perk listed, and an optional promo code → `POST /billing/business/checkout`, which checks the code (`INVALID_COUPON` shows under the field) and returns `client_secret`, `intent_type`, `amount_due_cents` and `discount`. The plan and code are kept in this tab's drafts (`PLAN_DRAFT_KEY`) with the business they were chosen for, so a reload of the plan or payment step brings them back; they are cleared once the business is paid.
+  4. **Payment**: shows the discount and "Due today", then `StripeCheckout` confirms a PaymentIntent, or a SetupIntent when nothing is due today (e.g. `PILOTBUSINESS`). Then `POST /billing/business/sync`, retried briefly, so the dashboard doesn't wait for the webhook.
+  5. Paid: straight to submitting when the listing has what it needs; otherwise "Your plan is set", with "Build your listing" (they paid first, e.g. from an email).
 - The order of steps and where a visit resumes are plain functions in `app/signup/_business/flow.ts` (tested in `flow.test.ts`). A reload before the account exists keeps what was typed (not the password). After it exists, a reload or a later sign-in resumes at Plan until the business has paid; a paid owner goes to `/dashboard`.
 - If Stripe.js can't load (usually an ad blocker), `StripeCheckout` says so and offers a retry, instead of leaving a dead button.
+- Before a listing is live, the dashboard home shows one next step (`nextAction` in `lib/listing/steps.ts`), including "Pick your plan" for `awaiting_payment`. Paid Premium owners also see a link to their timeline. An owner who reopens the signup page before the listing is built goes to its next part (`buildFirst`), never to the plan.
 - The dashboard home shows a banner while billing needs attention: "Finish payment" for `awaiting_payment` (back to the Plan step) and "Update card" for `past_due`, which opens the card form on `/dashboard/billing?update=card` (the "payment didn't go through" email links there too).
 - **Update card** (`components/billing/PaymentMethodSection.tsx`, `UpdateCard.tsx`), first on `/dashboard/billing`: `POST /billing/business/payment-method/setup` gives a SetupIntent, `StripeCheckout` confirms it in setup mode, then `POST /billing/business/payment-method` makes it the plan's card and pays an unpaid invoice with it. Past due shows it in red; a declined payment offers "Try another card"; a failed save retries with the same card. Complimentary and ended plans don't show it; `awaiting_payment` links to finishing signup instead.
 
@@ -136,18 +138,18 @@ The listing wizard lives at `/dashboard/listing/<step>` (`components/listing/`):
 
 | Step | Saves |
 |---|---|
-| `about`, `owner` | `description`, `about_owner` (also autosaved while typing); `owner` also has the owner portrait spot |
+| `about`, `owner` | `description`, `about_owner` (also autosaved while typing); `owner` also has the owner portrait spot. A blank `about` is three short questions (`AboutQuestions`), joined into the description |
 | `categories` | `PUT /businesses/:slug/categories` (1–3, plus the one shown on the card) |
 | `contact` | phone, email, `show_phone`, `show_email`, the private contact |
 | `hours` | `show_hours`, and the week through the shared `HoursEditor` when shown |
-| `links` | website, Instagram, Facebook, Yelp |
+| `links` | website, Instagram, Facebook; Yelp once submitted, or if there is one |
 | `keywords` | services, added and removed one at a time |
 | `timeline` | Premium only; skipped for Basic. Each milestone has its photo spot |
 | `discount` | keep the welcome offer or write one (`DiscountFields`, shared with `/dashboard/discounts`) |
 | `photos` | every photo spot and the gallery: the same board as `/dashboard/photos` |
-| `review` | the checklist, then `POST /businesses/:slug/submit` |
+| `review` | only what's missing (and the plan, if it isn't picked), then `POST /businesses/:slug/submit` |
 
-- `business` (name, how customers find you, address) sits outside the numbered steps: it's asked at signup and linked from the checklist.
+- `links`, `about`, `categories`, `photos` and `review` are the numbered flow for a new listing. While the listing is being built, `about` also asks for Meet the owner, `categories` for the member discount, and signup's business step for the hours (`QuickHours`, `lib/listing/quickHours.ts`). Market sellers also pick their markets there (`MarketPicker`, `lib/listing/markets.ts`), saved as "Find us at" places (API 061). Our team can't put a listing up without those, so `neededItems` in `lib/listing/steps.ts` asks for a missing story or hours before submitting, even though the API calls them optional. The other steps are for editing one part later. `business` and `contact` are filled in from signup; the review step says which contact details shoppers will see.
 - Each step is a small component that reads the listing from `useWizard()` and sends **only its own fields** in a partial `PUT /businesses/:slug` when the owner presses Continue (tested in `steps.test.tsx`). Then the listing is re-read, so the checklist and later steps see the change.
 - Step order, which completeness item each step fixes and "Continue setup" (`nextUnfinishedStep`) are in `lib/listing/steps.ts`. The checklist itself comes from the API's `completeness`.
 - Photo spots (see Photos) save on their own: an upload goes to review and a move happens straight away, whatever Continue does. The steps with spots share one photo list through `withPhotoSpots` in `ListingWizard.tsx`.

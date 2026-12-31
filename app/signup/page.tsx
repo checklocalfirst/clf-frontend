@@ -2,9 +2,11 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import Footer from "@/components/Footer";
 import Header from "@/components/Header";
+import { ibmPlexSans } from "@/lib/plexSans";
 import { loginHref, safeNextPath } from "@/lib/safeRedirect";
 import BusinessSignupFlow from "./_business/BusinessSignupFlow";
 import MemberSignup from "./_member/MemberSignup";
+import "@/components/listing/signup-look.css";
 
 export const metadata: Metadata = {
   title: "Sign up",
@@ -26,11 +28,12 @@ export default async function SignupPage({ searchParams }: { searchParams: Searc
   const next = safeNextPath(one(params.next));
 
   return (
-    <>
+    // The business steps share their look with the listing wizard they lead into (DashboardShell).
+    <div className={business ? `signup-look ${ibmPlexSans.variable} flex-1 flex flex-col` : "contents"}>
       <Header />
-      <main className="bg-[#faf6e9] min-h-[calc(100vh-96px)] flex flex-col items-center py-8 px-4 md:py-14">
+      <main className={`${business ? "bg-[#faf8f5]" : "bg-[#faf6e9]"} min-h-[calc(100vh-96px)] flex flex-col items-center py-8 px-4 md:py-14`}>
         {business ? (
-          <div className="bg-white border border-[#dbe0d9] rounded-[16px] p-6 sm:p-10 w-full max-w-[560px]">
+          <div className="bg-white border border-[#dbe0d9] rounded-[20px] px-5 py-7 sm:p-12 w-full max-w-[900px]">
             <BusinessSignupFlow redirectStatus={one(params.redirect_status)} next={next} />
           </div>
         ) : (
@@ -51,6 +54,6 @@ export default async function SignupPage({ searchParams }: { searchParams: Searc
         )}
       </main>
       <Footer />
-    </>
+    </div>
   );
 }

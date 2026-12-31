@@ -11,7 +11,7 @@ import SupportLink from "@/components/listing/SupportLink";
 import Notice from "@/components/listing/ui/Notice";
 import { primaryButtonCls, secondaryLinkCls } from "@/components/listing/ui/StepActions";
 import { placeLine, streetAddress } from "@/lib/listing/address";
-import { nextUnfinishedStep, stepHref } from "@/lib/listing/steps";
+import { nextAction, nextUnfinishedStep, stepHref, isStepDone } from "@/lib/listing/steps";
 import { readOwnerListing, type OwnerListing } from "@/lib/listing/types";
 
 const dashboardLinkCls =
@@ -33,13 +33,12 @@ function statusLabel(listing: OwnerListing): string {
   }
 }
 
-
 function StatusNotice({ listing }: { listing: OwnerListing }) {
   if (listing.status === "suspended") {
     return (
       <Notice tone="danger">
-        Your listing is paused and hidden from shoppers. <SupportLink subject="My listing is paused">Email our team</SupportLink>{" "}
-        for details.
+        Your listing is paused and hidden from shoppers.{" "}
+        <SupportLink subject="My listing is paused">Email our team</SupportLink> for details.
       </Notice>
     );
   }
@@ -53,9 +52,34 @@ function StatusNotice({ listing }: { listing: OwnerListing }) {
     );
   }
   if (listing.status === "pending" && listing.listing_submitted_at) {
-    return <Notice>Submitted. Our team will review your listing and email you.</Notice>;
+    return (
+      <Notice tone="success">
+        Thank you! Your listing is with our team, and we&apos;ll email you as soon as it&apos;s live.
+      </Notice>
+    );
   }
   return null;
+}
+
+/** The one part of a new listing that waits for the dashboard: it comes with Premium. */
+function TimelineCard({ listing }: { listing: OwnerListing }) {
+  if (listing.business_tier !== "premium" || isStepDone("timeline", listing)) return null;
+  return (
+    <section
+      aria-labelledby="timeline-heading"
+      className="bg-white border border-[#dbe0d9] rounded-[16px] p-6 flex flex-col gap-3"
+    >
+      <h3 id="timeline-heading" className="font-display font-bold text-[18px] text-[#423926]">
+        Your story timeline
+      </h3>
+      <p className="font-body text-[14px] text-[#596155]">
+        Part of your Premium plan: show how you started and how you&apos;ve grown.
+      </p>
+      <Link href={stepHref("timeline")} className={`${secondaryLinkCls} self-start`}>
+        Add your timeline
+      </Link>
+    </section>
+  );
 }
 
 /** The dashboard home: what needs doing next, billing, photos and the listing's status. */
@@ -65,6 +89,9 @@ export default function DashboardOverviewPage() {
   const next = nextUnfinishedStep(listing);
   const allDone = listing.completeness?.items.every((i) => i.done || i.state === "pending_review") ?? false;
   const percent = listing.completeness?.percent;
+  // Before it's live: one next step. After: the whole checklist.
+  const gettingReady = listing.status === "pending" && listing.completeness !== null;
+  const action = gettingReady ? nextAction(listing) : null;
   // The owner sees their full address (even when hidden from shoppers), or "Online".
   const where = streetAddress(listing) ?? placeLine(listing);
 
@@ -75,37 +102,61 @@ export default function DashboardOverviewPage() {
         {where && <p className="font-body text-[14px] text-[#596155]">{where}</p>}
       </div>
 
-      <BillingBanner status={listing.billing_status} />
+      {!(action && listing.billing_status === "awaiting_payment") && <BillingBanner status={listing.billing_status} />}
       <StatusNotice listing={listing} />
 
-      <section aria-labelledby="listing-heading" className="bg-white border border-[#dbe0d9] rounded-[16px] p-6 flex flex-col gap-4">
-        <div className="flex flex-wrap items-baseline justify-between gap-3">
-          <h3 id="listing-heading" className="font-display font-bold text-[18px] text-[#423926]">
-            Your listing
+      {action && (
+        <section
+          aria-labelledby="next-heading"
+          className="rounded-[16px] border border-[#9ca889] bg-[#f0f5ee] p-6 flex flex-col gap-4"
+        >
+          <h3 id="next-heading" className="font-display font-bold text-[18px] text-[#423926]">
+            Your next step: {action.title}
           </h3>
-          {percent !== undefined && (
-            <span className="font-body text-[13px] text-[#596155]">{Math.round(percent)}% complete</span>
-          )}
-        </div>
-        {percent !== undefined && (
-          <div
-            role="progressbar"
-            aria-label="Listing completeness"
-            aria-valuemin={0}
-            aria-valuemax={100}
-            aria-valuenow={Math.round(percent)}
-            className="h-2 rounded-full bg-[#eef1ec] overflow-hidden"
-          >
-            <div className="h-full bg-[#2c4a34]" style={{ width: `${Math.min(100, Math.max(0, percent))}%` }} />
-          </div>
-        )}
-        <CompletenessChecklist listing={listing} />
-        <Link href={stepHref(allDone ? "review" : next)} className={`${primaryButtonCls} self-start`}>
-          {allDone ? "Review your listing" : "Continue setup"}
-        </Link>
-      </section>
+          <Link href={action.href} className={`${primaryButtonCls} self-start`}>
+            {action.cta}
+          </Link>
+        </section>
+      )}
 
-      <section aria-labelledby="photos-heading" className="bg-white border border-[#dbe0d9] rounded-[16px] p-6 flex flex-col gap-3">
+      {gettingReady ? (
+        <TimelineCard listing={listing} />
+      ) : (
+        <section
+          aria-labelledby="listing-heading"
+          className="bg-white border border-[#dbe0d9] rounded-[16px] p-6 flex flex-col gap-4"
+        >
+          <div className="flex flex-wrap items-baseline justify-between gap-3">
+            <h3 id="listing-heading" className="font-display font-bold text-[18px] text-[#423926]">
+              Your listing
+            </h3>
+            {percent !== undefined && (
+              <span className="font-body text-[13px] text-[#596155]">{Math.round(percent)}% complete</span>
+            )}
+          </div>
+          {percent !== undefined && (
+            <div
+              role="progressbar"
+              aria-label="Listing completeness"
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-valuenow={Math.round(percent)}
+              className="h-2 rounded-full bg-[#eef1ec] overflow-hidden"
+            >
+              <div className="h-full bg-[#2c4a34]" style={{ width: `${Math.min(100, Math.max(0, percent))}%` }} />
+            </div>
+          )}
+          <CompletenessChecklist listing={listing} />
+          <Link href={stepHref(allDone ? "review" : next)} className={`${primaryButtonCls} self-start`}>
+            {allDone ? "Review your listing" : "Continue setup"}
+          </Link>
+        </section>
+      )}
+
+      <section
+        aria-labelledby="photos-heading"
+        className="bg-white border border-[#dbe0d9] rounded-[16px] p-6 flex flex-col gap-3"
+      >
         <h3 id="photos-heading" className="font-display font-bold text-[18px] text-[#423926]">
           Photos
         </h3>
@@ -125,13 +176,18 @@ export default function DashboardOverviewPage() {
         </Link>
       </section>
 
-      {/* Two across at every width: four across left each value about 115px at 1280, so
-          "Not submitted" broke mid-word. */}
       <div className="grid grid-cols-2 gap-4">
         <StatCard label="Status" value={statusLabel(listing)} />
-        <StatCard label="Plan" value={listing.business_tier === "premium" ? "Premium" : "Basic"} />
-        <StatCard label="Featured" value={listing.is_featured ? "Yes" : "No"} />
-        <StatCard label="In Carousel" value={listing.in_carousel ? "Yes" : "No"} />
+        <StatCard
+          label="Plan"
+          value={
+            listing.billing_status === "awaiting_payment"
+              ? "Not picked"
+              : listing.business_tier === "premium"
+                ? "Premium"
+                : "Basic"
+          }
+        />
       </div>
 
       <div className="flex flex-wrap gap-3">

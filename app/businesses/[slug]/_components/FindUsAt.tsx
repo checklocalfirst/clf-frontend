@@ -32,7 +32,7 @@ function Place({ stockist }: { stockist: Stockist }) {
  * "Find us at": the local shops that carry this business, near the top of the listing, where a
  * storefront's address would be (Tessa, Dec 2026). A business that also has its own address
  * says "Also find us at". Each shop links to its CLF listing, or its website when it isn't on
- * CLF. The full list, with photos, is the "Where to find us" section further down.
+ * CLF, and a note says where and when (a market's address and hours). The full list, with photos, is the "Where to find us" section further down.
  */
 export default function FindUsAt({
   stockists,
@@ -61,6 +61,9 @@ export default function FindUsAt({
         {shown.map((stockist, i) => (
           <li key={`${stockist.name}-${i}`}>
             <Place stockist={stockist} />
+            {stockist.note && (
+              <span className="block text-[14px] md:text-[15px] text-[rgba(66,57,38,0.8)]">{stockist.note}</span>
+            )}
           </li>
         ))}
       </ul>

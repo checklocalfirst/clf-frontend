@@ -11,7 +11,7 @@ import { isOnlineOnly } from "@/lib/listing/location";
 import { updateListing } from "@/lib/listing/owner";
 import { useFormSubmit } from "@/lib/useFormSubmit";
 import Notice from "../ui/Notice";
-import StepActions from "../ui/StepActions";
+import StepActions, { secondaryLinkCls } from "../ui/StepActions";
 import SwitchRow from "../ui/SwitchRow";
 import { useWizard } from "../wizard/WizardContext";
 
@@ -19,7 +19,7 @@ const ID_PREFIX = "hours_";
 
 // Each day is a field, so its summary line ("Monday: …") links to the day and clears with it.
 const DAY_FIELDS = Object.fromEntries(
-  DAY_KEYS.map((day) => [day, { label: DAY_LABELS[day], id: `${ID_PREFIX}${day}` }])
+  DAY_KEYS.map((day) => [day, { label: DAY_LABELS[day], id: `${ID_PREFIX}${day}` }]),
 ) as Record<DayKey, { label: string; id: string }>;
 
 /**
@@ -39,10 +39,24 @@ export default function HoursStep() {
   function changeHours(next: BusinessHours) {
     const changed = DAY_KEYS.filter((day) => next[day] !== hours[day] && dayErrors[day]);
     if (changed.length > 0) {
-      setDayErrors((prev) => Object.fromEntries(Object.entries(prev).filter(([day]) => !changed.includes(day as DayKey))));
+      setDayErrors((prev) =>
+        Object.fromEntries(Object.entries(prev).filter(([day]) => !changed.includes(day as DayKey))),
+      );
       for (const day of changed) form.clearFieldError(day);
     }
     setHours(next);
+  }
+
+  // Most shops keep the same hours all week: set one day, then copy it to the others.
+  const firstOpen = DAY_KEYS.find((day) => !hours[day]?.closed);
+  function copyFirstDay() {
+    if (!firstOpen) return;
+    const { open, close } = hours[firstOpen];
+    changeHours(
+      Object.fromEntries(
+        DAY_KEYS.map((day) => [day, hours[day]?.closed ? hours[day] : { ...hours[day], open, close }]),
+      ) as BusinessHours,
+    );
   }
 
   const submit = form.handleSubmit(async () => {
@@ -68,7 +82,14 @@ export default function HoursStep() {
       {onlineOnly && <Notice>Online only? You can leave hours off.</Notice>}
       <SwitchRow label="Show hours on listing" checked={showHours} onChange={setShowHours} />
       {showHours ? (
-        <HoursEditor value={hours} onChange={changeHours} errors={dayErrors} idPrefix={ID_PREFIX} />
+        <>
+          <HoursEditor value={hours} onChange={changeHours} errors={dayErrors} idPrefix={ID_PREFIX} />
+          {firstOpen && (
+            <button type="button" onClick={copyFirstDay} className={`${secondaryLinkCls} self-start text-left`}>
+              Use {DAY_LABELS[firstOpen]}&apos;s hours for every open day
+            </button>
+          )}
+        </>
       ) : (
         <Notice role="status">
           Your listing won&apos;t show hours or a View Hours button. You can turn this back on anytime.

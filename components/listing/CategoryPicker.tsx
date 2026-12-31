@@ -42,7 +42,7 @@ export interface CategoryChoice {
 /** Keeps the primary category valid as chips are toggled: it defaults to the first pick. */
 export function toggleCategory(choice: CategoryChoice, id: number): CategoryChoice {
   const ids = choice.ids.includes(id) ? choice.ids.filter((c) => c !== id) : [...choice.ids, id];
-  const primaryId = choice.primaryId !== null && ids.includes(choice.primaryId) ? choice.primaryId : ids[0] ?? null;
+  const primaryId = choice.primaryId !== null && ids.includes(choice.primaryId) ? choice.primaryId : (ids[0] ?? null);
   return { ids, primaryId };
 }
 
@@ -59,6 +59,7 @@ export default function CategoryPicker({
   error,
   onInput,
   limit = MAX_CATEGORIES,
+  choosePrimary = true,
 }: {
   idPrefix: string;
   categories: readonly Category[];
@@ -69,6 +70,8 @@ export default function CategoryPicker({
   onInput?: () => void;
   /** categoryLimit(how many the listing has saved). */
   limit?: number;
+  /** Ask which category shows on the card. Without it, it's the first one picked. */
+  choosePrimary?: boolean;
 }) {
   const count = value.ids.length;
   const hint = categoryHint(count, limit);
@@ -91,22 +94,24 @@ export default function CategoryPicker({
         onToggle={(id) => onChange(toggleCategory(value, id))}
         isDisabled={() => count >= limit}
       />
-      <FormField
-        as="select"
-        label="Shown on your listing card"
-        id={`${idPrefix}primary_category_id`}
-        value={value.primaryId ?? ""}
-        disabled={count < 2}
-        hint={count < 2 ? "Pick more than one to choose which shows on your card." : undefined}
-        onChange={(e) => onChange({ ...value, primaryId: Number(e.target.value) })}
-      >
-        {chosen.length === 0 && <option value="">None yet</option>}
-        {chosen.map((c) => (
-          <option key={c.id} value={c.id}>
-            {c.name}
-          </option>
-        ))}
-      </FormField>
+      {choosePrimary && (
+        <FormField
+          as="select"
+          label="Shown on your listing card"
+          id={`${idPrefix}primary_category_id`}
+          value={value.primaryId ?? ""}
+          disabled={count < 2}
+          hint={count < 2 ? "Pick more than one to choose which shows on your card." : undefined}
+          onChange={(e) => onChange({ ...value, primaryId: Number(e.target.value) })}
+        >
+          {chosen.length === 0 && <option value="">None yet</option>}
+          {chosen.map((c) => (
+            <option key={c.id} value={c.id}>
+              {c.name}
+            </option>
+          ))}
+        </FormField>
+      )}
     </div>
   );
 }

@@ -12,19 +12,31 @@ import TimePicker from "./TimePicker";
 const heading = "font-display font-bold text-[19px] text-[#423926]";
 const EMPTY = { name: "", business_name: "", phone: "", email: "", address: "" };
 
-const SETUP_INCLUDES = [
+/** What the setup visit covers. Also in the photo window once it costs $195 (BookPhotos). */
+export const SETUP_INCLUDES = [
   ["A photo shoot of your business.", "10 to 20 professional photos, yours to keep and use anywhere."],
   ["Your story, written for you.", "Just talk to us. We'll put it into words."],
   ["Your whole listing, finished.", "Including the words shoppers search for, so they find you."],
   ["A one-on-one sit-down.", "We'll show you your dashboard, so changes are easy."],
 ] as const;
 
-/** The booking page: what kind of visit, where, when, and how to reach them. */
-export default function BookVisit() {
-  const [kind, setKind] = useState<VisitKind | null>(null);
-  const [place, setPlace] = useState<VisitPlace>("zoom");
+/** A photo visit booked from the owner's listing: we know who they are, and what they're after. */
+export interface PhotoVisit {
+  place: VisitPlace;
+  contact: Partial<typeof EMPTY>;
+  /** Shown once it's booked. */
+  onDone: () => void;
+}
+
+/**
+ * The booking page: what kind of visit, where, when, and how to reach them. With `photos`
+ * (BookPhotos) it's always the visit with the photo shoot, and starts filled in.
+ */
+export default function BookVisit({ photos }: { photos?: PhotoVisit }) {
+  const [kind, setKind] = useState<VisitKind | null>(photos ? "setup" : null);
+  const [place, setPlace] = useState<VisitPlace>(photos?.place ?? "zoom");
   const [slot, setSlot] = useState<Slot | null>(null);
-  const [values, setValues] = useState(EMPTY);
+  const [values, setValues] = useState({ ...EMPTY, ...photos?.contact });
   const [booked, setBooked] = useState<OwnerVisit | null>(null);
   // Bumped to load the open times again, after someone else takes one.
   const [round, setRound] = useState(0);
@@ -60,34 +72,38 @@ export default function BookVisit() {
     }
   });
 
-  if (booked) return <Booked visit={booked} email={values.email} />;
+  if (booked) return <Booked visit={booked} email={values.email} onDone={photos?.onDone} />;
 
   return (
     <form noValidate onSubmit={submit} className="flex flex-col gap-9">
-      <header className="flex flex-col gap-2">
-        <h1 className="font-display font-bold text-[32px] text-[#423926] leading-tight">Sit down with us</h1>
-        <p className="font-body text-[17px] text-[#596155]">Someone from our team will meet with you, one on one.</p>
-      </header>
+      {!photos && (
+        <>
+          <header className="flex flex-col gap-2">
+            <h1 className="font-display font-bold text-[32px] text-[#423926] leading-tight">Sit down with us</h1>
+            <p className="font-body text-[17px] text-[#596155]">Someone from our team will meet with you, one on one.</p>
+          </header>
 
-      <fieldset className="flex flex-col gap-3">
-        <legend className={`${heading} mb-3`}>What kind of visit?</legend>
-        <KindCard title="Help me do it myself" price="Free" checked={kind === "help"} onPick={() => pickKind("help")}>
-          <p>30 minutes. Ask us anything, or share your screen on Zoom and we&apos;ll walk you through your listing.</p>
-        </KindCard>
-        <KindCard title="Do it all for me" price={SETUP_FEE_ON ? "$195" : "Free during the pilot"} checked={kind === "setup"} onPick={() => pickKind("setup")}>
-          <p>You run your shop. We&apos;ll take care of the rest.</p>
-          <ul className="list-disc pl-5 flex flex-col gap-1.5">
-            {SETUP_INCLUDES.map(([what, more]) => (
-              <li key={what}>
-                <strong>{what}</strong> {more}
-              </li>
-            ))}
-          </ul>
-          <p className="border-t border-[#9ca889] pt-3">
-            <strong>In Reno, a photo shoot alone can cost $350.</strong> {SETUP_FEE_ON ? "This is all of it for $195, paid once." : "Right now, all of this is free."}
-          </p>
-        </KindCard>
-      </fieldset>
+          <fieldset className="flex flex-col gap-3">
+            <legend className={`${heading} mb-3`}>What kind of visit?</legend>
+            <KindCard title="Help me do it myself" price="Free" checked={kind === "help"} onPick={() => pickKind("help")}>
+              <p>30 minutes. Ask us anything, or share your screen on Zoom and we&apos;ll walk you through your listing.</p>
+            </KindCard>
+            <KindCard title="Do it all for me" price={SETUP_FEE_ON ? "$195" : "Free during the pilot"} checked={kind === "setup"} onPick={() => pickKind("setup")}>
+              <p>You run your shop. We&apos;ll take care of the rest.</p>
+              <ul className="list-disc pl-5 flex flex-col gap-1.5">
+                {SETUP_INCLUDES.map(([what, more]) => (
+                  <li key={what}>
+                    <strong>{what}</strong> {more}
+                  </li>
+                ))}
+              </ul>
+              <p className="border-t border-[#9ca889] pt-3">
+                <strong>In Reno, a photo shoot alone can cost $350.</strong> {SETUP_FEE_ON ? "This is all of it for $195, paid once." : "Right now, all of this is free."}
+              </p>
+            </KindCard>
+          </fieldset>
+        </>
+      )}
 
       {kind && (
         <>
@@ -175,13 +191,13 @@ function KindCard({ title, price, checked, onPick, children }: { title: string; 
   );
 }
 
-function Booked({ visit, email }: { visit: OwnerVisit; email: string }) {
+function Booked({ visit, email, onDone }: { visit: OwnerVisit; email: string; onDone?: () => void }) {
   const headingRef = useRef<HTMLHeadingElement>(null);
   // The form is gone, so move to the news (and tell screen readers).
   useEffect(() => {
     headingRef.current?.focus();
-    window.scrollTo({ top: 0 });
-  }, []);
+    if (!onDone) window.scrollTo({ top: 0 });
+  }, [onDone]);
   return (
     <div className="flex flex-col gap-4 py-6">
       <h1 ref={headingRef} tabIndex={-1} className="font-display font-bold text-[32px] text-[#423926] leading-tight outline-none">
@@ -192,6 +208,11 @@ function Booked({ visit, email }: { visit: OwnerVisit; email: string }) {
       <p className="font-body text-[15px] text-[#596155]">
         We&apos;re sending the details to {email}. That email also adds the visit to your calendar, and has a link if you need to move or cancel.
       </p>
+      {onDone && (
+        <button type="button" onClick={onDone} className="self-start min-h-[48px] rounded-[8px] bg-[#2c4a34] px-6 font-display font-bold text-[15px] text-white cursor-pointer hover:bg-[#253022] transition-colors">
+          Back to my listing
+        </button>
+      )}
     </div>
   );
 }
