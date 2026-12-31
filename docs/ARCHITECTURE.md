@@ -33,6 +33,7 @@ The website never talks to the database. Everything goes through the API, except
 - It unwraps `{ success, data }`.
 - It turns every failure into an `ApiError`, described below.
 - For file uploads it can report progress (`onUploadProgress`). fetch() can't, so those requests go through XMLHttpRequest and come back as a normal `Response`; errors, the envelope and the session refresh work the same.
+- `apiFetchFile` is the same call for a file: it returns the bytes as a `Blob` (team Files), with the same errors and session refresh.
 
 Small typed wrappers per area (`lib/directory.ts`, `lib/business-dashboard.ts`, `lib/admin/*`, `lib/users.ts`) keep URLs out of pages.
 

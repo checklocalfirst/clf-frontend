@@ -2,7 +2,7 @@
 
 import { useEffect, type ReactNode } from "react";
 import Header from "@/components/Header";
-import { CalendarDays, ChartColumn, House, MessageSquare, Search, SquareKanban, Store, Users, type LucideIcon } from "lucide-react";
+import { CalendarDays, ChartColumn, FolderClosed, House, MessageSquare, NotebookPen, Search, SquareKanban, Store, Users, type LucideIcon } from "lucide-react";
 import { usePathname } from "next/navigation";
 import SidebarNav, { type NavLink } from "@/components/dashboard/SidebarNav";
 import { NeedsAttentionProvider, useAdminNavCounts } from "@/components/admin/NeedsAttentionProvider";
@@ -27,9 +27,15 @@ const DAY_TO_DAY: NavLink[] = [
   link(CalendarDays, "Appointments", `${TEAM_HOME}/appointments`, "Day to day"),
 ];
 
+const KEPT: NavLink[] = [
+  link(FolderClosed, "Files", `${TEAM_HOME}/files`, "Files and notes"),
+  link(NotebookPen, "Notes", `${TEAM_HOME}/notes`, "Files and notes"),
+];
+
 const LINKS: NavLink[] = [
   link(House, "Home", "/admin"),
   ...DAY_TO_DAY,
+  ...KEPT,
   link(Store, "Businesses", "/admin/businesses", "Directory"),
   link(Users, "People", "/admin/users", "Directory"),
   link(ChartColumn, "Analytics", "/admin/analytics", "What shoppers do"),
@@ -37,7 +43,7 @@ const LINKS: NavLink[] = [
 ];
 
 /** What team accounts (staff and interns) see in the sidebar: only the team pages. */
-const TEAM_LINKS: NavLink[] = [link(House, "Home", TEAM_HOME), ...DAY_TO_DAY];
+const TEAM_LINKS: NavLink[] = [link(House, "Home", TEAM_HOME), ...DAY_TO_DAY, ...KEPT];
 
 /** The link for the page that's open, or for the page it's part of: one business is under Businesses. */
 export function currentLink(pathname: string): string {
