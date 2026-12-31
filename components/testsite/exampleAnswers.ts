@@ -29,6 +29,7 @@ function answers(): Record<string, string> {
     "What do you sell or offer?": "Vintage furniture, home decor and handmade gifts from local makers.",
     "Who comes to you?": "People furnishing a first place, and anyone hunting for a gift with a story.",
     "What makes you different?": "I refinish every piece myself in the back of the shop.",
+    "Anything else you want people to know about your business? (optional)": "We're dog friendly, and there's parking out back.",
     "Why did you start your business?": "I started refinishing dressers in my garage and ran out of room.",
     "What's your favorite part of what you do?": "Seeing a piece in its new home.",
     "What do you do when you're not working?": "Hiking with my dog and hunting for estate sales.",
