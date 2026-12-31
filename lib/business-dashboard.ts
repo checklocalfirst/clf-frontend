@@ -266,7 +266,8 @@ export type AnalyticsEventType =
   | "instagram_click"
   | "yelp_click";
 
-export type AnalyticsSeries = Partial<Record<AnalyticsEventType, Record<string, number>>>;
+/** Per day: clicks and views, plus how often our team put them on our own Instagram. */
+export type AnalyticsSeries = Partial<Record<AnalyticsEventType | "our_story" | "our_post", Record<string, number>>>;
 
 export function getBusinessAnalytics(
   token: string,

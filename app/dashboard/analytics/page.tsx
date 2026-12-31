@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { useBusiness } from "@/components/dashboard/BusinessContext";
 import { useApiResource } from "@/lib/useApiResource";
 import { getBusinessAnalytics, type AnalyticsSeries } from "@/lib/business-dashboard";
+import OurInstagramCard from "@/components/dashboard/OurInstagramCard";
 import TimeSeriesChart from "@/components/dashboard/TimeSeriesChart";
 
 const PRESETS = [
@@ -57,6 +58,7 @@ export default function AnalyticsPage() {
 
       {loading && <p className="font-body text-[14px] text-[#596155]">Loading analytics…</p>}
       {error && <p className="font-body text-[14px] text-red-600">{error}</p>}
+      {series && <OurInstagramCard series={series} />}
       {series && <TimeSeriesChart series={series} />}
     </div>
   );

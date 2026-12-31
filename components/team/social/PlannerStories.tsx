@@ -6,7 +6,7 @@ import { useToast } from "@/components/dashboard/ToastProvider";
 import { ApiError } from "@/lib/api";
 import { useToken } from "@/lib/auth";
 import { coverOf, formatDay, listPosts, todayInReno, type SocialBusiness } from "@/lib/team/socialPlanner";
-import { listStories, logStory, removeStory, reshareTurns, storiesByDay, storyGoal, type ReshareTurn, type SocialStory, type StoryKind } from "@/lib/team/stories";
+import { listStories, logStory, removeStory, reshareTurns, storiesByDay, STORIES_MIN, STORIES_USUAL_MAX, storyGoal, type ReshareTurn, type SocialStory, type StoryKind } from "@/lib/team/stories";
 import { useApiResource } from "@/lib/useApiResource";
 import { linkClass, LoadError, PLANNER_PATH, PlannerHeader, plannerHref, secondaryButton, sectionTitle, Thumb } from "./shared";
 
@@ -42,8 +42,8 @@ export default function PlannerStories({ month, businesses, businessesError, rel
 
   const header = (
     <PlannerHeader month={month} view="stories" newPostHref={`${PLANNER_PATH}?new=${today}&month=${month}`}>
-      3 to 8 stories go up every day, and most of them reshare our members&apos; own posts. Instagram only lets us do that in its
-      app, so share them on your phone and tick them off here.
+      {STORIES_MIN} to {STORIES_USUAL_MAX} stories go up every day, and more is fine. Most of them reshare our members&apos; own posts.
+      Instagram only lets us do that in its app, so share them on your phone and tick them off here.
     </PlannerHeader>
   );
   if (!stories || !businesses) {
@@ -70,11 +70,10 @@ export default function PlannerStories({ month, businesses, businessesError, rel
   // Stories are part of Premium: Basic members' posts are never reshared.
   const premium = businesses.filter((business) => business.premium);
   const turns = reshareTurns(premium, stories, today);
-  const noInstagram = premium.filter(({ id }) => !turns.some(({ business }) => business.id === id));
   const wanted = plain(search);
-  const found = wanted ? turns.filter(({ business, handle }) => plain(business.name).includes(wanted) || plain(handle).includes(wanted)) : null;
-  const foundWithoutInstagram = wanted ? noInstagram.filter(({ name }) => plain(name).includes(wanted)) : noInstagram;
+  const found = wanted ? turns.filter(({ business, handle }) => plain(business.name).includes(wanted) || plain(handle ?? "").includes(wanted)) : null;
   const ourPosts = posts.data?.filter((post) => post.post_date === today && post.format !== "story" && post.platforms.includes("instagram")) ?? [];
+  const otherPosts = done.filter(({ kind, post_id }) => kind === "own_post" && !ourPosts.some(({ id }) => id === post_id));
   const outAndAbout = done.filter(({ kind }) => kind === "out_and_about");
 
   /** A tick that records a story, or takes it back. */
@@ -97,9 +96,13 @@ export default function PlannerStories({ month, businesses, businessesError, rel
 
   const turnRow = ({ business, handle, last }: ReshareTurn) => (
     <Row key={business.id} thumb={business.photos.find(({ type }) => type === "listing")?.thumb ?? business.photos[0]?.thumb} title={business.name} note={last ? `Last on our story ${formatDay(last)}.` : "No story counted here yet."}>
-      <a href={`https://www.instagram.com/${handle}/`} target="_blank" rel="noopener noreferrer" className={`${linkClass} font-body text-[13px] break-all`}>
-        @{handle}
-      </a>
+      {handle ? (
+        <a href={`https://www.instagram.com/${handle}/`} target="_blank" rel="noopener noreferrer" className={`${linkClass} font-body text-[13px] break-all`}>
+          @{handle}
+        </a>
+      ) : (
+        <span className="font-body text-[13px] text-[#596155]">No Instagram link on their listing</span>
+      )}
       {tick("reshare", business.name.trim(), { business_id: business.id }, (story) => story.business_id === business.id)}
     </Row>
   );
@@ -127,7 +130,7 @@ export default function PlannerStories({ month, businesses, businessesError, rel
 
       <section aria-labelledby="stories-ours" className="flex flex-col gap-3">
         <h3 id="stories-ours" className={sectionTitle}>
-          1. Our own post
+          1. Our own posts
         </h3>
         {posts.error && !posts.data && <LoadError message={posts.error} retry={posts.refetch} />}
         {posts.data && ourPosts.length === 0 && (
@@ -144,7 +147,21 @@ export default function PlannerStories({ month, businesses, businessesError, rel
               {tick("own_post", post.title, { post_id: post.id }, (story) => story.post_id === post.id)}
             </Row>
           ))}
+          {otherPosts.map(({ id }) => (
+            <li key={id} className="flex flex-wrap gap-3 font-body text-[14px] text-[#423926]">
+              Another post of ours
+              <button type="button" disabled={saving} onClick={() => change((signedIn) => removeStory(signedIn, id))} aria-label="Remove another post of ours" className={`${linkClass} cursor-pointer`}>
+                Remove
+              </button>
+            </li>
+          ))}
         </ul>
+        <div className="flex flex-wrap items-center gap-3">
+          <p className="font-body text-[14px] text-[#596155]">Reposted an older post of ours, or one that isn&apos;t in the planner?</p>
+          <button type="button" disabled={saving} onClick={() => change((signedIn) => logStory(signedIn, { kind: "own_post" }))} className={secondaryButton}>
+            Count our post
+          </button>
+        </div>
       </section>
 
       <section aria-labelledby="stories-reshare" className="flex flex-col gap-3">
@@ -161,15 +178,12 @@ export default function PlannerStories({ month, businesses, businessesError, rel
           Find a business
           <input type="search" value={search} onChange={(event) => setSearch(event.target.value)} className="h-[44px] rounded-[8px] border border-[#9ca889] bg-white px-3 font-normal text-[14px]" />
         </label>
-        {found?.length === 0 && foundWithoutInstagram.length === 0 && <p className="font-body text-[14px] text-[#596155]">No Premium member has that name. Check the spelling, or try part of the name.</p>}
+        {found?.length === 0 && <p className="font-body text-[14px] text-[#596155]">No Premium member has that name. Check the spelling, or try part of the name.</p>}
         <ul className="flex flex-col gap-2">{(found ?? (all ? turns : turns.slice(0, TURNS_SHOWN))).map(turnRow)}</ul>
         {!found && turns.length > TURNS_SHOWN && (
           <button type="button" onClick={() => setAll((value) => !value)} className={`${linkClass} w-fit cursor-pointer font-body text-[14px]`}>
             {all ? "Show fewer" : `Show all ${turns.length}`}
           </button>
-        )}
-        {foundWithoutInstagram.length > 0 && (
-          <p className="font-body text-[14px] text-[#596155]">No Instagram link on their listing: {foundWithoutInstagram.map(({ name }) => name.trim()).join(", ")}.</p>
         )}
       </section>
 
