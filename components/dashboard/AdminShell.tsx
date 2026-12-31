@@ -101,12 +101,12 @@ function Frame({ title, links, children }: { title: string; links: NavLink[]; ch
     <>
       <Header />
       <main className="flex-1 bg-[#faf8f5] min-h-[calc(100vh-96px)] flex flex-col md:flex-row">
-        <aside className="px-4 pt-6 md:w-[256px] md:flex-shrink-0 md:pb-10 md:bg-[#fdfcfa] md:border-r md:border-[#dbe0d9]">
+        <aside className="px-4 pt-6 md:w-[256px] 2xl:w-[300px] md:flex-shrink-0 md:pb-10 md:bg-[#fdfcfa] md:border-r md:border-[#dbe0d9]">
           <h1 className="font-display font-bold text-[13px] text-[#7a6a4d] px-3 mb-3">{title}</h1>
           <SidebarNav links={withCount} look="grouped" activeHref={isHome ? links[0].href : currentLink(pathname)} />
         </aside>
         <div className="flex-1 min-w-0 px-4 py-8 md:px-10 md:py-10">
-          <div className="max-w-[1240px]">{children}</div>
+          <div className="max-w-[1900px]">{children}</div>
         </div>
       </main>
     </>

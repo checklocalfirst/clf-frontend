@@ -1,7 +1,8 @@
 "use client";
 
 import { useAuth } from "@/lib/auth";
-import AdminNumbers from "./AdminNumbers";
+import AtAGlance from "./AtAGlance";
+import MostActive from "./MostActive";
 import { AdminWaiting, TeamWaiting } from "./Waiting";
 import TeamToday from "./TeamToday";
 import Greeting from "./Greeting";
@@ -18,10 +19,11 @@ export default function HomeView() {
     <div className="flex flex-col gap-8">
       <Greeting />
       {isAdmin ? <AdminWaiting /> : <TeamWaiting />}
-      {isAdmin && <AdminNumbers />}
-      <div id="messages" className="flex flex-col gap-6 scroll-mt-24 max-w-[1000px]">
+      {isAdmin && <AtAGlance />}
+      <div id="messages" className="flex flex-col gap-6 scroll-mt-24">
         <TeamToday />
       </div>
+      {isAdmin && <MostActive />}
     </div>
   );
 }

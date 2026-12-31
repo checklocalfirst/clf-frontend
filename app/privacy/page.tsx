@@ -81,6 +81,10 @@ const SECTIONS: { heading: string; body: React.ReactNode }[] = [
           business, at a given time.
         </p>
         <p>
+          We also count how many visits the site gets each day. That&apos;s one running total per
+          day, with nothing about who visited.
+        </p>
+        <p>
           Discount redemptions are the one place our tracking isn&apos;t anonymous. When you redeem a
           discount code, we record which account redeemed which discount, and when, so the same code
           can&apos;t be redeemed twice by the same person. A business can mark a redemption as
@@ -112,7 +116,8 @@ const SECTIONS: { heading: string; body: React.ReactNode }[] = [
       <p>
         We use your browser&apos;s local storage to keep you signed in between visits. This
         isn&apos;t a third-party tracking cookie — it stores your session on your own device so you
-        don&apos;t have to log in on every page.
+        don&apos;t have to log in on every page. We also note there when you last looked at the site,
+        so one visit isn&apos;t counted twice. That time stays on your device.
       </p>
     ),
   },

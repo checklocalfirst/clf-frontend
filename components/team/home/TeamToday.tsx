@@ -36,8 +36,12 @@ export default function TeamToday() {
   return (
     <>
       {error && !loading && <LoadError message={error} retry={refetch} />}
-      <MessageBoardView board={data.board} act={act} />
-      <TodoListsView lists={data.todos} toRead={data.board.to_read.length} act={act} />
+      <div className="grid grid-cols-1 items-start gap-8 min-[1600px]:grid-cols-[1.6fr_1fr]">
+        <MessageBoardView board={data.board} act={act} />
+        <div className="flex min-w-0 flex-col gap-6">
+          <TodoListsView lists={data.todos} toRead={data.board.to_read.length} act={act} />
+        </div>
+      </div>
     </>
   );
 }
