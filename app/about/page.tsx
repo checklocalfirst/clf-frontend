@@ -29,11 +29,11 @@ export const revalidate = 60;
 // Built from the same pieces as the membership pages, so the three look like one set.
 const COPY = {
   heading: "It Started With a Toilet Brush",
-  intro: "Friends kept texting me to ask where to buy one locally. So I built a place to look.",
+  intro: "Friends kept texting me to ask where to buy certain products locally. So I built a place to look.",
   search: "Find something local",
   askHeading: "You Don't Have to Quit Amazon",
-  ask: "We're not asking you to be perfect. We're asking for one small habit, right before you hit \"buy now.\"",
-  askAnswer: "Check local first.",
+  ask: "(You really should, though.) We get it, it's hard. But hard things start with changing one small habit, and then building on it.",
+  askAnswer: "So start with this one: check local first.",
   storyHeading: "Tessa's Story",
   story: "My name is Tessa and I own The Nest, a vintage boutique right here in Reno.",
   ownersHeading: "This Is Who Gets Your Money",
@@ -102,6 +102,13 @@ export default async function AboutPage() {
           <div className="mx-auto w-full max-w-[1120px] flex flex-col items-center gap-6 text-center">
             <h1 className="font-display font-bold text-[34px] md:text-[56px] leading-[1.1] tracking-[-1px] text-balance text-brown">{COPY.heading}</h1>
             <p className="font-body text-[20px] md:text-[24px] leading-[1.5] text-balance text-brown">{COPY.intro}</p>
+            <p className="font-body text-[15px] md:text-[16px] leading-[1.5] text-balance text-brown">
+              (Fun fact: you can get a toilet brush at{" "}
+              <Link href="/businesses/the-waste-less-shop" className="underline hover:text-forest-dark">
+                The Waste Less Shop
+              </Link>
+              .)
+            </p>
             <Link href="/search" className={PRIMARY_BUTTON}>
               {COPY.search}
             </Link>
