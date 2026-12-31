@@ -22,7 +22,7 @@ describe("AccessLevelControl", () => {
     const save = screen.getByRole("button", { name: "Save access" }) as HTMLButtonElement;
     expect(save.disabled).toBe(true);
     fireEvent.change(screen.getByLabelText("Access"), { target: { value: "team" } });
-    expect(screen.getByText(/Team home only/)).toBeTruthy();
+    expect(screen.getByText(/the team pages only/)).toBeTruthy();
     fireEvent.click(save);
     await waitFor(() => expect(onChanged).toHaveBeenCalled());
     expect(mocks.setAccess).toHaveBeenCalledWith("token", "u2", "team");

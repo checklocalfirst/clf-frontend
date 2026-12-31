@@ -2,10 +2,11 @@
 
 import { useEffect, type ReactNode } from "react";
 import Header from "@/components/Header";
-import { CalendarDays, ChartColumn, Folder, History, House, Images, LayoutDashboard, List, MessageSquare, Search, SquareKanban, Store, Tag, Users, type LucideIcon } from "lucide-react";
+import { CalendarDays, ChartColumn, Folder, History, House, Images, List, MessageSquare, Search, SquareKanban, Store, Tag, Users, type LucideIcon } from "lucide-react";
 import { usePathname } from "next/navigation";
 import SidebarNav, { type NavLink } from "@/components/dashboard/SidebarNav";
 import { NeedsAttentionProvider, useAdminNavCounts } from "@/components/admin/NeedsAttentionProvider";
+import FindBox from "@/components/admin/FindBox";
 import { PremiumProvider } from "@/components/admin/PremiumMark";
 import { useAuth } from "@/lib/auth";
 import { SEARCH_WORDS } from "@/components/admin/SearchWordsHeader";
@@ -28,8 +29,7 @@ const DAY_TO_DAY: NavLink[] = [
 ];
 
 const LINKS: NavLink[] = [
-  link(LayoutDashboard, "Overview", "/admin"),
-  link(House, "Team home", TEAM_HOME),
+  link(House, "Home", "/admin"),
   ...DAY_TO_DAY,
   link(Store, "Businesses", "/admin/businesses", "Directory"),
   ...(LOCAL_FEED_ON ? [link(Images, "Local Feed", "/admin/feed", "Directory")] : []),
@@ -43,12 +43,12 @@ const LINKS: NavLink[] = [
 ];
 
 /** What team accounts (staff and interns) see in the sidebar: only the team pages. */
-const TEAM_LINKS: NavLink[] = [link(House, "Team home", TEAM_HOME), ...DAY_TO_DAY];
+const TEAM_LINKS: NavLink[] = [link(House, "Home", TEAM_HOME), ...DAY_TO_DAY];
 
 /** The link for the page that's open, or for the page it's part of: one business is under Businesses. */
 export function currentLink(pathname: string): string {
   if (pathname === "/admin/search-synonyms") return SEARCH_WORDS;
-  const part = LINKS.filter(({ href }) => href !== "/admin" && href !== TEAM_HOME).find(({ href }) => pathname.startsWith(`${href}/`));
+  const part = LINKS.filter(({ href }) => href !== "/admin").find(({ href }) => pathname.startsWith(`${href}/`));
   return part?.href ?? pathname;
 }
 
@@ -85,29 +85,34 @@ function AdminFrame({ children }: { children: ReactNode }) {
   );
 
   return (
-    <Frame title="Admin" links={links}>
+    <Frame title="Admin" isAdmin links={links}>
       {children}
     </Frame>
   );
 }
 
-function Frame({ title, links, children }: { title: string; links: NavLink[]; children: ReactNode }) {
+function Frame({ title, links, isAdmin = false, children }: { title: string; links: NavLink[]; isAdmin?: boolean; children: ReactNode }) {
   // Messages to tick, and for admins write-ups to OK. No badge if the count can't load.
   const { data: counts, refetch } = useApiResource(getBoardCounts);
   useEffect(() => onBoardChanged(refetch), [refetch]);
   const pathname = usePathname();
-  const withCount = links.map((link) => (link.href === TEAM_HOME && counts ? { ...link, badge: counts.to_read + counts.drafts, badgeLabel: "to read" } : link));
+  // Home has two addresses, /admin and /admin/team; either one marks this menu's Home.
+  const isHome = pathname === "/admin" || pathname === TEAM_HOME;
+  const withCount = links.map((link) => (link.label === "Home" && counts ? { ...link, badge: counts.to_read + counts.drafts, badgeLabel: "to read" } : link));
 
   return (
     <>
       <Header />
       <main className="flex-1 bg-[#faf8f5] min-h-[calc(100vh-96px)] flex flex-col md:flex-row">
-        <aside className="px-4 pt-6 md:w-[256px] md:flex-shrink-0 md:pb-10 md:bg-[#fdfcfa] md:border-r md:border-[#dbe0d9]">
+        <aside className="px-4 pt-6 md:w-[256px] 2xl:w-[300px] md:flex-shrink-0 md:pb-10 md:bg-[#fdfcfa] md:border-r md:border-[#dbe0d9]">
           <h1 className="font-display font-bold text-[13px] text-[#7a6a4d] px-3 mb-3">{title}</h1>
-          <SidebarNav links={withCount} look="grouped" activeHref={currentLink(pathname)} />
+          <SidebarNav links={withCount} look="grouped" activeHref={isHome ? links[0].href : currentLink(pathname)} />
         </aside>
         <div className="flex-1 min-w-0 px-4 py-8 md:px-10 md:py-10">
-          <div className="max-w-[1240px]">{children}</div>
+          <div className="flex max-w-[1900px] flex-col gap-8">
+            <FindBox isAdmin={isAdmin} menu={links} />
+            <div className="min-w-0">{children}</div>
+          </div>
         </div>
       </main>
     </>

@@ -39,6 +39,7 @@ const post = (extra: Partial<SocialPost>): SocialPost => ({
   instagram_posted_at: null,
   cover_url: null,
   video: null,
+  trial_reel: false,
   auto_post: false,
   publishing: false,
   publish_problem: null,

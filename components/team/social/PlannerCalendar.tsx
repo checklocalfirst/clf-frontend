@@ -18,6 +18,7 @@ import {
   FEATURES_PER_WEEK,
   FORMAT_LABELS,
   formatDay,
+  formatLabel,
   formatLongDay,
   formatMonth,
   formatWeek,
@@ -208,7 +209,7 @@ function PostList({ posts, href }: { posts: SocialPost[]; href: (query: string) 
               {post.title}
             </Link>
             <span className="font-body text-[13px] text-[#596155]">
-              {[post.post_date && `${formatDay(post.post_date)}, ${timeLabel(post)}`, FORMAT_LABELS[post.format], post.created_by && `by ${post.created_by}`]
+              {[post.post_date && `${formatDay(post.post_date)}, ${timeLabel(post)}`, formatLabel(post), post.created_by && `by ${post.created_by}`]
                 .filter(Boolean)
                 .join(" · ")}
             </span>
@@ -238,7 +239,7 @@ function Month({
   turns: Map<string, SocialBusiness>;
   href: (query: string) => string;
 }) {
-  const columns = "grid grid-cols-7 md:grid-cols-[repeat(7,minmax(0,1fr))_72px]";
+  const columns = "grid grid-cols-7 md:grid-cols-[repeat(7,minmax(0,1fr))_104px]";
   const days = weeks.flatMap(weekDays);
   const on = (day: string) => posts.filter((post) => post.post_date === day);
   const listed = days.filter((day) => day.startsWith(month) && (on(day).length > 0 || suggestedSlot(day, posts, today)));
@@ -349,7 +350,7 @@ function CalendarPost({ post, late, href }: { post: SocialPost; late: boolean; h
       <span className="font-body text-[12px] font-semibold leading-tight break-words line-clamp-3">{post.business?.name.trim() ?? post.title}</span>
       <span className="font-body text-[11px] leading-tight">
         {timeLabel(post)}
-        <span className="block">{post.business && post.format !== "reel" && post.format !== "story" ? KIND_LABELS[post.kind] : FORMAT_LABELS[post.format]}</span>
+        <span className="block">{post.business && post.format !== "reel" && post.format !== "story" ? KIND_LABELS[post.kind] : formatLabel(post)}</span>
       </span>
       <span className="font-body text-[11px] font-semibold leading-tight ml-auto md:ml-0 whitespace-nowrap md:whitespace-normal">
         {post.publish_problem ? "Didn't go up" : late ? "Not marked posted" : post.status === "draft" && post.review_note ? "Changes asked" : STATUS_LABELS[post.status]}
@@ -514,7 +515,7 @@ function PastFeature({ business, today, onDone }: { business: SocialBusiness; to
       <div className="flex flex-wrap items-start gap-3">
         <FormField label={PAST_FIELDS.post_date} type="date" max={today} {...form.field("post_date")} value={day} onChange={(e) => setDay(e.target.value)} />
         <FormField as="select" label={PAST_FIELDS.format} {...form.field("format")} value={format} onChange={(e) => setFormat(e.target.value as PostFormat)}>
-          {(["carousel", "photo", "reel"] as const).map((value) => (
+          {(["carousel", "reel"] as const).map((value) => (
             <option key={value} value={value}>
               {FORMAT_LABELS[value]}
             </option>
