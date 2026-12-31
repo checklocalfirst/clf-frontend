@@ -101,31 +101,35 @@ export default function AccountStep({
           onChange={(e) => onChange({ last_name: e.target.value })}
         />
       </div>
-      <FormField
-        label="Email"
-        {...form.field("email")}
-        error={takenError("email")}
-        type="email"
-        autoComplete="email"
-        hint={confirmation(values.email, normalizeEmail, (v) => `You'll sign in with ${v}`)}
-        value={values.email}
-        onChange={(e) => onChange({ email: e.target.value })}
-        normalize={normalizeEmail}
-        onNormalize={(email) => onChange({ email })}
-      />
-      <FormField
-        label="Mobile phone"
-        {...form.field("phone")}
-        error={takenError("phone")}
-        type="tel"
-        autoComplete="tel"
-        placeholder="(775) 555-0142"
-        hint={confirmation(values.phone, normalizePhoneForDisplay, (v) => `Saves as ${v}`)}
-        value={values.phone}
-        onChange={(e) => onChange({ phone: e.target.value })}
-        normalize={normalizePhoneForDisplay}
-        onNormalize={(phone) => onChange({ phone })}
-      />
+      <div className="flex flex-col sm:flex-row gap-4">
+        <FormField
+          label="Email"
+          {...form.field("email")}
+          className="flex-1"
+          error={takenError("email")}
+          type="email"
+          autoComplete="email"
+          hint={confirmation(values.email, normalizeEmail, (v) => `You'll sign in with ${v}`)}
+          value={values.email}
+          onChange={(e) => onChange({ email: e.target.value })}
+          normalize={normalizeEmail}
+          onNormalize={(email) => onChange({ email })}
+        />
+        <FormField
+          label="Mobile phone"
+          {...form.field("phone")}
+          className="flex-1"
+          error={takenError("phone")}
+          type="tel"
+          autoComplete="tel"
+          placeholder="(775) 555-0142"
+          hint={confirmation(values.phone, normalizePhoneForDisplay, (v) => `Saves as ${v}`)}
+          value={values.phone}
+          onChange={(e) => onChange({ phone: e.target.value })}
+          normalize={normalizePhoneForDisplay}
+          onNormalize={(phone) => onChange({ phone })}
+        />
+      </div>
       <FormField
         label="Create a password"
         {...form.field("password")}

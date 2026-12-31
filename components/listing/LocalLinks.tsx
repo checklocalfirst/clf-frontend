@@ -63,10 +63,10 @@ export default function LocalLinks({ data, value, onChange }: { data: LocalLinks
         </p>
       </div>
       {open ? (
-        <>
+        <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
           <Picker id="local_links_brands" label="Local brands you carry" options={options.brands} value={value.brands} onChange={(brands) => onChange({ ...value, brands })} />
           <Picker id="local_links_shops" label="Shops that carry your products" options={options.shops} value={value.shops} onChange={(shops) => onChange({ ...value, shops })} />
-        </>
+        </div>
       ) : (
         <button
           type="button"

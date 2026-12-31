@@ -58,6 +58,7 @@ export default function QuickHours({
             id={field.id}
             error={field.error}
             label="Days you're open"
+            oneRow
             options={DAYS.map((day) => ({ value: day, label: DAY_LABELS[day] }))}
             selected={DAYS.filter((day) => isOpenDay(value, day))}
             onToggle={(day) => change(toggleDay(value, day))}
