@@ -38,7 +38,7 @@ const COPY = {
   cheapHeading: "Cheap Crap Is Expensive",
   cheap: "It breaks so you buy it again. Then it breaks again. There's a name for that: planned obsolescence. It keeps us stuck in the rat race, working to replace things we already paid for. Not so convenient after all, is it?",
   cheapAnswer: "Somebody down the street is making one by hand because they love it and they care about making you something that lasts.",
-  ownersHeading: "This Is Who Gets Your Money",
+  ownersHeading: "This Is Who Gets Your Money Instead",
   owners: "Not a handful of billionaires. Your neighbors.",
   perksHeading: "You're Going to Like This Better",
   closingHeading: "Call Me a Crazy Optimist",
