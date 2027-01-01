@@ -1,5 +1,16 @@
 import DiscountRedeemButton from "@/components/DiscountRedeemButton";
 
+/** Each copy of the offer on the ticker: this wide, or wider when the words need it. */
+const COPY_WIDTH = 420;
+/** One loop of the ticker for a short offer (--animate-marquee). */
+const LOOP_SECONDS = 28;
+
+/** A long offer makes a longer ticker, so it gets more time: every offer moves at about the same speed. */
+function loopSeconds(offer: string): number {
+  const estimatedWidth = offer.length * 10 + 60;
+  return Math.round(LOOP_SECONDS * Math.max(1, estimatedWidth / COPY_WIDTH));
+}
+
 /** The member offer across the top: a scrolling ticker on desktop, the offer and its button on phones. */
 export default function DiscountBanner({
   slug,
@@ -11,9 +22,9 @@ export default function DiscountBanner({
   return (
     <>
       <div className="hidden md:block relative bg-terracotta-ink h-[56px] overflow-hidden">
-        <div className="absolute top-[15px] flex animate-marquee" style={{ width: "max-content" }} aria-hidden="true">
+        <div className="absolute top-[15px] flex animate-marquee" style={{ width: "max-content", animationDuration: `${loopSeconds(discount.description)}s` }} aria-hidden="true">
           {Array.from({ length: 16 }).map((_, i) => (
-            <span key={i} className="flex items-center shrink-0" style={{ width: "420px" }}>
+            <span key={i} className="flex items-center shrink-0 pr-10" style={{ minWidth: COPY_WIDTH }}>
               <span className="font-display font-bold text-[18px] text-white whitespace-nowrap">{discount.description}</span>
               <span className="inline-block w-[6px] h-[6px] rounded-full bg-white ml-[12px]" />
             </span>

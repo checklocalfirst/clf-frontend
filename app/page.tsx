@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import Header from "@/components/Header";
@@ -14,6 +15,9 @@ import { cardPlace, ownLabel, placeLine, streetAddress } from "@/lib/listing/add
 import { openingSentences } from "@/lib/openingSentences";
 import { liveSearchIdeas } from "@/lib/search/ideas";
 import { satisfy } from "@/lib/scriptFont";
+
+// The title and description are the site's own (app/layout.tsx).
+export const metadata: Metadata = { alternates: { canonical: "/" } };
 
 // Built from the same pieces as the About and membership pages, so they look like one set.
 const COPY = {
@@ -216,7 +220,7 @@ export default async function HomePage() {
         <Section>
           <SectionHeading title={COPY.featuredHeading} />
           <div className="grid overflow-hidden rounded-[20px] md:grid-cols-2">
-            <Link href={`/businesses/${featured.slug}`} tabIndex={-1} aria-hidden="true" className="relative block aspect-square 2xl:aspect-[4/3] overflow-hidden bg-forest-dark">
+            <Link href={`/businesses/${featured.slug}`} tabIndex={-1} aria-hidden="true" className="relative block aspect-square md:aspect-auto lg:aspect-square 2xl:aspect-[4/3] overflow-hidden bg-forest-dark">
               <StoredPhoto photo={featured.photo} alt="" sizes="(min-width: 768px) 50vw, 100vw" />
             </Link>
             <div className="flex flex-col justify-center gap-5 bg-terracotta-ink p-7 md:p-8 lg:p-12 text-cream-warm">

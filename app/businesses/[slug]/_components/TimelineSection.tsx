@@ -31,10 +31,13 @@ function Arrow({ size }: { size: number }) {
 export default function TimelineSection({
   entries,
   visitHref,
+  visitLabel = "Visit Us",
   businessName,
 }: {
   entries: TimelineEntry[];
   visitHref: string | null;
+  /** The button's words: say where it goes, so "Visit Website" when visitHref is the website. */
+  visitLabel?: string;
   /** For the photos' alt text: "<business> in <year>". */
   businessName: string;
 }) {
@@ -95,7 +98,7 @@ export default function TimelineSection({
               {...visitProps}
               className="bg-[#faf6e9] rounded-full h-[64px] px-10 flex items-center justify-center gap-[10px] hover:bg-white transition-colors"
             >
-              <span className="font-display font-bold text-[20px] text-terracotta-ink">Visit Us</span>
+              <span className="font-display font-bold text-[20px] text-terracotta-ink">{visitLabel}</span>
               <Arrow size={16} />
             </a>
           </div>
@@ -103,7 +106,7 @@ export default function TimelineSection({
       </div>
 
       <div className="md:hidden flex flex-col gap-[32px] bg-terracotta-ink px-[16px] py-14">
-        <h2 className="font-display font-bold text-[28px] leading-[1.15] tracking-[-0.5px] text-cream-warm">{HEADING}</h2>
+        <h2 className="text-center font-display font-bold text-[28px] leading-[1.15] tracking-[-0.5px] text-cream-warm">{HEADING}</h2>
         <div className="flex flex-col gap-[32px]">
           {entries.map(({ year, photoUrl, photoStyle, description, slot }, i) => (
             <div key={i} className="flex flex-col gap-[16px]">
@@ -126,9 +129,9 @@ export default function TimelineSection({
             <a
               href={visitHref}
               {...visitProps}
-              className="bg-[#faf6e9] rounded-full h-[56px] w-[200px] flex items-center justify-center gap-[10px] hover:bg-white transition-colors"
+              className="bg-[#faf6e9] rounded-full h-[56px] min-w-[200px] px-8 flex items-center justify-center gap-[10px] hover:bg-white transition-colors"
             >
-              <span className="font-display font-bold text-[18px] text-terracotta-ink">Visit Us</span>
+              <span className="font-display font-bold text-[18px] text-terracotta-ink">{visitLabel}</span>
               <Arrow size={14} />
             </a>
           </div>
