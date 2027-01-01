@@ -32,7 +32,7 @@ const COPY = {
   intro: "Friends kept texting me to ask where to buy certain products locally. So I built the answer.",
   search: "Find something local",
   askHeading: "You Don't Have to Quit Amazon",
-  ask: "(You really should though.) I get it. It's hard. But hard things start with changing one small habit and then building on it.",
+  ask: "(You really should though.) I get it. It's hard. But hard things get easier when you change one small habit at a time.",
   askAnswer: "So start with this one: Check Local First.",
   storyHeading: "Tessa's Story",
   cheapHeading: "Cheap Crap Is Expensive",
