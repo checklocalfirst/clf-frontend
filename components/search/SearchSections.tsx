@@ -3,6 +3,7 @@ import Link from "next/link";
 import SearchBar from "@/components/SearchBar";
 import { Section, SectionHeading } from "@/components/membership/sections";
 import { ibmPlexSans } from "@/lib/plexSans";
+import { PREMIUM_PRICE_CENTS } from "@/lib/premium";
 import type { Nearby } from "@/lib/search/nearby";
 
 /**
@@ -14,9 +15,9 @@ import type { Nearby } from "@/lib/search/nearby";
 const PLACEHOLDER = { long: "Search for anything you need...", short: "Search for anything..." };
 
 const INVITE = {
-  heading: "Own a Local Business?",
-  body: "Your neighbors are in here looking for what you sell, make or fix. Let them find you.",
-  button: "Join as a business",
+  heading: "Shopping Local Can Save You Money",
+  body: `Members get discounts at local businesses for $${PREMIUM_PRICE_CENTS / 100} a month. One $20 coupon pays for two months of membership.`,
+  button: "Become a member",
 };
 
 const PLAIN = "var(--font-ibm-plex-sans), system-ui, sans-serif";
@@ -64,8 +65,8 @@ export function ResultsIntro({ children, controls }: { children: ReactNode; cont
   );
 }
 
-/** The last band, for owners: its button goes to the business membership page. */
-export function BusinessInvite() {
+/** The last band, for shoppers: member discounts, and the membership page to join on. */
+export function MemberInvite() {
   return (
     <Section tone="bg-terracotta-ink">
       <SectionHeading light title={INVITE.heading}>
@@ -73,7 +74,7 @@ export function BusinessInvite() {
       </SectionHeading>
       <p className="text-center">
         <Link
-          href="/membership/businesses"
+          href="/membership/locals"
           className="inline-flex items-center justify-center rounded-full px-8 py-4 font-body font-bold text-[16px] bg-cream-warm text-terracotta-ink hover:bg-white transition-colors"
         >
           {INVITE.button}

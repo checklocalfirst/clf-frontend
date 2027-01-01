@@ -4,7 +4,7 @@ import Footer from "@/components/Footer";
 import Header from "@/components/Header";
 import { Section } from "@/components/membership/sections";
 import CategoryNav from "@/components/search/CategoryNav";
-import { BusinessInvite, ResultsIntro, SearchHero, SearchMain } from "@/components/search/SearchSections";
+import { MemberInvite, ResultsIntro, SearchHero, SearchMain } from "@/components/search/SearchSections";
 import ShowMore from "@/components/search/ShowMore";
 import NearbyControls from "@/components/search/NearbyControls";
 import ResultsBlock, { businessCard } from "@/components/search/ResultsBlock";
@@ -93,7 +93,7 @@ export default async function CategoryPage({ params }: Props) {
           </Section>
         )}
 
-        <BusinessInvite />
+        <MemberInvite />
       </SearchMain>
       <Footer />
     </>

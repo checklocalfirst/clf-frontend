@@ -38,7 +38,7 @@ describe("category page", () => {
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Pets in Reno & Nearby");
     expect(screen.getAllByRole("link").map((a) => a.getAttribute("href"))).toEqual([
       "/businesses/sage",
-      "/membership/businesses", // "Join as a business", at the bottom of the page
+      "/membership/locals", // "Become a member", at the bottom of the page
     ]);
   });
 

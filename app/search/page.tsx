@@ -6,7 +6,7 @@ import Footer from "@/components/Footer";
 import { SECONDARY_BUTTON, Section, SectionHeading } from "@/components/membership/sections";
 import CategoryNav from "@/components/search/CategoryNav";
 import NearbyControls from "@/components/search/NearbyControls";
-import { BusinessInvite, ResultsIntro, SearchHero, SearchMain } from "@/components/search/SearchSections";
+import { MemberInvite, ResultsIntro, SearchHero, SearchMain } from "@/components/search/SearchSections";
 import PageLinks from "@/components/search/PageLinks";
 import ResultsBlock, { businessCard, UNCATEGORIZED_LABEL, type ResultCard } from "@/components/search/ResultsBlock";
 import type { Pagination } from "@/lib/api";
@@ -283,7 +283,7 @@ export default async function SearchPage({
 
         {query && categoryNav}
 
-        <BusinessInvite />
+        <MemberInvite />
       </SearchMain>
       <Footer />
     </>
@@ -312,7 +312,7 @@ async function renderStart() {
             )}
           </Section>
         )}
-        <BusinessInvite />
+        <MemberInvite />
       </SearchMain>
       <Footer />
     </>
