@@ -24,8 +24,9 @@ const COPY = {
   neighborsHeading: "Meet Your Neighbors",
   neighbors: "Your new favorite local business is right around the corner.",
   voteHeading: "Every Dollar Is a Vote",
-  vote: "Spend it with a neighbor and you've voted for the bakery on the corner, the friend who finally opened that shop and the person who remembers your name.",
-  voteAnswer: "That's the town we want to live in.",
+  // Tessa's own wording (Jan 2027).
+  vote: "Spend it with a neighbor and you're helping put dinner on their table. You're paying for their kid's piano lessons. A billionaire will never even notice that dollar.",
+  voteAnswer: "Your neighbor will.",
   voteLink: "Read how it all started",
   featuredHeading: "Today's Featured Business",
   featuredLink: "Meet them",
