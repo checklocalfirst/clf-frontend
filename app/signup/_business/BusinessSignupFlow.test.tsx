@@ -40,6 +40,7 @@ const updateListing = vi.fn(async (...args: unknown[]) => args);
 vi.mock("@/lib/listing/owner", () => ({ updateListing: (...args: unknown[]) => updateListing(...args) }));
 
 // The card form needs Stripe.js; these tests stop before it.
+vi.mock("@/lib/botCheck", () => ({ prepareBotCheck: vi.fn(), withBotCheck: vi.fn(async (body: object) => body), TRAP_FIELD: "clf_leave_blank" }));
 vi.mock("@/components/StripeCheckout", () => ({ default: () => null }));
 
 beforeEach(() => {
@@ -76,7 +77,10 @@ async function fillAccountAndBusiness() {
   type("Close", "18:00");
   press("Tuesday");
   press("Saturday");
+  fireEvent.click(confirmation());
 }
+
+const confirmation = () => screen.getByRole("checkbox", { name: /my business meets all four conditions/ }) as HTMLInputElement;
 
 describe("business signup", () => {
   it("starts at the start when signed out", async () => {
@@ -131,6 +135,22 @@ describe("business signup", () => {
     expect(screen.queryByText("There's already an account with this email.")).toBeNull();
   });
 
+  it("needs the conditions confirmed, and tells the API which version", async () => {
+    render(<BusinessSignupFlow redirectStatus={null} />);
+    await fillAccountAndBusiness();
+    fireEvent.click(confirmation());
+    press("Continue");
+    expect((await screen.findAllByText(/check this box to keep going/)).length).toBeGreaterThan(0);
+    expect(signupBusiness).not.toHaveBeenCalled();
+    expect(screen.getByRole("link", { name: /Who Belongs on Check Local First/ }).getAttribute("href")).toBe("/who-belongs");
+
+    fireEvent.click(confirmation());
+    signupBusiness.mockRejectedValueOnce(new ApiError(500, "Try again."));
+    press("Continue");
+    await waitFor(() => expect(signupBusiness).toHaveBeenCalledTimes(1));
+    expect(signupBusiness.mock.calls[0][0]).toMatchObject({ conditions_version: "2026-12-31" });
+  });
+
   it("on BUSINESS_EMAIL_TAKEN goes back to the account step with the message on the email field", async () => {
     const message = "Another business listing already uses this email. Use a different email, or contact us if that listing is yours.";
     signupBusiness.mockRejectedValue(new ApiError(409, message, { code: "BUSINESS_EMAIL_TAKEN", fields: { email: message } }));
@@ -164,6 +184,20 @@ describe("business signup", () => {
     expect(screen.getByLabelText("Email").getAttribute("aria-invalid")).toBeNull();
 
     type("Mobile phone", "(775) 555-0199");
+    expect(screen.queryByText(message)).toBeNull();
+  });
+
+  it("on a stolen password goes back to the account step and marks the password field", async () => {
+    const message = "This password is on a public list of stolen passwords. Choose a different one.";
+    signupBusiness.mockRejectedValue(ApiError.validation({ password: message }));
+    render(<BusinessSignupFlow redirectStatus={null} />);
+    await fillAccountAndBusiness();
+    press("Continue");
+
+    expect(await screen.findByRole("heading", { name: "Create your account" })).toBeTruthy();
+    expect(screen.getByLabelText("Create a password").getAttribute("aria-invalid")).toBe("true");
+    expect(screen.getByText(message)).toBeTruthy();
+    type("Create a password", "juniper lane lamp 42");
     expect(screen.queryByText(message)).toBeNull();
   });
 
@@ -230,6 +264,7 @@ describe("business signup", () => {
       city: "Reno",
       state: "NV",
       zip: "89501",
+      conditions_version: "2026-12-31",
     });
     expect(updateMyBusinessHours).toHaveBeenCalledWith("access", "example-goods", expect.objectContaining({
       monday: { closed: true },

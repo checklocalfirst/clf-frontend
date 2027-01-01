@@ -68,6 +68,8 @@ export interface OwnerListing extends Omit<OwnerBusiness, "phone" | "email" | "c
   text_edits: OwnerTextEdits;
   /** Set while the listing is back in draft because our team asked for changes. */
   changes_requested: ChangesRequested | null;
+  /** When the owner confirmed the conditions; null: not yet; undefined: the API couldn't say. */
+  conditions_confirmed_at?: string | null;
 }
 
 /** Our team sent the listing back ("Needs changes"); `note` is what they asked for, as emailed. */
@@ -142,5 +144,6 @@ export function readOwnerListing(data: unknown): OwnerListing {
     text_review_required: raw.text_review_required === true,
     text_edits: readOwnerTextEdits(raw.text_edits),
     changes_requested: readChangesRequested(raw.changes_requested),
+    conditions_confirmed_at: raw.conditions_confirmed_at === null ? null : (str(raw.conditions_confirmed_at) ?? undefined),
   };
 }

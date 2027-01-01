@@ -3,7 +3,10 @@
 import Link from "next/link";
 import { useId, useState } from "react";
 import { apiFetch, ApiError } from "@/lib/api";
+import BotTrap from "@/components/BotTrap";
 import { useAuth } from "@/lib/auth";
+import { prepareBotCheck, withBotCheck } from "@/lib/botCheck";
+import { CONDITIONS_HREF } from "@/lib/conditions";
 import { footerBusinessLinks } from "@/lib/join-now";
 import { INSTAGRAM_URL } from "@/lib/site";
 
@@ -17,6 +20,7 @@ const EXPLORE = [
 ];
 
 const OTHER = [
+  { label: "Who Belongs Here", href: CONDITIONS_HREF },
   { label: "Privacy Policy", href: "/privacy" },
   { label: "Terms of Service", href: "/terms" },
 ];
@@ -83,12 +87,13 @@ function NewsletterForm() {
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    const formElement = e.currentTarget;
     setError("");
     setStatus("loading");
     try {
       await apiFetch("/newsletter", {
         method: "POST",
-        body: JSON.stringify({ email }),
+        body: JSON.stringify(await withBotCheck({ email }, formElement)),
       });
       setStatus("success");
       setEmail("");
@@ -112,6 +117,7 @@ function NewsletterForm() {
 
   return (
     <form onSubmit={handleSubmit} className="flex flex-col gap-2 pb-3">
+      <BotTrap />
       <div className="border-b border-[#6b7d67] flex items-center justify-between pb-3">
         <label htmlFor={inputId} className="sr-only">
           Email address for the newsletter
@@ -123,6 +129,7 @@ function NewsletterForm() {
           autoComplete="email"
           value={email}
           onChange={(e) => setEmail(e.target.value)}
+          onFocus={() => void prepareBotCheck()}
           placeholder="Email address"
           className="font-body text-[11px] text-[#faf6e9] placeholder:text-[#8c9c81] bg-transparent outline-none flex-1"
         />
