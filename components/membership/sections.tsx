@@ -87,8 +87,8 @@ function PhotoName({ children }: { children: ReactNode }) {
 export interface PhotoStory {
   heading: string;
   body: string;
-  /** `focus` is the CSS object-position that keeps faces inside the crop. */
-  photo: { src: string; alt: string; focus?: string };
+  /** `focus` is the CSS object-position that keeps faces inside the crop. `tall` gives an upright photo a taller box, so less is cut off. */
+  photo: { src: string; alt: string; focus?: string; tall?: boolean };
   /** Whose photo it is: the photo links to their listing, with the name in its corner. */
   business?: { name: string; slug: string };
 }
@@ -113,7 +113,7 @@ export function PhotoStories({ stories }: { stories: readonly PhotoStory[] }) {
 }
 
 function StoryPhoto({ story: { photo, business }, className }: { story: PhotoStory; className: string }) {
-  const frame = `relative block overflow-hidden aspect-[4/3] md:aspect-auto md:min-h-[420px] 2xl:min-h-[560px] bg-forest-dark ${className}`;
+  const frame = `relative block overflow-hidden ${photo.tall ? "aspect-[8/7]" : "aspect-[4/3] md:aspect-auto md:min-h-[420px] 2xl:min-h-[560px]"} bg-forest-dark ${className}`;
   const image = (
     <Image
       src={photo.src}

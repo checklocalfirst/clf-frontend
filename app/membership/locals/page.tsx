@@ -100,13 +100,13 @@ const REASONS: readonly PhotoStory[] = [
   {
     heading: "A Hug From Your Hairdresser",
     body: "Your hairdresser heard about the breakup before your mom did. Nobody who drops a package at your door has ever asked how you're holding up.",
-    photo: { src: "/membership/mane-collective-chair.jpg", alt: "A stylist and a client laughing together at Mane Collective + Co", focus: "50% 36%" },
+    photo: { src: "/membership/mane-collective-chair.jpg", alt: "A stylist and a client laughing together at Mane Collective + Co", focus: "50% 30%", tall: true },
     business: { name: "Mane Collective + Co", slug: "mane-collective--co" },
   },
   {
     heading: "An Unexpected Rendezvous",
     body: "You went out for locally grown heirloom tomatoes. You ran into your old neighbor and got to meet the new baby. It only took five extra minutes, and you smiled the whole way home.",
-    photo: { src: "/people.JPG", alt: "Neighbors walking through a Reno market", focus: "50% 80%" },
+    photo: { src: "/people.JPG", alt: "Neighbors walking through a Reno market", focus: "50% 69%" },
   },
   {
     heading: "A Craft That Took Years",
