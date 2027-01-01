@@ -16,7 +16,7 @@ function choose(name: string, text: string) {
   const file = new File([text], name);
   // jsdom's File has no arrayBuffer().
   Object.defineProperty(file, "arrayBuffer", { value: async () => new TextEncoder().encode(text).buffer });
-  fireEvent.change(screen.getByLabelText("Brand list file"), { target: { files: [file] } });
+  fireEvent.change(screen.getByLabelText("Your list as a file"), { target: { files: [file] } });
 }
 
 it("shows the names from a file, and lets one be taken off or another column be picked", async () => {
@@ -28,7 +28,7 @@ it("shows the names from a file, and lets one be taken off or another column be 
   fireEvent.click(screen.getByRole("button", { name: "Remove Acme" }));
   expect(screen.getByText("1 name on your list")).toBeTruthy();
 
-  fireEvent.change(screen.getByLabelText(/Pick the column/), { target: { value: "0" } });
+  fireEvent.change(screen.getByLabelText(/Pick the right column/), { target: { value: "0" } });
   expect(screen.getByText("3 names on your list")).toBeTruthy();
   expect(screen.getByText("Bowl")).toBeTruthy();
 });

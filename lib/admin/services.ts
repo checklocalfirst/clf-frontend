@@ -1,6 +1,11 @@
 import { apiFetch, type Paginated } from "../api";
 import type { Service, ServiceWithBusiness } from "../directory";
 
+/** A row's `description`: what else search should match, which also puts the keyword on the listing (offeringNames). */
+export const MORE_WORDS_LABEL = "Related words (optional)";
+export const MORE_WORDS_HINT =
+  'Separate them with commas. Shoppers can find the business by these too. If you add any, the keyword above also shows on the listing, under "What They Offer".';
+
 export function listAdminServices(
   token: string,
   params: { page?: number; limit?: number } = {}

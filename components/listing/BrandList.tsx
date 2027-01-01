@@ -7,12 +7,28 @@ import { brandNames, decodeText, fileProblem, MAX_BRANDS, mergeBrands, readBrand
 /** How many names show before "Show all". */
 const PREVIEW = 24;
 
+/** How sign-up asks. The Keywords page takes any list, so it asks in its own words. */
+const BRAND_WORDS = {
+  title: "Do you carry other brands? (optional)",
+  detail:
+    "Send us your list, and shoppers searching for those brands can find you. We'll write the rest of your search keywords for you, and you can change them anytime from your dashboard.",
+  button: "Add my brands",
+};
+
 /**
  * "Do you carry other brands?": a shop chooses a file or pastes a list, and sees the names
  * we found before anything is saved. The parent saves them (allBrands) as search keywords.
  * It starts closed, so businesses it's not for can go straight past.
  */
-export default function BrandList({ value: brands, onChange: change }: { value: BrandsValue; onChange: (value: BrandsValue) => void }) {
+export default function BrandList({
+  value: brands,
+  onChange: change,
+  words = BRAND_WORDS,
+}: {
+  value: BrandsValue;
+  onChange: (value: BrandsValue) => void;
+  words?: typeof BRAND_WORDS;
+}) {
   const { names: value, pasted } = brands;
   const onChange = (names: string[]) => change({ ...brands, names });
   const [open, setOpen] = useState(value.length > 0);
@@ -29,7 +45,7 @@ export default function BrandList({ value: brands, onChange: change }: { value: 
       merged.length > MAX_BRANDS
         ? `We can take ${MAX_BRANDS} names at a time, so we kept the first ${MAX_BRANDS}. Reply to any of our emails with the full list and we'll add the rest.`
         : merged.length === before.length
-          ? "We didn't find any new names there. Try pasting just the brand names."
+          ? "We didn't find any new names there. Try pasting just the names."
           : null
     );
     change({ names: merged.slice(0, MAX_BRANDS), pasted: merged.length > before.length ? leftInBox : pasted });
@@ -56,16 +72,15 @@ export default function BrandList({ value: brands, onChange: change }: { value: 
     <section aria-labelledby="brand-list" className="flex flex-col gap-4 border-t border-[#dbe0d9] pt-5">
       <div className="flex flex-col gap-1">
         <h2 id="brand-list" className="font-display font-bold text-[16px] text-[#423926]">
-          Do you carry other brands? (optional)
+          {words.title}
         </h2>
         <p className="font-body text-[13px] text-[#596155]">
-          Send us your list, and shoppers searching for those brands can find you. We&apos;ll write the rest of your
-          search keywords for you, and you can change them anytime from your dashboard.
+          {words.detail}
         </p>
       </div>
       {!open && (
         <button type="button" onClick={() => setOpen(true)} className={`${buttonCls} self-start`}>
-          Add my brands
+          {words.button}
         </button>
       )}
       {open && (
@@ -78,7 +93,7 @@ export default function BrandList({ value: brands, onChange: change }: { value: 
               ref={fileInput}
               type="file"
               accept=".csv,.tsv,.txt,.xlsx,.xls,.numbers"
-              aria-label="Brand list file"
+              aria-label="Your list as a file"
               onChange={choose}
               className="sr-only"
               tabIndex={-1}
@@ -115,7 +130,7 @@ export default function BrandList({ value: brands, onChange: change }: { value: 
             <FormField
               as="select"
               id="brand_list_column"
-              label="Not the right names? Pick the column that has your brands"
+              label="Not the right names? Pick the right column"
               value={String(source.table.column)}
               onChange={(e) => take({ ...source.table, column: Number(e.target.value) }, source.before)}
             >
@@ -128,7 +143,7 @@ export default function BrandList({ value: brands, onChange: change }: { value: 
           )}
           {value.length > 0 && (
             <>
-              <ul aria-label="Brands on your list" className="flex flex-wrap gap-2">
+              <ul aria-label="Names on your list" className="flex flex-wrap gap-2">
                 {shown.map((name) => (
                   <li
                     key={name}
