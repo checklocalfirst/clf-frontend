@@ -1,11 +1,13 @@
 "use client";
 
 import { useId, useRef, useState } from "react";
-import type { BusinessHours } from "@/lib/directory";
+import { useIsListingPreview } from "@/components/listing/ListingPreview";
+import { trackBusinessEvent, type BusinessHours } from "@/lib/directory";
 import { useModalFocus } from "@/lib/a11y/useModalFocus";
 import { DAY_KEYS, DAY_LABELS, formatDayRange, isOpenNow, todayKey } from "@/lib/hours";
 
 interface BusinessHoursButtonProps {
+  slug: string;
   hours: BusinessHours;
   businessName: string;
   className: string;
@@ -17,18 +19,25 @@ interface BusinessHoursButtonProps {
  * and screen-reader users: focus moves in and stays in, Escape or a click outside closes it,
  * and focus returns to the button.
  */
-export default function BusinessHoursButton({ hours, businessName, className }: BusinessHoursButtonProps) {
+export default function BusinessHoursButton({ slug, hours, businessName, className }: BusinessHoursButtonProps) {
   const [open, setOpen] = useState(false);
   const panel = useRef<HTMLDivElement>(null);
   const titleId = useId();
   useModalFocus(panel, { open, onClose: () => setOpen(false) });
+
+  const preview = useIsListingPreview();
+
+  function show() {
+    if (!preview) void trackBusinessEvent(slug, "hours_click");
+    setOpen(true);
+  }
 
   const today = todayKey();
   const openNow = isOpenNow(hours);
 
   return (
     <>
-      <button type="button" onClick={() => setOpen(true)} aria-haspopup="dialog" className={className}>
+      <button type="button" onClick={show} aria-haspopup="dialog" className={className}>
         View Hours
       </button>
 

@@ -48,7 +48,7 @@ function PlaceInfo({ listing, details, mapsUrl, className, centered = false }: I
         details.placeLine && <p className={`max-w-[500px] ${placeCls}`}>{details.placeLine}</p>
       )}
       {details.hours && (
-        <BusinessHoursButton hours={details.hours} businessName={listing.name} className={`${centered ? "self-center" : "self-start"} mt-[4px] ${hoursCls}`} />
+        <BusinessHoursButton slug={listing.slug} hours={details.hours} businessName={listing.name} className={`${centered ? "self-center" : "self-start"} mt-[4px] ${hoursCls}`} />
       )}
     </div>
   );

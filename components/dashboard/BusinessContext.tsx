@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useCallback, useContext, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import SupportLink from "@/components/listing/SupportLink";
 import { ApiError } from "@/lib/api";
@@ -9,6 +9,7 @@ import { getMyBusiness } from "@/lib/business-dashboard";
 import type { Business } from "@/lib/directory";
 import { BUSINESS_SIGNUP_HREF } from "@/lib/join-now";
 import { useApiResource } from "@/lib/useApiResource";
+import { rememberOwnListing } from "@/lib/visitSource";
 import EmptyState from "./EmptyState";
 
 interface BusinessContextValue {
@@ -61,6 +62,12 @@ export function BusinessProvider({ children }: { children: ReactNode }) {
   const router = useRouter();
   const { logout } = useAuth();
   const { data: business, loading, error, refetch, setData } = useApiResource<Business | null>(getMyBusinessOrNone);
+
+  // So their own visits to their listing don't count in their Analytics.
+  const slug = business?.slug;
+  useEffect(() => {
+    if (slug) rememberOwnListing(slug);
+  }, [slug]);
 
   // Only a business ever goes into context; anything else reloads it from the API instead.
   const setBusiness = useCallback(

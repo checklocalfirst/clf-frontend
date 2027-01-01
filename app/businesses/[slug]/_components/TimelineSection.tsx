@@ -1,5 +1,7 @@
 import Image from "next/image";
 import { Fragment, type CSSProperties, type ReactNode } from "react";
+import TrackedLink from "@/components/TrackedLink";
+import type { AnalyticsEventType } from "@/lib/business-dashboard";
 import { skipsImageOptimiser } from "@/lib/photos/storageUrls";
 
 export interface TimelineEntry {
@@ -30,14 +32,19 @@ function Arrow({ size }: { size: number }) {
  */
 export default function TimelineSection({
   entries,
+  slug,
   visitHref,
   visitLabel = "Visit Us",
+  visitEvent = "address_click",
   businessName,
 }: {
   entries: TimelineEntry[];
+  slug: string;
   visitHref: string | null;
   /** The button's words: say where it goes, so "Visit Website" when visitHref is the website. */
   visitLabel?: string;
+  /** What a click on it counts as, to match. */
+  visitEvent?: AnalyticsEventType;
   /** For the photos' alt text: "<business> in <year>". */
   businessName: string;
 }) {
@@ -93,14 +100,16 @@ export default function TimelineSection({
 
         {visitHref && (
           <div className="flex items-center justify-center pt-[24px]">
-            <a
+            <TrackedLink
+              slug={slug}
+              event={visitEvent}
               href={visitHref}
               {...visitProps}
               className="bg-[#faf6e9] rounded-full h-[64px] px-10 flex items-center justify-center gap-[10px] hover:bg-white transition-colors"
             >
               <span className="font-display font-bold text-[20px] text-terracotta-ink">{visitLabel}</span>
               <Arrow size={16} />
-            </a>
+            </TrackedLink>
           </div>
         )}
       </div>
@@ -126,14 +135,16 @@ export default function TimelineSection({
         </div>
         {visitHref && (
           <div className="flex items-center justify-center pt-[8px]">
-            <a
+            <TrackedLink
+              slug={slug}
+              event={visitEvent}
               href={visitHref}
               {...visitProps}
               className="bg-[#faf6e9] rounded-full h-[56px] min-w-[200px] px-8 flex items-center justify-center gap-[10px] hover:bg-white transition-colors"
             >
               <span className="font-display font-bold text-[18px] text-terracotta-ink">{visitLabel}</span>
               <Arrow size={14} />
-            </a>
+            </TrackedLink>
           </div>
         )}
       </div>
