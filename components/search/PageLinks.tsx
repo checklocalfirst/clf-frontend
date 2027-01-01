@@ -3,7 +3,7 @@ import type { Pagination } from "@/lib/api";
 import { pageWindow } from "@/lib/search/paging";
 
 const linkCls =
-  "inline-flex items-center justify-center min-w-[44px] h-11 px-4 rounded-full border font-body font-bold text-[15px] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2c4a34]";
+  "inline-flex items-center justify-center min-w-[44px] h-11 px-4 rounded-full border font-body font-bold text-[17px] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2c4a34]";
 const idleCls = "border-border text-brown bg-white hover:border-forest";
 const currentCls = "border-forest bg-forest text-white";
 const disabledCls = "border-border text-brown opacity-40";
@@ -38,13 +38,13 @@ export default function PageLinks({
         </span>
       )}
 
-      <p className="md:hidden font-body text-[15px] text-brown">
+      <p className="md:hidden font-body text-[17px] text-brown">
         Page {page} of {totalPages}
       </p>
       <ol className="hidden md:flex items-center gap-2">
         {pageWindow(page, totalPages).map((n, i) =>
           n === "gap" ? (
-            <li key={`gap-${i}`} aria-hidden="true" className="px-1 font-body text-[15px] text-brown">
+            <li key={`gap-${i}`} aria-hidden="true" className="px-1 font-body text-[17px] text-brown">
               …
             </li>
           ) : (

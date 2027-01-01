@@ -26,9 +26,11 @@ The website never talks to the database. Everything goes through the API, except
 
 **Page edges.** On a computer, the header, footer, listing pages and every public section share one left and right edge: the `page-x` utility in `app/globals.css` (64px, and nothing wider than 1920px). Build new sections with `Section` (`components/membership/sections.tsx`) or `lg:page-x`; don't add a `max-w` wrapper of your own. Reading and form pages (terms, privacy, who belongs, sign-up, log-in) stay narrow on purpose.
 
-**The admin area's look.** `/admin` is a workspace, so it uses IBM Plex Sans, bigger text and sentence case instead of the site's typewriter fonts and capitals. Pages there are written with the usual classes; `app/admin/admin.css` is the one place that maps them (inside `.admin-look`), so components shared with the owners' dashboard suit both. The menu, its groups and which link is current are in `components/dashboard/AdminShell.tsx`.
+**The public pages' look.** One font, IBM Plex Sans (`font-display` and `font-body`), set in `app/layout.tsx`. `font-mono` is a typewriter accent for a short label, and `ScriptLine` the script font for one short line; neither is for headings or paragraphs. Many shoppers are older, so no text is under 16px: body 19px on phones and 20 to 22px on a computer, section headings 28/40px, buttons 18px. Headings are Title Case, never all capitals, and buttons are pills. Every page is one warm cream (`bg-cream-warm`); only `bg-forest` and `bg-terracotta-ink` bands break it up. Build pages from `components/membership/sections.tsx` (`PageTop`, `Section`, `SectionHeading`), and log-in style forms from `components/AuthPage.tsx`.
 
-**Sign-up's look.** `/signup?type=business` and the listing wizard (`/dashboard/listing/*`) use the same plain font and larger text as admin, mapped in `components/listing/signup-look.css` (inside `.signup-look`, set by the sign-up page and `DashboardShell`).
+**The admin area's look.** `/admin` is a workspace, so it uses bigger text and sentence case. Pages there are written with the usual classes; `app/admin/admin.css` is the one place that maps them (inside `.admin-look`), so components shared with the owners' dashboard suit both. The menu, its groups and which link is current are in `components/dashboard/AdminShell.tsx`.
+
+**Sign-up's look.** Sign-up, log-in, password and booking pages and the listing wizard (`/dashboard/listing/*`) use larger text and roomier fields, mapped in `components/listing/signup-look.css` (inside `.signup-look`, set on each page's `<main>`).
 
 **`lib/api.ts` (`apiFetch`)** is the only way to call the API:
 - It adds `Content-Type` and `Authorization: Bearer <token>`.

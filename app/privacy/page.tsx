@@ -11,8 +11,8 @@ export const metadata: Metadata = {
 function Section({ heading, children }: { heading: string; children: React.ReactNode }) {
   return (
     <section className="flex flex-col gap-3">
-      <h2 className="font-display font-bold text-[20px] md:text-[24px] text-[#253022]">{heading}</h2>
-      <div className="flex flex-col gap-3 font-body text-[15px] text-[#423926] leading-[1.7]">
+      <h2 className="font-display font-bold text-[24px] md:text-[28px] leading-[1.25] text-brown">{heading}</h2>
+      <div className="flex flex-col gap-3 font-body text-[18px] md:text-[19px] text-brown leading-[1.65]">
         {children}
       </div>
     </section>
@@ -188,14 +188,14 @@ export default function PrivacyPolicyPage() {
     <>
       <Header />
 
-      <main className="bg-[#faf6e9]">
-        <div className="max-w-[760px] mx-auto px-5 md:px-10 py-12 md:py-16 flex flex-col gap-10">
+      <main className="bg-cream-warm">
+        <div className="max-w-[900px] mx-auto px-5 md:px-10 py-12 md:py-16 flex flex-col gap-10">
           <div className="flex flex-col gap-3">
-            <h1 className="font-display font-bold text-[32px] md:text-[44px] text-[#151814] leading-tight">
+            <h1 className="font-display font-bold text-[34px] md:text-[52px] leading-[1.1] tracking-[-1px] text-brown">
               {PAGE_TITLE}
             </h1>
-            <p className="font-body text-[13px] text-tan-ink">{LAST_UPDATED}</p>
-            <p className="font-body text-[15px] text-[#423926] leading-[1.7]">{INTRO_BODY}</p>
+            <p className="font-body text-[16px] text-tan-ink">{LAST_UPDATED}</p>
+            <p className="font-body text-[18px] md:text-[19px] text-brown leading-[1.65]">{INTRO_BODY}</p>
           </div>
 
           {SECTIONS.map((s) => (

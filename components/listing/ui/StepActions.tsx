@@ -1,7 +1,7 @@
 import Link from "next/link";
 
 export const primaryButtonCls =
-  "w-full sm:w-auto sm:min-w-[200px] bg-[#2c4a34] rounded-[8px] px-6 py-[14px] font-display font-bold text-[15px] text-white hover:bg-[#253022] transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed text-center";
+  "w-full sm:w-auto sm:min-w-[200px] bg-[#2c4a34] rounded-full px-8 py-[14px] font-display font-bold text-[15px] text-white hover:bg-[#253022] transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed text-center";
 
 export const secondaryLinkCls =
   "font-display font-bold text-[14px] text-[#2c4a34] underline underline-offset-4 hover:text-[#253022] cursor-pointer";

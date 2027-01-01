@@ -35,7 +35,7 @@ function NavColumn({
 }) {
   return (
     <div className="flex flex-col gap-4 w-max">
-      <p className="font-display font-bold text-[20px] text-forest-dark/75 uppercase">
+      <p className="font-display font-bold text-[20px] text-forest-dark/75">
         {heading}
       </p>
       <div className="flex flex-col gap-[10px]">
@@ -43,7 +43,7 @@ function NavColumn({
           <Link
             key={href}
             href={href}
-            className="font-display font-bold text-[20px] text-forest-dark uppercase whitespace-nowrap hover:opacity-70 transition-opacity"
+            className="font-display font-bold text-[20px] text-forest-dark whitespace-nowrap hover:opacity-70 transition-opacity"
           >
             {label}
           </Link>
@@ -63,7 +63,7 @@ function MobileNavSection({
 }) {
   return (
     <div className="border-t border-[#3d5142] flex flex-col gap-4 py-7">
-      <p className="font-display font-bold text-[16px] text-[#b5c98a] tracking-[2px] uppercase">
+      <p className="font-display font-bold text-[20px] text-[#b5c98a]">
         {heading}
       </p>
       {links.map(({ label, href }) => (
@@ -166,7 +166,7 @@ export default function Footer() {
           <div>
             <Link
               href="/"
-              className="font-display font-bold text-[20px] text-forest-dark uppercase whitespace-nowrap"
+              className="font-display font-bold text-[20px] text-forest-dark whitespace-nowrap"
             >
               Check Local First
             </Link>
@@ -182,14 +182,14 @@ export default function Footer() {
 
         {/* Bottom bar */}
         <div className="border-t border-[#41523d] flex flex-wrap items-center justify-between gap-3 pt-6">
-          <p className="font-mono text-[20px] text-forest-dark whitespace-nowrap">
+          <p className="font-body text-[18px] text-forest-dark whitespace-nowrap">
             © 2026 Check Local First. All rights reserved.
           </p>
           <a
             href="https://www.yashilaphoto.com/contact/"
             target="_blank"
             rel="noopener noreferrer"
-            className="font-mono text-[18px] text-forest-dark whitespace-nowrap hover:opacity-70 transition-opacity"
+            className="font-body text-[18px] text-forest-dark whitespace-nowrap hover:opacity-70 transition-opacity"
           >
             Thank you to Yashi for all photos
           </a>
@@ -200,7 +200,7 @@ export default function Footer() {
       <div className="md:hidden bg-[#253022] flex flex-col pt-[52px] pb-9 px-7">
         {/* Newsletter */}
         <div id={NEWSLETTER_ID} className="flex flex-col gap-[14px] pb-9 scroll-mt-[80px]">
-          <p className="font-display font-bold text-[20px] text-[#faf6e9] tracking-[0.5px] uppercase">
+          <p className="font-display font-bold text-[22px] text-[#faf6e9]">
             Check Local First
           </p>
           <p className="font-body text-[17px] text-[#b7a78c] leading-[1.6]">
@@ -217,7 +217,7 @@ export default function Footer() {
         {/* Legal */}
         <div className="flex flex-col gap-[10px] pt-7">
           {/* There's no TikTok account to link to yet; add it here when there is. */}
-          <p className="font-display font-bold text-[16px] text-[#8c9c81] tracking-[1.6px] uppercase">
+          <p className="font-display font-bold text-[18px] text-[#8c9c81]">
             <a href={INSTAGRAM_URL} target="_blank" rel="noopener noreferrer" className="hover:text-[#faf6e9] transition-colors">
               Instagram
             </a>

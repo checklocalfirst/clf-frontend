@@ -6,6 +6,7 @@ import ListingWizard from "./ListingWizard";
 
 // The wizard's frame around each step: the way back, and what it says about saving.
 
+vi.mock("@/lib/scriptFont", () => ({ satisfy: { className: "script" } }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), replace: vi.fn() }) }));
 vi.mock("@/lib/auth", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/auth")>()),

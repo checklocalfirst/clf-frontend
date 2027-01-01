@@ -81,14 +81,14 @@ describe("/dashboard/me, the owner's preview", () => {
   it("doesn't crash without a phone, and has no Call button then", async () => {
     state.business = business({ phone: null });
     render(<MyListingPreviewPage />);
-    expect((await screen.findAllByText("JUNIPER LANE")).length).toBeGreaterThan(0);
+    expect((await screen.findAllByText("Juniper Lane")).length).toBeGreaterThan(0);
     expect(screen.queryByText("Call Now")).toBeNull();
   });
 
   it("hides Call and Email when the owner hides them, like the public page", async () => {
     state.business = business({ show_phone: false, show_email: false });
     render(<MyListingPreviewPage />);
-    await screen.findAllByText("JUNIPER LANE");
+    await screen.findAllByText("Juniper Lane");
     expect(screen.queryByText("Call Now")).toBeNull();
     expect(screen.queryByText("Email")).toBeNull();
   });

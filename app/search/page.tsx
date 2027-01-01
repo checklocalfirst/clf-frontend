@@ -6,7 +6,7 @@ import Footer from "@/components/Footer";
 import { SECONDARY_BUTTON, Section, SectionHeading } from "@/components/membership/sections";
 import CategoryNav from "@/components/search/CategoryNav";
 import NearbyControls from "@/components/search/NearbyControls";
-import { MemberInvite, ResultsIntro, SearchHero, SearchMain } from "@/components/search/SearchSections";
+import { MemberInvite, ResultsIntro, SearchHero } from "@/components/search/SearchSections";
 import PageLinks from "@/components/search/PageLinks";
 import ResultsBlock, { businessCard, UNCATEGORIZED_LABEL, type ResultCard } from "@/components/search/ResultsBlock";
 import type { Pagination } from "@/lib/api";
@@ -216,7 +216,7 @@ export default async function SearchPage({
         </p>
       )}
       {nearby && (
-        <p className="max-w-[720px] text-[15px] md:text-[16px] text-balance">
+        <p className="max-w-[720px] text-[17px] md:text-[18px] text-balance">
           {total > 0 ? (
             COPY.nearbyNote(nearby.miles, placeName(nearby))
           ) : (
@@ -245,7 +245,7 @@ export default async function SearchPage({
   return (
     <>
       <Header />
-      <SearchMain>
+      <main>
         <SearchHero
           title={resultsHeading(query, total, categoryName, nearby)}
           intro={total === 0 ? emptyHint(query, category, nearby) : undefined}
@@ -285,7 +285,7 @@ export default async function SearchPage({
         {query && categoryNav}
 
         <MemberInvite />
-      </SearchMain>
+      </main>
       <Footer />
     </>
   );
@@ -297,7 +297,7 @@ async function renderStart() {
   return (
     <>
       <Header />
-      <SearchMain>
+      <main>
         <SearchHero oneLine title={COPY.heading} />
         <CategoryNav tiles={categoryTiles(categories, null)} />
         {cards.length > 0 && (
@@ -314,7 +314,7 @@ async function renderStart() {
           </Section>
         )}
         <MemberInvite />
-      </SearchMain>
+      </main>
       <Footer />
     </>
   );

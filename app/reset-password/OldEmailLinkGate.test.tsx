@@ -29,7 +29,7 @@ describe("OldEmailLinkGate", () => {
 
   it("says an old email's link is old, clears it from the address bar and offers a new one for that email", async () => {
     renderAt(`/reset-password#access_token=${token({ email: "owner@example.com" })}&type=recovery`);
-    expect(await screen.findByRole("heading", { name: "This link is from an older email" })).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "This Link Is From an Older Email" })).toBeTruthy();
     expect(screen.queryByText("The reset form")).toBeNull();
     expect(window.location.hash).toBe("");
     expect(window.location.pathname).toBe("/reset-password");
@@ -43,7 +43,7 @@ describe("OldEmailLinkGate", () => {
 
   it("handles an old link that had already expired", async () => {
     renderAt("/reset-password#error=access_denied&error_code=otp_expired");
-    expect(await screen.findByRole("heading", { name: "This link is from an older email" })).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "This Link Is From an Older Email" })).toBeTruthy();
     expect(window.location.hash).toBe("");
   });
 });

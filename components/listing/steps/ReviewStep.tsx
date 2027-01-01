@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import ErrorSummary from "@/components/ErrorSummary";
+import ScriptLine from "@/components/ScriptLine";
 import { BUSINESS_SIGNUP_HREF } from "@/lib/join-now";
 import { submitListing } from "@/lib/listing/owner";
 import { neededItems, stepForItem, stepHref } from "@/lib/listing/steps";
@@ -73,7 +74,8 @@ function ThankYou() {
     <div className="flex flex-col gap-6" role="status">
       <p className="font-body text-[15px] leading-[1.7] text-[#423926]">
         Thank you for joining Check Local First. We know how busy you are, and we&apos;re so glad you&apos;re here!
-        Now go get yourself a treat. From a local shop, obviously.
+        Now go get yourself a treat.
+        <ScriptLine>From a local shop, obviously.</ScriptLine>
       </p>
       <section
         aria-labelledby="what-next"

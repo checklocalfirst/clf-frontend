@@ -19,8 +19,8 @@ export function photoPlaceholderText(listing: PhotoReviewFlag): string {
 const SIZES = {
   /** Tiny list thumbnails: the words don't fit, so they're for screen readers and hover. */
   thumb: { text: "sr-only", icon: 20 },
-  card: { text: "font-display font-bold text-[11px] md:text-[13px] tracking-[1px] uppercase", icon: 28 },
-  hero: { text: "font-display font-bold text-[14px] md:text-[18px] tracking-[1.5px] uppercase", icon: 40 },
+  card: { text: "font-display font-bold text-[16px] md:text-[17px]", icon: 28 },
+  hero: { text: "font-display font-bold text-[18px] md:text-[22px]", icon: 40 },
 } as const;
 
 export default function ListingPhotoPlaceholder({

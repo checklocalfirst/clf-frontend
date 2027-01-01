@@ -35,7 +35,7 @@ it("books a photo visit in a window, with everything but the time filled in", as
   fireEvent.click(screen.getByRole("button", { name: "Pick a time" }));
   fireEvent.click(await screen.findByRole("button", { name: "Wednesday, January 6 at 1:30 PM" }));
   fireEvent.click(screen.getByRole("button", { name: "Book Wed, Jan 6 at 1:30 PM" }));
-  await screen.findByText("You're booked!");
+  await screen.findByText("You're Booked!");
   expect(mocks.getOpenTimes).toHaveBeenCalledWith("setup", "business", undefined);
   expect(mocks.bookVisit).toHaveBeenCalledWith({
     kind: "setup",

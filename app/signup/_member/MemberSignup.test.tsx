@@ -29,7 +29,7 @@ function fill(values: Partial<Record<"First Name" | "Last Name" | "Email" | "Pho
   }
 }
 
-const submit = () => fireEvent.click(screen.getByRole("button", { name: "CREATE ACCOUNT" }));
+const submit = () => fireEvent.click(screen.getByRole("button", { name: "Create Account" }));
 
 beforeEach(() => {
   resetBotCheck();
@@ -86,7 +86,7 @@ describe("<MemberSignup>", () => {
 
   it("the Business account toggle keeps ?next=", () => {
     render(<MemberSignup next={NEXT} />);
-    expect(screen.getByRole("link", { name: "BUSINESS ACCOUNT" }).getAttribute("href")).toBe(
+    expect(screen.getByRole("link", { name: "Business Account" }).getAttribute("href")).toBe(
       "/signup?type=business&next=%2Fbusinesses%2Fjuniper-lane"
     );
   });

@@ -8,6 +8,7 @@ import JoinNowLink from "@/components/JoinNowLink";
 import {
   BoldList,
   JumpToPlans,
+  PageTop,
   PhotoCards,
   PhotoStories,
   PlanCard,
@@ -36,7 +37,8 @@ export const revalidate = 60;
 // people I respect are in, the founder gets it, it won't eat my day, what does it cost.
 const COPY = {
   heading: "Your Next Regular Doesn't Know You Exist Yet",
-  intro: "Let's introduce you.",
+  intro: "They're looking for exactly what you do, but you're buried behind pages of Amazon, Walmart and Temu listings.",
+  introAnswer: "Let's fix that.",
   jump: "Choose your plan",
   problemHeading: "The Billionaires Will Be Fine Without This Sale",
   problem:
@@ -71,7 +73,7 @@ const BENEFITS: readonly PhotoStory[] = [
   },
   {
     heading: "Be There When They Need You",
-    body: "Right now, somebody in Reno is looking for exactly what you do. They can't choose you if you're buried on page 13, behind all the Amazon, Walmart and Temu listings. Let's fix that.",
+    body: "An anniversary that almost got forgotten. A zipper that broke the morning of the wedding. Some things can't wait two days for shipping. You're right around the corner, and now they'll know it.",
     photo: { src: "/membership/sierra-water-gardens-shop.jpg", alt: "Plants and pots filling the shop at Sierra Water Gardens" },
     business: { name: "Sierra Water Gardens", slug: "sierra-water" },
   },
@@ -171,15 +173,18 @@ export default async function BusinessMembershipPage() {
     <>
       <Header />
       <main>
-        {/* The hook, the way straight to the plans, and what they'd be getting */}
-        <section className="bg-cream-warm px-5 md:px-10 lg:page-x pt-12 md:pt-20 pb-14 md:pb-24">
-          <div className="flex flex-col items-center gap-6 text-center">
-            <h1 className="font-display font-bold text-[34px] md:text-[56px] 2xl:text-[64px] leading-[1.1] tracking-[-1px] text-balance text-brown">{COPY.heading}</h1>
-            <p className="font-body text-[20px] md:text-[24px] leading-[1.5] text-brown">{COPY.intro}</p>
-            <JumpToPlans>{COPY.jump}</JumpToPlans>
-            <ListingPreview />
-          </div>
-        </section>
+        <PageTop
+          title={COPY.heading}
+          intro={
+            <>
+              {COPY.intro}
+              <ScriptLine>{COPY.introAnswer}</ScriptLine>
+            </>
+          }
+        >
+          <JumpToPlans>{COPY.jump}</JumpToPlans>
+          <ListingPreview />
+        </PageTop>
 
         <Section tone="bg-forest">
           <SectionHeading light title={COPY.problemHeading}>
@@ -193,7 +198,7 @@ export default async function BusinessMembershipPage() {
           <PhotoStories stories={BENEFITS} />
         </Section>
 
-        <Section tone="bg-cream-muted">
+        <Section>
           <SectionHeading title={COPY.neighborsHeading}>{COPY.neighbors}</SectionHeading>
           <PhotoCards portraits cards={neighbors} />
         </Section>
@@ -211,13 +216,13 @@ export default async function BusinessMembershipPage() {
               />
             </div>
             <div className="flex flex-col justify-center gap-5 md:py-4">
-              <h2 className="font-display font-bold text-[28px] md:text-[36px] leading-[1.15] tracking-[-0.5px] text-brown">{COPY.founderHeading}</h2>
-              <blockquote className="flex flex-col gap-4 font-body text-[17px] md:text-[19px] 2xl:text-[22px] leading-[1.65] text-brown">
+              <h2 className="font-display font-bold text-[28px] md:text-[40px] leading-[1.15] tracking-[-0.5px] text-brown">{COPY.founderHeading}</h2>
+              <blockquote className="flex flex-col gap-4 font-body text-[19px] md:text-[20px] 2xl:text-[22px] leading-[1.6] text-brown">
                 {FOUNDER_WORDS.map((p) => (
                   <p key={p}>{p}</p>
                 ))}
               </blockquote>
-              <p className="font-body text-[16px] text-brown">
+              <p className="font-body text-[18px] text-brown">
                 <strong className="font-bold">Tessa Miller</strong>, founder of Check Local First and owner of The Nest.{" "}
                 <Link href="/about" className="underline hover:text-forest-dark">
                   Read Tessa&apos;s story
@@ -227,7 +232,7 @@ export default async function BusinessMembershipPage() {
           </div>
         </Section>
 
-        <Section tone="bg-cream-muted">
+        <Section>
           <SectionHeading title={COPY.easyHeading}>{COPY.easy}</SectionHeading>
           <BoldList items={EASY} />
         </Section>
@@ -261,13 +266,13 @@ export default async function BusinessMembershipPage() {
           </div>
         </Section>
 
-        <Section tone="bg-cream-muted">
+        <Section>
           <SectionHeading title={COPY.questionsHeading} />
           <dl className="grid md:grid-cols-2 gap-x-16 gap-y-8">
             {QUESTIONS.map(({ q, a }) => (
               <div key={q} className="flex flex-col gap-2">
-                <dt className="font-display font-bold text-[18px] md:text-[20px] text-brown">{q}</dt>
-                <dd className="font-body text-[16px] md:text-[17px] 2xl:text-[19px] leading-[1.6] text-brown">{a}</dd>
+                <dt className="font-display font-bold text-[21px] md:text-[22px] leading-[1.3] text-brown">{q}</dt>
+                <dd className="font-body text-[19px] md:text-[20px] 2xl:text-[22px] leading-[1.6] text-brown">{a}</dd>
               </div>
             ))}
           </dl>
@@ -297,10 +302,10 @@ function ListingPreview() {
           <span className="size-[10px] rounded-full bg-cream-warm" />
           <span className="size-[10px] rounded-full bg-cream-warm" />
         </div>
-        <Image src="/membership/listing-desktop.jpg" alt={LISTING_ALT} width={2880} height={1740} preload sizes="100vw" className="block w-full h-auto 2xl:aspect-[2/1] 2xl:object-cover 2xl:object-top" />
+        <Image src="/membership/listing-desktop-2027.jpg" alt={LISTING_ALT} width={2880} height={1740} preload sizes="100vw" className="block w-full h-auto 2xl:aspect-[2/1] 2xl:object-cover 2xl:object-top" />
       </div>
       <div className="mx-auto w-[250px] md:absolute md:right-6 2xl:right-12 md:bottom-0 md:w-[210px] 2xl:w-[280px] rounded-[28px] border-[7px] border-forest-dark bg-forest-dark overflow-hidden shadow-[0_16px_36px_rgba(37,48,34,0.3)]">
-        <Image src="/membership/listing-phone.jpg" alt="The same listing on a phone" width={780} height={1600} sizes="280px" className="block w-full h-auto rounded-[20px]" />
+        <Image src="/membership/listing-phone-2027.jpg" alt="The same listing on a phone" width={780} height={1600} sizes="280px" className="block w-full h-auto rounded-[20px]" />
       </div>
     </div>
   );

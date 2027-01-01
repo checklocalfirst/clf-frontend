@@ -6,10 +6,10 @@ export default function Offerings({ names }: { names: readonly string[] }) {
   if (names.length === 0) return null;
   return (
     <section aria-label="What they offer" className="bg-[#faf6e9] px-[16px] md:page-x pb-[24px] md:pb-[40px]">
-      <h2 className="font-display font-bold text-[14px] md:text-[24px] text-[#423926] leading-[1.6] mb-[4px]">What they offer</h2>
+      <h2 className="font-display font-bold text-[22px] md:text-[24px] text-brown leading-[1.4] mb-[4px]">What they offer</h2>
       {/* Inline, so the names wrap like a sentence: kept whole, they left short, ragged lines
           on phones (Tessa, Dec 2026). The no-break space keeps a dot off the start of a line. */}
-      <ul className="font-body text-[12px] md:text-[20px] text-[rgba(66,57,38,0.8)] leading-[22px] md:leading-[1.6]">
+      <ul className="font-body text-[19px] md:text-[20px] 2xl:text-[22px] text-brown leading-[1.6]">
         {names.map((name, i) => (
           <li key={name} className="inline">
             {name}

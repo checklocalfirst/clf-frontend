@@ -2,11 +2,9 @@
 
 import Link from "next/link";
 import { useEffect, useState, type ReactNode } from "react";
+import { authHeadingCls, submitCls } from "@/components/AuthPage";
 import { readOldEmailLink, type OldEmailLink } from "./oldLink";
 import { rememberEmailForNewLink } from "./password";
-
-const buttonCls =
-  "w-full bg-[#2c4a34] rounded-[8px] py-[14px] font-display font-bold text-[16px] text-white hover:bg-[#253022] transition-colors text-center";
 
 /**
  * Shows the reset page (`children`) unless it was opened from an old email's link (see
@@ -29,9 +27,9 @@ export default function OldEmailLinkGate({ children }: { children: ReactNode }) 
   if (!oldLink) return <>{children}</>;
   return (
     <div role="status" className="flex flex-col items-center gap-4 text-center">
-      <h1 className="font-display font-bold text-[28px] text-[#423926] leading-tight">This link is from an older email</h1>
+      <h1 className={authHeadingCls}>This Link Is From an Older Email</h1>
       <p className="font-body text-[14px] text-[#596155]">Request a new one, and use the link or code in that email.</p>
-      <Link href="/forgot-password" onClick={() => rememberEmailForNewLink(oldLink.email)} className={buttonCls}>
+      <Link href="/forgot-password" onClick={() => rememberEmailForNewLink(oldLink.email)} className={submitCls}>
         Request a new link
       </Link>
     </div>

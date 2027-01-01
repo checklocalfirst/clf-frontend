@@ -12,7 +12,6 @@ const { setBusiness, apiFetch, business } = vi.hoisted(() => ({
 vi.mock("@/components/dashboard/BusinessContext", () => ({ useBusiness: () => ({ business, setBusiness }) }));
 vi.mock("@/components/dashboard/ToastProvider", () => ({ useToast: () => ({ success: vi.fn(), error: vi.fn() }) }));
 vi.mock("@/lib/auth", () => ({ useToken: () => "token" }));
-vi.mock("@/lib/plexSans", () => ({ ibmPlexSans: { variable: "plex" } }));
 vi.mock("@/lib/api", async (original) => ({ ...(await original<typeof import("@/lib/api")>()), apiFetch }));
 
 afterEach(() => {

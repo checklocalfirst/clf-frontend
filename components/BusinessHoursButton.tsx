@@ -42,11 +42,11 @@ export default function BusinessHoursButton({ hours, businessName, className }: 
             role="dialog"
             aria-modal="true"
             aria-labelledby={titleId}
-            className="w-full max-w-[380px] bg-[#faf6e9] border border-[#dbe0d9] rounded-[16px] p-6 flex flex-col gap-4"
+            className="w-full max-w-[440px] bg-[#faf6e9] border border-[#dbe0d9] rounded-[16px] p-6 flex flex-col gap-4"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between gap-3">
-              <h2 id={titleId} className="font-display font-bold text-[20px] text-[#423926] truncate">
+              <h2 id={titleId} className="font-display font-bold text-[24px] text-[#423926] truncate">
                 <span className="sr-only">Hours for </span>
                 {businessName}
               </h2>
@@ -54,7 +54,7 @@ export default function BusinessHoursButton({ hours, businessName, className }: 
                 type="button"
                 onClick={() => setOpen(false)}
                 aria-label="Close"
-                className="flex-shrink-0 text-[#423926] hover:opacity-70 transition-opacity text-[22px] leading-none cursor-pointer"
+                className="flex-shrink-0 text-[#423926] hover:opacity-70 transition-opacity text-[30px] leading-none cursor-pointer"
               >
                 &times;
               </button>
@@ -62,7 +62,7 @@ export default function BusinessHoursButton({ hours, businessName, className }: 
 
             {openNow !== null && (
               <span
-                className={`self-start font-display font-bold text-[11px] uppercase tracking-wide px-3 py-1 rounded-full ${
+                className={`self-start font-display font-bold text-[16px] px-3 py-1 rounded-full ${
                   openNow ? "bg-[#2c4a34] text-white" : "bg-[#dbe0d9] text-[#596155]"
                 }`}
               >
@@ -75,7 +75,7 @@ export default function BusinessHoursButton({ hours, businessName, className }: 
                 <li
                   key={day}
                   aria-current={day === today ? "date" : undefined}
-                  className={`flex items-center justify-between font-body text-[14px] ${
+                  className={`flex items-center justify-between font-body text-[18px] ${
                     day === today ? "font-bold text-[#253022]" : "text-[#596155]"
                   }`}
                 >

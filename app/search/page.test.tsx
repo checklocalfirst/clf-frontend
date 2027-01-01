@@ -9,7 +9,6 @@ vi.mock("@/components/Footer", () => ({ default: () => null }));
 vi.mock("@/components/SearchBar", () => ({ default: () => null }));
 vi.mock("@/components/search/NearbyControls", () => ({ default: () => null }));
 
-vi.mock("@/lib/plexSans", () => ({ ibmPlexSans: { variable: "" } }));
 
 import SearchPage from "./page";
 
