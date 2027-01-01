@@ -10,7 +10,7 @@ import StoredPhoto from "@/components/photos/StoredPhoto";
 import { Section, SectionHeading, type PhotoStory } from "@/components/membership/sections";
 import { getEnrichedBusinesses } from "@/lib/directory";
 import { FOLLOW_PHOTOS, INSTAGRAM_URL } from "@/lib/site";
-import { placeLine, streetAddress } from "@/lib/listing/address";
+import { cardPlace, placeLine, streetAddress } from "@/lib/listing/address";
 import { openingSentences } from "@/lib/openingSentences";
 import { liveSearchIdeas } from "@/lib/search/ideas";
 import { satisfy } from "@/lib/scriptFont";
@@ -136,7 +136,7 @@ export default async function HomePage() {
   const neighbors = (inCarousel.length > 0 ? inCarousel : businesses.slice(0, 4)).map((b) => ({
     category: b.categoryNames[0] ?? "Local Business",
     name: b.name,
-    place: b.address_label?.trim() || placeLine(b),
+    place: cardPlace(b),
     photo: b.primary_photo,
     href: `/businesses/${b.slug}`,
     photosInReview: b.has_photos_in_review === true,

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cityState, placeLine, streetAddress } from "./address";
+import { cardPlace, cityState, placeLine, streetAddress } from "./address";
 
 const storefront = {
   address: "123 Main St",
@@ -18,6 +18,8 @@ describe("cityState", () => {
     [{ city: null, state: "NV" }, "NV"],
     [{ city: null, state: null }, ""],
     [{ city: "  ", state: undefined }, ""],
+    [{ city: "RENO", state: "Nv" }, "Reno, NV"],
+    [{ city: "SUN VALLEY", state: "NV" }, "Sun Valley, NV"],
   ])("%j → %j", (input, expected) => {
     expect(cityState(input)).toBe(expected);
   });
@@ -63,5 +65,17 @@ describe("placeLine", () => {
     for (const b of [onlineOnly, { city: null, state: "NV" }, { city: "Reno", state: null, neighborhood: null }]) {
       expect(placeLine(b, { withNeighborhood: true }) ?? "").not.toMatch(/null|undefined/);
     }
+  });
+});
+
+describe("cardPlace", () => {
+  it("is one line: the city, without the owner's address label", () => {
+    expect(cardPlace({ ...storefront, address_label: "At Plumas Commons" })).toBe("Reno, NV");
+    expect(cardPlace({ ...onlineOnly, address_label: "South Reno" })).toBe("Online");
+  });
+
+  it("falls back to the label when there is no city", () => {
+    expect(cardPlace({ city: null, state: null, location_types: ["market"], address_label: " Online and at pop-ups " })).toBe("Online and at pop-ups");
+    expect(cardPlace({ city: null, state: null, address_label: " " })).toBeNull();
   });
 });

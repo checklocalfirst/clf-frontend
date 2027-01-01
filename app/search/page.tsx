@@ -13,7 +13,7 @@ import type { Pagination } from "@/lib/api";
 import { parseNearby, type Nearby } from "@/lib/search/nearby";
 import { paginate, parsePage, resultCountLabel, searchHref } from "@/lib/search/paging";
 import { categoryTiles } from "@/lib/search/categoryPages";
-import { placeLine } from "@/lib/listing/address";
+import { cardPlace } from "@/lib/listing/address";
 import {
   getCategories,
   getEnrichedBusinesses,
@@ -86,13 +86,12 @@ async function toResultCards(results: SearchResult[]): Promise<ResultCard[]> {
     return {
       name: business.name,
       category: business.categories[0]?.name ?? UNCATEGORIZED_LABEL,
-      location: placeLine(business),
+      location: cardPlace(business),
       description: business.description ?? bestMatch.name,
       photo: business.primary_photo,
       isNew: isNewBusiness(business.created_at),
       href: `/businesses/${business.slug}`,
       distanceMiles: distance_miles,
-      addressLabel: business.address_label?.trim() || undefined,
       photosInReview: business.has_photos_in_review === true,
     };
   });
