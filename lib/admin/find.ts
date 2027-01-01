@@ -40,6 +40,7 @@ export const PAGE_WORDS: Record<string, string> = {
   [`${TEAM_HOME}/notes`]: "meeting notes writing docs",
   "/admin/businesses": "listings directory shops",
   "/admin/users": "users accounts members owners shoppers team access",
+  "/admin/pilot-survey": "feedback answers questions testimonials",
   "/admin/analytics": "clicks views visits numbers",
 };
 

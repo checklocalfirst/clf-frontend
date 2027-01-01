@@ -1,0 +1,122 @@
+/* The pilot survey's look (Tessa, 2026-12-31): the team dashboard's plain, bigger, sentence-case
+   type on white cards (app/admin/admin.css), not the site's typewriter fonts. */
+
+.pilot-survey {
+  --ink: #423926;
+  --dark: #253022;
+  --soft: #596155;
+  --forest: #2c4a34;
+  --line: #dbe0d9;
+  --field: #c3cabf;
+  --bigger: 1;
+  flex: 1;
+  color: var(--ink);
+  font: calc(17px * var(--bigger)) / 1.55 var(--font-ibm-plex-sans), system-ui, sans-serif;
+  color-scheme: light;
+
+  /* Bigger screens get bigger text, as in the admin area. */
+  @media (min-width: 768px) { --bigger: 1.06; }
+  @media (min-width: 1600px) { --bigger: 1.15; }
+  @media (min-width: 1900px) { --bigger: 1.25; }
+
+  h1, h2, legend { font-weight: 600; }
+  h1 { font-size: calc(32px * var(--bigger)); line-height: 1.2; }
+  h2 { font-size: calc(24px * var(--bigger)); line-height: 1.25; }
+  h1:focus, h2:focus { outline: none; }
+  button { cursor: pointer; }
+  button:disabled { cursor: default; opacity: 0.6; }
+  :is(a, button, input, textarea):focus-visible { outline: 3px solid #a8552f; outline-offset: 2px; }
+
+  > header { background: #faf6e9; border-bottom: 1px solid var(--line); padding: 14px clamp(16px, 3vw, 56px); }
+  > header img { height: calc(54px * var(--bigger)); width: auto; }
+  main {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 32px;
+    max-width: calc(900px * var(--bigger));
+    margin: 0 auto;
+    padding: clamp(28px, 4vw, 52px) 16px 88px;
+  }
+
+  .intro { display: grid; gap: 12px; color: var(--soft); font-size: calc(18px * var(--bigger)); }
+  .intro h1 { color: var(--ink); }
+  .again { background: #e3ebe0; color: var(--dark); border-radius: 12px; padding: 14px 18px; }
+
+  .progress { display: grid; gap: 10px; color: var(--soft); font-size: calc(15px * var(--bigger)); }
+  .track { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .track i { height: 8px; border-radius: 9px; background: #e1e5dd; }
+  .track i.on { background: var(--forest); }
+
+  form { display: grid; grid-template-columns: minmax(0, 1fr); gap: 22px; }
+  .card { background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: clamp(20px, 3.2vw, 36px); }
+  .done { display: grid; gap: 14px; }
+  .done p a { color: var(--forest); text-decoration: underline; }
+  .questions { display: grid; grid-template-columns: minmax(0, 1fr); gap: 26px; }
+
+  fieldset { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; min-width: 0; }
+  /* Floated, or a browser draws it across the top edge of a boxed question. */
+  legend { float: left; width: 100%; color: var(--dark); font-size: calc(20px * var(--bigger)); line-height: 1.35; }
+  .help { color: var(--soft); font-size: calc(16px * var(--bigger)); margin-top: -6px; }
+  .boxed { background: #f7f5ee; border-radius: 14px; padding: clamp(18px, 2.4vw, 26px); }
+  .boxed legend { font-size: calc(18px * var(--bigger)); }
+
+  .options { display: flex; flex-wrap: wrap; gap: 12px; }
+  .options button {
+    min-height: calc(52px * var(--bigger));
+    padding: 10px 20px;
+    border: 1px solid var(--field);
+    border-radius: 10px;
+    background: #fff;
+    line-height: 1.35;
+    text-align: left;
+  }
+  .options button:hover { border-color: var(--forest); }
+  .options button[aria-pressed="true"] {
+    background: #e3ebe0;
+    border-color: var(--forest);
+    box-shadow: inset 0 0 0 1px var(--forest);
+    color: var(--dark);
+    font-weight: 500;
+  }
+  .columns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ratings { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 8px; }
+  .ratings button { padding: 0; text-align: center; }
+  @media (max-width: 640px) {
+    .columns { grid-template-columns: minmax(0, 1fr); }
+    .ratings { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  }
+  .ends { display: flex; justify-content: space-between; color: var(--soft); font-size: calc(15px * var(--bigger)); }
+
+  :is(textarea, input[type="text"]) {
+    display: block;
+    width: 100%;
+    padding: 13px 16px;
+    border: 1px solid var(--field);
+    border-radius: 10px;
+    background: #fff;
+    line-height: 1.5;
+  }
+  textarea { min-height: calc(104px * var(--bigger)); resize: vertical; field-sizing: content; }
+  .price { display: flex; align-items: center; gap: 12px; }
+  .price input[type="text"] { width: calc(130px * var(--bigger)); }
+  .tick { display: flex; align-items: center; gap: 12px; min-height: 44px; }
+  .tick input { flex: none; width: 22px; height: 22px; accent-color: var(--forest); }
+
+  .error { background: #fbeae6; color: #8f2f1b; border-radius: 12px; padding: 14px 18px; }
+  .acts { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 18px; }
+  .acts span { overflow-wrap: anywhere; }
+  :is(.go, .out) {
+    display: inline-flex;
+    align-items: center;
+    min-height: calc(52px * var(--bigger));
+    padding: 0 28px;
+    border: 1px solid var(--forest);
+    border-radius: 8px;
+    font-weight: 600;
+  }
+  .go { background: var(--forest); color: #fff; }
+  .go:hover:not(:disabled) { background: var(--dark); }
+  .out { background: #fff; color: var(--forest); border-color: #9ca889; }
+  .out:hover { border-color: var(--forest); }
+  form > .acts .go { margin-left: auto; }
+}
