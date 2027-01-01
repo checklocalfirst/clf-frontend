@@ -7,11 +7,11 @@ import SearchBar from "@/components/SearchBar";
 import SearchIdeas from "@/components/SearchIdeas";
 import NeighborsCarousel from "@/components/NeighborsCarousel";
 import StoredPhoto from "@/components/photos/StoredPhoto";
-import TextWithBreaks from "@/components/TextWithBreaks";
 import { Section, SectionHeading, type PhotoStory } from "@/components/membership/sections";
 import { getEnrichedBusinesses } from "@/lib/directory";
 import { FOLLOW_PHOTOS, INSTAGRAM_URL } from "@/lib/site";
-import { placeLine } from "@/lib/listing/address";
+import { placeLine, streetAddress } from "@/lib/listing/address";
+import { openingSentences } from "@/lib/openingSentences";
 import { liveSearchIdeas } from "@/lib/search/ideas";
 import { satisfy } from "@/lib/scriptFont";
 
@@ -22,7 +22,7 @@ const COPY = {
   searchPlaceholderPhone: "Search for anything...",
   tagline: "Find out who has it here in Reno.",
   neighborsHeading: "Meet Your Neighbors",
-  neighbors: "Reno's local businesses, in a new mix every time you visit.",
+  neighbors: "Your new favorite local business is right around the corner.",
   voteHeading: "Every Dollar Is a Vote",
   vote: "Spend it with a neighbor and you've voted for the bakery on the corner, the friend who finally opened that shop and the person who remembers your name.",
   voteAnswer: "That's the town we want to live in.",
@@ -30,7 +30,10 @@ const COPY = {
   featuredHeading: "Today's Featured Business",
   featuredLink: "Meet them",
   storiesHeading: "You're Voting for the Person Behind It",
-  joinHeading: "Two Ways to Be Part of It",
+  joinHeading: "Join the Movement",
+  // Tessa's own words, from the end of the About page.
+  join: "It starts with one person changing one small thing. Then a neighbor does it too.",
+  joinAnswer: "Then a whole town.",
   followHeading: "Follow the Community",
   handle: "@checklocalfirstreno",
 };
@@ -49,24 +52,25 @@ const STORIES: readonly PhotoStory[] = [
     business: { name: "Caliber Hair & Makeup Studio", slug: "caliber-hair--makeup-studio" },
   },
   {
-    heading: "The Neighbor You'll See at the Park",
-    body: "You bought your coffee from them on Tuesday. On Sunday they're two blankets over at the farmers market, waving.",
-    photo: { src: "/home/neighbors.jpg", alt: "Two smiling people and their black poodle on a picnic blanket in a Reno park" },
+    heading: "The Neighbors You'll See on Sunday",
+    body: "Their jam was on your toast this morning. Now they're waving hello from their table at the farmers market.",
+    photo: { src: "/membership/radish-hotel.jpg", alt: "The two owners of The Radish Hotel smiling behind their market table", focus: "50% 55%" },
+    business: { name: "The Radish Hotel", slug: "the-radish-hotel" },
   },
 ];
 
 const JOIN = [
   {
-    heading: "Find Your New Favorite Spot",
-    body: "Look around for free, or become a member and get discounts at local businesses.",
+    heading: "Become a Member",
+    body: "Invest in your community and get perks like local discounts. Look around for free first.",
     link: "See memberships",
     href: "/membership/locals",
     panel: "bg-forest",
     button: "text-forest",
   },
   {
-    heading: "Be Their New Favorite Spot",
-    body: "Own a local business? Your next regular is looking for exactly what you do. Let's introduce you.",
+    heading: "List Your Business",
+    body: "Your next regular is looking for exactly what you\u00a0do. Let's introduce you.",
     link: "Join as a business",
     href: "/membership/businesses",
     panel: "bg-terracotta-ink",
@@ -83,7 +87,8 @@ const FEATURED_FALLBACK = {
   slug: "the-nest",
   photo: { url: "/the-nest.jpg", blur_data_url: null },
   category: "Home Decor & Furniture",
-  description: "A vintage boutique right here in Reno.",
+  place: "201 Keystone Avenue, Reno, NV",
+  sentences: ["A vintage boutique right here in Reno."],
 };
 
 export const revalidate = 60;
@@ -142,8 +147,10 @@ export default async function HomePage() {
         slug: today.slug,
         photo: today.primary_photo,
         category: today.categoryNames[0] ?? "Local Business",
-        // The opening paragraph: cutting off mid-listing left a lone "…" on its own line.
-        description: today.description?.trim().split(/\n\s*\n/)[0],
+        // The API leaves a hidden street out, so those show their area instead.
+        place: streetAddress({ ...today, zip: null }) || today.address_label?.trim() || placeLine(today),
+        // Whole sentences: cutting off mid-listing left a lone "…" on its own line.
+        sentences: openingSentences(today.description ?? "", 2),
       }
     : FEATURED_FALLBACK;
 
@@ -195,12 +202,11 @@ export default async function HomePage() {
               <div className="flex flex-col gap-2">
                 <h3 className="font-display font-bold text-balance text-[26px] lg:text-[34px] leading-[1.15] tracking-[-0.5px]">{featured.name}</h3>
                 <p className="font-mono text-[17px] md:text-[18px]">{featured.category}</p>
+                {featured.place && <p className="font-body font-bold text-[18px] lg:text-[20px]">{featured.place}</p>}
               </div>
-              {featured.description && (
-                <p className="font-body text-[19px] lg:text-[22px] leading-[1.6] line-clamp-6">
-                  <TextWithBreaks text={featured.description} />
-                </p>
-              )}
+              {featured.sentences.map((sentence) => (
+                <p key={sentence} className="font-body text-[19px] lg:text-[22px] leading-[1.6]">{sentence}</p>
+              ))}
               <Link href={`/businesses/${featured.slug}`} aria-label={`${COPY.featuredLink}: ${featured.name}`} className={`${LIGHT_BUTTON} text-terracotta-ink`}>
                 {COPY.featuredLink}
               </Link>
@@ -209,7 +215,10 @@ export default async function HomePage() {
         </Section>
 
         <Section>
-          <SectionHeading title={COPY.joinHeading} />
+          <SectionHeading title={COPY.joinHeading}>
+            {COPY.join}
+            <ScriptLine>{COPY.joinAnswer}</ScriptLine>
+          </SectionHeading>
           <div className="grid overflow-hidden rounded-[20px] md:grid-cols-2">
             {JOIN.map(({ heading, body, link, href, panel, button }) => (
               <div key={href} className={`flex flex-col items-center gap-4 p-7 text-center text-cream-warm md:p-8 lg:p-12 ${panel}`}>
