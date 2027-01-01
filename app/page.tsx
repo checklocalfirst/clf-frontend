@@ -15,6 +15,8 @@ import { cardPlace, ownLabel, placeLine, streetAddress } from "@/lib/listing/add
 import { openingSentences } from "@/lib/openingSentences";
 import { liveSearchIdeas } from "@/lib/search/ideas";
 import { satisfy } from "@/lib/scriptFont";
+import FeedStrip from "@/components/feed/FeedStrip";
+import { getFeed } from "@/lib/feed/posts";
 
 // The title and description are the site's own (app/layout.tsx).
 export const metadata: Metadata = { alternates: { canonical: "/" } };
@@ -136,6 +138,11 @@ export default async function HomePage() {
   // failing the whole build or request; revalidate (above) fills them in within a minute.
   const businesses = await getEnrichedBusinesses().catch(() => []);
 
+  // Empty while the Local Feed is off: the page then shows "Follow the community" instead.
+  // eslint-disable-next-line react-hooks/purity -- a server component, rendered once per build
+  const now = Date.now();
+  const { posts: feedPosts } = await getFeed(now);
+
   const inCarousel = businesses.filter((b) => b.in_carousel);
   const neighbors = (inCarousel.length > 0 ? inCarousel : businesses.slice(0, 4)).map((b) => ({
     category: b.categoryNames[0] ?? "Local Business",
@@ -239,21 +246,25 @@ export default async function HomePage() {
           </div>
         </Section>
 
-        <Section>
-          <SectionHeading title={COPY.followHeading}>
-            <a href={INSTAGRAM_URL} target="_blank" rel="noopener noreferrer" className="underline underline-offset-4 hover:text-forest-dark">
-              {COPY.handle}
-            </a>
-          </SectionHeading>
-          {/* Pictures for pointer users; the handle above is the same link for everyone else. */}
-          <div className="grid grid-cols-2 overflow-hidden rounded-[20px] md:grid-cols-4">
-            {FOLLOW_PHOTOS.map(({ src, position }) => (
-              <a key={src} href={INSTAGRAM_URL} target="_blank" rel="noopener noreferrer" tabIndex={-1} aria-hidden="true" className="relative aspect-square bg-warm-gray">
-                <Image src={src} alt="" fill sizes="(min-width: 768px) 25vw, 50vw" className="object-cover" style={{ objectPosition: position }} />
+        {feedPosts.length > 0 ? (
+          <FeedStrip posts={feedPosts} now={now} />
+        ) : (
+          <Section>
+            <SectionHeading title={COPY.followHeading}>
+              <a href={INSTAGRAM_URL} target="_blank" rel="noopener noreferrer" className="underline underline-offset-4 hover:text-forest-dark">
+                {COPY.handle}
               </a>
-            ))}
-          </div>
-        </Section>
+            </SectionHeading>
+            {/* Pictures for pointer users; the handle above is the same link for everyone else. */}
+            <div className="grid grid-cols-2 overflow-hidden rounded-[20px] md:grid-cols-4">
+              {FOLLOW_PHOTOS.map(({ src, position }) => (
+                <a key={src} href={INSTAGRAM_URL} target="_blank" rel="noopener noreferrer" tabIndex={-1} aria-hidden="true" className="relative aspect-square bg-warm-gray">
+                  <Image src={src} alt="" fill sizes="(min-width: 768px) 25vw, 50vw" className="object-cover" style={{ objectPosition: position }} />
+                </a>
+              ))}
+            </div>
+          </Section>
+        )}
       </main>
       <Footer />
     </>

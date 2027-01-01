@@ -9,6 +9,7 @@ import { prepareBotCheck, withBotCheck } from "@/lib/botCheck";
 import { CONDITIONS_HREF } from "@/lib/conditions";
 import { footerBusinessLinks } from "@/lib/join-now";
 import { INSTAGRAM_URL } from "@/lib/site";
+import { FEED_PATH, LOCAL_FEED_ON } from "@/lib/feed/posts";
 
 /** The phone footer's newsletter signup, for the "Newsletter" link below it. */
 const NEWSLETTER_ID = "newsletter";
@@ -16,6 +17,7 @@ const NEWSLETTER_ID = "newsletter";
 const EXPLORE = [
   { label: "Home", href: "/" },
   { label: "Search", href: "/search" },
+  ...(LOCAL_FEED_ON ? [{ label: "Local Feed", href: FEED_PATH }] : []),
   { label: "About", href: "/about" },
 ];
 

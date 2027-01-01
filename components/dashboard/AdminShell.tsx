@@ -11,6 +11,8 @@ import { PremiumProvider } from "@/components/admin/PremiumMark";
 import { useAuth } from "@/lib/auth";
 import { SEARCH_WORDS } from "@/components/admin/SearchWordsHeader";
 import { TEAM_HOME } from "@/lib/accountAreas";
+import { Images } from "lucide-react";
+import { LOCAL_FEED_ON } from "@/lib/feed/posts";
 import { getBoardCounts, onBoardChanged } from "@/lib/team/messageBoard";
 import { useApiResource } from "@/lib/useApiResource";
 
@@ -35,6 +37,7 @@ const KEPT: NavLink[] = [
 const LINKS: NavLink[] = [
   link(House, "Home", "/admin"),
   ...DAY_TO_DAY,
+  ...(LOCAL_FEED_ON ? [link(Images, "Local Feed", "/admin/feed", "Day to day")] : []),
   ...KEPT,
   link(Store, "Businesses", "/admin/businesses", "Directory"),
   link(Users, "People", "/admin/users", "Directory"),

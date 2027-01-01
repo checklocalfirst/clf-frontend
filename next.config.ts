@@ -3,6 +3,11 @@ import { storageImagePattern } from "./lib/photos/storageUrls";
 import { SECURITY_HEADERS } from "./lib/securityHeaders";
 
 const nextConfig: NextConfig = {
+  env: {
+    // The Local Feed (lib/feed/posts.ts) shows made-up sample posts, so it exists on test
+    // sites and locally, and never on the live site.
+    NEXT_PUBLIC_LOCAL_FEED: process.env.VERCEL_ENV === "production" ? "" : "sample",
+  },
   images: {
     // Vercel bills each unique (image × width × quality × format) as a
     // transformation, and re-transforms when the cache expires. Keep the
