@@ -14,6 +14,8 @@ interface DiscountRedeemButtonProps {
   discountId: number;
   className?: string;
   textClassName?: string;
+  /** What signed-out visitors see; shorter on phones, so it fits beside the offer. */
+  signUpLabel?: string;
 }
 
 export default function DiscountRedeemButton(props: DiscountRedeemButtonProps) {
@@ -34,6 +36,7 @@ function LiveDiscountRedeemButton({
   discountId,
   className = "",
   textClassName = "",
+  signUpLabel = "Sign Up to Use Discount",
 }: DiscountRedeemButtonProps) {
   const token = useToken();
   const router = useRouter();
@@ -82,7 +85,7 @@ function LiveDiscountRedeemButton({
           : loading
             ? "..."
             : !token
-              ? "Sign Up to Use Discount"
+              ? signUpLabel
               : canRetry
                 ? "Try Again"
                 : "Reveal Code"}

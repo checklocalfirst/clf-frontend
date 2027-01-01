@@ -86,8 +86,8 @@ const BENEFITS: readonly PhotoStory[] = [
   {
     heading: "Be More Than a Shopping Cart",
     body: "Nobody ever hugged an online shopping cart. You stayed up late getting your product just right, and you put intention and love into it. Let people see the face and the story behind it.",
-    photo: { src: "/membership/modestmix-jamah.jpg", alt: "Jamah, the owner of ModestMix Teas, smiling with a jar of iced tea in front of a brick wall", focus: "50% 9%" },
-    business: { name: "ModestMix Teas", slug: "modestmix-teas" },
+    photo: { src: "/membership/happy-mushroom-walker.jpg", alt: "Walker of Happy Mushroom Co. behind their market table", focus: "50% 30%" },
+    business: { name: "Happy Mushroom Co.", slug: "happy-mushroom-co-llc" },
   },
 ];
 
@@ -207,8 +207,8 @@ export default async function BusinessMembershipPage() {
           <div className="grid md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-8 md:gap-14">
             <div className="relative aspect-square md:aspect-auto 2xl:min-h-[640px] rounded-[12px] overflow-hidden">
               <Image
-                src="/thenest.jpg"
-                alt="Tessa Miller waving in front of The Nest"
+                src="/membership/tessa-white-dress.jpg"
+                alt="Tessa Miller in a long white dress in front of The Nest"
                 fill
                 sizes="(min-width: 768px) 40vw, 100vw"
                 className="object-cover"
