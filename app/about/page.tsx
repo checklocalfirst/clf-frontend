@@ -36,7 +36,6 @@ const COPY = {
   askAnswer: "So start with this one: Check Local First.",
   storyHeading: "Tessa's Story",
   cheapHeading: "Cheap Crap Is Expensive",
-  cheap: "It breaks so you buy it again. Then it breaks again. There's a name for that: planned obsolescence. It keeps us stuck in the rat race, working to replace things we already paid for. Not so convenient after all, is it?",
   cheapAnswer: "Somebody down the street is making one by hand because they love it and they care about making you something that lasts.",
   ownersHeading: "This Is Who Gets Your Money Instead",
   owners: "Not a handful of billionaires. Your neighbors.",
@@ -160,7 +159,9 @@ export default async function AboutPage() {
         {/* Cheap and mass-made here, then the people who make things with care right below */}
         <Section tone="bg-forest">
           <SectionHeading light title={COPY.cheapHeading}>
-            {COPY.cheap}
+            It breaks so you buy it again. Then it breaks again. There&apos;s a name for that:{" "}
+            <strong className="font-bold italic">planned obsolescence</strong>. It keeps us stuck in the rat race, working to
+            replace things we already paid for. Not so convenient after all, is it?
             <strong className="block mt-4 font-bold">{COPY.cheapAnswer}</strong>
           </SectionHeading>
         </Section>
