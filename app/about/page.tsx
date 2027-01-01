@@ -58,7 +58,7 @@ const STORY: readonly PhotoStory[] = [
   {
     heading: "We Used to Interact in Person",
     body: "I've been in business in this area for over 20 years now. I've seen us go from looking up mom and pop businesses in the phone book and visiting them in the flesh to getting cheap crap delivered to our doors after one thoughtless \"add to cart\" click.",
-    photo: { src: "/about-nest-inside.jpg", alt: "Vintage furniture, lamps and paintings inside The Nest" },
+    photo: { src: "/about-nest-shelves.jpg", alt: "Shelves of vintage dishes, tins and glassware inside The Nest" },
     business: THE_NEST,
   },
   {
@@ -87,9 +87,9 @@ const STORY: readonly PhotoStory[] = [
 ];
 
 const OWNERS: readonly PhotoCard[] = [
-  { title: "Little Lupine Bakery", slug: "little-lupine-bakery", photo: "/membership/little-lupine-owners.jpg", focus: "50% 58%" },
-  { title: "Black Hole Body Piercing", slug: "black-hole-body-piercing", photo: "/membership/black-hole-body-piercing.jpg", focus: "50% 30%" },
-  { title: "The Radish Hotel", slug: "the-radish-hotel", photo: "/membership/radish-hotel.jpg", focus: "50% 32%" },
+  { title: "Bridget Giroux Design", slug: "bridget-giroux-design", photo: "/owners/bridget-giroux.jpg", focus: "50% 70%" },
+  { title: "Skin Studio by Tessa", slug: "skin-by-tessa-", photo: "/owners/skin-by-tessa.jpg", focus: "50% 30%" },
+  { title: "Temple Yoga Reno", slug: "temple-yoga-reno", photo: "/owners/temple-yoga-mel.jpg", focus: "50% 75%" },
 ];
 
 // Tessa doesn't want this to feel like asking for anything: it's why you'd want to.
@@ -114,12 +114,14 @@ export default async function AboutPage() {
       <Header />
       <main>
         <PageTop title={COPY.heading} intro={COPY.intro}>
-          <p className="font-body text-[17px] md:text-[18px] leading-[1.5] text-balance text-brown">
-            (Fun fact: you can get a toilet brush at{" "}
-            <Link href="/businesses/the-waste-less-shop" className="underline hover:text-forest-dark">
-              The Waste Less Shop
-            </Link>
-            .)
+          <p className="-mt-4 font-body text-brown">
+            <ScriptLine>
+              Fun fact: you can get a toilet brush at{" "}
+              <Link href="/businesses/the-waste-less-shop" className="underline decoration-1 underline-offset-[6px] hover:text-forest-dark">
+                The Waste Less Shop
+              </Link>
+              .
+            </ScriptLine>
           </p>
           <Link href="/search" className={PRIMARY_BUTTON}>
             {COPY.search}

@@ -5,6 +5,7 @@ import Header from "@/components/Header";
 import { BigSearchBox } from "@/components/search/SearchSections";
 import { getPublicDiscounts } from "@/lib/business-dashboard";
 import { getBusinessPhotos, getBusinessServices, type Photo } from "@/lib/directory";
+import { cityName, stateName } from "@/lib/listing/address";
 import { chooseHero } from "@/lib/listing/hero";
 import { getPublicListing, publicDetails, type PublicDetails, type PublicListing } from "@/lib/listing/public";
 import { DEFAULT_OG_IMAGE, getSiteUrl } from "@/lib/site";
@@ -55,8 +56,8 @@ function jsonLd(listing: PublicListing, details: PublicDetails, imageUrl: string
       : {
           "@type": "PostalAddress",
           streetAddress: details.streetAddress ? (listing.address ?? undefined) : undefined,
-          addressLocality: listing.city ?? undefined,
-          addressRegion: listing.state ?? undefined,
+          addressLocality: cityName(listing.city) || undefined,
+          addressRegion: stateName(listing.state) || undefined,
           postalCode: details.streetAddress ? (listing.zip ?? undefined) : undefined,
           addressCountry: "US",
         },

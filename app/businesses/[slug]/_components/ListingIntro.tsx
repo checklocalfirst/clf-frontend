@@ -4,6 +4,7 @@ import FavoriteButton from "@/components/FavoriteButton";
 import TrackedLink from "@/components/TrackedLink";
 import type { ReactNode } from "react";
 import type { CardPhoto } from "@/lib/directory";
+import { ownLabel } from "@/lib/listing/address";
 import type { PublicDetails, PublicListing } from "@/lib/listing/public";
 import FindUsAt from "./FindUsAt";
 import ListingLogo from "./ListingLogo";
@@ -28,7 +29,7 @@ export interface IntroProps {
  * businesses. Then the hours button, when the owner shows hours.
  */
 function PlaceInfo({ listing, details, mapsUrl, className, centered = false }: IntroProps & { className?: string; centered?: boolean }) {
-  const label = listing.address_label?.trim();
+  const label = ownLabel(listing);
   return (
     <div className={`flex flex-col gap-[4px] ${centered ? "items-center text-center" : ""} ${className ?? ""}`}>
       {label && <p className="font-body font-semibold text-[18px] md:text-[20px] text-[#423926] max-w-[500px]">{label}</p>}

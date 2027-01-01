@@ -31,14 +31,15 @@ export default function DiscountBanner({
           textClassName="font-display font-bold text-[16px] text-terracotta-ink group-hover:text-terracotta-hover transition-colors whitespace-nowrap"
         />
       </div>
-      <div className="md:hidden bg-terracotta-ink flex flex-wrap items-center justify-center gap-x-4 gap-y-2 px-4 py-3">
-        <p className="font-display font-bold text-[18px] leading-[1.3] text-white text-center text-balance">
+      <div className="md:hidden bg-terracotta-ink flex items-center justify-center gap-3 px-4 py-2.5">
+        <p className="font-display font-bold text-[18px] leading-[1.25] text-white text-balance">
           {discount.description}
         </p>
         <DiscountRedeemButton
           slug={slug}
           discountId={discount.id}
-          className="flex-shrink-0 bg-[#faf6e9] rounded-full h-[40px] flex items-center px-[18px] cursor-pointer hover:opacity-90 transition-opacity"
+          signUpLabel="Sign Up to Use"
+          className="flex-shrink-0 bg-[#faf6e9] rounded-full h-[44px] flex items-center px-4 cursor-pointer hover:opacity-90 transition-opacity"
           textClassName="font-display font-bold text-[16px] text-terracotta-ink whitespace-nowrap"
         />
       </div>

@@ -2,7 +2,7 @@ import Link from "next/link";
 import ListingPhotoPlaceholder from "@/components/listing/ListingPhotoPlaceholder";
 import StoredPhoto from "@/components/photos/StoredPhoto";
 import { formatMiles, type CardPhoto, type EnrichedBusiness } from "@/lib/directory";
-import { placeLine } from "@/lib/listing/address";
+import { cardPlace } from "@/lib/listing/address";
 
 export const UNCATEGORIZED_LABEL = "Uncategorized";
 const NEW_LABEL = "New here";
@@ -37,7 +37,6 @@ export interface ResultCard {
   isNew: boolean;
   href: string;
   distanceMiles?: number;
-  addressLabel?: string;
   /** From the business's `has_photos_in_review`: picks the placeholder's wording. */
   photosInReview: boolean;
 }
@@ -47,12 +46,11 @@ export function businessCard(b: EnrichedBusiness): ResultCard {
   return {
     name: b.name,
     category: b.categoryNames[0] ?? UNCATEGORIZED_LABEL,
-    location: placeLine(b),
+    location: cardPlace(b),
     description: b.description ?? "No description yet.",
     photo: b.primary_photo,
     isNew: b.isNew,
     href: `/businesses/${b.slug}`,
-    addressLabel: b.address_label?.trim() || undefined,
     photosInReview: b.has_photos_in_review === true,
   };
 }
@@ -95,7 +93,6 @@ export default function ResultsBlock({ cards, firstIsMain = false, oneRow = fals
                   {card.name}
                 </span>
                 <span className="font-body text-[16px] md:text-[17px] leading-[1.5] text-terracotta-ink">{card.category}</span>
-                {card.addressLabel && <span className="font-body text-[16px] md:text-[17px] leading-[1.5] text-brown">{card.addressLabel}</span>}
                 {where && <span className="font-body text-[16px] md:text-[17px] leading-[1.5] text-tan-ink">{where}</span>}
                 {/* Left out on phones, where a half-width column would make every card tall. */}
                 <span className="hidden md:line-clamp-3 font-body text-[17px] leading-[1.55] text-brown">{firstSentence(card.description)}</span>

@@ -12,6 +12,7 @@ import {
   type Fit,
 } from "@/lib/conditions";
 import "@/components/listing/signup-look.css";
+import { PAGE_TITLE_CLASS } from "@/lib/pageTitle";
 
 export const metadata: Metadata = {
   title: CONDITIONS_TITLE,
@@ -37,7 +38,7 @@ export default function WhoBelongsPage() {
       <main className="signup-look bg-cream-warm flex-1 px-4 py-12 md:py-16">
         <div className="mx-auto flex w-full max-w-[900px] flex-col gap-6">
           <header className="flex flex-col gap-4 py-2 sm:px-10">
-            <h1 className="font-display font-bold text-[34px] md:text-[52px] leading-[1.1] tracking-[-1px] text-brown">{CONDITIONS_TITLE}</h1>
+            <h1 className={PAGE_TITLE_CLASS}>{CONDITIONS_TITLE}</h1>
             <p className="font-body text-[19px] md:text-[22px] leading-[1.5] text-brown">{CONDITIONS_INTRO}</p>
           </header>
 
