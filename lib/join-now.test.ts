@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { AuthUser } from "./auth";
-import { businessSignupHref, ctaHref, footerBusinessLinks, getJoinNowHref, getSaveBusinessesHref, memberSignupHref } from "./join-now";
+import { businessSignupHref, ctaHref, footerBusinessLinks, getJoinNowHref, memberSignupHref } from "./join-now";
 
 const signedIn = (accountType: AuthUser["accountType"], extra: Partial<AuthUser> = {}): AuthUser => ({
   user_id: "u1",
@@ -14,18 +14,6 @@ const shopper = signedIn("user");
 const owner = signedIn("business");
 const admin = signedIn("admin");
 const adminOwner = signedIn("admin", { ownsBusiness: true });
-
-describe("getSaveBusinessesHref", () => {
-  it("sends signed-out visitors to shopper signup and shoppers to their saved businesses", () => {
-    expect(getSaveBusinessesHref(null)).toBe("/signup");
-    expect(getSaveBusinessesHref(shopper)).toBe("/account/favorites");
-  });
-
-  it("sends signed-in owners and admins to browse, never to their dashboard", () => {
-    expect(getSaveBusinessesHref(owner)).toBe("/search");
-    expect(getSaveBusinessesHref(admin)).toBe("/search");
-  });
-});
 
 describe("getJoinNowHref", () => {
   it("sends signed-out visitors to the signup form for the membership", () => {
@@ -67,10 +55,9 @@ describe("ctaHref", () => {
     expect(ctaHref("list-business", owner)).toBeNull();
   });
 
-  it("routes the join and save buttons like their helpers", () => {
+  it("routes the join buttons like their helper", () => {
     expect(ctaHref("join-local", shopper)).toBe("/account/membership");
     expect(ctaHref("join-business", owner)).toBe("/dashboard/billing");
-    expect(ctaHref("save-businesses", shopper)).toBe("/account/favorites");
   });
 });
 

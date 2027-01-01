@@ -35,8 +35,9 @@ describe("Header", () => {
     expect(dialog.getAttribute("aria-modal")).toBe("true");
     expect(menuButton.getAttribute("aria-expanded")).toBe("true");
     expect(dialog.contains(document.activeElement)).toBe(true);
-    // Signed out, the menu offers the same "Sign Up" as the desktop header.
-    expect(within(dialog).getByRole("link", { name: "Sign Up" })).toBeTruthy();
+    // Signed out, joining goes through Membership, so the only button is "Log In" (Tessa, Dec 2026).
+    expect(within(dialog).getByRole("link", { name: "Log In" })).toBeTruthy();
+    expect(screen.queryByRole("link", { name: "Sign Up" })).toBeNull();
 
     fireEvent.keyDown(document, { key: "Escape" });
     expect(screen.queryByRole("dialog")).toBeNull();

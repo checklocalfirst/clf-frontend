@@ -235,12 +235,6 @@ export default function Header() {
               ) : (
                 <div className="flex items-center gap-3 flex-shrink-0">
                   <Link
-                    href="/signup"
-                    className="border-2 border-[#2c4a34] text-[#2c4a34] font-display font-bold text-[15px] lg:text-[20px] uppercase px-4 lg:px-6 py-[8px] rounded-[6px] whitespace-nowrap hover:bg-[#2c4a34] hover:text-white transition-colors"
-                  >
-                    Sign Up
-                  </Link>
-                  <Link
                     href="/login"
                     className="bg-[#2c4a34] text-white font-display font-bold text-[15px] lg:text-[20px] uppercase px-4 lg:px-6 py-[10px] rounded-[6px] whitespace-nowrap hover:bg-[#253022] transition-colors"
                   >
@@ -402,13 +396,6 @@ export default function Header() {
                 </>
               ) : (
                 <>
-                  <Link
-                    href="/signup"
-                    onClick={() => setMenuOpen(false)}
-                    className="w-full bg-[#9ca889] text-[#253022] font-display font-bold text-[15px] uppercase text-center py-4 rounded-[8px] hover:opacity-90 transition-opacity"
-                  >
-                    Sign Up
-                  </Link>
                   <Link
                     href="/login"
                     onClick={() => setMenuOpen(false)}

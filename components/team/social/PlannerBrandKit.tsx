@@ -3,6 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useToast } from "@/components/dashboard/ToastProvider";
+import { satisfy } from "@/lib/scriptFont";
 import { todayInReno } from "@/lib/team/socialPlanner";
 import { linkClass, PLANNER_PATH, PlannerHeader, plannerHref, sectionTitle } from "./shared";
 
@@ -32,6 +33,7 @@ const PAIRS = [
 const FONTS = [
   { name: "IBM Plex Mono", weight: "Bold", use: "Headlines", className: "font-display font-bold", href: "https://fonts.google.com/specimen/IBM+Plex+Mono" },
   { name: "Fragment Mono", weight: "Regular", use: "Everything else", className: "font-body", href: "https://fonts.google.com/specimen/Fragment+Mono" },
+  { name: "Satisfy", weight: "Regular", use: "One short line that should feel warm, like \"Let's not do that again.\" Keep it big, and never use it for a paragraph", className: satisfy.className, href: "https://fonts.google.com/specimen/Satisfy" },
 ];
 
 const SIZES = [
@@ -119,9 +121,9 @@ export default function PlannerBrandKit({ month }: { month: string }) {
           <h3 id="brand-fonts" className={sectionTitle}>
             Fonts
           </h3>
-          <p className="font-body text-[14px] text-[#596155]">The same two as the website. They&apos;re free: search the name in your design app, or download it from Google.</p>
+          <p className="font-body text-[14px] text-[#596155]">The same three as the website. They&apos;re free: search the name in your design app, or download it from Google.</p>
         </div>
-        <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {FONTS.map(({ name, weight, use, className, href }) => (
             <li key={name} className={`${card} flex flex-col gap-2 p-4`}>
               <span className={`${className} text-[24px] leading-tight text-[#2c4a34]`}>Check local first</span>
