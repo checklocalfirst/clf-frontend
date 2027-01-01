@@ -77,7 +77,7 @@ const STORY: readonly PhotoStory[] = [
   },
   {
     heading: "This Is Me Doing Something",
-    body: "Meanwhile I kept seeing my fellow business owners go out of business. I'm a single mom and a resilient small business owner, so I'm not going to complain about it. I'm going to do something about it. And I walk my talk: I buy local whenever I can.",
+    body: "Meanwhile I kept seeing my fellow business owners close their doors. I'm a single mom and a resilient small business owner. You won't see me complaining: I'm going to do something about it.",
     photo: { src: "/about-nest-storefront.jpg", alt: "Tessa Miller standing in front of The Nest, hands on hips", focus: "52% 50%" },
     business: THE_NEST,
   },
