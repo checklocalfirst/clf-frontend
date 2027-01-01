@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cardPlace, cityState, placeLine, streetAddress } from "./address";
+import { cardPlace, cityState, ownLabel, placeLine, streetAddress } from "./address";
 
 const storefront = {
   address: "123 Main St",
@@ -64,6 +64,20 @@ describe("placeLine", () => {
   it("never prints null", () => {
     for (const b of [onlineOnly, { city: null, state: "NV" }, { city: "Reno", state: null, neighborhood: null }]) {
       expect(placeLine(b, { withNeighborhood: true }) ?? "").not.toMatch(/null|undefined/);
+    }
+  });
+});
+
+describe("ownLabel", () => {
+  const shop = { address: "141 E Pueblo St", city: "RENO", state: "Nv", zip: "89502" };
+
+  it("keeps a label that says something new", () => {
+    expect(ownLabel({ ...shop, address_label: " At Plumas Commons " })).toBe("At Plumas Commons");
+  });
+
+  it("drops one that repeats the city or the street", () => {
+    for (const address_label of ["Reno", "reno, nv", "141 E. Pueblo St", "141 E Pueblo St, Reno, NV 89502", " ", null]) {
+      expect(ownLabel({ ...shop, address_label })).toBeNull();
     }
   });
 });

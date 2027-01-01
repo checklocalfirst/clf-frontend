@@ -30,13 +30,13 @@ export function isOnlineOnlyBusiness(b: Pick<AddressParts, "location_types">): b
 }
 
 /** The city as a sign would print it, when an owner typed it in all capitals: "SUN VALLEY" is "Sun Valley". */
-function cityName(value: string | null | undefined): string {
+export function cityName(value: string | null | undefined): string {
   const city = part(value);
   return city && city === city.toUpperCase() ? city.toLowerCase().replace(/(^|[\s-])\p{L}/gu, (c) => c.toUpperCase()) : city;
 }
 
 /** The state, with a two-letter code in capitals ("Nv" is "NV"). */
-function stateName(value: string | null | undefined): string {
+export function stateName(value: string | null | undefined): string {
   const state = part(value);
   return state.length === 2 ? state.toUpperCase() : state;
 }
@@ -78,6 +78,17 @@ export function placeLine(b: AddressParts, { withNeighborhood = false } = {}): s
  */
 export function cardPlace(b: AddressParts & { address_label?: string | null }): string | null {
   return placeLine(b) ?? (part(b.address_label) || null);
+}
+
+/**
+ * The owner's own address label for the listing page, or null when it only repeats the city or
+ * the street that the page shows (or hides) already: "Reno" above "141 E Pueblo St, Reno, NV".
+ */
+export function ownLabel(b: AddressParts & { address_label?: string | null }): string | null {
+  const label = part(b.address_label);
+  const plain = (text: string) => text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+  const repeats = [part(b.city), cityState(b), part(b.address), streetAddress(b) ?? ""].map(plain).filter(Boolean);
+  return label && !repeats.includes(plain(label)) ? label : null;
 }
 
 /** A Google Maps search for a street address (opens the app on phones). */
