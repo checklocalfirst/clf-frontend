@@ -51,7 +51,7 @@ const STORIES: readonly PhotoStory[] = [
   },
   {
     heading: "The Neighbor You'll See at the Park",
-    body: "You bought your coffee from them on Tuesday. On Saturday they're two blankets over, waving.",
+    body: "You bought your coffee from them on Tuesday. On Saturday they're two blankets over, waving. Your dog has already found their picnic. By the time the sun goes down you're all sharing one blanket.",
     photo: { src: "/home/park.jpg", alt: "Neighbors on picnic blankets under the trees at a Reno park", focus: "50% 75%" },
   },
 ];
