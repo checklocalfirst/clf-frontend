@@ -87,9 +87,10 @@ const STORY: readonly PhotoStory[] = [
 ];
 
 const OWNERS: readonly PhotoCard[] = [
-  { title: "Segara Coffee", slug: "segara-coffee", photo: "/owners/segara-coffee-esther.jpg", focus: "50% 20%" },
-  { title: "Honed By Jones", slug: "honed-by-jones", photo: "/owners/honed-by-jones-warren.jpg", focus: "50% 20%" },
   { title: "Temple Yoga Reno", slug: "temple-yoga-reno", photo: "/owners/temple-yoga-mel.jpg", focus: "50% 75%" },
+  // An early member, and Tessa's pick for a central spot (Dec 2026).
+  { title: "ModestMix Teas", slug: "modestmix-teas", photo: "/owners/modestmix-jamah.jpg", focus: "50% 6%" },
+  { title: "Segara Coffee", slug: "segara-coffee", photo: "/owners/segara-coffee-esther.jpg", focus: "50% 20%" },
 ];
 
 // Tessa doesn't want this to feel like asking for anything: it's why you'd want to.

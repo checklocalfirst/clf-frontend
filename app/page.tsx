@@ -38,15 +38,6 @@ const COPY = {
   handle: "@checklocalfirstreno",
 };
 
-/** An early member, and Tessa's pick for the middle of the busiest page (Dec 2026). */
-const JAMAH = {
-  name: "ModestMix Teas",
-  slug: "modestmix-teas",
-  src: "/home/modestmix-jamah.jpg",
-  alt: "Jamah, the owner of ModestMix Teas, smiling with a jar of iced tea in front of a brick wall",
-  focus: "50% 6%",
-};
-
 // The baker is Kayla of Beloved's Bread, a real person: say only what's true of their bakery.
 const STORIES: readonly PhotoStory[] = [
   {
@@ -186,19 +177,13 @@ export default async function HomePage() {
         )}
 
         <Section tone="bg-forest">
-          <div className="grid items-center gap-9 md:grid-cols-2 md:gap-12 lg:gap-16">
-            <Link href={`/businesses/${JAMAH.slug}`} className="group relative block aspect-square overflow-hidden rounded-[20px] bg-forest-dark 2xl:aspect-[5/4]">
-              <Image src={JAMAH.src} alt={JAMAH.alt} fill sizes="(min-width: 768px) 50vw, 100vw" className="object-cover" style={{ objectPosition: JAMAH.focus }} />
-              <span className="absolute bottom-3 left-3 rounded-full bg-forest-dark/85 px-3 py-1.5 font-body text-[16px] md:text-[17px] text-cream-warm group-hover:underline">{JAMAH.name}</span>
+          <SectionHeading light title={COPY.voteHeading}>
+            {COPY.vote}
+            <ScriptLine>{COPY.voteAnswer}</ScriptLine>
+            <Link href="/about" className="mt-4 inline-block underline underline-offset-4 hover:no-underline">
+              {COPY.voteLink}
             </Link>
-            <SectionHeading light title={COPY.voteHeading}>
-              {COPY.vote}
-              <ScriptLine>{COPY.voteAnswer}</ScriptLine>
-              <Link href="/about" className="mt-4 inline-block underline underline-offset-4 hover:no-underline">
-                {COPY.voteLink}
-              </Link>
-            </SectionHeading>
-          </div>
+          </SectionHeading>
         </Section>
 
         {/* What the vote buys: pictures make the point, so the words above can stay short. */}
