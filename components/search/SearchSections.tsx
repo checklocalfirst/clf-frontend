@@ -15,8 +15,8 @@ import type { Nearby } from "@/lib/search/nearby";
 const PLACEHOLDER = { long: "Search for anything you need...", short: "Search for anything..." };
 
 const INVITE = {
-  heading: "Shopping Local Can Save You Money",
-  body: `Members get discounts at local businesses for $${PREMIUM_PRICE_CENTS / 100} a month. One $20 coupon pays for two months of membership.`,
+  heading: "Check Local First and Save",
+  body: `Members get discounts from Check Local First businesses for $${PREMIUM_PRICE_CENTS / 100} a month. One $20 coupon pays for two months of membership.`,
   button: "Become a member",
 };
 
