@@ -24,7 +24,7 @@ const COPY = {
   searchPlaceholderPhone: "Search for anything...",
   tagline: "Find out who has it here in Reno.",
   neighborsHeading: "Meet Your Neighbors",
-  neighbors: "Your new favorite local business could be right around the corner.",
+  neighbors: "Your new favorite local business is right around the corner.",
   voteHeading: "Every Dollar Is a Vote",
   vote: "Spend it with a neighbor and you've voted for the bakery on the corner, the friend who finally opened that shop and the person who remembers your name.",
   voteAnswer: "That's the town we want to live in.",
@@ -34,7 +34,8 @@ const COPY = {
   storiesHeading: "You're Voting for the Person Behind It",
   joinHeading: "Join the Movement",
   // Tessa's own words, from the end of the About page.
-  join: "It starts with one person changing one small thing. Then a neighbor does it too. Then a whole town.",
+  join: "It starts with one person changing one small thing. Then a neighbor does it too.",
+  joinAnswer: "Then a whole town.",
   followHeading: "Follow the Community",
   handle: "@checklocalfirstreno",
 };
@@ -42,15 +43,15 @@ const COPY = {
 // The baker is Kayla of Beloved's Bread, a real person: say only what's true of their bakery.
 const STORIES: readonly PhotoStory[] = [
   {
+    heading: "The Baker Who Made the Bread",
+    body: "They were up before the sun baking with the highest quality flour they can find, because they care what you feed your family.",
+    photo: { src: "/home/baker.jpg", alt: "A baker smiling behind a wooden crate of fresh loaves", focus: "50% 86%" },
+  },
+  {
     heading: "The Stylist Who Gets Your Hair",
     body: "Before they pick up the scissors, they take the time to find out how you wear it, what you love and what you've been too nervous to try.",
     photo: { src: "/home/stylist.jpg", alt: "Two stylists working on a client's curly hair at Caliber" },
     business: { name: "Caliber Hair & Makeup Studio", slug: "caliber-hair--makeup-studio" },
-  },
-  {
-    heading: "The Baker Who Made the Bread",
-    body: "They were up before the sun baking with the highest quality flour they can find, because they care what you feed your family.",
-    photo: { src: "/home/baker.jpg", alt: "A baker smiling behind a wooden crate of fresh loaves", focus: "50% 86%" },
   },
   {
     heading: "The Neighbors You'll See on Sunday",
@@ -89,7 +90,7 @@ const FEATURED_FALLBACK = {
   photo: { url: "/the-nest.jpg", blur_data_url: null },
   category: "Home Decor & Furniture",
   place: "201 Keystone Avenue, Reno, NV",
-  description: "A vintage boutique right here in Reno.",
+  sentences: ["A vintage boutique right here in Reno."],
 };
 
 export const revalidate = 60;
@@ -151,7 +152,7 @@ export default async function HomePage() {
         // The API leaves a hidden street out, so those show their area instead.
         place: streetAddress({ ...today, zip: null }) || today.address_label?.trim() || placeLine(today),
         // Whole sentences: cutting off mid-listing left a lone "…" on its own line.
-        description: openingSentences(today.description ?? "", 2),
+        sentences: openingSentences(today.description ?? "", 2),
       }
     : FEATURED_FALLBACK;
 
@@ -205,11 +206,9 @@ export default async function HomePage() {
                 <p className="accent-type text-[17px] md:text-[18px]">{featured.category}</p>
                 {featured.place && <p className="font-body font-bold text-[18px] lg:text-[20px]">{featured.place}</p>}
               </div>
-              {featured.description && (
-                <p className="font-body text-[19px] lg:text-[22px] leading-[1.6]">
-                  {featured.description}
-                </p>
-              )}
+              {featured.sentences.map((sentence) => (
+                <p key={sentence} className="font-body text-[19px] lg:text-[22px] leading-[1.6]">{sentence}</p>
+              ))}
               <Link href={`/businesses/${featured.slug}`} aria-label={`${COPY.featuredLink}: ${featured.name}`} className={`${LIGHT_BUTTON} text-terracotta-ink`}>
                 {COPY.featuredLink}
               </Link>
@@ -218,7 +217,10 @@ export default async function HomePage() {
         </Section>
 
         <Section>
-          <SectionHeading title={COPY.joinHeading}>{COPY.join}</SectionHeading>
+          <SectionHeading title={COPY.joinHeading}>
+            {COPY.join}
+            <ScriptLine>{COPY.joinAnswer}</ScriptLine>
+          </SectionHeading>
           <div className="grid overflow-hidden rounded-[20px] md:grid-cols-2">
             {JOIN.map(({ heading, body, link, href, panel, button }) => (
               <div key={href} className={`flex flex-col items-center gap-4 p-7 text-center text-cream-warm md:p-8 lg:p-12 ${panel}`}>

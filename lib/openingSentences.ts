@@ -1,8 +1,8 @@
 /** Periods that end a short form, not a sentence: "Dr. Smith", "Capone & Co. Scent Company". */
 const ABBREVIATION = /\b(?:Dr|Mr|Mrs|Ms|St|Ave|Co|Jr|Sr|Inc|No|vs|[A-Z])\.$/;
 
-/** The first `count` sentences of a description, as one paragraph. */
-export function openingSentences(text: string, count: number): string {
+/** The first `count` sentences of a description. */
+export function openingSentences(text: string, count: number): string[] {
   const sentences: string[] = [];
   let current = "";
   for (const paragraph of text.trim().split(/\n\s*\n/)) {
@@ -16,5 +16,5 @@ export function openingSentences(text: string, count: number): string {
     if (current) sentences.push(current);
     current = "";
   }
-  return sentences.slice(0, count).join(" ");
+  return sentences.slice(0, count);
 }
