@@ -6,15 +6,15 @@ import NeighborsCarousel from "./NeighborsCarousel";
 const businesses = Array.from({ length: 8 }, (_, i) => ({
   category: "Shop",
   name: `Shop ${i}`,
-  neighborhood: "Reno, NV",
+  place: "Reno, NV",
   photo: null,
   href: `/businesses/shop-${i}`,
 }));
 
-/** The computer row (the phone row comes first in the page), with room to scroll in jsdom. */
+/** The row, with room to scroll in jsdom. */
 function setUp() {
-  const { container } = render(<NeighborsCarousel businesses={businesses} />);
-  const row = container.querySelectorAll<HTMLElement>(".overflow-x-auto")[1];
+  const { container } = render(<NeighborsCarousel heading="Meet Your Neighbors" intro="Somebody new every time." businesses={businesses} />);
+  const row = container.querySelector<HTMLElement>(".overflow-x-auto")!;
   Object.defineProperty(row, "scrollWidth", { value: 3000 });
   Object.defineProperty(row, "clientWidth", { value: 1000 });
   return row;
@@ -31,9 +31,9 @@ afterEach(() => {
 
 const wait = (ms: number) => act(() => void vi.advanceTimersByTime(ms));
 
-it("shows every business once per row", () => {
+it("shows every business once", () => {
   setUp();
-  for (const b of businesses) expect(screen.getAllByText(b.name)).toHaveLength(2);
+  for (const b of businesses) expect(screen.getAllByText(b.name)).toHaveLength(1);
 });
 
 it("moves by itself, waits while the pointer is on it, and starts over at the end", () => {
