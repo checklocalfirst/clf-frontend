@@ -71,7 +71,7 @@ const STORY: readonly PhotoStory[] = [
   },
   {
     heading: "Then Came the Texts",
-    body: "After that my friends started asking me where to get all sorts of random necessities. The toilet brush. Non-toxic hand soap. It got me thinking: if you could easily search for these things and know exactly where to go, you'd be more likely to shop small and local.",
+    body: "After that, my friends started asking me where to get all sorts of random things. The toilet brush. Non-toxic hand soap. It got me thinking: if you could easily search for what you need and know exactly where to go, you'd be more likely to shop small and local.",
     photo: { src: "/the-waste-less-shop.jpg", alt: "The Waste Less Shop's wooden sign above a row of glass bottles" },
     business: { name: "The Waste Less Shop", slug: "the-waste-less-shop" },
   },
