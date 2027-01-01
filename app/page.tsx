@@ -46,7 +46,7 @@ const STORIES: readonly PhotoStory[] = [
   },
   {
     heading: "The Stylist Who Gets Your Hair",
-    body: "Before they ever pick up the scissors, they take the time to find out how you wear it, what you love and what you've been too nervous to try. Then you get to your car, flip down the mirror and can't stop smiling.",
+    body: "Before they pick up the scissors, they take the time to find out how you wear it, what you love and what you've been too nervous to try. You walk out trying to figure out how many days you can go without washing it because it looks so good.",
     photo: { src: "/membership/offers/caliber.jpg", alt: "A stylist braiding a client's long hair at Caliber", focus: "40% 50%" },
     business: { name: "Caliber Hair & Makeup Studio", slug: "caliber-hair--makeup-studio" },
   },
