@@ -3,10 +3,10 @@
 import Link from "next/link";
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
+import AuthPage, { authHeadingCls, submitCls } from "@/components/AuthPage";
 import ErrorSummary from "@/components/ErrorSummary";
-import Footer from "@/components/Footer";
 import FormField from "@/components/FormField";
-import Header from "@/components/Header";
+import ScriptLine from "@/components/ScriptLine";
 import { useAuth, accountHomeFor, type AuthUser } from "@/lib/auth";
 import { ApiError } from "@/lib/api";
 import { memberSignupHref } from "@/lib/join-now";
@@ -15,14 +15,14 @@ import { safeNextPath } from "@/lib/safeRedirect";
 import { useFormSubmit } from "@/lib/useFormSubmit";
 
 const COPY = {
-  heading: "LOG IN",
+  heading: "Log In",
   subheading: "Welcome back to Check Local First.",
   registeredMessage: "Account created! Log in below.",
   expiredMessage: "Your session expired — log back in to continue.",
   emailLabel: "Email",
   passwordLabel: "Password",
   forgotPassword: "Forgot password?",
-  submitIdle: "LOG IN",
+  submitIdle: "Log In",
   submitLoading: "Logging in...",
   noAccountPrompt: "Don't have an account?",
   signUpLink: "Sign up",
@@ -99,90 +99,77 @@ export default function LoginPage() {
   });
 
   return (
-    <>
-      <Header />
+    <AuthPage>
+      <div className="flex flex-col items-center gap-2 text-center">
+        <h1 className={authHeadingCls}>{COPY.heading}</h1>
+        <p className="text-forest">
+          <ScriptLine>{COPY.subheading}</ScriptLine>
+        </p>
+      </div>
 
-      <main className="bg-[#faf6e9] min-h-[calc(100vh-96px)] flex flex-col items-center justify-center py-8 px-4 md:py-14">
-        <div className="w-full max-w-[480px]">
-          <div className="bg-[#faf6e9] border border-[#dbe0d9] rounded-[16px] p-8 md:p-12 flex flex-col gap-6 w-full">
-
-            <div className="flex flex-col items-center gap-3">
-              <h1 className="font-display font-bold text-[32px] text-[#423926] leading-none text-center">
-                {COPY.heading}
-              </h1>
-              <p className="font-body text-[14px] text-tan-ink text-center">
-                {COPY.subheading}
-              </p>
-            </div>
-
-            {justRegistered && (
-              <div className="bg-[#f0f5ee] border border-[#9ca889] rounded-[8px] px-4 py-3">
-                <p className="font-body text-[13px] text-[#2c4a34]">
-                  {COPY.registeredMessage}
-                </p>
-              </div>
-            )}
-
-            {sessionExpired && (
-              <div className="bg-[#faf6e9] border border-[#b7a78c] rounded-[8px] px-4 py-3">
-                <p className="font-body text-[13px] text-[#423926]">
-                  {COPY.expiredMessage}
-                </p>
-              </div>
-            )}
-
-            <form onSubmit={submit} className="flex flex-col gap-6 w-full" noValidate>
-              <ErrorSummary {...form.summary} />
-
-              <FormField
-                label={COPY.emailLabel}
-                {...form.field("email")}
-                type="email"
-                autoComplete="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-              />
-
-              <div className="flex flex-col gap-2">
-                <FormField
-                  label={COPY.passwordLabel}
-                  {...form.field("password")}
-                  type="password"
-                  autoComplete="current-password"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                />
-                <Link
-                  href="/forgot-password"
-                  className="self-end font-body text-[12px] text-tan-ink hover:text-[#2c4a34] transition-colors"
-                >
-                  {COPY.forgotPassword}
-                </Link>
-              </div>
-
-              <button
-                type="submit"
-                disabled={form.submitting}
-                className="w-full bg-[#2c4a34] rounded-[8px] py-[14px] font-display font-bold text-[16px] text-white uppercase hover:bg-[#253022] transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
-              >
-                {form.submitting ? COPY.submitLoading : COPY.submitIdle}
-              </button>
-            </form>
-
-            <p className="font-body text-[13px] text-tan-ink text-center">
-              {COPY.noAccountPrompt}{" "}
-              <Link
-                href={signupHref}
-                className="text-[#2c4a34] underline hover:text-[#253022] transition-colors"
-              >
-                {COPY.signUpLink}
-              </Link>
-            </p>
-          </div>
+      {justRegistered && (
+        <div className="bg-[#f0f5ee] border border-[#9ca889] rounded-[8px] px-4 py-3">
+          <p className="font-body text-[13px] text-[#2c4a34]">
+            {COPY.registeredMessage}
+          </p>
         </div>
-      </main>
+      )}
 
-      <Footer />
-    </>
+      {sessionExpired && (
+        <div className="bg-[#faf6e9] border border-[#b7a78c] rounded-[8px] px-4 py-3">
+          <p className="font-body text-[13px] text-[#423926]">
+            {COPY.expiredMessage}
+          </p>
+        </div>
+      )}
+
+      <form onSubmit={submit} className="flex flex-col gap-6 w-full" noValidate>
+        <ErrorSummary {...form.summary} />
+
+        <FormField
+          label={COPY.emailLabel}
+          {...form.field("email")}
+          type="email"
+          autoComplete="email"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+        />
+
+        <div className="flex flex-col gap-2">
+          <FormField
+            label={COPY.passwordLabel}
+            {...form.field("password")}
+            type="password"
+            autoComplete="current-password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+          />
+          <Link
+            href="/forgot-password"
+            className="self-end font-body text-[12px] text-tan-ink hover:text-[#2c4a34] transition-colors"
+          >
+            {COPY.forgotPassword}
+          </Link>
+        </div>
+
+        <button
+          type="submit"
+          disabled={form.submitting}
+          className={submitCls}
+        >
+          {form.submitting ? COPY.submitLoading : COPY.submitIdle}
+        </button>
+      </form>
+
+      <p className="font-body text-[13px] text-tan-ink text-center">
+        {COPY.noAccountPrompt}{" "}
+        <Link
+          href={signupHref}
+          className="text-[#2c4a34] underline hover:text-[#253022] transition-colors"
+        >
+          {COPY.signUpLink}
+        </Link>
+      </p>
+    </AuthPage>
   );
 }

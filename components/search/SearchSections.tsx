@@ -1,8 +1,7 @@
-import type { CSSProperties, ReactNode } from "react";
+import type { ReactNode } from "react";
 import Link from "next/link";
 import SearchBar from "@/components/SearchBar";
 import { Section, SectionHeading } from "@/components/membership/sections";
-import { ibmPlexSans } from "@/lib/plexSans";
 import { PREMIUM_PRICE_CENTS } from "@/lib/premium";
 import type { Nearby } from "@/lib/search/nearby";
 
@@ -20,28 +19,6 @@ const INVITE = {
   button: "Become a member",
 };
 
-const PLAIN = "var(--font-ibm-plex-sans), system-ui, sans-serif";
-const PLAIN_FONTS = {
-  "--font-display": PLAIN,
-  "--font-body": PLAIN,
-  "--font-ibm-plex-mono": PLAIN,
-  "--font-fragment-mono": PLAIN,
-  fontFamily: PLAIN,
-} as CSSProperties;
-
-/**
- * The page between the header and footer, in the easy-to-read font. Tessa wants the typewriter
- * fonts only as a small accent, so shared pieces in here (the search box, section headings)
- * get the plain one too; `font-mono` is still the accent.
- */
-export function SearchMain({ children }: { children: ReactNode }) {
-  return (
-    <main className={ibmPlexSans.variable} style={PLAIN_FONTS}>
-      {children}
-    </main>
-  );
-}
-
 /**
  * The shared search box, bigger on these pages, where it's the main thing (Tessa: the box and its
  * words were too small). The button and the room beside it grow to match.
@@ -51,6 +28,10 @@ const BIG_BOX = `w-full max-w-[900px] h-[58px]! rounded-full! md:h-[80px]!
   md:[&>button:first-child]:left-[24px] [&_button_svg]:w-[18px] [&_button_svg]:h-[18px] md:[&_button_svg]:w-[24px] md:[&_button_svg]:h-[24px]
   [&>button:last-child]:w-[46px] [&>button:last-child]:h-[46px] [&>button:last-child]:rounded-full
   md:[&>button:last-child]:w-[66px] md:[&>button:last-child]:h-[66px]`;
+
+export function BigSearchBox(props: { defaultValue?: string; nearby?: Nearby }) {
+  return <SearchBar {...props} className={BIG_BOX} placeholder={PLACEHOLDER.long} shortPlaceholder={PLACEHOLDER.short} />;
+}
 
 /**
  * The page's h1 and the search box, and as little else as possible (Tessa: simple, just start
@@ -62,7 +43,7 @@ export function SearchHero({ title, intro, query, nearby, oneLine = false, child
       <div className="flex flex-col items-center gap-5 md:gap-6 text-center">
         <h1 className={`max-w-full font-display font-bold ${oneLine ? "text-[min(7.2vw,32px)]" : "text-[32px]"} md:text-[52px] leading-[1.1] tracking-[-1px] text-balance break-words text-brown`}>{title}</h1>
         {intro && <p className="max-w-[920px] font-body text-[17px] md:text-[21px] leading-[1.5] text-balance text-brown">{intro}</p>}
-        <SearchBar defaultValue={query} nearby={nearby} className={BIG_BOX} placeholder={PLACEHOLDER.long} shortPlaceholder={PLACEHOLDER.short} />
+        <BigSearchBox defaultValue={query} nearby={nearby} />
         {children}
       </div>
     </section>

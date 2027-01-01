@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { submitCls } from "@/components/AuthPage";
 import ErrorSummary from "@/components/ErrorSummary";
 import FormField from "@/components/FormField";
 import { ApiError, ERROR_MESSAGES } from "@/lib/api";
@@ -21,9 +22,6 @@ const FIELDS = {
   password: { label: "New password", id: "reset_password" },
   confirm: { label: "Confirm new password", id: "reset_confirm" },
 };
-
-const submitCls =
-  "w-full bg-[#2c4a34] rounded-[8px] py-[14px] font-display font-bold text-[16px] text-white hover:bg-[#253022] transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed";
 
 /**
  * The new-password form. With a link from the email (`tokenHash`) it asks only for the new

@@ -7,6 +7,7 @@ import { savePlanIntent } from "@/lib/billing/planIntent";
 import BusinessSignupFlow from "./BusinessSignupFlow";
 
 const router = { push: vi.fn(), replace: vi.fn() };
+vi.mock("@/lib/scriptFont", () => ({ satisfy: { className: "script" } }));
 vi.mock("next/navigation", () => ({ useRouter: () => router }));
 
 let currentUser: Session | null = null;

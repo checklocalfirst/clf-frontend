@@ -4,7 +4,7 @@ import Footer from "@/components/Footer";
 import Header from "@/components/Header";
 import { Section } from "@/components/membership/sections";
 import CategoryNav from "@/components/search/CategoryNav";
-import { MemberInvite, ResultsIntro, SearchHero, SearchMain } from "@/components/search/SearchSections";
+import { MemberInvite, ResultsIntro, SearchHero } from "@/components/search/SearchSections";
 import ShowMore from "@/components/search/ShowMore";
 import NearbyControls from "@/components/search/NearbyControls";
 import ResultsBlock, { businessCard } from "@/components/search/ResultsBlock";
@@ -75,7 +75,7 @@ export default async function CategoryPage({ params }: Props) {
   return (
     <>
       <Header />
-      <SearchMain>
+      <main>
         <SearchHero title={heading} intro={businesses.length > 0 ? intro : COPY.empty} />
 
         <CategoryNav tiles={categoryTiles(categories, slug)} />
@@ -94,7 +94,7 @@ export default async function CategoryPage({ params }: Props) {
         )}
 
         <MemberInvite />
-      </SearchMain>
+      </main>
       <Footer />
     </>
   );

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useReducer, useRef, useState, type ReactNode } from "react";
+import ScriptLine from "@/components/ScriptLine";
 import StepFrame from "@/components/listing/ui/StepFrame";
 import { ApiError } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
@@ -177,7 +178,7 @@ export default function BusinessSignupFlow({
   };
   const back = () => dispatch({ type: "back" });
 
-  const screens: Record<JoinStep, { title: string; subtitle?: string; body: ReactNode }> = {
+  const screens: Record<JoinStep, { title: string; subtitle?: ReactNode; body: ReactNode }> = {
     account: {
       title: "Create your account",
       // One light line a step, in the same voice as the listing's steps (ListingWizard).
@@ -213,7 +214,7 @@ export default function BusinessSignupFlow({
     },
     plan: {
       title: "Choose your plan",
-      subtitle: state.business?.ready ? "Last big decision!" : undefined,
+      subtitle: state.business?.ready ? <ScriptLine>Last big decision!</ScriptLine> : undefined,
       body:
         state.business && token ? (
           <PlanStep

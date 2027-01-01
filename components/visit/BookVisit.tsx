@@ -9,7 +9,7 @@ import { useFormSubmit } from "@/lib/useFormSubmit";
 import { bookVisit, meetingLine, PLACE_LABELS, PLACES, SETUP_FEE_ON, slotLabel, type OwnerVisit, type Slot, type VisitKind, type VisitPlace } from "@/lib/visits";
 import TimePicker from "./TimePicker";
 
-const heading = "font-display font-bold text-[19px] text-[#423926]";
+const heading = "font-display font-bold text-[22px] md:text-[24px] text-[#423926]";
 const EMPTY = { name: "", business_name: "", phone: "", email: "", address: "" };
 
 /** What the setup visit covers. Also in the photo window once it costs $195 (BookPhotos). */
@@ -79,8 +79,8 @@ export default function BookVisit({ photos }: { photos?: PhotoVisit }) {
       {!photos && (
         <>
           <header className="flex flex-col gap-2">
-            <h1 className="font-display font-bold text-[32px] text-[#423926] leading-tight">Sit down with us</h1>
-            <p className="font-body text-[17px] text-[#596155]">Someone from our team will meet with you, one on one.</p>
+            <h1 className="font-display font-bold text-[34px] md:text-[48px] leading-[1.1] tracking-[-0.5px] text-brown">Sit Down With Us</h1>
+            <p className="font-body text-[19px] md:text-[22px] leading-[1.5] text-brown">Someone from our team will meet with you, one on one.</p>
           </header>
 
           <fieldset className="flex flex-col gap-3">
@@ -163,7 +163,7 @@ export default function BookVisit({ photos }: { photos?: PhotoVisit }) {
             <button
               type="submit"
               disabled={form.submitting}
-              className="mt-2 min-h-[54px] rounded-full bg-[#2c4a34] px-6 font-display font-bold text-[17px] text-white cursor-pointer hover:bg-[#253022] transition-colors disabled:opacity-60"
+              className="mt-2 min-h-[54px] rounded-full bg-[#2c4a34] px-6 font-display font-bold text-[18px] text-white cursor-pointer hover:bg-[#253022] transition-colors disabled:opacity-60"
             >
               {form.submitting ? "Booking…" : slot ? `Book ${slotLabel(slot)}` : "Book my visit"}
             </button>
@@ -182,7 +182,7 @@ function KindCard({ title, price, checked, onPick, children }: { title: string; 
       }`}
     >
       <input type="radio" name="kind" className="sr-only" checked={checked} onChange={onPick} />
-      <span className="flex items-baseline justify-between gap-4 font-display font-bold text-[17px]">
+      <span className="flex items-baseline justify-between gap-4 font-display font-bold text-[20px]">
         <span className="shrink-0">{title}</span>
         <span className="text-right">{price}</span>
       </span>
@@ -200,8 +200,8 @@ function Booked({ visit, email, onDone }: { visit: OwnerVisit; email: string; on
   }, [onDone]);
   return (
     <div className="flex flex-col gap-4 py-6">
-      <h1 ref={headingRef} tabIndex={-1} className="font-display font-bold text-[32px] text-[#423926] leading-tight outline-none">
-        You&apos;re booked!
+      <h1 ref={headingRef} tabIndex={-1} className="font-display font-bold text-[34px] md:text-[48px] leading-[1.1] tracking-[-0.5px] text-brown outline-none">
+        You&apos;re Booked!
       </h1>
       <p className="font-display font-bold text-[19px] text-[#2c4a34]">{visit.when}</p>
       <p className="font-body text-[17px] text-[#423926]">{meetingLine(visit)}</p>
@@ -209,7 +209,7 @@ function Booked({ visit, email, onDone }: { visit: OwnerVisit; email: string; on
         We&apos;re sending the details to {email}. That email also adds the visit to your calendar, and has a link if you need to move or cancel.
       </p>
       {onDone && (
-        <button type="button" onClick={onDone} className="self-start min-h-[48px] rounded-[8px] bg-[#2c4a34] px-6 font-display font-bold text-[15px] text-white cursor-pointer hover:bg-[#253022] transition-colors">
+        <button type="button" onClick={onDone} className="self-start min-h-[48px] rounded-full bg-[#2c4a34] px-6 font-display font-bold text-[15px] text-white cursor-pointer hover:bg-[#253022] transition-colors">
           Back to my listing
         </button>
       )}

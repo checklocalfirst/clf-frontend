@@ -6,6 +6,7 @@ import ScriptLine from "@/components/ScriptLine";
 import RoleAwareLink from "@/components/RoleAwareLink";
 import {
   JumpToPlans,
+  PageTop,
   PhotoCards,
   PhotoStories,
   PlanCard,
@@ -164,13 +165,9 @@ export default async function LocalsMembershipPage() {
     <>
       <Header />
       <main>
-        <section className="bg-cream-warm px-5 md:px-10 lg:page-x pt-12 md:pt-16 pb-9 md:pb-12">
-          <div className="flex flex-col items-center gap-6 text-center">
-            <h1 className="font-display font-bold text-[34px] md:text-[56px] 2xl:text-[64px] leading-[1.1] tracking-[-1px] text-balance text-brown">{COPY.heading}</h1>
-            <p className="font-body text-[20px] md:text-[24px] leading-[1.5] text-balance text-brown">{COPY.intro}</p>
-            <JumpToPlans>{COPY.jump}</JumpToPlans>
-          </div>
-        </section>
+        <PageTop title={COPY.heading} intro={COPY.intro}>
+          <JumpToPlans>{COPY.jump}</JumpToPlans>
+        </PageTop>
 
         <Section tone="bg-forest">
           <SectionHeading light title={COPY.problemHeading}>
@@ -192,7 +189,7 @@ export default async function LocalsMembershipPage() {
         </Section>
 
         {offers.length >= MIN_OFFERS && (
-          <Section tone="bg-cream-muted">
+          <Section>
             <SectionHeading title={COPY.offersHeading}>{COPY.offers}</SectionHeading>
             <PhotoCards cards={offers} />
           </Section>
@@ -203,7 +200,7 @@ export default async function LocalsMembershipPage() {
           <PhotoStories stories={REASONS} />
         </Section>
 
-        <Section id={PLANS_ID} tone="bg-cream-muted">
+        <Section id={PLANS_ID}>
           <SectionHeading title={COPY.plansHeading}>{COPY.plans}</SectionHeading>
           <div className="grid md:grid-cols-2 gap-6 md:gap-8">
             <PlanCard featured name="Member" price={PRICE} pitch="Save when you shop local." perks={MEMBER_PERKS} footnote="And everything in the free account.">
@@ -222,7 +219,7 @@ export default async function LocalsMembershipPage() {
         <Section tone="bg-terracotta-ink">
           <SectionHeading light title={COPY.investHeading}>
             {COPY.invest}
-            <strong className="block mt-4 font-bold">{COPY.investThanks}</strong>
+            <ScriptLine>{COPY.investThanks}</ScriptLine>
           </SectionHeading>
         </Section>
       </main>

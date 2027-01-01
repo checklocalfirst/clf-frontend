@@ -68,7 +68,7 @@ export default function ManageVisit() {
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-col gap-3">
-        <h1 className="font-display font-bold text-[32px] text-[#423926] leading-tight">{cancelled ? "This visit is cancelled" : "Your visit"}</h1>
+        <h1 className="font-display font-bold text-[34px] md:text-[48px] leading-[1.1] tracking-[-0.5px] text-brown">{cancelled ? "This visit is cancelled" : "Your visit"}</h1>
         {saved && (
           <p role="status" className="font-body text-[15px] text-[#2c4a34] bg-[#e7efe5] rounded-[10px] px-4 py-3">
             {saved}

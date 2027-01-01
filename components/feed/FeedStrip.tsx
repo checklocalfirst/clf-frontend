@@ -25,7 +25,7 @@ export default function FeedStrip({ posts, now }: { posts: FeedPost[]; now: numb
     <Section>
       <SectionHeading title={COPY.heading}>
         {COPY.body}
-        {newest.some((p) => p.sample) && <span className="accent-type mt-3 block text-[16px]">{COPY.sample}</span>}
+        {newest.some((p) => p.sample) && <span className="font-mono mt-3 block text-[16px]">{COPY.sample}</span>}
       </SectionHeading>
 
       {/* On a phone the row runs to the screen's edges, so the next post peeks in. */}

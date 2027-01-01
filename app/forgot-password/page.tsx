@@ -2,17 +2,13 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import AuthPage, { authHeadingCls, submitCls } from "@/components/AuthPage";
 import ErrorSummary from "@/components/ErrorSummary";
-import Footer from "@/components/Footer";
 import FormField from "@/components/FormField";
-import Header from "@/components/Header";
 import { requestPasswordReset, takeEmailForNewLink } from "@/app/reset-password/password";
 import { ApiError } from "@/lib/api";
 import { normalizeEmail } from "@/lib/normalize";
 import { useFormSubmit } from "@/lib/useFormSubmit";
-
-const submitCls =
-  "w-full bg-[#2c4a34] rounded-[8px] py-[14px] font-display font-bold text-[16px] text-white hover:bg-[#253022] transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed";
 
 /** /forgot-password: emails a reset link and code (POST /auth/password/forgot). */
 export default function ForgotPasswordPage() {
@@ -37,14 +33,11 @@ export default function ForgotPasswordPage() {
   });
 
   return (
-    <>
-      <Header />
-      <main className="bg-[#faf6e9] min-h-[calc(100vh-96px)] flex flex-col items-center justify-center py-8 px-4 md:py-14">
-        <div className="bg-[#faf6e9] border border-[#dbe0d9] rounded-[16px] p-8 md:p-12 flex flex-col gap-6 w-full max-w-[480px]">
+    <AuthPage>
           {sentTo === null ? (
             <>
               <div className="flex flex-col items-center gap-3 text-center">
-                <h1 className="font-display font-bold text-[32px] text-[#423926] leading-none">Forgot your password?</h1>
+                <h1 className={authHeadingCls}>Forgot Your Password?</h1>
                 <p className="font-body text-[14px] text-[#596155]">
                   Enter your email and we&apos;ll send you a link and a code to reset it.
                 </p>
@@ -74,12 +67,12 @@ export default function ForgotPasswordPage() {
             </>
           ) : (
             <div role="status" className="flex flex-col items-center gap-4 text-center py-4">
-              <h1 className="font-display font-bold text-[28px] text-[#423926]">Check your email</h1>
+              <h1 className={authHeadingCls}>Check Your Email</h1>
               {/* Same answer whether or not the account exists, so this can't reveal who has one. */}
               <p className="font-body text-[14px] text-[#596155]">
                 If there&apos;s an account for {sentTo}, we&apos;ve sent it a link and a code to reset the password.
               </p>
-              <Link href="/reset-password" className={`${submitCls} text-center`}>
+              <Link href="/reset-password" className={submitCls}>
                 Enter the code
               </Link>
               <button
@@ -91,9 +84,6 @@ export default function ForgotPasswordPage() {
               </button>
             </div>
           )}
-        </div>
-      </main>
-      <Footer />
-    </>
+    </AuthPage>
   );
 }

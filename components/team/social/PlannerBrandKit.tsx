@@ -15,8 +15,8 @@ const LOGOS = [
 // The website's own colors (app/globals.css).
 const COLORS = [
   { name: "Forest green", hex: "#2C4A34", use: "Main brand color, headings, buttons" },
-  { name: "Cream", hex: "#FAF8F5", use: "Backgrounds" },
-  { name: "Warm cream", hex: "#FAF6E9", use: "Backgrounds, text boxes" },
+  { name: "Warm cream", hex: "#FAF6E9", use: "The background of everything, and text on green" },
+  { name: "Cream", hex: "#FAF8F5", use: "Text on terracotta" },
   { name: "Sage", hex: "#9CA889", use: "Soft accents, backgrounds" },
   { name: "Tan", hex: "#B7A78C", use: "Accents and borders, not small text" },
   { name: "Terracotta", hex: "#A8552F", use: "A pop of color, “new” labels" },
@@ -31,8 +31,8 @@ const PAIRS = [
 ];
 
 const FONTS = [
-  { name: "IBM Plex Mono", weight: "Bold", use: "Headlines", className: "font-display font-bold", href: "https://fonts.google.com/specimen/IBM+Plex+Mono" },
-  { name: "Fragment Mono", weight: "Regular", use: "Everything else", className: "font-body", href: "https://fonts.google.com/specimen/Fragment+Mono" },
+  { name: "IBM Plex Sans", weight: "Bold for headlines, regular for the rest", use: "Almost everything. It's easy to read, so keep it big", className: "font-display font-bold", href: "https://fonts.google.com/specimen/IBM+Plex+Sans" },
+  { name: "IBM Plex Mono", weight: "Regular", use: "A small accent, like a category label. Never a headline or a sentence", className: "font-mono", href: "https://fonts.google.com/specimen/IBM+Plex+Mono" },
   { name: "Satisfy", weight: "Regular", use: "One short line that should feel warm, like \"Let's not do that again.\" Keep it big, and never use it for a paragraph", className: satisfy.className, href: "https://fonts.google.com/specimen/Satisfy" },
 ];
 

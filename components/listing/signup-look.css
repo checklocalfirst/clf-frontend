@@ -1,34 +1,28 @@
 /* Sign-up's look (Tessa, 2026-12-30): the admin area's plain, bigger, sentence-case type
    (app/admin/admin.css), with more air and each extra question in its own soft box. For
-   /signup?type=business and the listing wizard, inside `.signup-look`. The rest of the site
-   and of the owners' dashboard keep their typewriter fonts.
+   every sign-up, log-in and booking page and the listing wizard, inside `.signup-look`. It goes
+   on <main>, so the header and footer are the same as on every other page.
 
    As in admin.css, components keep the site's usual classes and this file changes what those
    mean here. The listing on the photos step draws in its own frame (ListingFrame), so it
    still looks exactly like the site. */
 
-/* `~ *` is the toasts, which ToastProvider puts right after the page. */
-:is(.signup-look, .signup-look ~ *) {
-  --font-display: var(--font-ibm-plex-sans);
-  --font-body: var(--font-ibm-plex-sans);
-  --font-ibm-plex-mono: var(--font-ibm-plex-sans);
-  --font-fragment-mono: var(--font-ibm-plex-sans);
-  font-family: var(--font-ibm-plex-sans), system-ui, sans-serif;
+.signup-look {
   font-size: 17px;
 }
 
 .signup-look .uppercase { text-transform: none; letter-spacing: normal; }
 .signup-look .uppercase::first-letter { text-transform: uppercase; }
-.signup-look .font-display.font-bold { font-weight: 600; }
+.signup-look .font-display.font-bold:not(h1) { font-weight: 600; }
 
 /* Text sizes: what a component asks for, and what it gets here. */
-:is(.signup-look, .signup-look ~ *) .text-\[10px\] { font-size: 13px; }
-:is(.signup-look, .signup-look ~ *) .text-\[11px\] { font-size: 14px; }
-:is(.signup-look, .signup-look ~ *) .text-\[12px\] { font-size: 15px; }
-:is(.signup-look, .signup-look ~ *) .text-\[13px\] { font-size: 16px; }
-:is(.signup-look, .signup-look ~ *) .text-\[14px\] { font-size: 17px; }
-:is(.signup-look, .signup-look ~ *) .text-\[15px\] { font-size: 18px; }
-:is(.signup-look, .signup-look ~ *) .text-\[16px\] { font-size: 21px; }
+.signup-look .text-\[10px\] { font-size: 16px; }
+.signup-look .text-\[11px\] { font-size: 16px; }
+.signup-look .text-\[12px\] { font-size: 16px; }
+.signup-look .text-\[13px\] { font-size: 16px; }
+.signup-look .text-\[14px\] { font-size: 17px; }
+.signup-look .text-\[15px\] { font-size: 18px; }
+.signup-look .text-\[16px\] { font-size: 21px; }
 
 /* More air between questions, and bigger boxes to type in. */
 .signup-look form.gap-5 { gap: 28px; }

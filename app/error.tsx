@@ -4,6 +4,7 @@ import { useEffect } from "react";
 import Link from "next/link";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
+import { PRIMARY_BUTTON, SECONDARY_BUTTON } from "@/components/membership/sections";
 
 export default function GlobalPageError({
   error,
@@ -19,22 +20,22 @@ export default function GlobalPageError({
   return (
     <>
       <Header />
-      <div className="min-h-[60vh] flex flex-col items-center justify-center gap-4 bg-[#faf6e9] px-4 text-center">
-        <p className="font-display font-bold text-[24px] text-[#423926]">Something went wrong.</p>
-        <p className="font-body text-[14px] text-[#596155]">
+      <div className="min-h-[60vh] flex flex-col items-center justify-center gap-4 bg-cream-warm px-4 text-center">
+        <p className="font-display font-bold text-[28px] md:text-[40px] leading-[1.15] text-brown">Something went wrong.</p>
+        <p className="font-body text-[19px] md:text-[22px] leading-[1.5] text-brown">
           We hit an unexpected error loading this page. Please try again.
         </p>
-        <div className="flex gap-3">
+        <div className="mt-3 flex flex-wrap justify-center gap-4">
           <button
             type="button"
             onClick={reset}
-            className="bg-[#2c4a34] rounded-[8px] px-6 py-[12px] font-display font-bold text-[14px] text-white uppercase hover:bg-[#253022] transition-colors cursor-pointer"
+            className={`${PRIMARY_BUTTON} cursor-pointer`}
           >
             Try Again
           </button>
           <Link
             href="/"
-            className="border border-[#253022] rounded-[8px] px-6 py-[12px] font-display font-bold text-[14px] text-[#253022] uppercase hover:opacity-80 transition-opacity"
+            className={SECONDARY_BUTTON}
           >
             Go Home
           </Link>

@@ -11,7 +11,6 @@ import { useToken } from "@/lib/auth";
 import { CONFIRMATION_MISSING } from "@/lib/conditions";
 import { confirmConditions } from "@/lib/listing/owner";
 import type { OwnerListing } from "@/lib/listing/types";
-import { ibmPlexSans } from "@/lib/plexSans";
 import { useFormSubmit } from "@/lib/useFormSubmit";
 import "@/components/listing/signup-look.css";
 
@@ -42,7 +41,7 @@ export default function ConditionsCard({ listing }: { listing: OwnerListing }) {
   return (
     <section
       aria-labelledby="conditions-heading"
-      className={`signup-look ${ibmPlexSans.variable} rounded-[16px] border border-[#9ca889] bg-[#f0f5ee] p-6`}
+      className="signup-look rounded-[16px] border border-[#9ca889] bg-[#f0f5ee] p-6"
     >
       <form onSubmit={submit} noValidate className="flex flex-col gap-4">
         <h3 id="conditions-heading" className="font-display font-bold text-[18px] text-[#423926]">

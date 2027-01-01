@@ -85,7 +85,7 @@ export default function ResultsBlock({ cards, firstIsMain = false, oneRow = fals
                   <ListingPhotoPlaceholder listing={{ has_photos_in_review: card.photosInReview }} />
                 )}
                 {card.isNew && (
-                  <span className="absolute bottom-2 left-2 md:bottom-3 md:left-3 rounded-full bg-forest-dark/85 px-3 py-1 md:py-1.5 font-mono text-[12px] md:text-[13px] text-cream-warm">
+                  <span className="absolute bottom-2 left-2 md:bottom-3 md:left-3 rounded-full bg-forest-dark/85 px-3 py-1 md:py-1.5 font-mono text-[16px] text-cream-warm">
                     {NEW_LABEL}
                   </span>
                 )}
@@ -94,9 +94,9 @@ export default function ResultsBlock({ cards, firstIsMain = false, oneRow = fals
                 <span className="font-display font-bold text-[17px] md:text-[21px] leading-[1.3] md:tracking-[-0.4px] text-brown underline decoration-transparent underline-offset-4 group-hover:decoration-current">
                   {card.name}
                 </span>
-                <span className="font-body text-[15px] md:text-[16px] leading-[1.5] text-terracotta-ink">{card.category}</span>
-                {card.addressLabel && <span className="font-body text-[15px] md:text-[16px] leading-[1.5] text-brown">{card.addressLabel}</span>}
-                {where && <span className="font-body text-[15px] md:text-[16px] leading-[1.5] text-tan-ink">{where}</span>}
+                <span className="font-body text-[16px] md:text-[17px] leading-[1.5] text-terracotta-ink">{card.category}</span>
+                {card.addressLabel && <span className="font-body text-[16px] md:text-[17px] leading-[1.5] text-brown">{card.addressLabel}</span>}
+                {where && <span className="font-body text-[16px] md:text-[17px] leading-[1.5] text-tan-ink">{where}</span>}
                 {/* Left out on phones, where a half-width column would make every card tall. */}
                 <span className="hidden md:line-clamp-3 font-body text-[17px] leading-[1.55] text-brown">{firstSentence(card.description)}</span>
               </span>

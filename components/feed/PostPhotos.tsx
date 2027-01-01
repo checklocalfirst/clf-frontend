@@ -45,7 +45,7 @@ export default function PostPhotos({ photos, eager }: { photos: FeedPhoto[]; eag
             <ScrollArrow size="sm" direction="left" label="Previous photo" disabled={current === 0} onClick={() => show(current - 1)} />
             <ScrollArrow size="sm" direction="right" label="Next photo" disabled={current === photos.length - 1} onClick={() => show(current + 1)} />
           </div>
-          <p className="absolute top-3 right-3 bg-[#151814]/75 text-white font-mono text-[12px] rounded-full px-[10px] py-1">
+          <p className="absolute top-3 right-3 bg-[#151814]/75 text-white font-mono text-[16px] rounded-full px-[10px] py-1">
             <span className="sr-only">Photo </span>
             {current + 1}
             <span aria-hidden="true">/</span>
