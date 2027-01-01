@@ -3,7 +3,6 @@ import Image from "next/image";
 import Link from "next/link";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
-import RoleAwareLink from "@/components/RoleAwareLink";
 import {
   PhotoCards,
   PhotoStories,
@@ -45,6 +44,8 @@ const COPY = {
   closingAnswer: "It may have started with a toilet brush but let's see how far we can take it.",
   signature: "Tessa Miller, Founder",
   join: "Join the movement",
+  ownerAsk: "Own a local business?",
+  ownerLink: "Join as a business",
 };
 
 const THE_NEST = { name: "The Nest", slug: "the-nest" };
@@ -183,12 +184,18 @@ export default async function AboutPage() {
             <span className="block mt-4">{COPY.signature}</span>
           </SectionHeading>
           <p className="text-center">
-            <RoleAwareLink
-              cta="sign-up"
+            <Link
+              href="/membership/locals"
               className="inline-flex items-center justify-center rounded-full px-8 py-4 font-body font-bold text-[16px] bg-cream-warm text-terracotta-ink hover:bg-white transition-colors"
             >
               {COPY.join}
-            </RoleAwareLink>
+            </Link>
+          </p>
+          <p className="text-center mt-5 font-body text-[16px] text-cream-warm">
+            {COPY.ownerAsk}{" "}
+            <Link href="/membership/businesses" className="underline underline-offset-4 hover:no-underline">
+              {COPY.ownerLink}
+            </Link>
           </p>
         </Section>
       </main>
