@@ -40,12 +40,14 @@ const COPY = {
   heading: "Your Next Regular Doesn't Know You Exist Yet",
   intro: "They're looking for exactly what you do, but you're buried behind pages of Amazon, Walmart and Temu listings.",
   introAnswer: "Let's fix that.",
-  jump: "Choose your plan",
+  jump: "Sign up now",
   problemHeading: "The Billionaires Will Be Fine Without This Sale",
   problem:
     "People buy from them because it's convenient. Nobody told them you're ten minutes away and a whole lot more interesting.",
   problemAnswer: "We will.",
-  benefitsHeading: ["You've Poured Everything Into Your Business.", "People Should Know About It."],
+  // One thought in two headings: the photos sit between them (Tessa, Jan 2027).
+  atWorkHeading: "You've Poured Everything Into Your Business",
+  benefitsHeading: "People Should Know About It",
   neighborsHeading: "You'd Be in Good Company",
   neighbors: "Some of Reno's favorite businesses, already on Check Local First.",
   founderHeading: "From One Shop Owner to Another",
@@ -72,7 +74,7 @@ const BENEFITS: readonly PhotoStory[] = [
   },
   {
     heading: "Be There When They Need You",
-    body: "An anniversary that almost got forgotten. A zipper that broke the morning of the wedding. Some things can't wait two days for shipping. You're right around the corner, and now they'll know it.",
+    body: "An anniversary that almost got forgotten. A laptop that quit the night before a big deadline. Some things can't wait two days for shipping. You're right around the corner, and now they'll know it.",
     photo: { src: "/membership/sierra-water-gardens-shop.jpg", alt: "Plants and pots filling the shop at Sierra Water Gardens" },
     business: { name: "Sierra Water Gardens", slug: "sierra-water" },
   },
@@ -90,25 +92,25 @@ const BENEFITS: readonly PhotoStory[] = [
   },
 ];
 
-// Owners at work, right under "a whole lot more interesting".
+// People giving their work everything, right under "a whole lot more interesting" (Tessa, Jan 2027).
 const AT_WORK = [
+  {
+    src: "/membership/radish-hotel-customers.jpg",
+    alt: "The Radish Hotel's owner smiling with customers at the market table",
+    focus: "50% 60%",
+    business: { name: "The Radish Hotel", slug: "the-radish-hotel" },
+  },
+  {
+    src: "/membership/mane-collective-brows.jpg",
+    alt: "A Mane Collective + Co artist bent over a client, carefully working on their brows",
+    focus: "50% 40%",
+    business: { name: "Mane Collective + Co", slug: "mane-collective--co" },
+  },
   {
     src: "/membership/honed-by-jones-market.jpg",
     alt: "The owner of Honed By Jones smiling beside a sharpening wheel at the market",
     focus: "50% 45%",
     business: { name: "Honed By Jones", slug: "honed-by-jones" },
-  },
-  {
-    src: "/membership/mane-collective-stylist.jpg",
-    alt: "A stylist at Mane Collective + Co laughing while finishing a client's hair",
-    focus: "12% 50%",
-    business: { name: "Mane Collective + Co", slug: "mane-collective--co" },
-  },
-  {
-    src: "/membership/photography-by-izabella.jpg",
-    alt: "The photographer behind Photography By Izabella holding a camera",
-    focus: "50% 75%",
-    business: { name: "Photography By Izabella", slug: "photography-by-izabella" },
   },
 ];
 
@@ -209,6 +211,7 @@ export default async function BusinessMembershipPage() {
         </Section>
 
         <Section>
+          <SectionHeading title={COPY.atWorkHeading} />
           <PhotoStrip photos={atWork} />
           <SectionHeading title={COPY.benefitsHeading} />
           <PhotoStories stories={BENEFITS} />
