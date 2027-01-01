@@ -6,12 +6,12 @@ import { useRouter } from "next/navigation";
 import AuthPage, { authHeadingCls, submitCls } from "@/components/AuthPage";
 import ErrorSummary from "@/components/ErrorSummary";
 import FormField from "@/components/FormField";
-import ScriptLine from "@/components/ScriptLine";
 import { useAuth, accountHomeFor, type AuthUser } from "@/lib/auth";
 import { ApiError } from "@/lib/api";
 import { memberSignupHref } from "@/lib/join-now";
 import { normalizeEmail } from "@/lib/normalize";
 import { safeNextPath } from "@/lib/safeRedirect";
+import { satisfy } from "@/lib/scriptFont";
 import { useFormSubmit } from "@/lib/useFormSubmit";
 
 const COPY = {
@@ -102,9 +102,8 @@ export default function LoginPage() {
     <AuthPage>
       <div className="flex flex-col items-center gap-2 text-center">
         <h1 className={authHeadingCls}>{COPY.heading}</h1>
-        <p className="text-forest">
-          <ScriptLine>{COPY.subheading}</ScriptLine>
-        </p>
+        {/* One line on a phone, and smaller than the heading, so "Log In" stays the biggest thing here (Tessa). */}
+        <p className={`${satisfy.className} whitespace-nowrap text-[min(5.6vw,28px)] leading-[1.3] text-forest`}>{COPY.subheading}</p>
       </div>
 
       {justRegistered && (
