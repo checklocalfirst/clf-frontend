@@ -214,9 +214,9 @@ export default async function HomePage() {
           <SectionHeading title={COPY.joinHeading} />
           <div className="grid overflow-hidden rounded-[20px] md:grid-cols-2">
             {JOIN.map(({ heading, body, link, href, panel, button }) => (
-              <div key={href} className={`flex flex-col gap-4 p-7 md:p-8 lg:p-12 text-cream-warm ${panel}`}>
+              <div key={href} className={`flex flex-col items-center gap-4 p-7 text-center text-cream-warm md:items-start md:p-8 md:text-left lg:p-12 ${panel}`}>
                 <h3 className="font-display font-bold text-[22px] lg:text-[26px] leading-[1.2] tracking-[-0.5px]">{heading}</h3>
-                <p className="font-body text-[17px] lg:text-[19px] leading-[1.6]">{body}</p>
+                <p className="font-body text-balance md:text-wrap text-[17px] lg:text-[19px] leading-[1.6]">{body}</p>
                 <Link href={href} className={`mt-auto ${LIGHT_BUTTON} ${button}`}>
                   {link}
                 </Link>
