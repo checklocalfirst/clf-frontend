@@ -40,6 +40,7 @@ const updateListing = vi.fn(async (...args: unknown[]) => args);
 vi.mock("@/lib/listing/owner", () => ({ updateListing: (...args: unknown[]) => updateListing(...args) }));
 
 // The card form needs Stripe.js; these tests stop before it.
+vi.mock("@/lib/botCheck", () => ({ prepareBotCheck: vi.fn(), withBotCheck: vi.fn(async (body: object) => body), TRAP_FIELD: "clf_leave_blank" }));
 vi.mock("@/components/StripeCheckout", () => ({ default: () => null }));
 
 beforeEach(() => {
@@ -183,6 +184,20 @@ describe("business signup", () => {
     expect(screen.getByLabelText("Email").getAttribute("aria-invalid")).toBeNull();
 
     type("Mobile phone", "(775) 555-0199");
+    expect(screen.queryByText(message)).toBeNull();
+  });
+
+  it("on a stolen password goes back to the account step and marks the password field", async () => {
+    const message = "This password is on a public list of stolen passwords. Choose a different one.";
+    signupBusiness.mockRejectedValue(ApiError.validation({ password: message }));
+    render(<BusinessSignupFlow redirectStatus={null} />);
+    await fillAccountAndBusiness();
+    press("Continue");
+
+    expect(await screen.findByRole("heading", { name: "Create your account" })).toBeTruthy();
+    expect(screen.getByLabelText("Create a password").getAttribute("aria-invalid")).toBe("true");
+    expect(screen.getByText(message)).toBeTruthy();
+    type("Create a password", "juniper lane lamp 42");
     expect(screen.queryByText(message)).toBeNull();
   });
 

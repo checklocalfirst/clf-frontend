@@ -326,96 +326,99 @@ export default function Header() {
             <div className="w-6" />
           </div>
 
-          {/* Nav links */}
-          <nav className="flex flex-col px-8 pt-10 gap-1 flex-1 overflow-y-auto">
-            {NAV_LINKS.map(({ label, href }) => (
-              <Link
-                key={href}
-                href={href}
-                onClick={() => setMenuOpen(false)}
-                className={`font-display font-bold text-[38px] uppercase leading-tight py-3 border-b border-[rgba(250,246,233,0.10)] transition-opacity ${
-                  pathname === href ? "text-[#faf6e9]" : "text-[rgba(250,246,233,0.55)] hover:text-[#faf6e9]"
-                }`}
-              >
-                {label}
-              </Link>
-            ))}
+          {/* Links and buttons scroll as one, so on a short phone the buttons move down
+              instead of covering the open Membership links. */}
+          <div className="flex flex-col flex-1 min-h-0 overflow-y-auto">
+            <nav className="flex flex-col px-8 pt-4 gap-1 flex-shrink-0">
+              {NAV_LINKS.map(({ label, href }) => (
+                <Link
+                  key={href}
+                  href={href}
+                  onClick={() => setMenuOpen(false)}
+                  className={`font-display font-bold text-[32px] uppercase leading-tight py-3 border-b border-[rgba(250,246,233,0.10)] transition-opacity ${
+                    pathname === href ? "text-[#faf6e9]" : "text-[rgba(250,246,233,0.55)] hover:text-[#faf6e9]"
+                  }`}
+                >
+                  {label}
+                </Link>
+              ))}
 
-            <div className="flex flex-col border-b border-[rgba(250,246,233,0.10)]">
-              <button
-                type="button"
-                onClick={() => setMobileMembershipOpen((o) => !o)}
-                aria-expanded={mobileMembershipOpen}
-                className={`flex items-center justify-between gap-3 font-display font-bold text-[38px] uppercase leading-tight py-3 transition-opacity cursor-pointer ${
-                  membershipActive ? "text-[#faf6e9]" : "text-[rgba(250,246,233,0.55)] hover:text-[#faf6e9]"
-                }`}
-              >
-                Membership
-                <ChevronIcon open={mobileMembershipOpen} />
-              </button>
+              <div className="flex flex-col border-b border-[rgba(250,246,233,0.10)]">
+                <button
+                  type="button"
+                  onClick={() => setMobileMembershipOpen((o) => !o)}
+                  aria-expanded={mobileMembershipOpen}
+                  className={`flex items-center justify-between gap-3 font-display font-bold text-[32px] uppercase leading-tight py-3 transition-opacity cursor-pointer ${
+                    membershipActive ? "text-[#faf6e9]" : "text-[rgba(250,246,233,0.55)] hover:text-[#faf6e9]"
+                  }`}
+                >
+                  Membership
+                  <ChevronIcon open={mobileMembershipOpen} />
+                </button>
 
-              {mobileMembershipOpen && (
-                <div className="flex flex-col gap-1 pb-4 pl-2">
-                  {MEMBERSHIP_LINKS.map(({ label, href }) => (
+                {mobileMembershipOpen && (
+                  <div className="flex flex-col gap-1 pb-4 pl-2">
+                    {MEMBERSHIP_LINKS.map(({ label, href }) => (
+                      <Link
+                        key={href}
+                        href={href}
+                        onClick={() => setMenuOpen(false)}
+                        className="font-display font-bold text-[22px] uppercase text-[rgba(250,246,233,0.7)] hover:text-[#faf6e9] transition-opacity py-2"
+                      >
+                        {label}
+                      </Link>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+            </nav>
+
+            {/* Bottom CTAs */}
+            <div className="mt-auto px-8 pt-5 pb-8 flex flex-col gap-3 flex-shrink-0">
+              {user ? (
+                <>
+                  {accountLinks(user).map((link, i, links) => (
                     <Link
-                      key={href}
-                      href={href}
+                      key={link.href}
+                      href={link.href}
                       onClick={() => setMenuOpen(false)}
-                      className="font-display font-bold text-[22px] uppercase text-[rgba(250,246,233,0.7)] hover:text-[#faf6e9] transition-opacity py-2"
+                      className="w-full bg-[#9ca889] text-[#253022] font-display font-bold text-[15px] uppercase text-center py-4 rounded-[8px] hover:opacity-90 transition-opacity"
                     >
-                      {label}
+                      {/* One dashboard keeps the short label; two need their full names. */}
+                      {links.length === 1 ? HOME_LINK_LABEL[user.accountType] : link.label}
                     </Link>
                   ))}
-                </div>
-              )}
-            </div>
-
-          </nav>
-
-          {/* Bottom CTAs */}
-          <div className="px-8 pb-12 flex flex-col gap-3 flex-shrink-0">
-            {user ? (
-              <>
-                {accountLinks(user).map((link, i, links) => (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMenuOpen(false);
+                      logout();
+                    }}
+                    className="w-full border border-[rgba(250,246,233,0.3)] text-[#faf6e9] font-display font-bold text-[15px] uppercase text-center py-4 rounded-[8px] hover:border-[rgba(250,246,233,0.6)] transition-colors cursor-pointer"
+                  >
+                    Log Out
+                  </button>
+                </>
+              ) : (
+                <>
                   <Link
-                    key={link.href}
-                    href={link.href}
+                    href="/signup"
                     onClick={() => setMenuOpen(false)}
                     className="w-full bg-[#9ca889] text-[#253022] font-display font-bold text-[15px] uppercase text-center py-4 rounded-[8px] hover:opacity-90 transition-opacity"
                   >
-                    {/* One dashboard keeps the short label; two need their full names. */}
-                    {links.length === 1 ? HOME_LINK_LABEL[user.accountType] : link.label}
+                    Sign Up
                   </Link>
-                ))}
-                <button
-                  type="button"
-                  onClick={() => {
-                    setMenuOpen(false);
-                    logout();
-                  }}
-                  className="w-full border border-[rgba(250,246,233,0.3)] text-[#faf6e9] font-display font-bold text-[15px] uppercase text-center py-4 rounded-[8px] hover:border-[rgba(250,246,233,0.6)] transition-colors cursor-pointer"
-                >
-                  Log Out
-                </button>
-              </>
-            ) : (
-              <>
-                <Link
-                  href="/signup"
-                  onClick={() => setMenuOpen(false)}
-                  className="w-full bg-[#9ca889] text-[#253022] font-display font-bold text-[15px] uppercase text-center py-4 rounded-[8px] hover:opacity-90 transition-opacity"
-                >
-                  Sign Up
-                </Link>
-                <Link
-                  href="/login"
-                  onClick={() => setMenuOpen(false)}
-                  className="w-full border border-[rgba(250,246,233,0.3)] text-[#faf6e9] font-display font-bold text-[15px] uppercase text-center py-4 rounded-[8px] hover:border-[rgba(250,246,233,0.6)] transition-colors"
-                >
-                  Log In
-                </Link>
-              </>
-            )}
+                  <Link
+                    href="/login"
+                    onClick={() => setMenuOpen(false)}
+                    className="w-full border border-[rgba(250,246,233,0.3)] text-[#faf6e9] font-display font-bold text-[15px] uppercase text-center py-4 rounded-[8px] hover:border-[rgba(250,246,233,0.6)] transition-colors"
+                  >
+                    Log In
+                  </Link>
+                </>
+              )}
+            </div>
           </div>
         </div>
       )}

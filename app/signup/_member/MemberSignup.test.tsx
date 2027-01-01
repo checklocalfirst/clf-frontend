@@ -5,6 +5,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { ApiError } from "@/lib/api";
+import { resetBotCheck } from "@/lib/botCheck";
 import MemberSignup, { checkMemberSignup, SIGNUP_MESSAGES } from "./MemberSignup";
 
 const mocks = vi.hoisted(() => ({ apiFetch: vi.fn(), push: vi.fn(), replace: vi.fn() }));
@@ -31,7 +32,8 @@ function fill(values: Partial<Record<"First Name" | "Last Name" | "Email" | "Pho
 const submit = () => fireEvent.click(screen.getByRole("button", { name: "CREATE ACCOUNT" }));
 
 beforeEach(() => {
-  mocks.apiFetch.mockResolvedValue({});
+  resetBotCheck();
+  mocks.apiFetch.mockReset().mockResolvedValue({});
 });
 
 afterEach(cleanup);
@@ -74,7 +76,7 @@ describe("<MemberSignup>", () => {
     expect(screen.getAllByText("Enter your first name.")).not.toHaveLength(0);
     expect(screen.getAllByText("Enter a valid email address, like name@example.com.")).not.toHaveLength(0);
     expect(screen.getAllByText("Use at least 8 characters for your password.")).not.toHaveLength(0);
-    expect(mocks.apiFetch).not.toHaveBeenCalled();
+    expect(mocks.apiFetch).not.toHaveBeenCalledWith("/auth/signup/user", expect.anything());
   });
 
   it("lets the form's own messages show, not the browser's", () => {
