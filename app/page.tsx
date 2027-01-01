@@ -51,9 +51,10 @@ const STORIES: readonly PhotoStory[] = [
     photo: { src: "/home/baker.jpg", alt: "A baker smiling behind a wooden crate of fresh loaves", focus: "50% 86%" },
   },
   {
-    heading: "The Neighbor You'll See at the Park",
-    body: "You bought your coffee from them on Tuesday. On Sunday they're two blankets over at the farmers market, waving.",
-    photo: { src: "/home/neighbors.jpg", alt: "Two smiling people and their black poodle on a picnic blanket in a Reno park" },
+    heading: "The Neighbors You'll See on Sunday",
+    body: "Their jam was on your toast this morning. Now they're waving hello from their table at the farmers market.",
+    photo: { src: "/membership/radish-hotel.jpg", alt: "The two owners of The Radish Hotel smiling behind their market table", focus: "50% 55%" },
+    business: { name: "The Radish Hotel", slug: "the-radish-hotel" },
   },
 ];
 
