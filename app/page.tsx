@@ -37,10 +37,11 @@ const COPY = {
   handle: "@checklocalfirstreno",
 };
 
+// The baker is Kayla of Beloved's Bread, a real person: say only what's true of their bakery.
 const STORIES: readonly PhotoStory[] = [
   {
     heading: "The Baker Who Made the Bread",
-    body: "They were up before the sun to bake that loaf from their grandmother's recipe. You ask about it and find out she never measured a thing. Then they tell you a croissant takes three days to make, and now you're going home with one of those too.",
+    body: "They were up before the sun to bake that loaf. You ask what's in it and their whole face lights up. The best flour they can find and a lot of patience, because they care about what you're feeding your family. Then you hear about all the folding that goes into a croissant, and now you're going home with one of those too.",
     photo: { src: "/home/baker.jpg", alt: "A baker smiling behind a wooden crate of fresh loaves", focus: "50% 24%" },
   },
   {
