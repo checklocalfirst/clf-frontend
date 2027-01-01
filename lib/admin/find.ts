@@ -62,6 +62,7 @@ const ADMIN_PAGES: FindPage[] = [
   { label: "Categories", detail: "Businesses", href: "/admin/categories", words: "sections" },
   { label: "Activity history", detail: "Businesses", href: "/admin/activity", words: "changes log" },
   { label: "Missed searches", detail: "Search words", href: "/admin/search-misses", words: "not found reach out invite outreach leads" },
+  { label: "Did they find it?", detail: "Search words", href: "/admin/search-results", words: "searches results clicks worked analytics" },
 ];
 
 export function insidePages(isAdmin: boolean): FindPage[] {
