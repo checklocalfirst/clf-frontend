@@ -4,6 +4,7 @@
  * includes both; older APIs leave them out, and then neither section shows.
  */
 import type { CardPhoto } from "@/lib/directory";
+import { cityName } from "./address";
 
 /** A public CLF listing shown as a small card. */
 export interface LinkedListing {
@@ -52,7 +53,7 @@ export function splitStockists(stockists: readonly Stockist[]): { cards: Stockis
 
 /** "Gift shop · Reno": what a card says under the name. */
 export function listingSubtitle(listing: Pick<LinkedListing, "category" | "city">): string {
-  return [listing.category, listing.city].filter(Boolean).join(" · ");
+  return [listing.category, cityName(listing.city)].filter(Boolean).join(" · ");
 }
 
 /** "a", "a and b", "a, b and c". */

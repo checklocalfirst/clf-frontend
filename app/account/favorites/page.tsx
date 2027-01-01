@@ -5,7 +5,7 @@ import { useState } from "react";
 import { useToken } from "@/lib/auth";
 import { useApiResource } from "@/lib/useApiResource";
 import { getFavorites, removeFavorite, type Favorite } from "@/lib/favorites";
-import { placeLine } from "@/lib/listing/address";
+import { cardPlace } from "@/lib/listing/address";
 import { useToast } from "@/components/dashboard/ToastProvider";
 import { ApiError } from "@/lib/api";
 
@@ -58,13 +58,8 @@ export default function FavoritesPage() {
               <p className="font-display font-bold text-[16px] text-[#253022] truncate">
                 {fav.businesses.name}
               </p>
-              {fav.businesses.address_label?.trim() && (
-                <p className="font-body font-semibold text-[13px] text-[#423926] truncate">
-                  {fav.businesses.address_label}
-                </p>
-              )}
-              {placeLine(fav.businesses) && (
-                <p className="font-body text-[13px] text-[#596155] truncate">{placeLine(fav.businesses)}</p>
+              {cardPlace(fav.businesses) && (
+                <p className="font-body text-[13px] text-[#596155] truncate">{cardPlace(fav.businesses)}</p>
               )}
             </Link>
             <button
