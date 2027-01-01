@@ -24,7 +24,7 @@ const COPY = {
   searchPlaceholderPhone: "Search for anything...",
   tagline: "Find out who has it here in Reno.",
   neighborsHeading: "Meet Your Neighbors",
-  neighbors: "Reno's local businesses, in a new mix every time you visit.",
+  neighbors: "Your new favorite local business could be right around the corner.",
   voteHeading: "Every Dollar Is a Vote",
   vote: "Spend it with a neighbor and you've voted for the bakery on the corner, the friend who finally opened that shop and the person who remembers your name.",
   voteAnswer: "That's the town we want to live in.",
