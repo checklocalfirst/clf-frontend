@@ -42,11 +42,11 @@ export function SearchMain({ children }: { children: ReactNode }) {
 }
 
 /** The page's h1 and the search box, and as little else as possible (Tessa: simple, just start typing). */
-export function SearchHero({ title, intro, query, nearby }: { title: string; intro?: string; query?: string; nearby?: Nearby }) {
+export function SearchHero({ title, intro, query, nearby, oneLine = false }: { title: string; intro?: string; query?: string; nearby?: Nearby; /** Sizes a title of about 25 characters to fit one line on any phone. */ oneLine?: boolean }) {
   return (
     <section className="bg-cream-warm px-5 md:px-10 pt-10 md:pt-16 pb-9 md:pb-12">
       <div className="mx-auto w-full max-w-[1120px] flex flex-col items-center gap-5 md:gap-6 text-center">
-        <h1 className="max-w-full font-display font-bold text-[32px] md:text-[52px] leading-[1.1] tracking-[-1px] text-balance break-words text-brown">{title}</h1>
+        <h1 className={`max-w-full font-display font-bold ${oneLine ? "text-[min(7.2vw,32px)]" : "text-[32px]"} md:text-[52px] leading-[1.1] tracking-[-1px] text-balance break-words text-brown`}>{title}</h1>
         {intro && <p className="max-w-[920px] font-body text-[17px] md:text-[21px] leading-[1.5] text-balance text-brown">{intro}</p>}
         <SearchBar defaultValue={query} nearby={nearby} className="mt-1 md:mt-2 w-full max-w-[720px]" placeholder={PLACEHOLDER.long} shortPlaceholder={PLACEHOLDER.short} />
       </div>
