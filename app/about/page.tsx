@@ -33,8 +33,10 @@ const COPY = {
   intro: "Friends kept texting me to ask where to buy certain products locally. So I built a website that tells you.",
   search: "Find something local",
   askHeading: "You Don't Have to Quit Amazon",
-  ask: "(You really should though.) I get it. It's hard. But hard things get easier when you change one small habit at a time.",
-  askAnswer: "So start with this one: Check Local First.",
+  // \u00a0 keeps words together, so phones break these lines between thoughts.
+  ask: "(You\u00a0really\u00a0should\u00a0though.) I get it. It's hard.",
+  askTurn: "But hard things get easier when you change one small habit at a time.",
+  askAnswer: "So start with this\u00a0one: Check\u00a0Local\u00a0First.",
   storyHeading: "Tessa's Story",
   cheapHeading: "Cheap Crap Is Expensive",
   cheapAnswer: "Meanwhile somebody down the street is making it by hand because they love it and they care about making you something that lasts.",
@@ -130,7 +132,7 @@ export default async function AboutPage() {
 
         <Section tone="bg-forest">
           <SectionHeading light title={COPY.askHeading}>
-            {COPY.ask}
+            {COPY.ask} <span className="block">{COPY.askTurn}</span>
             <ScriptLine>{COPY.askAnswer}</ScriptLine>
           </SectionHeading>
         </Section>
