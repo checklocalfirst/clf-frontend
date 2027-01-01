@@ -41,7 +41,7 @@ const COPY = {
 const STORIES: readonly PhotoStory[] = [
   {
     heading: "The Baker Who Made the Bread",
-    body: "They were up before the sun baking with the best flour they can find, because they care about what you feed your family. You get to talking about how a croissant is made, and now you're going home with one of those too.",
+    body: "They were up before the sun baking with the best flour they can find, because they care about what you feed your family. You get to talking about how a croissant is made, and now you're going home with one too.",
     photo: { src: "/home/baker.jpg", alt: "A baker smiling behind a wooden crate of fresh loaves", focus: "50% 24%" },
   },
   {
