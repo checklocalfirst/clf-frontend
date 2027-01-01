@@ -3,6 +3,7 @@ import Link from "next/link";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import SearchBar from "@/components/SearchBar";
+import SearchIdeas from "@/components/SearchIdeas";
 import NeighborsCarousel from "@/components/NeighborsCarousel";
 import StoredPhoto from "@/components/photos/StoredPhoto";
 import TextWithBreaks from "@/components/TextWithBreaks";
@@ -10,15 +11,16 @@ import { PhotoStories, Section, SectionHeading, type PhotoStory } from "@/compon
 import { getEnrichedBusinesses } from "@/lib/directory";
 import { FOLLOW_PHOTOS, INSTAGRAM_URL } from "@/lib/site";
 import { placeLine } from "@/lib/listing/address";
+import { liveSearchIdeas } from "@/lib/search/ideas";
+import { ibmPlexSans } from "@/lib/plexSans";
+import "./plain-type.css";
 
 // Built from the same pieces as the About and membership pages, so they look like one set.
 const COPY = {
   // People don't need to know a business's name: the box takes any item (Tessa, Dec 2026).
   searchPlaceholder: "Search for anything you need...",
   searchPlaceholderPhone: "Search for anything...",
-  tagline: "Find out who has it right here in Reno.",
-  examples: "Candles. Haircuts. Oil changes.",
-  lastExample: "Even a toilet brush.",
+  tagline: "Find out who has it here in Reno.",
   neighborsHeading: "Meet Your Neighbors",
   neighbors: "Reno's local businesses, in a new mix every time you visit.",
   voteHeading: "Every Dollar Is a Vote",
@@ -117,7 +119,7 @@ export default async function HomePage() {
   return (
     <>
       <Header />
-      <main>
+      <main className={`plain-type ${ibmPlexSans.variable}`}>
         {/* Tessa wants the top kept this simple: the logo, a search box, one line (Dec 2026). */}
         <section className="relative flex min-h-[560px] md:min-h-[660px] flex-col items-center justify-center gap-7 md:gap-9 overflow-hidden px-5 md:px-10 py-12 text-center">
           {/* The page's largest paint. */}
@@ -127,12 +129,10 @@ export default async function HomePage() {
             <Image src="/clfheadlogo.png" alt="Check Local First" fill loading="eager" sizes="(min-width: 768px) 400px, 288px" className="object-contain" />
           </h1>
           <SearchBar placeholder={COPY.searchPlaceholder} shortPlaceholder={COPY.searchPlaceholderPhone} className="w-full max-w-[760px]" />
-          <p className="relative font-display font-bold text-[21px] md:text-[30px] leading-[1.35] text-balance text-cream-warm">{COPY.tagline}</p>
+          <p className="relative font-display font-bold whitespace-nowrap text-[min(5.7vw,24px)] md:text-[36px] leading-[1.3] text-cream-warm">{COPY.tagline}</p>
         </section>
 
-        <p className="bg-forest px-5 py-6 md:py-8 text-center font-body text-[17px] md:text-[21px] leading-[1.5] text-balance text-cream-warm">
-          {COPY.examples} <span className="block md:inline">{COPY.lastExample}</span>
-        </p>
+        <SearchIdeas ideas={liveSearchIdeas(businesses.map((b) => b.slug))} />
 
         {neighbors.length > 0 && (
           <NeighborsCarousel heading={COPY.neighborsHeading} intro={COPY.neighbors} businesses={neighbors} />
@@ -157,7 +157,7 @@ export default async function HomePage() {
             <div className="flex flex-col justify-center gap-5 bg-terracotta-ink p-7 md:p-8 lg:p-12 text-cream-warm">
               <div className="flex flex-col gap-2">
                 <h3 className="font-display font-bold text-balance text-[26px] lg:text-[34px] leading-[1.15] tracking-[-0.5px]">{featured.name}</h3>
-                <p className="font-body text-[16px]">{featured.category}</p>
+                <p className="accent-type text-[15px]">{featured.category}</p>
               </div>
               {featured.description && (
                 <p className="font-body text-[17px] lg:text-[19px] leading-[1.6] line-clamp-6">
