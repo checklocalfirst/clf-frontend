@@ -57,7 +57,7 @@ const STORY: readonly PhotoStory[] = [
   },
   {
     heading: "Queen of Keeping It Local",
-    body: "I never stopped. I don't have an Amazon account. I've been in a big box store maybe a handful of times in 20 years and only in absolute emergencies. My rule of thumb: if I can't find it locally, I probably don't really need it.",
+    body: "I never jumped on that bandwagon. I don't have an Amazon account and I've been in big box stores maybe a handful of times in the last decade — only in absolute emergencies. My rule of thumb: if I can't find it locally, I probably don't really need it.",
     photo: { src: "/thenest.jpg", alt: "Tessa Miller waving in front of The Nest", focus: "50% 38%" },
     business: THE_NEST,
   },
