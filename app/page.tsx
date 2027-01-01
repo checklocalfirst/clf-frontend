@@ -7,15 +7,18 @@ import NeighborsCarousel from "@/components/NeighborsCarousel";
 import StoredPhoto from "@/components/photos/StoredPhoto";
 import TextWithBreaks from "@/components/TextWithBreaks";
 import { PhotoStories, Section, SectionHeading, type PhotoStory } from "@/components/membership/sections";
-import { getEnrichedBusinesses, type Category, type EnrichedBusiness } from "@/lib/directory";
+import { getEnrichedBusinesses } from "@/lib/directory";
 import { FOLLOW_PHOTOS, INSTAGRAM_URL } from "@/lib/site";
 import { placeLine } from "@/lib/listing/address";
 
 // Built from the same pieces as the About and membership pages, so they look like one set.
 const COPY = {
-  heading: "It's Probably Just Down the Street",
-  intro: "Search Reno's local businesses for whatever you need.",
-  searchPlaceholder: "Try candles, haircuts or coffee...",
+  // People don't need to know a business's name: the box takes any item (Tessa, Dec 2026).
+  searchPlaceholder: "Search for anything you need...",
+  searchPlaceholderPhone: "Search for anything...",
+  tagline: "Find out who has it right here in Reno.",
+  examples: "Candles. Haircuts. Oil changes.",
+  lastExample: "Even a toilet brush.",
   neighborsHeading: "Meet Your Neighbors",
   neighbors: "Reno's local businesses, in a new mix every time you visit.",
   voteHeading: "Every Dollar Is a Vote",
@@ -80,22 +83,6 @@ const FEATURED_FALLBACK = {
   description: "A vintage boutique right here in Reno.",
 };
 
-const MAX_CATEGORIES = 5;
-
-/** The categories with the most businesses, fullest first. */
-function topCategories(businesses: readonly EnrichedBusiness[]): Category[] {
-  const counts = new Map<string, { category: Category; count: number }>();
-  for (const category of businesses.flatMap((b) => b.categories)) {
-    const entry = counts.get(category.slug) ?? { category, count: 0 };
-    entry.count += 1;
-    counts.set(category.slug, entry);
-  }
-  return [...counts.values()]
-    .sort((a, b) => b.count - a.count)
-    .slice(0, MAX_CATEGORIES)
-    .map(({ category }) => category);
-}
-
 export const revalidate = 60;
 
 export default async function HomePage() {
@@ -103,7 +90,6 @@ export default async function HomePage() {
   // If the API is down or cold-starting, render the page without listings rather than
   // failing the whole build or request; revalidate (above) fills them in within a minute.
   const businesses = await getEnrichedBusinesses().catch(() => []);
-  const categories = topCategories(businesses);
 
   const inCarousel = businesses.filter((b) => b.in_carousel);
   const neighbors = (inCarousel.length > 0 ? inCarousel : businesses.slice(0, 4)).map((b) => ({
@@ -132,49 +118,21 @@ export default async function HomePage() {
     <>
       <Header />
       <main>
-        <section className="bg-cream-warm px-5 md:px-10 pt-12 md:pt-20 pb-14 md:pb-20">
-          <div className="mx-auto w-full max-w-[1120px] flex flex-col items-center gap-6 text-center">
-            <h1 className="font-display font-bold text-[34px] md:text-[56px] leading-[1.1] tracking-[-1px] text-balance text-brown">{COPY.heading}</h1>
-            <p className="font-body text-[20px] md:text-[24px] leading-[1.5] text-balance text-brown">{COPY.intro}</p>
-            <SearchBar placeholder={COPY.searchPlaceholder} className="w-full max-w-[760px]" />
-            {categories.length > 0 && (
-              <nav aria-label="Browse by category">
-                <ul className="flex flex-wrap justify-center gap-2 md:gap-3">
-                  {categories.map(({ slug, name }) => (
-                    <li key={slug}>
-                      <Link
-                        href={`/categories/${slug}`}
-                        className="inline-flex min-h-11 items-center rounded-full border border-forest px-4 font-body text-[15px] md:text-[16px] text-forest hover:bg-forest hover:text-white transition-colors"
-                      >
-                        {name}
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              </nav>
-            )}
-            <div className="relative mt-4 md:mt-6 w-full aspect-square md:aspect-[16/9] overflow-hidden rounded-[20px] bg-forest-dark">
-              <Image
-                src="/mainpage2.JPG"
-                alt="A farmers' market under the trees across the pond in a Reno park"
-                fill
-                // The page's largest paint.
-                preload
-                sizes="(min-width: 1200px) 1120px, 100vw"
-                className="object-cover"
-              />
-              <div className="absolute inset-0 bg-forest-dark/35" />
-              <Image
-                src="/clfheadlogo.png"
-                alt="Check Local First"
-                fill
-                loading="eager"
-                sizes="(min-width: 768px) 560px, 80vw"
-                className="object-contain p-[12%] md:p-[9%]"
-              />
-            </div>
-          </div>
+        {/* Tessa wants the top kept this simple: the logo, a search box, one line (Dec 2026). */}
+        <section className="relative flex min-h-[560px] md:min-h-[660px] flex-col items-center justify-center gap-7 md:gap-9 overflow-hidden px-5 md:px-10 py-12 text-center">
+          {/* The page's largest paint. */}
+          <Image src="/mainpage2.JPG" alt="" fill preload sizes="100vw" className="object-cover" />
+          <div className="absolute inset-0 bg-forest-dark/50" />
+          <h1 className="relative h-[203px] w-[288px] md:h-[282px] md:w-[400px]">
+            <Image src="/clfheadlogo.png" alt="Check Local First" fill loading="eager" sizes="(min-width: 768px) 400px, 288px" className="object-contain" />
+          </h1>
+          <SearchBar placeholder={COPY.searchPlaceholder} shortPlaceholder={COPY.searchPlaceholderPhone} className="w-full max-w-[760px]" />
+          <p className="relative font-display font-bold text-[21px] md:text-[30px] leading-[1.35] text-balance text-cream-warm">{COPY.tagline}</p>
         </section>
+
+        <p className="bg-forest px-5 py-6 md:py-8 text-center font-body text-[17px] md:text-[21px] leading-[1.5] text-balance text-cream-warm">
+          {COPY.examples} <span className="block md:inline">{COPY.lastExample}</span>
+        </p>
 
         {neighbors.length > 0 && (
           <NeighborsCarousel heading={COPY.neighborsHeading} intro={COPY.neighbors} businesses={neighbors} />
