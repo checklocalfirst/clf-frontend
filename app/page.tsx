@@ -59,16 +59,16 @@ const STORIES: readonly PhotoStory[] = [
 
 const JOIN = [
   {
-    heading: "Shop Here",
-    body: "Local businesses give our members a little something extra. Start free and look around.",
+    heading: "Find Your New Favorite Spot",
+    body: "Look around for free, or become a member and get discounts at local businesses.",
     link: "See memberships",
     href: "/membership/locals",
     panel: "bg-forest",
     button: "text-forest",
   },
   {
-    heading: "Own a Business Here",
-    body: "Your next regular is looking for exactly what you do. Let's introduce you.",
+    heading: "Be Their New Favorite Spot",
+    body: "Own a local business? Your next regular is looking for exactly what you do. Let's introduce you.",
     link: "Join as a business",
     href: "/membership/businesses",
     panel: "bg-terracotta-ink",
@@ -77,7 +77,7 @@ const JOIN = [
 ];
 
 const LIGHT_BUTTON =
-  "inline-flex w-fit items-center justify-center rounded-full px-8 py-4 font-body font-bold text-[16px] bg-cream-warm hover:bg-white transition-colors";
+  "inline-flex w-fit items-center justify-center rounded-full px-8 py-4 font-body font-bold text-[18px] bg-cream-warm hover:bg-white transition-colors";
 
 /** Shown when no business is featured, or the featured one has no photo yet. */
 const FEATURED_FALLBACK = {
@@ -104,14 +104,14 @@ function StoryCards() {
             {business ? (
               <Link href={`/businesses/${business.slug}`} className={`group ${frame}`}>
                 {image}
-                <span className="absolute bottom-3 left-3 rounded-full bg-forest-dark/85 px-3 py-1.5 font-body text-[13px] md:text-[14px] group-hover:underline">{business.name}</span>
+                <span className="absolute bottom-3 left-3 rounded-full bg-forest-dark/85 px-3 py-1.5 font-body text-[16px] md:text-[17px] group-hover:underline">{business.name}</span>
               </Link>
             ) : (
               <div className={frame}>{image}</div>
             )}
             <div className="flex flex-col justify-center gap-4 p-7 md:p-8 lg:justify-start 2xl:p-10">
-              <h3 className="font-display font-bold text-balance text-[18px] lg:text-[20px] xl:text-[22px] 2xl:text-[28px] leading-[1.2] tracking-[-0.5px]">{heading}</h3>
-              <p className="font-body text-pretty text-[17px] 2xl:text-[20px] leading-[1.6]">{body}</p>
+              <h3 className="font-display font-bold text-balance text-[22px] xl:text-[24px] 2xl:text-[30px] leading-[1.2] tracking-[-0.5px]">{heading}</h3>
+              <p className="font-body text-pretty text-[19px] xl:text-[20px] 2xl:text-[24px] leading-[1.6]">{body}</p>
             </div>
           </div>
         );
@@ -161,7 +161,7 @@ export default async function HomePage() {
           <h1 className="relative h-[203px] w-[288px] md:h-[282px] md:w-[400px]">
             <Image src="/clfheadlogo.png" alt="Check Local First" fill loading="eager" sizes="(min-width: 768px) 400px, 288px" className="object-contain" />
           </h1>
-          <SearchBar placeholder={COPY.searchPlaceholder} shortPlaceholder={COPY.searchPlaceholderPhone} className="w-full max-w-[760px]" />
+          <SearchBar placeholder={COPY.searchPlaceholder} shortPlaceholder={COPY.searchPlaceholderPhone} className="w-full max-w-[760px] [&_input]:text-[18px] md:[&_input]:text-[21px]" />
           <p className={`${satisfy.className} relative whitespace-nowrap text-[min(6.9vw,30px)] md:text-[46px] leading-[1.3] text-cream-warm`}>{COPY.tagline}</p>
         </section>
 
@@ -196,10 +196,10 @@ export default async function HomePage() {
             <div className="flex flex-col justify-center gap-5 bg-terracotta-ink p-7 md:p-8 lg:p-12 text-cream-warm">
               <div className="flex flex-col gap-2">
                 <h3 className="font-display font-bold text-balance text-[26px] lg:text-[34px] leading-[1.15] tracking-[-0.5px]">{featured.name}</h3>
-                <p className="accent-type text-[15px]">{featured.category}</p>
+                <p className="accent-type text-[17px] md:text-[18px]">{featured.category}</p>
               </div>
               {featured.description && (
-                <p className="font-body text-[17px] lg:text-[19px] leading-[1.6] line-clamp-6">
+                <p className="font-body text-[19px] lg:text-[22px] leading-[1.6] line-clamp-6">
                   <TextWithBreaks text={featured.description} />
                 </p>
               )}
@@ -214,9 +214,9 @@ export default async function HomePage() {
           <SectionHeading title={COPY.joinHeading} />
           <div className="grid overflow-hidden rounded-[20px] md:grid-cols-2">
             {JOIN.map(({ heading, body, link, href, panel, button }) => (
-              <div key={href} className={`flex flex-col items-center gap-4 p-7 text-center text-cream-warm md:items-start md:p-8 md:text-left lg:p-12 ${panel}`}>
-                <h3 className="font-display font-bold text-[22px] lg:text-[26px] leading-[1.2] tracking-[-0.5px]">{heading}</h3>
-                <p className="font-body text-balance md:text-wrap text-[17px] lg:text-[19px] leading-[1.6]">{body}</p>
+              <div key={href} className={`flex flex-col items-center gap-4 p-7 text-center text-cream-warm md:p-8 lg:p-12 ${panel}`}>
+                <h3 className="font-display font-bold text-[22px] lg:text-[30px] leading-[1.2] tracking-[-0.5px]">{heading}</h3>
+                <p className="font-body text-balance text-[19px] lg:text-[22px] leading-[1.6]">{body}</p>
                 <Link href={href} className={`mt-auto ${LIGHT_BUTTON} ${button}`}>
                   {link}
                 </Link>

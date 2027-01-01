@@ -13,7 +13,7 @@ import { skipsImageOptimiser } from "@/lib/photos/storageUrls";
 export const PLANS_ID = "plans";
 
 const PILL =
-  "inline-flex items-center justify-center rounded-full px-8 py-4 font-body font-bold text-[16px] text-center transition-colors";
+  "inline-flex items-center justify-center rounded-full px-8 py-4 font-body font-bold text-[18px] text-center transition-colors";
 
 export const PRIMARY_BUTTON = `${PILL} bg-terracotta-ink text-white hover:bg-terracotta-hover`;
 export const SECONDARY_BUTTON = `${PILL} border-2 border-forest text-forest hover:bg-forest hover:text-white`;
@@ -52,7 +52,7 @@ export function SectionHeading({ title, children, light = false }: { title: stri
           </span>
         ))}
       </h2>
-      {children && <p className={`mx-auto max-w-[920px] font-body text-[17px] md:text-[19px] leading-[1.6] text-balance ${light ? "text-cream-text" : "text-brown"}`}>{children}</p>}
+      {children && <p className={`mx-auto max-w-[920px] font-body text-[19px] md:text-[22px] leading-[1.6] text-balance ${light ? "text-cream-text" : "text-brown"}`}>{children}</p>}
     </div>
   );
 }
@@ -60,7 +60,7 @@ export function SectionHeading({ title, children, light = false }: { title: stri
 /** The business's name in the corner of its photo. */
 function PhotoName({ children }: { children: ReactNode }) {
   return (
-    <span className="absolute bottom-3 left-3 rounded-full bg-forest-dark/85 px-3 py-1.5 font-body text-[13px] md:text-[14px] text-cream-warm group-hover:underline">
+    <span className="absolute bottom-3 left-3 rounded-full bg-forest-dark/85 px-3 py-1.5 font-body text-[16px] md:text-[17px] text-cream-warm group-hover:underline">
       {children}
     </span>
   );
@@ -85,8 +85,8 @@ export function PhotoStories({ stories }: { stories: readonly PhotoStory[] }) {
         <div key={story.heading} className="grid md:grid-cols-2">
           <StoryPhoto story={story} className={i % 2 === 1 ? "md:order-2" : ""} />
           <div className={`flex flex-col justify-center gap-4 p-7 md:p-8 lg:p-12 2xl:px-20 text-cream-warm ${PANELS[i % PANELS.length]}`}>
-            <h3 className="font-display font-bold text-balance text-[18px] md:text-[22px] lg:text-[26px] 2xl:text-[34px] leading-[1.2] tracking-[-0.5px]">{story.heading}</h3>
-            <p className="font-body text-[17px] lg:text-[19px] 2xl:text-[22px] leading-[1.6]">{story.body}</p>
+            <h3 className="font-display font-bold text-balance text-[22px] lg:text-[26px] 2xl:text-[34px] leading-[1.2] tracking-[-0.5px]">{story.heading}</h3>
+            <p className="font-body text-[19px] lg:text-[21px] 2xl:text-[24px] leading-[1.6]">{story.body}</p>
           </div>
         </div>
       ))}
@@ -142,9 +142,9 @@ export function PhotoCards({ cards, portraits = false }: { cards: readonly Photo
               />
               {portraits && <PhotoName>{card.title}</PhotoName>}
             </span>
-            {card.detail && <span className="font-display font-bold text-[16px] lg:text-[18px] lg:tracking-[-0.4px] leading-[1.3] text-terracotta-ink">{card.detail}</span>}
+            {card.detail && <span className="font-display font-bold text-[18px] lg:text-[20px] lg:tracking-[-0.4px] leading-[1.3] text-terracotta-ink">{card.detail}</span>}
             {!portraits && (
-              <span className="font-body text-[15px] md:text-[16px] text-brown underline decoration-transparent group-hover:decoration-current">
+              <span className="font-body text-[17px] md:text-[18px] text-brown underline decoration-transparent group-hover:decoration-current">
                 {card.title}
               </span>
             )}
@@ -160,7 +160,7 @@ export function BoldList({ items }: { items: readonly { title: string; body: str
   return (
     <ul className="mx-auto flex max-w-[1000px] list-disc flex-col gap-5 pl-6 marker:text-terracotta-ink">
       {items.map(({ title, body }) => (
-        <li key={title} className="pl-2 font-body text-[17px] md:text-[19px] leading-[1.6] text-brown">
+        <li key={title} className="pl-2 font-body text-[19px] md:text-[21px] leading-[1.6] text-brown">
           <strong className="font-bold">{title}.</strong> {body}
         </li>
       ))}
@@ -181,7 +181,7 @@ export function Steps({ steps, numbered = true }: { steps: readonly { title: str
             </span>
           )}
           <h3 className="font-display font-bold text-[20px] leading-[1.3] text-brown">{step.title}</h3>
-          <p className="font-body text-[16px] md:text-[17px] 2xl:text-[19px] leading-[1.6] text-brown">{step.body}</p>
+          <p className="font-body text-[18px] md:text-[19px] 2xl:text-[21px] leading-[1.6] text-brown">{step.body}</p>
         </li>
       ))}
     </List>
@@ -215,13 +215,13 @@ export function PlanCard({
         <h3 className={`font-display font-bold text-[24px] ${ink}`}>{name}</h3>
         <p className={`font-body ${ink}`}>
           <span className="font-bold text-[38px] leading-none">{price}</span>
-          <span className="text-[16px]"> / month</span>
+          <span className="text-[18px]"> / month</span>
         </p>
-        <p className={`font-body text-[17px] leading-[1.5] ${ink}`}>{pitch}</p>
+        <p className={`font-body text-[19px] leading-[1.5] ${ink}`}>{pitch}</p>
       </div>
       <ul className="flex flex-col gap-4">
         {perks.map((perk) => (
-          <li key={perk.title} className={`flex gap-3 font-body text-[16px] 2xl:text-[19px] leading-[1.5] ${ink}`}>
+          <li key={perk.title} className={`flex gap-3 font-body text-[18px] 2xl:text-[20px] leading-[1.5] ${ink}`}>
             <span aria-hidden="true" className="font-bold">
               ✓
             </span>
@@ -231,7 +231,7 @@ export function PlanCard({
           </li>
         ))}
       </ul>
-      {footnote && <p className={`font-body font-bold text-[16px] ${ink}`}>{footnote}</p>}
+      {footnote && <p className={`font-body font-bold text-[18px] ${ink}`}>{footnote}</p>}
       <div className="mt-auto flex flex-col">{children}</div>
     </div>
   );

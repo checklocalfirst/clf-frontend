@@ -62,15 +62,15 @@ function MobileNavSection({
   links: { label: string; href: string }[];
 }) {
   return (
-    <div className="border-t border-[#3d5142] flex flex-col gap-3 py-[22px]">
-      <p className="font-display font-bold text-[10px] text-[#b5c98a] tracking-[2px] uppercase">
+    <div className="border-t border-[#3d5142] flex flex-col gap-4 py-7">
+      <p className="font-display font-bold text-[16px] text-[#b5c98a] tracking-[2px] uppercase">
         {heading}
       </p>
       {links.map(({ label, href }) => (
         <Link
           key={href}
           href={href}
-          className="font-body text-[12px] text-[#faf6e9] hover:opacity-70 transition-opacity"
+          className="font-body text-[18px] text-[#faf6e9] hover:opacity-70 transition-opacity"
         >
           {label}
         </Link>
@@ -109,7 +109,7 @@ function NewsletterForm() {
 
   if (status === "success") {
     return (
-      <p className="font-body text-[11px] text-[#faf6e9] pb-3">
+      <p className="font-body text-[17px] text-[#faf6e9] pb-3">
         You&apos;re subscribed — thanks for joining!
       </p>
     );
@@ -131,19 +131,19 @@ function NewsletterForm() {
           onChange={(e) => setEmail(e.target.value)}
           onFocus={() => void prepareBotCheck()}
           placeholder="Email address"
-          className="font-body text-[11px] text-[#faf6e9] placeholder:text-[#8c9c81] bg-transparent outline-none flex-1"
+          className="font-body text-[18px] text-[#faf6e9] placeholder:text-[#8c9c81] bg-transparent outline-none flex-1 min-w-0"
         />
         <button
           type="submit"
           disabled={status === "loading"}
           aria-label="Subscribe"
-          className="font-display font-bold text-[13px] text-[#faf6e9] ml-2 disabled:opacity-50"
+          className="font-display font-bold text-[22px] text-[#faf6e9] ml-2 disabled:opacity-50"
         >
           →
         </button>
       </div>
       {error && (
-        <p className="font-body text-[10px] text-red-300">{error}</p>
+        <p className="font-body text-[16px] text-red-300">{error}</p>
       )}
     </form>
   );
@@ -189,7 +189,7 @@ export default function Footer() {
             href="https://www.yashilaphoto.com/contact/"
             target="_blank"
             rel="noopener noreferrer"
-            className="font-mono text-[14px] text-forest-dark whitespace-nowrap hover:opacity-70 transition-opacity"
+            className="font-mono text-[18px] text-forest-dark whitespace-nowrap hover:opacity-70 transition-opacity"
           >
             Thank you to Yashi for all photos
           </a>
@@ -200,10 +200,10 @@ export default function Footer() {
       <div className="md:hidden bg-[#253022] flex flex-col pt-[52px] pb-9 px-7">
         {/* Newsletter */}
         <div id={NEWSLETTER_ID} className="flex flex-col gap-[14px] pb-9 scroll-mt-[80px]">
-          <p className="font-display font-bold text-[16px] text-[#faf6e9] tracking-[0.5px] uppercase">
+          <p className="font-display font-bold text-[20px] text-[#faf6e9] tracking-[0.5px] uppercase">
             Check Local First
           </p>
-          <p className="font-body text-[11px] text-[#b7a78c] leading-5">
+          <p className="font-body text-[17px] text-[#b7a78c] leading-[1.6]">
             Be the first to know about new local finds, member perks, and what&apos;s opening around town.
           </p>
           <NewsletterForm />
@@ -217,7 +217,7 @@ export default function Footer() {
         {/* Legal */}
         <div className="flex flex-col gap-[10px] pt-7">
           {/* There's no TikTok account to link to yet; add it here when there is. */}
-          <p className="font-display font-bold text-[9px] text-[#8c9c81] tracking-[1.6px] uppercase">
+          <p className="font-display font-bold text-[16px] text-[#8c9c81] tracking-[1.6px] uppercase">
             <a href={INSTAGRAM_URL} target="_blank" rel="noopener noreferrer" className="hover:text-[#faf6e9] transition-colors">
               Instagram
             </a>
@@ -226,14 +226,14 @@ export default function Footer() {
               Newsletter
             </a>
           </p>
-          <p className="font-body text-[10px] text-[#8c9c81]">
+          <p className="font-body text-[16px] text-[#8c9c81]">
             © 2026 Check Local First. All rights reserved.
           </p>
           <a
             href="https://www.yashilaphoto.com/contact/"
             target="_blank"
             rel="noopener noreferrer"
-            className="font-body text-[10px] text-[#8c9c81] hover:opacity-70 transition-opacity"
+            className="font-body text-[16px] text-[#8c9c81] hover:opacity-70 transition-opacity"
           >
             Thank you to Yashi for all photos
           </a>
