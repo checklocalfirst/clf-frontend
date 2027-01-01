@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ComponentProps } from "react";
 import { useRouter } from "next/navigation";
 import { useToast } from "@/components/dashboard/ToastProvider";
 import { AREAS, currentPoint, DEFAULT_MILES, DISTANCES, type LocationProblem, type Nearby } from "@/lib/search/nearby";
@@ -22,9 +22,26 @@ const COPY = {
 };
 
 const pill =
-  "h-11 px-3 md:px-4 rounded-full border font-body text-[16px] transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2c4a34]";
-const idle = "bg-white border-border text-brown hover:border-forest";
-const chosen = "bg-forest border-forest text-white";
+  "h-12 px-4 md:px-6 rounded-full border font-body font-bold text-[16px] md:text-[17px] transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2c4a34]";
+const green = "bg-forest border-forest text-white hover:bg-forest-dark";
+const rust = "bg-terracotta-ink border-terracotta-ink text-white";
+const plain = "bg-white border-border text-brown hover:border-forest";
+/** The choice in use, on top of its color. */
+const chosen = "ring-2 ring-offset-2 ring-forest-dark ring-offset-cream-warm";
+
+/** A dropdown that looks like the buttons beside it, with its arrow clear of the rounded end. */
+function PillSelect({ className, ...props }: ComponentProps<"select">) {
+  const light = className?.includes("text-white");
+  return (
+    <span className="relative inline-flex">
+      {/* The list itself is drawn by the browser: keep it dark on white. */}
+      <select {...props} className={`${pill} appearance-none truncate pr-11! md:pr-12! [&>option]:bg-white [&>option]:text-brown ${className}`} />
+      <svg aria-hidden="true" width="14" height="14" viewBox="0 0 14 14" fill="none" className={`pointer-events-none absolute right-4 md:right-5 top-1/2 -translate-y-1/2 ${light ? "text-white" : "text-brown"}`}>
+        <path d="M2.5 5L7 9.5L11.5 5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+      </svg>
+    </span>
+  );
+}
 
 /**
  * Above the results: "Near me" (asks for the device's location), or an area for anyone who
@@ -69,16 +86,16 @@ export default function NearbyControls({ nearby, query, category }: { nearby?: N
         onClick={nearMe}
         disabled={locating}
         aria-pressed={usingDevice}
-        className={`${pill} disabled:opacity-60 disabled:cursor-not-allowed ${usingDevice ? chosen : idle}`}
+        className={`${pill} disabled:opacity-60 disabled:cursor-not-allowed ${green} ${usingDevice ? chosen : ""}`}
       >
         {locating ? COPY.locating : COPY.nearMe}
       </button>
 
-      <select
+      <PillSelect
         aria-label={COPY.areaLabel}
         value={nearby?.area?.slug ?? ""}
         onChange={(e) => pickArea(e.target.value)}
-        className={`${pill} ${nearby?.area ? chosen : idle}`}
+        className={`w-[200px] md:w-auto ${rust} ${nearby?.area ? chosen : ""}`}
       >
         <option value="">{COPY.areaPlaceholder}</option>
         {AREAS.map((a) => (
@@ -86,26 +103,26 @@ export default function NearbyControls({ nearby, query, category }: { nearby?: N
             {a.name}
           </option>
         ))}
-      </select>
+      </PillSelect>
 
       {nearby && (
         <>
-          <select
+          <PillSelect
             aria-label={COPY.distanceLabel}
             value={nearby.miles}
             onChange={(e) => show({ ...nearby, miles: Number(e.target.value) })}
-            className={`${pill} ${idle}`}
+            className={plain}
           >
             {DISTANCES.map((d) => (
               <option key={d} value={d}>
                 {COPY.distance(d)}
               </option>
             ))}
-          </select>
+          </PillSelect>
           <button
             type="button"
             onClick={() => show(undefined)}
-            className="h-11 px-2 font-body text-[16px] text-brown underline cursor-pointer hover:text-forest"
+            className="h-12 px-2 font-body text-[16px] text-brown underline cursor-pointer hover:text-forest"
           >
             {COPY.clear}
           </button>

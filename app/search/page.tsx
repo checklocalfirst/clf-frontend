@@ -208,6 +208,40 @@ export default async function SearchPage({
   const currentTile = category || (!query ? "" : null);
   const categoryNav = <CategoryNav tiles={categoryTiles(categories, currentTile, nearby)} />;
 
+  const resultsIntro = (
+    <ResultsIntro count={total > 0 ? resultCountLabel(total) : undefined} controls={<NearbyControls nearby={nearby} query={query} category={category} />}>
+      {total > 0 && correctedQuery && (
+        <p>
+          {COPY.correctedQueryPrefix} <strong className="font-bold">{correctedQuery}</strong>
+        </p>
+      )}
+      {nearby && (
+        <p className="max-w-[720px] text-[15px] md:text-[16px] text-balance">
+          {total > 0 ? (
+            COPY.nearbyNote(nearby.miles, placeName(nearby))
+          ) : (
+            <Link href={searchHref({ q: query, category, all: true })} className="underline hover:text-forest-dark">
+              {COPY.searchEverywhere}
+            </Link>
+          )}
+        </p>
+      )}
+      {fallback?.didYouMean && (
+        <p>
+          {COPY.didYouMeanPrefix}{" "}
+          <Link
+            // Re-runs the search with the suggested term, keeping any category/location filter.
+            href={searchHref({ q: fallback.didYouMean, category, nearby })}
+            className="font-bold underline hover:text-forest-dark transition-colors"
+          >
+            {fallback.didYouMean}
+          </Link>
+          ?
+        </p>
+      )}
+    </ResultsIntro>
+  );
+
   return (
     <>
       <Header />
@@ -217,49 +251,16 @@ export default async function SearchPage({
           intro={total === 0 ? emptyHint(query, category, nearby) : undefined}
           query={query}
           nearby={nearby}
-        />
+        >
+          {query && resultsIntro}
+        </SearchHero>
 
-        {/* After a typed search the results come first, and the categories follow them. */}
+        {/* After a typed search the results come first, right under the box on the same background,
+            and the categories follow them. */}
         {!query && categoryNav}
 
-        <Section id={RESULTS_ID} tone={query ? "bg-cream-muted" : "bg-cream-warm"}>
-          <ResultsIntro controls={<NearbyControls nearby={nearby} query={query} category={category} />}>
-            {total > 0 && (
-              <p>
-                {resultCountLabel(total)}
-                {correctedQuery && (
-                  <>
-                    {". "}
-                    {COPY.correctedQueryPrefix} <strong className="font-bold">{correctedQuery}</strong>
-                  </>
-                )}
-              </p>
-            )}
-            {nearby && (
-              <p className="max-w-[720px] text-[15px] md:text-[16px] text-balance">
-                {total > 0 ? (
-                  COPY.nearbyNote(nearby.miles, placeName(nearby))
-                ) : (
-                  <Link href={searchHref({ q: query, category, all: true })} className="underline hover:text-forest-dark">
-                    {COPY.searchEverywhere}
-                  </Link>
-                )}
-              </p>
-            )}
-            {fallback?.didYouMean && (
-              <p>
-                {COPY.didYouMeanPrefix}{" "}
-                <Link
-                  // Re-runs the search with the suggested term, keeping any category/location filter.
-                  href={searchHref({ q: fallback.didYouMean, category, nearby })}
-                  className="font-bold underline hover:text-forest-dark transition-colors"
-                >
-                  {fallback.didYouMean}
-                </Link>
-                ?
-              </p>
-            )}
-          </ResultsIntro>
+        <Section id={RESULTS_ID} tone={query ? "bg-cream-warm pt-0!" : undefined}>
+          {!query && <div className="mb-9 md:mb-12">{resultsIntro}</div>}
 
           {cards.length > 0 && <ResultsBlock cards={cards} firstIsMain />}
 
