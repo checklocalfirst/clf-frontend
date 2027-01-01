@@ -41,7 +41,7 @@ const COPY = {
 const STORIES: readonly PhotoStory[] = [
   {
     heading: "The Baker Who Made the Bread",
-    body: "They were up before the sun baking with the best flour they can find, because they care what you feed your family. You get talking about how a croissant is made, and now you're going home with one of those too.",
+    body: "They were up before the sun baking with the highest quality flour they can find, because they care what you feed your family. You get talking about how a croissant is made, and now you're going home with one of those too.",
     photo: { src: "/home/baker.jpg", alt: "A baker smiling behind a wooden crate of fresh loaves", focus: "50% 24%" },
   },
   {
@@ -52,7 +52,7 @@ const STORIES: readonly PhotoStory[] = [
   },
   {
     heading: "The Neighbor You'll See at the Park",
-    body: "On Tuesday you stopped by their coffee shop and they explained to you why they roast their beans in such small batches. On Sunday they're two blankets over at the farmers market waving.",
+    body: "On Tuesday you stopped by their coffee shop and they explained to you why they roast their beans in such small batches. On Sunday they're two blankets over at the farmers market, waving.",
     photo: { src: "/home/park.jpg", alt: "Neighbors on picnic blankets under the trees at the farmers market in a Reno park", focus: "50% 75%" },
   },
 ];
@@ -68,7 +68,7 @@ const JOIN = [
   },
   {
     heading: "Own a Business Here",
-    body: "Somebody nearby is looking for exactly what you do. Let's introduce you.",
+    body: "Your next regular is looking for exactly what you do. Let's introduce you.",
     link: "Join as a business",
     href: "/membership/businesses",
     panel: "bg-terracotta-ink",
@@ -154,7 +154,8 @@ export default async function HomePage() {
         {/* What the vote buys: pictures make the point, so the words above can stay short. */}
         <Section tone="bg-cream-muted">
           <SectionHeading title={COPY.storiesHeading} />
-          <PhotoStories stories={STORIES} />
+          {/* text-pretty keeps a lone last word off its own line. */}
+          <div className="[&_p]:text-pretty"><PhotoStories stories={STORIES} /></div>
         </Section>
 
         <Section>
