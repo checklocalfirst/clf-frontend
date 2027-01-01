@@ -182,7 +182,7 @@ export default async function HomePage() {
         </Section>
 
         {/* What the vote buys: pictures make the point, so the words above can stay short. */}
-        <Section tone="bg-cream-muted">
+        <Section>
           <SectionHeading title={COPY.storiesHeading} />
           <StoryCards />
         </Section>
@@ -210,7 +210,7 @@ export default async function HomePage() {
           </div>
         </Section>
 
-        <Section tone="bg-cream-muted">
+        <Section>
           <SectionHeading title={COPY.joinHeading} />
           <div className="grid overflow-hidden rounded-[20px] md:grid-cols-2">
             {JOIN.map(({ heading, body, link, href, panel, button }) => (

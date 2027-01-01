@@ -78,7 +78,7 @@ export default function NeighborsCarousel({ heading, intro, businesses: given }:
   const { areaProps, rowProps, pauseThenResume } = useAutoscroll(row);
 
   return (
-    <section {...areaProps} className="bg-cream-muted py-14 md:py-20">
+    <section {...areaProps} className="bg-cream-warm py-14 md:py-20">
       <div className="px-5 md:px-10">
         <SectionHeading title={heading}>{intro}</SectionHeading>
       </div>
