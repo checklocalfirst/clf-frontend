@@ -87,9 +87,9 @@ const STORY: readonly PhotoStory[] = [
 ];
 
 const OWNERS: readonly PhotoCard[] = [
-  { title: "Temple Yoga Reno", slug: "temple-yoga-reno", photo: "/owners/temple-yoga-mel.jpg", focus: "50% 75%" },
   { title: "Bridget Giroux Design", slug: "bridget-giroux-design", photo: "/owners/bridget-giroux.jpg", focus: "50% 70%" },
-  { title: "Immortal House of Skin", slug: "immortal-house-of-skin", photo: "/owners/immortal-house-of-skin-jess.jpg", focus: "50% 30%" },
+  { title: "Temple Yoga Reno", slug: "temple-yoga-reno", photo: "/owners/temple-yoga-mel.jpg", focus: "50% 75%" },
+  { title: "Skin Studio by Tessa", slug: "skin-by-tessa-", photo: "/owners/skin-by-tessa.jpg", focus: "50% 30%" },
 ];
 
 // Tessa doesn't want this to feel like asking for anything: it's why you'd want to.

@@ -38,7 +38,8 @@ const COPY = {
   handle: "@checklocalfirstreno",
 };
 
-// Real owners: say only what's true of them. The tea-slinger line is Tessa's.
+// Each box is about these exact people, never a general type (Tessa, Jan 2027). Say only
+// what their own listing says. The tea-slinger line is Tessa's.
 const STORIES: readonly PhotoStory[] = [
   {
     heading: "The Lovable, Potty\u2011Mouthed\nTea\u2011Slinger",
@@ -47,14 +48,14 @@ const STORIES: readonly PhotoStory[] = [
     business: { name: "ModestMix Teas", slug: "modestmix-teas" },
   },
   {
-    heading: "The Stylist Who Gets Your Hair",
-    body: "Before they pick up the scissors, they take the time to find out how you wear it, what you love and what you've been too nervous to try.",
+    heading: "The Big\u2011Hearted\nHair Masters",
+    body: "Tres has been doing hair for more than 30 years. Every year, the whole Caliber team also gives free beauty services to people who've hit hard times.",
     photo: { src: "/home/stylist.jpg", alt: "Two stylists working on a client's curly hair at Caliber" },
     business: { name: "Caliber Hair & Makeup Studio", slug: "caliber-hair--makeup-studio" },
   },
   {
-    heading: "The Neighbors You'll See on Sunday",
-    body: "Their jam was on your toast this morning. Now they're waving hello from their table at the farmers market.",
+    heading: "The Radish\u2011Growing\nLovebirds",
+    body: "Back when they were dating, Carlos and Crystal taught kids to garden, starting with radishes. Now they're making the jam for your morning toast.",
     photo: { src: "/membership/radish-hotel.jpg", alt: "The two owners of The Radish Hotel smiling behind their market table", focus: "50% 55%" },
     business: { name: "The Radish Hotel", slug: "the-radish-hotel" },
   },
