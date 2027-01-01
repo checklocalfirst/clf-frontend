@@ -133,6 +133,28 @@ function StoryPhoto({ story: { photo, business }, className }: { story: PhotoSto
   );
 }
 
+/** Three photos joined edge to edge, under the green band near the top of each membership page. */
+export function PhotoStrip({ photos }: { photos: readonly (PhotoStory["photo"] & Pick<PhotoStory, "business">)[] }) {
+  const frame = "relative block aspect-[2/3] md:aspect-[4/5] 2xl:aspect-square bg-warm-gray";
+  return (
+    <div className="mb-14 md:mb-20 grid w-full grid-cols-3 overflow-hidden rounded-[20px]">
+      {photos.map(({ src, alt, focus, business }) => {
+        const image = <Image src={src} alt={alt} fill sizes="33vw" className="object-cover" style={{ objectPosition: focus }} />;
+        if (!business) return <div key={src} className={frame}>{image}</div>;
+        return (
+          <Link key={src} href={`/businesses/${business.slug}`} aria-label={business.name} className={`group ${frame}`}>
+            {image}
+            {/* A third of a phone is too narrow for a name. */}
+            <span className="hidden md:block">
+              <PhotoName>{business.name}</PhotoName>
+            </span>
+          </Link>
+        );
+      })}
+    </div>
+  );
+}
+
 export interface PhotoCard {
   title: string;
   detail?: string;

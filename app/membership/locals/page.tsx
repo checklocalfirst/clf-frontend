@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Image from "next/image";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import ScriptLine from "@/components/ScriptLine";
@@ -9,6 +8,7 @@ import {
   PageTop,
   PhotoCards,
   PhotoStories,
+  PhotoStrip,
   PlanCard,
   PLANS_ID,
   PRIMARY_BUTTON,
@@ -122,11 +122,26 @@ const REASONS: readonly PhotoStory[] = [
   },
 ];
 
-// No business names on these: the heading above them is about places that have closed.
+// Each photo names and links to its business, like the photos on every other page (Tessa, Jan 2027).
 const HERO_PHOTOS = [
-  { src: "/membership/hands-jar.jpg", alt: "Two hands holding out a jar of rosemary herb salt", focus: "50% 60%" },
-  { src: "/membership/flowers-shopkeeper.jpg", alt: "A shopkeeper arranging a bouquet in a shop full of flowers", focus: "50% 50%" },
-  { src: "/membership/hands-scones.jpg", alt: "Glaze being poured over fresh scones", focus: "50% 50%" },
+  {
+    src: "/membership/hands-jar.jpg",
+    alt: "Two hands holding out a jar of rosemary herb salt",
+    focus: "50% 60%",
+    business: { name: "The Radish Hotel", slug: "the-radish-hotel" },
+  },
+  {
+    src: "/membership/flowers-shopkeeper.jpg",
+    alt: "A shopkeeper arranging a bouquet in a shop full of flowers",
+    focus: "50% 50%",
+    business: { name: "Sierra Water Gardens", slug: "sierra-water" },
+  },
+  {
+    src: "/membership/hands-scones.jpg",
+    alt: "Glaze being poured over fresh scones",
+    focus: "50% 50%",
+    business: { name: "Little Lupine Bakery", slug: "little-lupine-bakery" },
+  },
 ];
 
 const MEMBER_PERKS = [
@@ -178,13 +193,7 @@ export default async function LocalsMembershipPage() {
         </Section>
 
         <Section>
-          <div className="mb-14 md:mb-20 grid w-full grid-cols-3 overflow-hidden rounded-[20px]">
-            {HERO_PHOTOS.map(({ src, alt, focus }) => (
-              <div key={src} className="relative aspect-[2/3] md:aspect-[4/5] 2xl:aspect-square bg-warm-gray">
-                <Image src={src} alt={alt} fill sizes="33vw" className="object-cover" style={{ objectPosition: focus }} />
-              </div>
-            ))}
-          </div>
+          <PhotoStrip photos={HERO_PHOTOS} />
           <SectionHeading title={COPY.stepsHeading} />
           <Steps steps={STEPS} />
         </Section>

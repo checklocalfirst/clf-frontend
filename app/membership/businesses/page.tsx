@@ -11,6 +11,7 @@ import {
   PageTop,
   PhotoCards,
   PhotoStories,
+  PhotoStrip,
   PlanCard,
   PLANS_ID,
   PRIMARY_BUTTON,
@@ -26,11 +27,11 @@ import { getBusinesses } from "@/lib/directory";
 export const metadata: Metadata = {
   title: "Business Membership",
   description:
-    "Help Reno shoppers find your business. See what a Check Local First listing looks like, what's in the Basic and Premium plans, and sign up.",
+    "Help Reno shoppers find your business. See what's in the Basic and Premium plans, and sign up.",
   alternates: { canonical: "/membership/businesses" },
 };
 
-// The neighbors section leaves out a business once its listing is gone (see currentNeighbors).
+// Once a listing is gone, the neighbors section leaves the business out and the photo strip drops its name and link.
 export const revalidate = 60;
 
 // The story, in the order an owner feels it: that's me, that's why, here's what changes,
@@ -39,12 +40,14 @@ const COPY = {
   heading: "Your Next Regular Doesn't Know You Exist Yet",
   intro: "They're looking for exactly what you do, but you're buried behind pages of Amazon, Walmart and Temu listings.",
   introAnswer: "Let's fix that.",
-  jump: "Choose your plan",
+  jump: "Sign up now",
   problemHeading: "The Billionaires Will Be Fine Without This Sale",
   problem:
     "People buy from them because it's convenient. Nobody told them you're ten minutes away and a whole lot more interesting.",
   problemAnswer: "We will.",
-  benefitsHeading: ["You've Poured Everything Into Your Business.", "People Should Know About It."],
+  // One thought in two headings: the photos sit between them (Tessa, Jan 2027).
+  atWorkHeading: "You've Poured Everything Into Your Business",
+  benefitsHeading: "People Should Know About It",
   neighborsHeading: "You'd Be in Good Company",
   neighbors: "Some of Reno's favorite businesses, already on Check Local First.",
   founderHeading: "From One Shop Owner to Another",
@@ -61,8 +64,6 @@ const COPY = {
 
 const BOOK_A_VISIT_URL = "/visit";
 
-const LISTING_ALT = "The Nest's listing on Check Local First, with its logo, address, buttons to call or visit the website, and a big photo of the shop";
-
 // Headings all start with "Be" and stay on one line on a computer (30 characters at most).
 const BENEFITS: readonly PhotoStory[] = [
   {
@@ -73,7 +74,7 @@ const BENEFITS: readonly PhotoStory[] = [
   },
   {
     heading: "Be There When They Need You",
-    body: "An anniversary that almost got forgotten. A zipper that broke the morning of the wedding. Some things can't wait two days for shipping. You're right around the corner, and now they'll know it.",
+    body: "An anniversary that almost got forgotten. A laptop that quit the night before a big deadline. Some things can't wait two days for shipping. You're right around the corner, and now they'll know it.",
     photo: { src: "/membership/sierra-water-gardens-shop.jpg", alt: "Plants and pots filling the shop at Sierra Water Gardens" },
     business: { name: "Sierra Water Gardens", slug: "sierra-water" },
   },
@@ -88,6 +89,28 @@ const BENEFITS: readonly PhotoStory[] = [
     body: "Nobody ever hugged an online shopping cart. You stayed up late getting your product just right, and you put intention and love into it. Let people see the face and the story behind it.",
     photo: { src: "/membership/happy-mushroom-walker.jpg", alt: "Walker of Happy Mushroom Co. behind their market table", focus: "50% 30%" },
     business: { name: "Happy Mushroom Co.", slug: "happy-mushroom-co-llc" },
+  },
+];
+
+// People giving their work everything, right under "a whole lot more interesting" (Tessa, Jan 2027).
+const AT_WORK = [
+  {
+    src: "/membership/radish-hotel-customers.jpg",
+    alt: "The Radish Hotel's owner smiling with customers at the market table",
+    focus: "50% 60%",
+    business: { name: "The Radish Hotel", slug: "the-radish-hotel" },
+  },
+  {
+    src: "/membership/mane-collective-brows.jpg",
+    alt: "A Mane Collective + Co artist bent over a client, carefully working on their brows",
+    focus: "50% 40%",
+    business: { name: "Mane Collective + Co", slug: "mane-collective--co" },
+  },
+  {
+    src: "/membership/honed-by-jones-market.jpg",
+    alt: "The owner of Honed By Jones smiling beside a sharpening wheel at the market",
+    focus: "50% 45%",
+    business: { name: "Honed By Jones", slug: "honed-by-jones" },
   },
 ];
 
@@ -156,18 +179,13 @@ const QUESTIONS = [
   },
 ];
 
-/**
- * NEIGHBORS whose listing is still public. When the API can't say (it's down, or it's the
- * test API, which has none of them), all of them.
- */
-async function currentNeighbors(): Promise<readonly PhotoCard[]> {
-  const live = new Set((await getBusinesses().catch(() => [])).map((b) => b.slug));
-  const current = NEIGHBORS.filter((n) => live.has(n.slug));
-  return current.length > 0 ? current : NEIGHBORS;
-}
-
 export default async function BusinessMembershipPage() {
-  const neighbors = await currentNeighbors();
+  const live = new Set((await getBusinesses().catch(() => [])).map((b) => b.slug));
+  // When the API can't say (it's down, or it's the test API, which has none of them), all of them.
+  const known = NEIGHBORS.some((n) => live.has(n.slug));
+  const neighbors = known ? NEIGHBORS.filter((n) => live.has(n.slug)) : NEIGHBORS;
+  // These keep their photo either way: a gap would break the row.
+  const atWork = AT_WORK.map((photo) => (known && !live.has(photo.business.slug) ? { ...photo, business: undefined } : photo));
 
   return (
     <>
@@ -183,7 +201,6 @@ export default async function BusinessMembershipPage() {
           }
         >
           <JumpToPlans>{COPY.jump}</JumpToPlans>
-          <ListingPreview />
         </PageTop>
 
         <Section tone="bg-forest">
@@ -194,6 +211,8 @@ export default async function BusinessMembershipPage() {
         </Section>
 
         <Section>
+          <SectionHeading title={COPY.atWorkHeading} />
+          <PhotoStrip photos={atWork} />
           <SectionHeading title={COPY.benefitsHeading} />
           <PhotoStories stories={BENEFITS} />
         </Section>
@@ -289,24 +308,5 @@ export default async function BusinessMembershipPage() {
       </main>
       <Footer />
     </>
-  );
-}
-
-/** A real listing (The Nest's) as it looks on a computer and a phone; just the phone on phones. */
-function ListingPreview() {
-  return (
-    <div className="relative w-full mt-6 md:mt-8">
-      <div className="hidden md:block mb-10 rounded-[14px] overflow-hidden border border-warm-gray shadow-[0_20px_50px_rgba(37,48,34,0.18)]">
-        <div aria-hidden="true" className="flex gap-2 bg-warm-gray px-4 py-3">
-          <span className="size-[10px] rounded-full bg-cream-warm" />
-          <span className="size-[10px] rounded-full bg-cream-warm" />
-          <span className="size-[10px] rounded-full bg-cream-warm" />
-        </div>
-        <Image src="/membership/listing-desktop-2027.jpg" alt={LISTING_ALT} width={2880} height={1740} preload sizes="100vw" className="block w-full h-auto 2xl:aspect-[2/1] 2xl:object-cover 2xl:object-top" />
-      </div>
-      <div className="mx-auto w-[250px] md:absolute md:right-6 2xl:right-12 md:bottom-0 md:w-[210px] 2xl:w-[280px] rounded-[28px] border-[7px] border-forest-dark bg-forest-dark overflow-hidden shadow-[0_16px_36px_rgba(37,48,34,0.3)]">
-        <Image src="/membership/listing-phone-2027.jpg" alt="The same listing on a phone" width={780} height={1600} sizes="280px" className="block w-full h-auto rounded-[20px]" />
-      </div>
-    </div>
   );
 }
