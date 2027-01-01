@@ -2,7 +2,7 @@
 
 import { useEffect, type ReactNode } from "react";
 import Header from "@/components/Header";
-import { CalendarDays, ChartColumn, FolderClosed, House, Images, MessageSquare, NotebookPen, Search, SquareKanban, Store, Users, type LucideIcon } from "lucide-react";
+import { CalendarDays, ChartColumn, FolderClosed, House, MessageCircleQuestion, MessageSquare, NotebookPen, Search, SquareKanban, Store, Users, type LucideIcon } from "lucide-react";
 import { usePathname } from "next/navigation";
 import SidebarNav, { type NavLink } from "@/components/dashboard/SidebarNav";
 import { NeedsAttentionProvider, useAdminNavCounts } from "@/components/admin/NeedsAttentionProvider";
@@ -11,6 +11,7 @@ import { PremiumProvider } from "@/components/admin/PremiumMark";
 import { useAuth } from "@/lib/auth";
 import { SEARCH_WORDS } from "@/components/admin/SearchWordsHeader";
 import { TEAM_HOME } from "@/lib/accountAreas";
+import { Images } from "lucide-react";
 import { LOCAL_FEED_ON } from "@/lib/feed/posts";
 import { getBoardCounts, onBoardChanged } from "@/lib/team/messageBoard";
 import { useApiResource } from "@/lib/useApiResource";
@@ -40,6 +41,7 @@ const LINKS: NavLink[] = [
   ...KEPT,
   link(Store, "Businesses", "/admin/businesses", "Directory"),
   link(Users, "People", "/admin/users", "Directory"),
+  link(MessageCircleQuestion, "Pilot survey", "/admin/pilot-survey", "Directory"),
   link(ChartColumn, "Analytics", "/admin/analytics", "What shoppers do"),
   link(Search, "Search words", SEARCH_WORDS, "What shoppers do"),
 ];
