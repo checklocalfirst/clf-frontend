@@ -196,6 +196,24 @@ export default async function HomePage() {
         </Section>
 
         <Section>
+          <SectionHeading title={COPY.joinHeading}>
+            {COPY.join}
+            <ScriptLine>{COPY.joinAnswer}</ScriptLine>
+          </SectionHeading>
+          <div className="grid overflow-hidden rounded-[20px] md:grid-cols-2">
+            {JOIN.map(({ heading, body, link, href, panel, button }) => (
+              <div key={href} className={`flex flex-col items-center gap-4 p-7 text-center text-cream-warm md:p-8 lg:px-6 lg:py-12 ${panel}`}>
+                <h3 className="font-display font-bold text-[22px] lg:text-[30px] leading-[1.2] tracking-[-0.5px]">{heading}</h3>
+                <p className="font-body whitespace-pre-line text-balance text-[19px] lg:text-[22px] leading-[1.6]">{body}</p>
+                <Link href={href} className={`mt-auto ${LIGHT_BUTTON} ${button}`}>
+                  {link}
+                </Link>
+              </div>
+            ))}
+          </div>
+        </Section>
+
+        <Section>
           <SectionHeading title={COPY.featuredHeading} />
           <div className="grid overflow-hidden rounded-[20px] md:grid-cols-2">
             <Link href={`/businesses/${featured.slug}`} tabIndex={-1} aria-hidden="true" className="relative block aspect-square 2xl:aspect-[4/3] overflow-hidden bg-forest-dark">
@@ -214,24 +232,6 @@ export default async function HomePage() {
                 {COPY.featuredLink}
               </Link>
             </div>
-          </div>
-        </Section>
-
-        <Section>
-          <SectionHeading title={COPY.joinHeading}>
-            {COPY.join}
-            <ScriptLine>{COPY.joinAnswer}</ScriptLine>
-          </SectionHeading>
-          <div className="grid overflow-hidden rounded-[20px] md:grid-cols-2">
-            {JOIN.map(({ heading, body, link, href, panel, button }) => (
-              <div key={href} className={`flex flex-col items-center gap-4 p-7 text-center text-cream-warm md:p-8 lg:px-6 lg:py-12 ${panel}`}>
-                <h3 className="font-display font-bold text-[22px] lg:text-[30px] leading-[1.2] tracking-[-0.5px]">{heading}</h3>
-                <p className="font-body whitespace-pre-line text-balance text-[19px] lg:text-[22px] leading-[1.6]">{body}</p>
-                <Link href={href} className={`mt-auto ${LIGHT_BUTTON} ${button}`}>
-                  {link}
-                </Link>
-              </div>
-            ))}
           </div>
         </Section>
 

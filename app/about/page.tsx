@@ -114,12 +114,14 @@ export default async function AboutPage() {
       <Header />
       <main>
         <PageTop title={COPY.heading} intro={COPY.intro}>
-          <p className="font-body text-[17px] md:text-[18px] leading-[1.5] text-balance text-brown">
-            (Fun fact: you can get a toilet brush at{" "}
-            <Link href="/businesses/the-waste-less-shop" className="underline hover:text-forest-dark">
-              The Waste Less Shop
-            </Link>
-            .)
+          <p className="-mt-4 font-body text-brown">
+            <ScriptLine>
+              Fun fact: you can get a toilet brush at{" "}
+              <Link href="/businesses/the-waste-less-shop" className="underline decoration-1 underline-offset-[6px] hover:text-forest-dark">
+                The Waste Less Shop
+              </Link>
+              .
+            </ScriptLine>
           </p>
           <Link href="/search" className={PRIMARY_BUTTON}>
             {COPY.search}
