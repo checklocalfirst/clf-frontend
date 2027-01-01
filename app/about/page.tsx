@@ -32,7 +32,7 @@ const COPY = {
   intro: "Friends kept texting me to ask where to buy certain products locally. So I built a place to look.",
   search: "Find something local",
   askHeading: "You Don't Have to Quit Amazon",
-  ask: "(You really should, though.) I get it, it's hard. But hard things start with changing one small habit, and then building on it.",
+  ask: "(You really should though.) I get it. It's hard. But hard things start with changing one small habit and then building on it.",
   askAnswer: "So start with this one: Check Local First.",
   storyHeading: "Tessa's Story",
   ownersHeading: "This Is Who Gets Your Money",
@@ -51,13 +51,13 @@ const THE_NEST = { name: "The Nest", slug: "the-nest" };
 const STORY: readonly PhotoStory[] = [
   {
     heading: "We Used to Go See People",
-    body: "I've been in business in this area for over 20 years now. I've seen us go from looking up mom and pop businesses in the phone book, and visiting them in the flesh, to getting cheap crap delivered to our doors.",
+    body: "I've been in business in this area for over 20 years now. I've seen us go from looking up mom and pop businesses in the phone book and visiting them in the flesh to getting cheap crap delivered to our doors.",
     photo: { src: "/about-nest-inside.jpg", alt: "Vintage furniture, lamps and paintings inside The Nest" },
     business: THE_NEST,
   },
   {
     heading: "Queen of Keeping It Local",
-    body: "I never stopped. I don't have an Amazon account, and I've been in a big box store maybe a handful of times in 20 years, only in absolute emergencies. My rule of thumb: if I can't find it locally, I probably don't really need it.",
+    body: "I never stopped. I don't have an Amazon account. I've been in a big box store maybe a handful of times in 20 years and only in absolute emergencies. My rule of thumb: if I can't find it locally, I probably don't really need it.",
     photo: { src: "/thenest.jpg", alt: "Tessa Miller waving in front of The Nest", focus: "50% 38%" },
     business: THE_NEST,
   },
@@ -74,7 +74,7 @@ const STORY: readonly PhotoStory[] = [
   },
   {
     heading: "This Is Me Doing Something",
-    body: "Meanwhile, I kept seeing my fellow business owners go out of business. I'm a single mom and a resilient small business owner, so I'm not going to complain about it. I'm going to do something about it. And I walk my talk: I buy local whenever I can.",
+    body: "Meanwhile I kept seeing my fellow business owners go out of business. I'm a single mom and a resilient small business owner, so I'm not going to complain about it. I'm going to do something about it. And I walk my talk: I buy local whenever I can.",
     photo: { src: "/about-nest-storefront.jpg", alt: "Tessa Miller standing in front of The Nest, hands on hips", focus: "52% 50%" },
     business: THE_NEST,
   },
@@ -90,7 +90,7 @@ const OWNERS: readonly PhotoCard[] = [
 const PERKS = [
   { title: "You'll have it today", body: "No tracking number. No waiting around for a truck. You walk out with it in your hand." },
   { title: "You'll make a friend", body: "The first time, you're a customer. A few visits in, they're asking how your dog is doing." },
-  { title: "You'll feel good about it", body: "Your money went to somebody you've met, in the town you both live in." },
+  { title: "You'll feel good about it", body: "Your money went to somebody you've met in the town you both live in." },
 ];
 
 /** OWNERS whose listing is still public, or all of them when the API can't say. */
