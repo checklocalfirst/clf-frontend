@@ -4,6 +4,7 @@ import SearchBar from "@/components/SearchBar";
 import { Section, SectionHeading } from "@/components/membership/sections";
 import { PREMIUM_PRICE_CENTS } from "@/lib/premium";
 import type { Nearby } from "@/lib/search/nearby";
+import { PAGE_TITLE_CLASS } from "@/lib/pageTitle";
 
 /**
  * The top and the bottom of the search page and the category pages, in the look the About and
@@ -37,12 +38,15 @@ export function BigSearchBox(props: { defaultValue?: string; nearby?: Nearby }) 
  * The page's h1 and the search box, and as little else as possible (Tessa: simple, just start
  * typing). `children` sit close under the box: a typed search's count and location filter.
  */
-export function SearchHero({ title, intro, query, nearby, oneLine = false, children }: { title: string; intro?: string; query?: string; nearby?: Nearby; /** Sizes a title of about 25 characters to fit one line on any phone. */ oneLine?: boolean; children?: ReactNode }) {
+export function SearchHero({ title, intro, query, nearby, children }: { title: string; intro?: string; query?: string; nearby?: Nearby; children?: ReactNode }) {
   return (
-    <section className="bg-cream-warm px-5 md:px-10 lg:page-x pt-10 md:pt-14 pb-9 md:pb-12">
+    <section className="bg-cream-warm px-5 md:px-10 lg:page-x pt-12 md:pt-16 pb-9 md:pb-12">
       <div className="flex flex-col items-center gap-5 md:gap-6 text-center">
-        <h1 className={`max-w-full font-display font-bold ${oneLine ? "text-[min(7.2vw,32px)]" : "text-[32px]"} md:text-[52px] leading-[1.1] tracking-[-1px] text-balance break-words text-brown`}>{title}</h1>
-        {intro && <p className="max-w-[920px] font-body text-[17px] md:text-[21px] leading-[1.5] text-balance text-brown">{intro}</p>}
+        {/* A little past the phone margin, so "What Are You Looking For?" stays on one line. */}
+        <div className="-mx-3 md:mx-0 self-stretch flex justify-center">
+          <h1 className={PAGE_TITLE_CLASS}>{title}</h1>
+        </div>
+        {intro && <p className="max-w-[920px] font-body text-[20px] md:text-[24px] leading-[1.5] text-balance text-brown">{intro}</p>}
         <BigSearchBox defaultValue={query} nearby={nearby} />
         {children}
       </div>
