@@ -52,8 +52,8 @@ const STORIES: readonly PhotoStory[] = [
   },
   {
     heading: "The Neighbor You'll See at the Park",
-    body: "On Tuesday you stopped by their coffee shop and they told you why they roast their beans in such small batches. On Saturday they're two blankets over, waving, and you wave back like you've known each other for years.",
-    photo: { src: "/home/park.jpg", alt: "Neighbors on picnic blankets under the trees at a Reno park", focus: "50% 75%" },
+    body: "On Tuesday you stopped by their coffee shop and they explained to you why they roast their beans in such small batches. On Sunday they're two blankets over at the farmers market, waving, and you wave back like you've known each other for years.",
+    photo: { src: "/home/park.jpg", alt: "Neighbors on picnic blankets under the trees at the farmers market in a Reno park", focus: "50% 75%" },
   },
 ];
 
