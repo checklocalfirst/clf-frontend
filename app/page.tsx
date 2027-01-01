@@ -8,7 +8,7 @@ import SearchIdeas from "@/components/SearchIdeas";
 import NeighborsCarousel from "@/components/NeighborsCarousel";
 import StoredPhoto from "@/components/photos/StoredPhoto";
 import TextWithBreaks from "@/components/TextWithBreaks";
-import { PhotoStories, Section, SectionHeading, type PhotoStory } from "@/components/membership/sections";
+import { Section, SectionHeading, type PhotoStory } from "@/components/membership/sections";
 import { getEnrichedBusinesses } from "@/lib/directory";
 import { FOLLOW_PHOTOS, INSTAGRAM_URL } from "@/lib/site";
 import { placeLine } from "@/lib/listing/address";
@@ -42,18 +42,18 @@ const STORIES: readonly PhotoStory[] = [
   {
     heading: "The Baker Who Made the Bread",
     body: "They were up before the sun baking with the highest quality flour they can find, because they care what you feed your family. You get talking about how a croissant is made, and now you're going home with one of those too.",
-    photo: { src: "/home/baker.jpg", alt: "A baker smiling behind a wooden crate of fresh loaves", focus: "50% 38%" },
+    photo: { src: "/home/baker.jpg", alt: "A baker smiling behind a wooden crate of fresh loaves", focus: "50% 86%" },
   },
   {
     heading: "The Stylist Who Gets Your Hair",
     body: "Before they pick up the scissors, they take the time to find out how you wear it, what you love and what you've been too nervous to try. No haircut horror stories here, just a whole lot of good hair days.",
-    photo: { src: "/membership/offers/caliber.jpg", alt: "A stylist braiding a client's long hair at Caliber", focus: "40% 50%" },
+    photo: { src: "/home/stylist.jpg", alt: "Two stylists working on a client's curly hair at Caliber" },
     business: { name: "Caliber Hair & Makeup Studio", slug: "caliber-hair--makeup-studio" },
   },
   {
     heading: "The Neighbor You'll See at the Park",
     body: "On Tuesday you stopped by their coffee shop and they explained to you why they roast their beans in such small batches. On Sunday they're two blankets over at the farmers market, waving.",
-    photo: { src: "/home/park.jpg", alt: "Neighbors with a baby and a dog on picnic blankets at the farmers market in a Reno park" },
+    photo: { src: "/home/neighbors.jpg", alt: "Two smiling people and their black poodle on a picnic blanket in a Reno park" },
   },
 ];
 
@@ -89,6 +89,36 @@ const FEATURED_FALLBACK = {
 };
 
 export const revalidate = 60;
+
+/** Three tall photos side by side on a computer, so nobody's head or bread gets cut off. */
+function StoryCards() {
+  return (
+    <div className="grid overflow-hidden rounded-[20px] lg:grid-cols-3">
+      {STORIES.map(({ heading, body, photo, business }, i) => {
+        const frame = "relative block overflow-hidden aspect-[4/5] bg-forest-dark";
+        const image = (
+          <Image src={photo.src} alt={photo.alt} fill sizes="(min-width: 1024px) 33vw, (min-width: 768px) 50vw, 100vw" className="object-cover" style={{ objectPosition: photo.focus }} />
+        );
+        return (
+          <div key={heading} className={`grid md:grid-cols-2 lg:grid-cols-1 lg:grid-rows-[auto_1fr] text-cream-warm ${i % 2 === 1 ? "bg-terracotta-ink" : "bg-forest"}`}>
+            {business ? (
+              <Link href={`/businesses/${business.slug}`} className={`group ${frame}`}>
+                {image}
+                <span className="absolute bottom-3 left-3 rounded-full bg-forest-dark/85 px-3 py-1.5 font-body text-[13px] md:text-[14px] group-hover:underline">{business.name}</span>
+              </Link>
+            ) : (
+              <div className={frame}>{image}</div>
+            )}
+            <div className="flex flex-col justify-center gap-4 p-7 md:p-8 lg:justify-start 2xl:p-10">
+              <h3 className="font-display font-bold text-balance text-[18px] lg:text-[20px] xl:text-[22px] 2xl:text-[28px] leading-[1.2] tracking-[-0.5px]">{heading}</h3>
+              <p className="font-body text-pretty text-[17px] 2xl:text-[20px] leading-[1.6]">{body}</p>
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
 
 export default async function HomePage() {
   // One API request: GET /businesses includes each business's main photo and categories.
@@ -154,17 +184,14 @@ export default async function HomePage() {
         {/* What the vote buys: pictures make the point, so the words above can stay short. */}
         <Section tone="bg-cream-muted">
           <SectionHeading title={COPY.storiesHeading} />
-          {/* Taller photos here, so the baker's bread fits. text-pretty keeps a lone last word off its own line. */}
-          <div className="[&_p]:text-pretty [&_:has(>img)]:aspect-[7/6] md:[&_:has(>img)]:aspect-auto md:[&_:has(>img)]:min-h-[480px]">
-            <PhotoStories stories={STORIES} />
-          </div>
+          <StoryCards />
         </Section>
 
         <Section>
           <SectionHeading title={COPY.featuredHeading} />
           <div className="grid overflow-hidden rounded-[20px] md:grid-cols-2">
-            <Link href={`/businesses/${featured.slug}`} tabIndex={-1} aria-hidden="true" className="relative block aspect-square overflow-hidden bg-forest-dark">
-              <StoredPhoto photo={featured.photo} alt="" sizes="(min-width: 768px) 560px, 100vw" />
+            <Link href={`/businesses/${featured.slug}`} tabIndex={-1} aria-hidden="true" className="relative block aspect-square 2xl:aspect-[4/3] overflow-hidden bg-forest-dark">
+              <StoredPhoto photo={featured.photo} alt="" sizes="(min-width: 768px) 50vw, 100vw" />
             </Link>
             <div className="flex flex-col justify-center gap-5 bg-terracotta-ink p-7 md:p-8 lg:p-12 text-cream-warm">
               <div className="flex flex-col gap-2">
@@ -208,7 +235,7 @@ export default async function HomePage() {
           <div className="grid grid-cols-2 overflow-hidden rounded-[20px] md:grid-cols-4">
             {FOLLOW_PHOTOS.map(({ src, position }) => (
               <a key={src} href={INSTAGRAM_URL} target="_blank" rel="noopener noreferrer" tabIndex={-1} aria-hidden="true" className="relative aspect-square bg-warm-gray">
-                <Image src={src} alt="" fill sizes="(min-width: 768px) 280px, 50vw" className="object-cover" style={{ objectPosition: position }} />
+                <Image src={src} alt="" fill sizes="(min-width: 768px) 25vw, 50vw" className="object-cover" style={{ objectPosition: position }} />
               </a>
             ))}
           </div>
