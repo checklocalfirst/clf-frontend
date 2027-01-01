@@ -60,24 +60,23 @@ const STORY: readonly PhotoStory[] = [
   {
     heading: "We Used to Interact in Person",
     body: "I've been in business in this area for over 20 years now. I've seen us go from looking up mom and pop businesses in the phone book and visiting them in the flesh to getting cheap crap delivered to our doors after one thoughtless \"add to cart\" click.",
-    photo: { src: "/about-nest-shelves.jpg", alt: "Shelves of vintage dishes, tins and glassware inside The Nest" },
-    business: THE_NEST,
+    photo: { src: "/about-neighbors-in-the-park.jpg", alt: "Neighbors talking and laughing together on picnic blankets at a market in the park", focus: "50% 0%" },
   },
   {
     heading: "I Never Got on That Bandwagon",
     body: "I don't have an Amazon account and I've been in big box stores maybe a handful of times in the last decade — only in emergencies. My rule of thumb: if I can't find it locally, I probably don't really need it.",
-    photo: { src: "/thenest.jpg", alt: "Tessa Miller waving in front of The Nest", focus: "50% 38%" },
+    photo: { src: "/thenest.jpg", alt: "Tessa Miller waving under The Nest's sign", focus: "50% 42%", tall: true },
     business: THE_NEST,
   },
   {
     heading: "Convenience Is Hard to Quit",
     body: "I can see how it would be easy to get addicted to it. So I made the Reno Nice List to make shopping local for the holidays easier. People loved it. It made me realize that many of us want to support our neighborhoods instead of billionaires. We've just forgotten how to do it.",
-    photo: { src: "/basket.JPG", alt: "A shopper carrying a basket of fresh vegetables", focus: "50% 60%" },
+    photo: { src: "/basket.JPG", alt: "A shopper carrying a basket of fresh vegetables", focus: "50% 34%", tall: true },
   },
   {
     heading: "Then Came the Texts",
     body: "After that, my friends started asking me where to get all sorts of random things. The toilet brush. Non-toxic hand soap. It got me thinking: if you could easily search for what you need and know exactly where to go, you'd be more likely to shop small and local.",
-    photo: { src: "/the-waste-less-shop.jpg", alt: "The Waste Less Shop's wooden sign above a row of glass bottles" },
+    photo: { src: "/about-waste-less-refill-bar.jpg", alt: "Filling a bottle at the refill bar inside The Waste Less Shop" },
     business: { name: "The Waste Less Shop", slug: "the-waste-less-shop" },
   },
   {
