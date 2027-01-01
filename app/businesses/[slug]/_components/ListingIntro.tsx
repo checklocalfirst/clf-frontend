@@ -199,10 +199,10 @@ export default function ListingIntro({
     <>
       {/* Desktop */}
       {beside ? (
-        <div className="hidden md:flex flex-col gap-[10px] bg-[#faf6e9] px-[64px] pt-[48px] pb-[32px]">{name}</div>
+        <div className="hidden md:flex flex-col gap-[10px] bg-[#faf6e9] page-x pt-[48px] pb-[32px]">{name}</div>
       ) : (
         <div
-          className={`hidden md:flex justify-between bg-[#faf6e9] px-[64px] pt-[48px] pb-[32px] ${logo ? "flex-col gap-[24px]" : "items-center min-h-[275px] gap-[32px]"}`}
+          className={`hidden md:flex justify-between bg-[#faf6e9] page-x pt-[48px] pb-[32px] ${logo ? "flex-col gap-[24px]" : "items-center min-h-[275px] gap-[32px]"}`}
         >
           <div className="flex flex-col gap-[10px] min-w-0">
             {name}

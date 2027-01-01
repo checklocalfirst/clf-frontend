@@ -114,6 +114,17 @@
 }
 
 /* ----------------------------------------------------------
+   PAGE EDGES
+   ---------------------------------------------------------- */
+
+/* The left and right edge every public page shares on a computer (header, footer, listing
+   pages and sections): 64px, growing only past a 2048px window so that lines and photos stop
+   at 1920px. Use it at md or lg; phones keep their own smaller padding. */
+@utility page-x {
+  padding-inline: max(4rem, calc((100% - 120rem) / 2));
+}
+
+/* ----------------------------------------------------------
    ANIMATIONS
    ---------------------------------------------------------- */
 

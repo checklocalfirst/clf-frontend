@@ -24,6 +24,8 @@ The website never talks to the database. Everything goes through the API, except
 - It follows who is signed in, not the token: a session refresh (hourly, or from another tab) changes the token and must not refetch, or every dashboard would flash a spinner and lose what the person was doing.
 - `loading` is also true during a refetch while `data` still holds the last answer. Show a full-page spinner only for `loading && !data`, as `BusinessProvider` and `AdminBusinessProvider` do, so uploads, unsaved text and dialogs survive a refetch.
 
+**Page edges.** On a computer, the header, footer, listing pages and every public section share one left and right edge: the `page-x` utility in `app/globals.css` (64px, and nothing wider than 1920px). Build new sections with `Section` (`components/membership/sections.tsx`) or `lg:page-x`; don't add a `max-w` wrapper of your own. Reading and form pages (terms, privacy, who belongs, sign-up, log-in) stay narrow on purpose.
+
 **The admin area's look.** `/admin` is a workspace, so it uses IBM Plex Sans, bigger text and sentence case instead of the site's typewriter fonts and capitals. Pages there are written with the usual classes; `app/admin/admin.css` is the one place that maps them (inside `.admin-look`), so components shared with the owners' dashboard suit both. The menu, its groups and which link is current are in `components/dashboard/AdminShell.tsx`.
 
 **Sign-up's look.** `/signup?type=business` and the listing wizard (`/dashboard/listing/*`) use the same plain font and larger text as admin, mapped in `components/listing/signup-look.css` (inside `.signup-look`, set by the sign-up page and `DashboardShell`).

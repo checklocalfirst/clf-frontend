@@ -373,7 +373,7 @@ export function GallerySlot({ editing, examples = false, lead }: { editing: Phot
   const disabled = !editing.canAdd(GALLERY_SPOT);
   const { dragging, dropProps } = usePhotoDrop({ disabled, onFiles: addFiles, onPhoto: (id) => editing.moveInGallery(id, 0) });
   return (
-    <div className="bg-[#faf6e9] px-[16px] pb-[32px] pt-[8px] md:px-[64px] md:pb-[48px] md:pt-[16px]" role="group" aria-label="Gallery" tabIndex={-1} data-spot="gallery">
+    <div className="bg-[#faf6e9] px-[16px] pb-[32px] pt-[8px] md:page-x md:pb-[48px] md:pt-[16px]" role="group" aria-label="Gallery" tabIndex={-1} data-spot="gallery">
       <SortablePhotoGrid
         items={live}
         label="Gallery, in listing order"

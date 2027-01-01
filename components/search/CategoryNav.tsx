@@ -66,9 +66,9 @@ export default function CategoryNav({ tiles }: { tiles: CategoryTile[] }) {
   const overflows = canScrollLeft || canScrollRight;
 
   return (
-    <div className="bg-forest px-5 md:px-10">
+    <div className="bg-forest px-5 md:px-10 lg:page-x">
       {/* Desktop */}
-      <nav {...desktop.areaProps} aria-labelledby={headingId} className="hidden md:block mx-auto w-full max-w-[1240px] py-12">
+      <nav {...desktop.areaProps} aria-labelledby={headingId} className="hidden md:block py-12">
         <p id={headingId} className="mb-8 text-center font-display font-bold text-[32px] leading-[1.15] tracking-[-0.5px] text-cream-warm">
           {HEADING}
         </p>

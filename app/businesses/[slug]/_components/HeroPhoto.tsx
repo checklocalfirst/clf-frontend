@@ -91,7 +91,7 @@ function PilotBadge({ shape }: { shape: HeroShape }) {
 /** Where the hero goes, for a listing with no approved photo yet. */
 function NoPhoto({ listing }: { listing: PhotoReviewFlag }) {
   return (
-    <div className="px-[16px] md:px-[64px] pt-[24px]">
+    <div className="px-[16px] md:page-x pt-[24px]">
       <div className="relative h-[240px] md:h-[320px] rounded-[12px] overflow-hidden">
         <ListingPhotoPlaceholder listing={listing} size="hero" />
       </div>

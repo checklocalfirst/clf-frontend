@@ -7,8 +7,8 @@ export default function SearchLoading() {
   return (
     <>
       <Header />
-      <main className="bg-cream-warm px-5 md:px-10 pt-10 md:pt-16 pb-14 md:pb-20">
-        <div className="mx-auto flex w-full max-w-[1120px] flex-col items-center">
+      <main className="bg-cream-warm px-5 md:px-10 lg:page-x pt-10 md:pt-16 pb-14 md:pb-20">
+        <div className="flex flex-col items-center">
           <div className="h-9 w-3/4 max-w-[640px] animate-pulse rounded bg-border md:h-14" />
           <div className="mt-8 w-full max-w-[720px]">
             <SearchBar className="w-full" />

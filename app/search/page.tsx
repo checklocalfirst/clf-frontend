@@ -303,7 +303,7 @@ async function renderStart() {
         {cards.length > 0 && (
           <Section>
             <SectionHeading title={COPY.newestHeading} />
-            <ResultsBlock cards={cards} firstIsMain />
+            <ResultsBlock oneRow cards={cards} firstIsMain />
             {total > cards.length && (
               <p className="pt-12 md:pt-16 text-center">
                 <Link href={searchHref({ all: true })} className={SECONDARY_BUTTON}>

@@ -46,7 +46,7 @@ export default function TimelineSection({
 
   return (
     <>
-      <div className="hidden md:flex flex-col gap-[36px] bg-[#423926] px-[80px] py-[96px]">
+      <div className="hidden md:flex flex-col gap-[36px] bg-[#423926] page-x py-[96px]">
         <h2 className="font-display font-bold text-[64px] text-[#faf6e9] tracking-[0.64px] leading-none">{HEADING}</h2>
 
         {/* Grid rows (photo / dot / text) keep every dot at the same height whichever entries

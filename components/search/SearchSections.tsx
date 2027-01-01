@@ -58,8 +58,8 @@ const BIG_BOX = `w-full max-w-[900px] h-[58px]! rounded-full! md:h-[80px]!
  */
 export function SearchHero({ title, intro, query, nearby, oneLine = false, children }: { title: string; intro?: string; query?: string; nearby?: Nearby; /** Sizes a title of about 25 characters to fit one line on any phone. */ oneLine?: boolean; children?: ReactNode }) {
   return (
-    <section className="bg-cream-warm px-5 md:px-10 pt-10 md:pt-14 pb-9 md:pb-12">
-      <div className="mx-auto w-full max-w-[1120px] flex flex-col items-center gap-5 md:gap-6 text-center">
+    <section className="bg-cream-warm px-5 md:px-10 lg:page-x pt-10 md:pt-14 pb-9 md:pb-12">
+      <div className="flex flex-col items-center gap-5 md:gap-6 text-center">
         <h1 className={`max-w-full font-display font-bold ${oneLine ? "text-[min(7.2vw,32px)]" : "text-[32px]"} md:text-[52px] leading-[1.1] tracking-[-1px] text-balance break-words text-brown`}>{title}</h1>
         {intro && <p className="max-w-[920px] font-body text-[17px] md:text-[21px] leading-[1.5] text-balance text-brown">{intro}</p>}
         <SearchBar defaultValue={query} nearby={nearby} className={BIG_BOX} placeholder={PLACEHOLDER.long} shortPlaceholder={PLACEHOLDER.short} />

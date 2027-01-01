@@ -47,7 +47,7 @@ export default function OwnerSection({
   if (!photoUrl && !photoSlot) {
     return (
       <>
-        <div className="hidden md:block bg-[#9ca889] py-[67px] px-[64px]">
+        <div className="hidden md:block bg-[#9ca889] py-[67px] page-x">
           <h2 className="font-display font-bold text-[64px] text-[#253022] tracking-[0.64px] leading-none">{HEADING}</h2>
           <p className="font-body text-[20px] text-[#253022] leading-[1.6] mt-[40px] max-w-[880px]">{bioText}</p>
         </div>
@@ -63,7 +63,7 @@ export default function OwnerSection({
     <>
       {/* Text on the left, the portrait large on the right (Tessa, Dec 2026). A long bio
           just makes the text column taller: the photo stays beside it, centered. */}
-      <div className="hidden md:grid grid-cols-2 items-center gap-[72px] bg-[#9ca889] px-[64px] py-[67px]">
+      <div className="hidden md:grid grid-cols-2 items-center gap-[72px] bg-[#9ca889] page-x py-[67px]">
         <div className="min-w-0">
           <h2 className="font-display font-bold text-[64px] text-[#253022] tracking-[0.64px] leading-none">{HEADING}</h2>
           {note}
