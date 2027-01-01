@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useId, useState } from "react";
 import { apiFetch, ApiError } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
+import { CONDITIONS_HREF } from "@/lib/conditions";
 import { footerBusinessLinks } from "@/lib/join-now";
 import { INSTAGRAM_URL } from "@/lib/site";
 
@@ -17,6 +18,7 @@ const EXPLORE = [
 ];
 
 const OTHER = [
+  { label: "Who Belongs Here", href: CONDITIONS_HREF },
   { label: "Privacy Policy", href: "/privacy" },
   { label: "Terms of Service", href: "/terms" },
 ];
