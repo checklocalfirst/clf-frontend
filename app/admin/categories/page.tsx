@@ -56,7 +56,7 @@ export default function AdminCategoriesPage() {
   function handleDelete(c: Category) {
     confirm.ask({
       title: "Delete this category?",
-      body: `"${c.name}" will be removed. This fails if any service is still assigned to it.`,
+      body: `"${c.name}" will be removed. This fails if any keyword is still assigned to it.`,
       confirmLabel: "Delete",
       onConfirm: async () => {
         if (!token) return;

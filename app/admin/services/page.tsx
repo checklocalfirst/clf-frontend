@@ -13,6 +13,7 @@ import { useConfirm } from "@/components/dashboard/ConfirmDialog";
 import { useToast } from "@/components/dashboard/ToastProvider";
 import { ApiError } from "@/lib/api";
 import PremiumMark from "@/components/admin/PremiumMark";
+import { MORE_WORDS_HINT, MORE_WORDS_LABEL } from "@/lib/admin/services";
 
 export default function AdminServicesPage() {
   const token = useToken();
@@ -45,11 +46,11 @@ export default function AdminServicesPage() {
     setSaving(true);
     try {
       await updateAdminService(token, editingId, form);
-      toast.success("Service updated.");
+      toast.success("Keyword updated.");
       setEditingId(null);
       refetch();
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "Couldn't update service.");
+      toast.error(err instanceof ApiError ? err.message : "Couldn't update keyword.");
     } finally {
       setSaving(false);
     }
@@ -57,20 +58,20 @@ export default function AdminServicesPage() {
 
   function handleDelete(s: ServiceWithBusiness) {
     confirm.ask({
-      title: "Delete this service?",
+      title: "Delete this keyword?",
       body: `"${s.name}" from ${s.businesses.name} will be removed permanently.`,
       confirmLabel: "Delete",
       onConfirm: async () => {
         if (!token) return;
         await deleteAdminService(token, s.id);
-        toast.success("Service deleted.");
+        toast.success("Keyword deleted.");
         refetch();
       },
     });
   }
 
   const columns: Column<ServiceWithBusiness>[] = [
-    { key: "name", header: "Offering", render: (s) => s.name },
+    { key: "name", header: "Keyword", render: (s) => s.name },
     { key: "business", header: "Business", render: (s) => <>{s.businesses.name}<PremiumMark slug={s.businesses.slug} /></> },
     {
       key: "category",
@@ -107,7 +108,7 @@ export default function AdminServicesPage() {
         <Link href="/admin/businesses" className="font-body text-[13px] text-[#b7a78c] hover:text-[#423926] transition-colors w-fit">
           ← Back to Businesses
         </Link>
-        <h2 className="font-display font-bold text-[24px] text-[#423926]">All services</h2>
+        <h2 className="font-display font-bold text-[24px] text-[#423926]">All keywords</h2>
       </div>
 
       {editingId !== null && (
@@ -116,13 +117,14 @@ export default function AdminServicesPage() {
           className="flex flex-col gap-4 bg-white border border-[#dbe0d9] rounded-[16px] p-6 max-w-[480px]"
         >
           <FormField
-            label="Offering"
+            label="Keyword"
             id="edit_service_name"
             value={form.name}
             onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
           />
           <FormField
-            label="Keywords"
+            label={MORE_WORDS_LABEL}
+            hint={MORE_WORDS_HINT}
             id="edit_service_description"
             as="textarea"
             value={form.description}
@@ -160,12 +162,12 @@ export default function AdminServicesPage() {
         </form>
       )}
 
-      {loading && <p className="font-body text-[14px] text-[#596155]">Loading services…</p>}
+      {loading && <p className="font-body text-[14px] text-[#596155]">Loading keywords…</p>}
       {error && <p className="font-body text-[14px] text-red-600">{error}</p>}
 
       {data && (
         <>
-          <DataTable columns={columns} rows={data.data} rowKey={(s) => s.id} emptyMessage="No services yet." />
+          <DataTable columns={columns} rows={data.data} rowKey={(s) => s.id} emptyMessage="No keywords yet." />
           <Pager page={data.pagination.page} totalPages={data.pagination.totalPages} onPageChange={setPage} />
         </>
       )}

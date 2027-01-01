@@ -119,7 +119,7 @@ const SCREENS: Record<StepKey, { title: string; subtitle?: string; signUp?: stri
   keywords: {
     title: "Keywords",
     subtitle:
-      "We'll set up your keywords so customers can find you when they search for what you sell or offer. If there are words you know you want, add them here. You can add, remove or edit them anytime from your dashboard.",
+      "These are the words shoppers type in our search to find you. Tell us the ones you know you want to show up for, and leave the rest to us.",
     Screen: KeywordsStep,
   },
   timeline: {
