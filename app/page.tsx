@@ -41,7 +41,7 @@ const COPY = {
 // Real owners: say only what's true of them. The tea-slinger line is Tessa's.
 const STORIES: readonly PhotoStory[] = [
   {
-    heading: "The Lovable, Filthy\u2011Mouthed Tea\u2011Slinger",
+    heading: "The Lovable, Potty\u2011Mouthed\nTea\u2011Slinger",
     body: "Jamah creates blends of the highest quality, with names we can't repeat here. If laughter is the best medicine, this tea comes with a full dose.",
     photo: { src: "/owners/modestmix-jamah.jpg", alt: "Jamah, the owner of ModestMix Teas, smiling with a jar of iced tea in front of a brick wall", focus: "50% 20%" },
     business: { name: "ModestMix Teas", slug: "modestmix-teas" },
@@ -114,7 +114,7 @@ function StoryCards() {
               <div className={frame}>{image}</div>
             )}
             <div className="flex flex-col justify-center gap-4 p-7 md:p-8 lg:justify-start 2xl:p-10">
-              <h3 className="font-display font-bold text-balance text-[22px] xl:text-[24px] 2xl:text-[30px] leading-[1.2] tracking-[-0.5px]">{heading}</h3>
+              <h3 className="whitespace-pre-line font-display font-bold text-balance text-[22px] xl:text-[24px] 2xl:text-[30px] leading-[1.2] tracking-[-0.5px]">{heading}</h3>
               <p className="font-body text-pretty text-[19px] xl:text-[20px] 2xl:text-[24px] leading-[1.6]">{body}</p>
             </div>
           </div>
