@@ -66,7 +66,7 @@ const STORY: readonly PhotoStory[] = [
   },
   {
     heading: "Convenience Is Hard to Quit",
-    body: "I know how easy it is to get addicted to it. So I made the Reno Nice List to make shopping local for the holidays easier. People loved it. It made me realize that many of us want to support our neighborhoods instead of billionaires. We've just forgotten how to do it.",
+    body: "I can see how it would be easy to get addicted to it. So I made the Reno Nice List to make shopping local for the holidays easier. People loved it. It made me realize that many of us want to support our neighborhoods instead of billionaires. We've just forgotten how to do it.",
     photo: { src: "/basket.JPG", alt: "A shopper carrying a basket of fresh vegetables", focus: "50% 60%" },
   },
   {
