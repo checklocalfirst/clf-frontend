@@ -42,7 +42,7 @@ const STORIES: readonly PhotoStory[] = [
   {
     heading: "The Baker Who Made the Bread",
     body: "They were up before the sun baking with the highest quality flour they can find, because they care what you feed your family. You get talking about how a croissant is made, and now you're going home with one of those too.",
-    photo: { src: "/home/baker.jpg", alt: "A baker smiling behind a wooden crate of fresh loaves", focus: "50% 24%" },
+    photo: { src: "/home/baker.jpg", alt: "A baker smiling behind a wooden crate of fresh loaves", focus: "50% 38%" },
   },
   {
     heading: "The Stylist Who Gets Your Hair",
@@ -53,7 +53,7 @@ const STORIES: readonly PhotoStory[] = [
   {
     heading: "The Neighbor You'll See at the Park",
     body: "On Tuesday you stopped by their coffee shop and they explained to you why they roast their beans in such small batches. On Sunday they're two blankets over at the farmers market, waving.",
-    photo: { src: "/home/park.jpg", alt: "Neighbors on picnic blankets under the trees at the farmers market in a Reno park", focus: "50% 75%" },
+    photo: { src: "/home/park.jpg", alt: "Neighbors with a baby and a dog on picnic blankets at the farmers market in a Reno park" },
   },
 ];
 
@@ -154,8 +154,10 @@ export default async function HomePage() {
         {/* What the vote buys: pictures make the point, so the words above can stay short. */}
         <Section tone="bg-cream-muted">
           <SectionHeading title={COPY.storiesHeading} />
-          {/* text-pretty keeps a lone last word off its own line. */}
-          <div className="[&_p]:text-pretty"><PhotoStories stories={STORIES} /></div>
+          {/* Taller photos here, so the baker's bread fits. text-pretty keeps a lone last word off its own line. */}
+          <div className="[&_p]:text-pretty [&_:has(>img)]:aspect-[7/6] md:[&_:has(>img)]:aspect-auto md:[&_:has(>img)]:min-h-[480px]">
+            <PhotoStories stories={STORIES} />
+          </div>
         </Section>
 
         <Section>
