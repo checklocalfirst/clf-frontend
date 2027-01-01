@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
+import { PAGE_TITLE_CLASS } from "@/lib/pageTitle";
 
 export const metadata: Metadata = {
   title: "Privacy Policy",
@@ -191,7 +192,7 @@ export default function PrivacyPolicyPage() {
       <main className="bg-cream-warm">
         <div className="max-w-[900px] mx-auto px-5 md:px-10 py-12 md:py-16 flex flex-col gap-10">
           <div className="flex flex-col gap-3">
-            <h1 className="font-display font-bold text-[34px] md:text-[52px] leading-[1.1] tracking-[-1px] text-brown">
+            <h1 className={PAGE_TITLE_CLASS}>
               {PAGE_TITLE}
             </h1>
             <p className="font-body text-[16px] text-tan-ink">{LAST_UPDATED}</p>

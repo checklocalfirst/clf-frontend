@@ -298,7 +298,7 @@ async function renderStart() {
     <>
       <Header />
       <main>
-        <SearchHero oneLine title={COPY.heading} />
+        <SearchHero title={COPY.heading} />
         <CategoryNav tiles={categoryTiles(categories, null)} />
         {cards.length > 0 && (
           <Section>
