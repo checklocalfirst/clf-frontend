@@ -224,14 +224,15 @@ export default async function BusinessMembershipPage() {
 
         <Section>
           <div className="grid md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-8 md:gap-14">
-            <div className="relative aspect-square md:aspect-auto 2xl:min-h-[640px] rounded-[12px] overflow-hidden">
+            {/* This shape keeps the whole sign and both feet in view (Tessa, Jan 2027). */}
+            <div className="relative w-full aspect-[5/6] self-center rounded-[12px] overflow-hidden">
               <Image
                 src="/membership/tessa-white-dress.jpg"
                 alt="Tessa Miller in a long white dress in front of The Nest"
                 fill
                 sizes="(min-width: 768px) 40vw, 100vw"
                 className="object-cover"
-                style={{ objectPosition: "50% 45%" }}
+                style={{ objectPosition: "50% 47%" }}
               />
             </div>
             <div className="flex flex-col justify-center gap-5 md:py-4">
