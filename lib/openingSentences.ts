@@ -16,5 +16,5 @@ export function openingSentences(text: string, count: number): string[] {
     if (current) sentences.push(current);
     current = "";
   }
-  return sentences.slice(0, count);
+  return sentences.filter(Boolean).slice(0, count);
 }
