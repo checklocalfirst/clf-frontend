@@ -115,6 +115,7 @@ const EMAIL_LABELS: Record<string, string> = {
   welcome_no_charge: "Welcome email",
   finish_signup: "Reminder: finish signing up",
   finish_listing: "Reminder: finish your listing",
+  pilot_survey: "Feedback survey",
   listing_incomplete: "Reminder: finish your listing",
   sign_in_link: "Sign-in link",
   listing_submitted: "Listing received",
