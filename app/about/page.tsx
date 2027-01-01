@@ -34,8 +34,8 @@ const COPY = {
   search: "Find something local",
   askHeading: "You Don't Have to Quit Amazon",
   // \u00a0 keeps words together, so phones break these lines between thoughts.
-  ask: "(You\u00a0really\u00a0should\u00a0though.) I get it. It's hard.",
-  askTurn: "But hard things get easier when you change one small habit at a time.",
+  ask: "You\u00a0really\u00a0should\u00a0though. But I get it. It's\u00a0hard.",
+  askTurn: "Hard things get easier when you change one small habit at a time.",
   askAnswer: "So start with this\u00a0one: Check\u00a0Local\u00a0First.",
   storyHeading: "Tessa's Story",
   cheapHeading: "Cheap Crap Is Expensive",
