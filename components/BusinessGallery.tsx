@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useRef } from "react";
 import StoredPhoto from "@/components/photos/StoredPhoto";
 import type { CardPhoto } from "@/lib/directory";
 import { squareCoverSizes } from "@/lib/photos/coverSizes";
+import { useAutoscroll } from "@/lib/useAutoscroll";
 import { usePrefersReducedMotion } from "@/lib/useMediaQuery";
 
 interface GalleryPhoto extends CardPhoto {
@@ -32,10 +33,6 @@ function ArrowButton({ direction, onClick }: { direction: "left" | "right"; onCl
 // 1-2 photos lay out full-size side by side (no point scrolling what already fits);
 // 3+ switches to a fixed-tile horizontal scroller with arrow controls and autoscroll.
 const SCROLL_THRESHOLD = 3;
-
-const AUTOSCROLL_PX_PER_TICK = 1;
-const AUTOSCROLL_INTERVAL_MS = 30;
-const AUTOSCROLL_RESUME_DELAY_MS = 2500;
 
 // One layout for every screen size (md: is the desktop breakpoint), so each photo is in
 // the page once. `width` must match the tile widths, or phones download desktop files;
@@ -73,47 +70,11 @@ export default function BusinessGallery({
   phoneLead?: GalleryPhoto | null;
 }) {
   const scrollerRef = useRef<HTMLDivElement>(null);
-  // Autoscroll stops while the pointer is over the photos, while keyboard focus is on the
-  // gallery's controls, for a moment after a tap or arrow click, and always for visitors
-  // whose device asks for less motion.
-  const [hovering, setHovering] = useState(false);
-  const [focused, setFocused] = useState(false);
-  const [interacting, setInteracting] = useState(false);
   const reducedMotion = usePrefersReducedMotion();
-  const paused = hovering || focused || interacting || reducedMotion;
-  const resumeTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-
   const scrollable = photos.length >= SCROLL_THRESHOLD;
+  const { pauseThenResume, rowProps, areaProps } = useAutoscroll(scrollerRef, scrollable);
   // With only the phone lead photo (no gallery), phones show it alone.
   const tile = scrollable ? TILE.scroller : photos.length <= 1 ? TILE.single : TILE.pair;
-
-  // Creeps the scroller rightward and loops back to the start — only kicks in once there
-  // are enough photos that scrolling is actually possible.
-  useEffect(() => {
-    if (!scrollable || paused) return;
-    const interval = setInterval(() => {
-      const el = scrollerRef.current;
-      if (!el) return;
-      const maxScroll = el.scrollWidth - el.clientWidth;
-      if (maxScroll <= 0) return;
-      el.scrollLeft = el.scrollLeft >= maxScroll - 1 ? 0 : el.scrollLeft + AUTOSCROLL_PX_PER_TICK;
-    }, AUTOSCROLL_INTERVAL_MS);
-    return () => clearInterval(interval);
-  }, [scrollable, paused]);
-
-  useEffect(() => {
-    return () => {
-      if (resumeTimeoutRef.current) clearTimeout(resumeTimeoutRef.current);
-    };
-  }, []);
-
-  // Manual interaction (arrow click, touch drag) pauses autoscroll briefly
-  // instead of fighting the user's own scroll.
-  function pauseThenResume() {
-    setInteracting(true);
-    if (resumeTimeoutRef.current) clearTimeout(resumeTimeoutRef.current);
-    resumeTimeoutRef.current = setTimeout(() => setInteracting(false), AUTOSCROLL_RESUME_DELAY_MS);
-  }
 
   if (photos.length === 0 && !phoneLead) return null;
   const tiles = phoneLead ? [{ photo: phoneLead, phoneOnly: true }, ...photos.map((photo) => ({ photo, phoneOnly: false }))] : photos.map((photo) => ({ photo, phoneOnly: false }));
@@ -132,10 +93,7 @@ export default function BusinessGallery({
   return (
     <div
       className={`bg-[#faf6e9] px-[16px] md:px-[64px] pt-[8px] md:pt-[16px] pb-[32px] md:pb-[48px] ${photos.length === 0 ? "md:hidden" : ""}`}
-      onFocus={() => setFocused(true)}
-      onBlur={(e) => {
-        if (!(e.relatedTarget instanceof Node && e.currentTarget.contains(e.relatedTarget))) setFocused(false);
-      }}
+      {...areaProps}
     >
       {scrollable && (
         <div
@@ -147,9 +105,7 @@ export default function BusinessGallery({
       )}
       <div
         ref={scrollerRef}
-        onMouseEnter={() => scrollable && setHovering(true)}
-        onMouseLeave={() => scrollable && setHovering(false)}
-        onTouchStart={() => scrollable && pauseThenResume()}
+        {...rowProps}
         className={
           scrollable
             ? "flex gap-3 md:gap-6 overflow-x-auto pb-1 md:pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"

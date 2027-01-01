@@ -30,7 +30,7 @@ beforeEach(() => {
     "/users/me": { first_name: "Tessa" },
     "/admin/needs-attention": { incomplete: [], never_signed_in: [], ready_for_review: [], photos_pending: 0, reviews_pending: 0 },
     "/team/updates/counts": { to_read: 0, drafts: 0 },
-    "/team/updates": { to_read: [], earlier: [], last_checked_in: null, drafts: [], people: [] },
+    "/team/updates": { to_read: [], earlier: [], finished: [], last_checked_in: null, drafts: [], people: [] },
     "/team/todos": { locked: false, open_count: 0, mine: [], others: [] },
     "/team/appointments": { visits: [] },
     "/admin/stats": STATS,
@@ -81,7 +81,7 @@ describe("HomeView", () => {
   it("never asks for admin numbers for a team account", async () => {
     mocks.type = "team";
     render(<HomeView />);
-    expect(await screen.findByText("Messages and updates")).toBeTruthy();
+    expect(await screen.findByText("Team message board")).toBeTruthy();
     expect(screen.queryByText("At a glance")).toBeNull();
     expect(mocks.apiFetch.mock.calls.filter(([path]) => String(path).startsWith("/admin"))).toEqual([]);
   });

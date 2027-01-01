@@ -38,16 +38,27 @@ export interface BoardDraft {
   created_at: string;
 }
 
+export interface BoardPerson {
+  user_id: string;
+  name: string;
+  to_read: number;
+  last_checked_in: string | null;
+  /** False: an admin said they haven't started, so no message waits for them. Null for admins. */
+  started: boolean | null;
+}
+
 export interface MessageBoard {
   /** Oldest first. */
   to_read: BoardUpdate[];
-  /** Ticked, or your own. Newest first. */
+  /** Ticked, or your own, but somebody else still has to read it. Newest first. */
   earlier: BoardUpdate[];
+  /** Read by everyone, so off the board. Newest first. */
+  finished: BoardUpdate[];
   last_checked_in: string | null;
   /** Write-ups waiting for an OK. Empty for team accounts. */
   drafts: BoardDraft[];
   /** How far along everyone else is. Empty for team accounts. */
-  people: { name: string; to_read: number; last_checked_in: string | null }[];
+  people: BoardPerson[];
 }
 
 export interface Todo {
@@ -97,6 +108,9 @@ export const untickMessage = (token: string, id: number) => send("DELETE", `/upd
 
 export const addReply = (token: string, id: number, body: string) => send("POST", `/updates/${id}/replies`, token, { body });
 export const removeReply = (token: string, id: number, replyId: number) => send("DELETE", `/updates/${id}/replies/${replyId}`, token);
+
+/** Until someone has started, messages drop off the board without waiting for them. */
+export const setStarted = (token: string, userId: string, started: boolean) => send("PUT", `/members/${userId}/started`, token, { started });
 
 /** No `assigned_to`: your own list. */
 export const addTodo = (token: string, todo: { title: string; due_date?: string; assigned_to?: string }) => send("POST", "/todos", token, todo);
