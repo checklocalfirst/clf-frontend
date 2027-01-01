@@ -54,7 +54,7 @@ const THE_NEST = { name: "The Nest", slug: "the-nest" };
 const STORY: readonly PhotoStory[] = [
   {
     heading: "We Used to Interact in Person",
-    body: "I've been in business in this area for over 20 years now. I've seen us go from looking up mom and pop businesses in the phone book and visiting them in the flesh to getting cheap crap delivered to our doors after one thoughtless click of \"add to cart.\"",
+    body: "I've been in business in this area for over 20 years now. I've seen us go from looking up mom and pop businesses in the phone book and visiting them in the flesh to getting cheap crap delivered to our doors after one thoughtless \"add to cart\" click.",
     photo: { src: "/about-nest-inside.jpg", alt: "Vintage furniture, lamps and paintings inside The Nest" },
     business: THE_NEST,
   },
