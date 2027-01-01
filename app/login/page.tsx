@@ -11,6 +11,7 @@ import { ApiError } from "@/lib/api";
 import { memberSignupHref } from "@/lib/join-now";
 import { normalizeEmail } from "@/lib/normalize";
 import { safeNextPath } from "@/lib/safeRedirect";
+import { ScriptText } from "@/components/ScriptLine";
 import { satisfy } from "@/lib/scriptFont";
 import { useFormSubmit } from "@/lib/useFormSubmit";
 
@@ -103,7 +104,7 @@ export default function LoginPage() {
       <div className="flex flex-col items-center gap-2 text-center">
         <h1 className={authHeadingCls}>{COPY.heading}</h1>
         {/* One line on a phone, and smaller than the heading, so "Log In" stays the biggest thing here (Tessa). */}
-        <p className={`${satisfy.className} whitespace-nowrap text-[min(5.6vw,28px)] leading-[1.3] text-forest`}>{COPY.subheading}</p>
+        <p className={`${satisfy.className} whitespace-nowrap text-[min(5.6vw,28px)] leading-[1.3] text-forest`}><ScriptText>{COPY.subheading}</ScriptText></p>
       </div>
 
       {justRegistered && (
