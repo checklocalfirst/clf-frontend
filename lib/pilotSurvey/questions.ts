@@ -48,7 +48,7 @@ export const PARTS: { title: string; questions: Question[] }[] = [
       {
         id: "block",
         kind: "several",
-        label: "No worries at all, this is really helpful to know! What got in the way?",
+        label: "No worries at all! This is really helpful to know. What got in the way?",
         help: "Tap any that fit.",
         twoColumns: true,
         when: notIn,
@@ -56,7 +56,7 @@ export const PARTS: { title: string; questions: Question[] }[] = [
           "I didn't know I had one",
           "I couldn't find where to sign in",
           "I had trouble with my password or login",
-          "I got in, but didn't know what to do next",
+          "I got in but didn't know what to do next",
           "I haven't had time",
           "I didn't have a reason to",
           SOMETHING_ELSE,
@@ -166,7 +166,7 @@ export const PARTS: { title: string; questions: Question[] }[] = [
         id: "price",
         kind: "price",
         label: "If you got to pick a fair price for Premium, what would it be?",
-        help: "For context, I'm not a billionaire with a big team. I own a shop, and this is my second job. I stay up late building it after my kid has gone to bed. So knowing that, what is it honestly worth to you?",
+        help: "For context, I'm not a billionaire with a big team. I own a shop and this is my second job. I stay up late building it after my kid has gone to bed. So knowing that, what is it honestly worth to you?",
       },
       {
         id: "pay",
