@@ -4,8 +4,10 @@ import Link from "next/link";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import SearchBar from "@/components/SearchBar";
+import { Section, SectionHeading } from "@/components/membership/sections";
 import CategoryNav from "@/components/search/CategoryNav";
 import NearbyControls from "@/components/search/NearbyControls";
+import { BusinessInvite, SearchHero } from "@/components/search/SearchSections";
 import PageLinks from "@/components/search/PageLinks";
 import ResultsBlock, { businessCard, UNCATEGORIZED_LABEL, type ResultCard } from "@/components/search/ResultsBlock";
 import type { Pagination } from "@/lib/api";
@@ -30,6 +32,8 @@ export const metadata: Metadata = {
 };
 
 const COPY = {
+  heading: "Somebody Around Here Has It",
+  intro: "Type in what you need and meet the neighbor who sells it, makes it or fixes it.",
   nearYouHeading: "Businesses Near You",
   nearAreaHeading: (area: string) => `Businesses Near ${area}`,
   nearbyNote: (miles: number, place: string) =>
@@ -37,13 +41,14 @@ const COPY = {
   yourLocation: "you",
   searchEverywhere: "Search everywhere instead",
   allBusinessesHeading: "All Businesses",
-  relatedResultsLabel: "Related results",
+  allCount: (n: number) => `${n} local ${n === 1 ? "business" : "businesses"}`,
+  relatedResultsLabel: "Related Results",
   didYouMeanPrefix: "Did you mean",
-  noMatchesHeading: (query: string) => `No matches for \u201c${query}\u201d`,
-  noMatchesHint: "Try different or fewer words, or browse a category above.",
-  emptyCategoryHint: "No businesses in this category yet. Try another category above.",
+  noMatchesHeading: (query: string) => `No Matches for \u201c${query}\u201d`,
+  noMatchesHint: "Try different or fewer words, or browse a category below.",
+  emptyCategoryHint: "No businesses in this category yet. Try another category below.",
   noneNearbyHint: (miles: number, place: string) => `Nothing within ${miles} miles of ${place} yet. Try a bigger distance.`,
-  suggestionsHeading: "You might like",
+  suggestionsHeading: "You Might Like",
   correctedQueryPrefix: "Showing results for",
   // Searching from a category page searches every category (the box doesn't keep the filter).
   categorySearchPlaceholder: "Search all categories...",
@@ -53,7 +58,7 @@ const COPY = {
 /** How many businesses to suggest when a search finds nothing (the API sends up to 50). */
 const MAX_SUGGESTIONS = 6;
 
-/** The heading's anchor: page links jump here, past the search box and categories. */
+/** The results' anchor: page links jump here, past the search box and categories. */
 const RESULTS_ID = "results";
 
 interface SearchView {
@@ -139,7 +144,7 @@ function resultsHeading(query: string, total: number, categoryName: string | nul
   if (query) return total > 0 ? `Results for \u201c${query}\u201d` : COPY.noMatchesHeading(query);
   if (categoryName) return categoryName;
   if (nearby) return nearby.area ? COPY.nearAreaHeading(nearby.area.name) : COPY.nearYouHeading;
-  return COPY.allBusinessesHeading;
+  return COPY.heading;
 }
 
 /** "Midtown Reno", or "you" for the shopper's own location. */
@@ -189,114 +194,91 @@ export default async function SearchPage({
   const currentTile = category || (!query ? "" : null);
   const CATEGORIES = categoryTiles(categories, currentTile, nearby);
 
+  // Nothing narrows the list: the page introduces itself. Otherwise it says what was found.
+  const browsingAll = !query && !category && !nearby;
+  const categoryNav = <CategoryNav tiles={CATEGORIES} />;
+
   return (
     <>
       <Header />
-
-      <div className="bg-[#faf6e9]">
-      <div className="max-w-[1280px] mx-auto w-full px-5 md:px-10">
-
-      {/* ── Search Bar ── */}
-      <div className="pt-5 md:pt-8">
-        <SearchBar
-          defaultValue={query}
-          nearby={nearby}
-          className="w-full md:max-w-[640px]"
-          {...(category && !query ? { placeholder: COPY.categorySearchPlaceholder, shortPlaceholder: COPY.categorySearchPlaceholder } : {})}
-        />
-        <div className="mt-2">
+      <main>
+        <SearchHero title={resultsHeading(query, total, categoryName, nearby)} intro={browsingAll ? COPY.intro : total === 0 ? emptyHint(query, category, nearby) : undefined}>
+          <SearchBar
+            defaultValue={query}
+            nearby={nearby}
+            className="w-full"
+            {...(category && !query ? { placeholder: COPY.categorySearchPlaceholder, shortPlaceholder: COPY.categorySearchPlaceholder } : {})}
+          />
           <NearbyControls nearby={nearby} query={query} category={category} />
-        </div>
-      </div>
-
-      {/* ── Browse By Category ── */}
-      <CategoryNav tiles={CATEGORIES} />
-
-      {/* ── Results Heading ── */}
-      <div id={RESULTS_ID} className="flex flex-col gap-2 pt-6 pb-2 md:pt-8 md:pb-3 scroll-mt-[80px] md:scroll-mt-4">
-        <div className="flex items-center gap-3 min-w-0">
-          <h1 className="font-display font-bold text-[20px] md:text-[24px] text-[#423926] uppercase break-words min-w-0">
-            {resultsHeading(query, total, categoryName, nearby)}
-          </h1>
-          {total > 0 && (
-            <div className="bg-[#c9d2cf] rounded-full px-[10px] py-[5px] flex-shrink-0">
-              <span className="font-mono font-bold text-[11px] md:text-[13px] text-[#423926] uppercase whitespace-nowrap">
-                {resultCountLabel(total)}
-              </span>
-            </div>
+          {nearby && (
+            <p className="font-body text-[15px] md:text-[16px] leading-[1.5] text-balance text-brown">
+              {total > 0 ? (
+                COPY.nearbyNote(nearby.miles, placeName(nearby))
+              ) : (
+                <Link href={searchHref({ q: query, category })} className="underline hover:text-forest-dark">
+                  {COPY.searchEverywhere}
+                </Link>
+              )}
+            </p>
           )}
-        </div>
-        {total === 0 && (
-          <p className="font-body text-[14px] md:text-[16px] text-[#596155]">{emptyHint(query, category, nearby)}</p>
-        )}
-        {nearby && (
-          <p className="font-body text-[14px] md:text-[16px] text-[#596155]">
-            {total > 0 ? (
-              COPY.nearbyNote(nearby.miles, placeName(nearby))
-            ) : (
-              <Link href={searchHref({ q: query, category })} className="underline hover:text-[#2c4a34]">
-                {COPY.searchEverywhere}
-              </Link>
+        </SearchHero>
+
+        {/* After a typed search the results come first, and the categories follow them. */}
+        {!query && categoryNav}
+
+        {(total > 0 || fallback) && (
+          <Section id={RESULTS_ID} tone={query ? "bg-cream-muted" : "bg-cream-warm"}>
+            {browsingAll && <SectionHeading title={COPY.allBusinessesHeading}>{COPY.allCount(total)}</SectionHeading>}
+            {!browsingAll && total > 0 && (
+              <p className="mb-8 md:mb-10 text-center font-body text-[17px] md:text-[19px] leading-[1.6] text-brown">
+                {resultCountLabel(total)}
+                {correctedQuery && (
+                  <>
+                    {". "}
+                    {COPY.correctedQueryPrefix} <strong className="font-bold">{correctedQuery}</strong>
+                  </>
+                )}
+              </p>
             )}
-          </p>
-        )}
-      </div>
 
-      {correctedQuery && (
-        <p className="font-mono text-[12px] md:text-[13px] text-tan-ink pb-3 md:pb-4">
-          {COPY.correctedQueryPrefix} <strong className="font-bold text-[#423926]">{correctedQuery}</strong>
-        </p>
-      )}
+            {cards.length > 0 && <ResultsBlock cards={cards} firstIsMain />}
 
-      {/* ── Business Grid + List ── */}
-      <section className="pb-8 md:pb-12">
-        <ResultsBlock cards={cards} firstIsMain />
+            {relatedCards.length > 0 && (
+              <div className="pt-14 md:pt-20">
+                <SectionHeading title={COPY.relatedResultsLabel} />
+                <ResultsBlock cards={relatedCards} />
+              </div>
+            )}
 
-        {relatedCards.length > 0 && (
-          <>
-            <div className="flex items-center gap-3 pt-4 pb-4 md:pt-6">
-              <span className="font-mono font-bold text-[12px] md:text-[13px] text-tan-ink uppercase whitespace-nowrap">
-                {COPY.relatedResultsLabel}
-              </span>
-              <div className="h-px bg-[#dbe0d9] flex-1" />
-            </div>
-            <ResultsBlock cards={relatedCards} />
-          </>
-        )}
+            <PageLinks pagination={pagination} hrefFor={pageHref} label={COPY.resultsPagesLabel} />
 
-        <PageLinks pagination={pagination} hrefFor={pageHref} label={COPY.resultsPagesLabel} />
-
-        {fallback && (
-          <div className="flex flex-col gap-4 md:gap-6 pt-2">
-            {fallback.didYouMean && (
-              <p className="font-mono text-[14px] md:text-[16px] text-[#423926]">
+            {fallback?.didYouMean && (
+              <p className="not-last:mb-10 text-center font-body text-[17px] md:text-[19px] text-brown">
                 {COPY.didYouMeanPrefix}{" "}
                 <Link
                   // Re-runs the search with the suggested term, keeping any category/location filter.
                   href={searchHref({ q: fallback.didYouMean, category, nearby })}
-                  className="font-bold underline hover:text-[#2c4a34] transition-colors"
+                  className="font-bold underline hover:text-forest-dark transition-colors"
                 >
                   {fallback.didYouMean}
                 </Link>
                 ?
               </p>
             )}
-            {fallback.cards.length > 0 && (
+            {fallback && fallback.cards.length > 0 && (
               <>
-                <h2 className="font-display font-bold text-[18px] md:text-[22px] text-[#423926] uppercase">
-                  {COPY.suggestionsHeading}
-                </h2>
+                <SectionHeading title={COPY.suggestionsHeading} />
                 {/* With no results above, the first suggestion is the page's main image. */}
                 <ResultsBlock cards={fallback.cards} firstIsMain={cards.length === 0} />
               </>
             )}
-          </div>
+          </Section>
         )}
-      </section>
 
-      </div>{/* max-w container */}
-      </div>{/* bg wrapper */}
+        {query && categoryNav}
 
+        <BusinessInvite />
+      </main>
       <Footer />
     </>
   );

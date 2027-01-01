@@ -3,7 +3,9 @@ import { notFound } from "next/navigation";
 import Footer from "@/components/Footer";
 import Header from "@/components/Header";
 import SearchBar from "@/components/SearchBar";
+import { Section } from "@/components/membership/sections";
 import CategoryNav from "@/components/search/CategoryNav";
+import { BusinessInvite, SearchHero } from "@/components/search/SearchSections";
 import NearbyControls from "@/components/search/NearbyControls";
 import ResultsBlock, { businessCard } from "@/components/search/ResultsBlock";
 import { getCategories, getEnrichedBusinesses } from "@/lib/directory";
@@ -16,7 +18,7 @@ type Props = { params: Promise<{ slug: string }> };
 const COPY = {
   searchPlaceholder: "Search all categories...",
   count: (n: number) => `${n} ${n === 1 ? "business" : "businesses"}`,
-  empty: "No businesses in this category yet. Try another category above.",
+  empty: "No businesses in this category yet. Try another category below.",
 };
 
 // Cached like the listing pages: built on the first visit, then rebuilt at most once a
@@ -66,38 +68,25 @@ export default async function CategoryPage({ params }: Props) {
   return (
     <>
       <Header />
+      <main>
+        <SearchHero title={heading} intro={businesses.length > 0 ? intro : COPY.empty}>
+          <SearchBar className="w-full" placeholder={COPY.searchPlaceholder} shortPlaceholder={COPY.searchPlaceholder} />
+          <NearbyControls query="" category={slug} />
+        </SearchHero>
 
-      <div className="bg-[#faf6e9]">
-        <div className="max-w-[1280px] mx-auto w-full px-5 md:px-10">
-          <div className="pt-5 md:pt-8">
-            <SearchBar className="w-full md:max-w-[640px]" placeholder={COPY.searchPlaceholder} shortPlaceholder={COPY.searchPlaceholder} />
-            <div className="mt-2">
-              <NearbyControls query="" category={slug} />
-            </div>
-          </div>
+        <CategoryNav tiles={categoryTiles(categories, slug)} />
 
-          <CategoryNav tiles={categoryTiles(categories, slug)} />
-
-          <div className="flex flex-col gap-3 pt-6 pb-5 md:pt-8 md:pb-6">
-            <div className="flex items-center gap-3 min-w-0">
-              <h1 className="font-display font-bold text-[20px] md:text-[24px] text-[#423926] uppercase break-words min-w-0">{heading}</h1>
-              {businesses.length > 0 && (
-                <span className="bg-[#c9d2cf] rounded-full px-[10px] py-[5px] flex-shrink-0 font-mono font-bold text-[11px] md:text-[13px] text-[#423926] uppercase whitespace-nowrap">
-                  {COPY.count(businesses.length)}
-                </span>
-              )}
-            </div>
-            <p className="font-body text-[14px] md:text-[16px] text-[#596155] leading-[1.6] max-w-[760px]">
-              {businesses.length > 0 ? intro : COPY.empty}
+        {businesses.length > 0 && (
+          <Section>
+            <p className="mb-8 md:mb-10 text-center font-body text-[17px] md:text-[19px] leading-[1.6] text-brown">
+              {COPY.count(businesses.length)}
             </p>
-          </div>
-
-          <section className="pb-8 md:pb-12">
             <ResultsBlock cards={businesses.map(businessCard)} firstIsMain />
-          </section>
-        </div>
-      </div>
+          </Section>
+        )}
 
+        <BusinessInvite />
+      </main>
       <Footer />
     </>
   );

@@ -5,6 +5,7 @@ import { formatMiles, type CardPhoto, type EnrichedBusiness } from "@/lib/direct
 import { placeLine } from "@/lib/listing/address";
 
 export const UNCATEGORIZED_LABEL = "Uncategorized";
+const NEW_LABEL = "New here";
 
 const BR_TAG_PATTERN = /<br\s*\/?>/gi;
 
@@ -56,130 +57,53 @@ export function businessCard(b: EnrichedBusiness): ResultCard {
   };
 }
 
-// First three results as large cards, the rest as a compact list. Shared by the search page
-// (main results, "Related results", the no-match fallback) and the category pages. One set of markup for
-// every screen size (it used to be two, which also meant two copies of every photo).
-// `firstIsMain`: the first card's photo is the likely largest paint, so it loads first.
+/**
+ * Results as photo cards, two across on phones and three from md, with
+ * a short row centered. Square, so a logo used as the main photo shows whole. Shared by the search page
+ * (main results, "Related results", the no-match fallback) and the category pages. One set of
+ * markup for every screen size, so each photo loads once.
+ * `firstIsMain`: the first card's photo is the likely largest paint, so it loads first.
+ */
 export default function ResultsBlock({ cards, firstIsMain = false }: { cards: ResultCard[]; firstIsMain?: boolean }) {
-  const grid = cards.slice(0, 3);
-  const list = cards.slice(3);
-
   return (
-    <>
-      {/* ── Grid cards: stacked on phones, three across from md ── */}
-      <div className="flex flex-col md:flex-row gap-4 md:gap-6 mb-4 md:mb-6">
-        {grid.map((card, i) => (
-          <Link
-            key={card.name}
-            href={card.href}
-            // Capped at a third of the row so 1–2 results don't stretch into giant square photos.
-            className="md:flex-1 md:max-w-[calc((100%-48px)/3)] flex flex-col rounded-[12px] md:rounded-[16px] border border-[#dbe0d9] overflow-hidden bg-[#faf6e9] md:hover:shadow-md md:transition-shadow"
-          >
-            {/* Photo */}
-            <div className="relative aspect-square w-full bg-[#c9d2cf] flex-shrink-0 overflow-hidden">
-              {card.photo ? (
-                <StoredPhoto
-                  photo={card.photo}
-                  alt={card.name}
-                  // Page content is at most 1200px wide (1280 minus padding), 3 cards and 2 gaps.
-                  sizes="(min-width: 1280px) 384px, (min-width: 768px) calc((100vw - 128px) / 3), calc(100vw - 40px)"
-                  important={firstIsMain && i === 0}
-                />
-              ) : (
-                <ListingPhotoPlaceholder listing={{ has_photos_in_review: card.photosInReview }} />
-              )}
-              {card.isNew && (
-                <div className="absolute top-3 left-3 md:top-[14px] md:left-[14px] bg-[#2c4a34] px-2 py-1 md:px-[10px] md:py-[5px] rounded-[4px]">
-                  <span className="font-mono font-semibold text-[10px] md:text-[11px] text-white uppercase">
-                    NEWLY ADDED
-                  </span>
-                </div>
-              )}
-            </div>
-
-            {/* Card Body */}
-            <div className="flex flex-col gap-2 md:gap-[10px] p-4 md:p-6">
-              <div className="bg-[#c9d2cf] self-start px-3 py-1 md:py-[5px] rounded-full">
-                <span className="font-mono font-semibold text-[11px] md:text-[12px] text-[#423926] uppercase">
-                  {card.category}
-                </span>
-              </div>
-              <p className="font-display font-bold text-[16px] md:text-[20px] text-[#423926] uppercase underline leading-tight">
-                {card.name}
-              </p>
-              {card.addressLabel && (
-                <p className="font-mono font-semibold text-[12px] md:text-[13px] text-[#423926] -mb-[4px] md:-mb-[6px]">{card.addressLabel}</p>
-              )}
-              {(card.location || card.distanceMiles != null) && (
-                <p className="font-mono text-[12px] md:text-[13px] text-tan-ink">
-                  {whereLine(card)}
-                </p>
-              )}
-              <p className="font-mono text-[13px] md:text-[14px] text-[#423926] leading-snug line-clamp-2">
-                {firstSentence(card.description)}
-              </p>
-            </div>
-          </Link>
-        ))}
-      </div>
-
-      {/* ── List Items (desktop + mobile) ── */}
-      <div className="flex flex-col">
-        {list.map((item, i) => (
-          <div key={item.name}>
-            <Link
-              href={item.href}
-              className="flex gap-4 items-center py-3 md:py-[12px] group"
-            >
-              {/* Thumbnail */}
-              <div className="relative w-[52px] h-[52px] md:w-[72px] md:h-[72px] flex-shrink-0 rounded-[8px] md:rounded-[12px] border border-[#dbe0d9] overflow-hidden bg-[#c9d2cf]">
-                {item.photo ? (
-                <StoredPhoto photo={item.photo} alt={item.name} sizes="(min-width: 768px) 72px, 52px" />
-              ) : (
-                <ListingPhotoPlaceholder listing={{ has_photos_in_review: item.photosInReview }} size="thumb" />
-              )}
-              </div>
-
-              {/* Content */}
-              <div className="flex flex-1 flex-col gap-[5px] min-w-0">
-                {/* Name + Location */}
-                <div className="flex items-center justify-between gap-2">
-                  <p className="font-display font-bold text-[15px] md:text-[18px] text-[#423926] uppercase underline leading-none truncate group-hover:text-[#2c4a34] transition-colors">
-                    {item.name}
-                  </p>
-                  {(item.location || item.distanceMiles != null) && (
-                    <p className="font-mono text-[12px] md:text-[13px] text-tan-ink whitespace-nowrap flex-shrink-0">
-                      {whereLine(item)}
-                    </p>
-                  )}
-                </div>
-                {item.addressLabel && (
-                  <p className="font-mono font-semibold text-[12px] md:text-[13px] text-[#423926] truncate">
-                    {item.addressLabel}
-                  </p>
+    <ul className="flex flex-wrap justify-center gap-x-4 gap-y-9 md:gap-x-6 md:gap-y-12">
+      {cards.map((card, i) => {
+        const where = whereLine(card);
+        return (
+          <li key={card.href} className="w-[calc((100%-16px)/2)] md:w-[calc((100%-48px)/3)]">
+            <Link href={card.href} className="group flex flex-col gap-3 md:gap-4">
+              <span className="relative block aspect-square overflow-hidden rounded-[12px] bg-warm-gray">
+                {card.photo ? (
+                  <StoredPhoto
+                    photo={card.photo}
+                    alt=""
+                    // Three cards and two gaps in 1120px; two cards and a gap on phones.
+                    sizes="(min-width: 1200px) 357px, (min-width: 768px) 30vw, 45vw"
+                    important={firstIsMain && i === 0}
+                  />
+                ) : (
+                  <ListingPhotoPlaceholder listing={{ has_photos_in_review: card.photosInReview }} />
                 )}
-
-                {/* Category tag */}
-                <div className="bg-[#c9d2cf] self-start px-3 py-[4px] rounded-full">
-                  <span className="font-mono font-bold text-[11px] md:text-[13px] text-[#423926] uppercase whitespace-nowrap">
-                    {item.category}
+                {card.isNew && (
+                  <span className="absolute bottom-2 left-2 md:bottom-3 md:left-3 rounded-full bg-forest-dark/85 px-3 py-1 md:py-1.5 font-body text-[12px] md:text-[14px] text-cream-warm">
+                    {NEW_LABEL}
                   </span>
-                </div>
-
-                {/* Description — hidden on mobile to keep list compact */}
-                <p className="hidden md:block font-display font-bold text-[14px] text-[#423926] leading-snug line-clamp-2">
-                  {firstSentence(item.description)}
-                </p>
-              </div>
+                )}
+              </span>
+              <span className="flex flex-col gap-1 md:gap-1.5 break-words">
+                <span className="font-display font-bold text-[16px] md:text-[20px] leading-[1.3] md:tracking-[-0.4px] text-brown underline decoration-transparent underline-offset-4 group-hover:decoration-current">
+                  {card.name}
+                </span>
+                <span className="font-body text-[13px] md:text-[15px] leading-[1.5] text-terracotta-ink">{card.category}</span>
+                {card.addressLabel && <span className="font-body text-[13px] md:text-[15px] leading-[1.5] text-brown">{card.addressLabel}</span>}
+                {where && <span className="font-body text-[13px] md:text-[15px] leading-[1.5] text-tan-ink">{where}</span>}
+                {/* Left out on phones, where a half-width column would make every card tall. */}
+                <span className="hidden md:line-clamp-3 font-body text-[16px] leading-[1.6] text-brown">{firstSentence(card.description)}</span>
+              </span>
             </Link>
-
-            {/* Divider (skip after last) */}
-            {i < list.length - 1 && (
-              <div className="h-px bg-[#dbe0d9] w-full" />
-            )}
-          </div>
-        ))}
-      </div>
-    </>
+          </li>
+        );
+      })}
+    </ul>
   );
 }

@@ -22,9 +22,9 @@ const COPY = {
 };
 
 const pill =
-  "h-9 px-3 rounded-full border font-mono text-[13px] font-medium transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2c4a34]";
-const idle = "bg-white border-[#dbe0d9] text-[#423926] hover:border-[#2c4a34]";
-const chosen = "bg-[#2c4a34] border-[#2c4a34] text-white";
+  "h-11 px-3 md:px-4 rounded-full border font-body text-[15px] transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2c4a34]";
+const idle = "bg-white border-border text-brown hover:border-forest";
+const chosen = "bg-forest border-forest text-white";
 
 /**
  * Under the search box: "Near me" (asks for the device's location), or an area for anyone who
@@ -63,7 +63,7 @@ export default function NearbyControls({ nearby, query, category }: { nearby?: N
   }
 
   return (
-    <div className="flex flex-wrap items-center gap-2">
+    <div className="flex flex-wrap items-center justify-center gap-2 md:gap-3">
       <button
         type="button"
         onClick={nearMe}
@@ -105,7 +105,7 @@ export default function NearbyControls({ nearby, query, category }: { nearby?: N
           <button
             type="button"
             onClick={() => show(undefined)}
-            className="h-9 px-2 font-mono text-[13px] text-[#423926] underline cursor-pointer hover:text-[#2c4a34]"
+            className="h-11 px-2 font-body text-[15px] text-brown underline cursor-pointer hover:text-forest"
           >
             {COPY.clear}
           </button>

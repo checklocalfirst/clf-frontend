@@ -35,7 +35,10 @@ describe("category page", () => {
     setUp();
     render(await CategoryPage(params("pets")));
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Pets in Reno & Nearby");
-    expect(screen.getAllByRole("link").map((a) => a.getAttribute("href"))).toEqual(["/businesses/sage"]);
+    expect(screen.getAllByRole("link").map((a) => a.getAttribute("href"))).toEqual([
+      "/businesses/sage",
+      "/membership/businesses", // "Add a business", at the bottom of the page
+    ]);
   });
 
   it("is its own page for search engines, unless it has too few businesses", async () => {

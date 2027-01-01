@@ -2,38 +2,28 @@ import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import SearchBar from "@/components/SearchBar";
 
+/** The page's shape while results load: heading, search box, then photo cards. */
 export default function SearchLoading() {
   return (
     <>
       <Header />
-
-      <div className="bg-[#faf6e9]">
-        <div className="max-w-[1280px] mx-auto w-full px-5 md:px-10 py-10 animate-pulse">
-          <div className="h-6 w-40 bg-[#dbe0d9] rounded mb-8 md:hidden" />
-          <div className="hidden md:block h-6 w-56 bg-[#dbe0d9] rounded mb-8" />
-
-          <div className="mb-8 max-w-[520px]">
-            <SearchBar />
+      <main className="bg-cream-warm px-5 md:px-10 pt-10 md:pt-16 pb-14 md:pb-20">
+        <div className="mx-auto flex w-full max-w-[1120px] flex-col items-center">
+          <div className="h-9 w-3/4 max-w-[640px] animate-pulse rounded bg-border md:h-14" />
+          <div className="mt-8 w-full max-w-[720px]">
+            <SearchBar className="w-full" />
           </div>
-
-          <div className="flex flex-wrap gap-6">
+          <div className="mt-28 grid w-full animate-pulse grid-cols-2 gap-x-4 gap-y-9 md:grid-cols-3 md:gap-x-6 md:gap-y-12">
             {Array.from({ length: 6 }).map((_, i) => (
-              <div
-                key={i}
-                className="w-full md:w-[calc(33.333%-16px)] rounded-[16px] border border-[#dbe0d9] overflow-hidden bg-[#faf6e9]"
-              >
-                <div className="h-[180px] md:h-[220px] w-full bg-[#c9d2cf]" />
-                <div className="flex flex-col gap-3 p-6">
-                  <div className="h-4 w-24 bg-[#dbe0d9] rounded-full" />
-                  <div className="h-5 w-3/4 bg-[#dbe0d9] rounded" />
-                  <div className="h-3 w-1/2 bg-[#dbe0d9] rounded" />
-                </div>
+              <div key={i} className="flex flex-col gap-3">
+                <div className="aspect-square w-full rounded-[12px] bg-warm-gray" />
+                <div className="h-5 w-3/4 rounded bg-border" />
+                <div className="h-4 w-1/2 rounded bg-border" />
               </div>
             ))}
           </div>
         </div>
-      </div>
-
+      </main>
       <Footer />
     </>
   );
