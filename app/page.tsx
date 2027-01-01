@@ -41,7 +41,7 @@ const COPY = {
 const STORIES: readonly PhotoStory[] = [
   {
     heading: "The Baker Who Made the Bread",
-    body: "They were up before the sun baking with the best flour they can find, because they care about what you feed your family. You get to talking about how a croissant is made, and now you're going home with one too.",
+    body: "They were up before the sun baking with the best flour they can find, because they care about what you feed your family. You get to talking about how a croissant is made, and now you're going home with one of those too.",
     photo: { src: "/home/baker.jpg", alt: "A baker smiling behind a wooden crate of fresh loaves", focus: "50% 24%" },
   },
   {
@@ -52,7 +52,7 @@ const STORIES: readonly PhotoStory[] = [
   },
   {
     heading: "The Neighbor You'll See at the Park",
-    body: "On Tuesday you stopped by their coffee shop and they explained to you why they roast their beans in such small batches. On Sunday they're two blankets over at the farmers market, waving, and you wave back like you've known each other for years.",
+    body: "On Tuesday you stopped by their coffee shop and they explained to you why they roast their beans in such small batches. On Sunday they're two blankets over at the farmers market waving.",
     photo: { src: "/home/park.jpg", alt: "Neighbors on picnic blankets under the trees at the farmers market in a Reno park", focus: "50% 75%" },
   },
 ];
