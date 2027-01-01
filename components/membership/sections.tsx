@@ -137,7 +137,7 @@ function StoryPhoto({ story: { photo, business }, className }: { story: PhotoSto
 export function PhotoStrip({ photos }: { photos: readonly (PhotoStory["photo"] & Pick<PhotoStory, "business">)[] }) {
   const frame = "relative block aspect-[2/3] md:aspect-[4/5] 2xl:aspect-square bg-warm-gray";
   return (
-    <div className="mb-14 md:mb-20 grid w-full auto-cols-fr grid-flow-col overflow-hidden rounded-[20px]">
+    <div className="mb-14 md:mb-20 grid w-full grid-cols-3 overflow-hidden rounded-[20px]">
       {photos.map(({ src, alt, focus, business }) => {
         const image = <Image src={src} alt={alt} fill sizes="33vw" className="object-cover" style={{ objectPosition: focus }} />;
         if (!business) return <div key={src} className={frame}>{image}</div>;

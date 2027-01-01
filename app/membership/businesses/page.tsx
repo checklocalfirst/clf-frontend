@@ -9,6 +9,7 @@ import {
   BoldList,
   JumpToPlans,
   PageTop,
+  PhotoCards,
   PhotoStories,
   PhotoStrip,
   PlanCard,
@@ -17,6 +18,7 @@ import {
   SECONDARY_BUTTON,
   Section,
   SectionHeading,
+  type PhotoCard,
   type PhotoStory,
 } from "@/components/membership/sections";
 import { formatCents, PLANS } from "@/lib/billing/plans";
@@ -29,11 +31,11 @@ export const metadata: Metadata = {
   alternates: { canonical: "/membership/businesses" },
 };
 
-// The owners' photo strip leaves out a business once its listing is gone (see currentNeighbors).
+// Once a listing is gone, the neighbors section leaves the business out and the photo strip drops its name and link.
 export const revalidate = 60;
 
-// The story, in the order an owner feels it: that's me, that's why, people I respect are in, here's what changes,
-// the founder gets it, it won't eat my day, what does it cost.
+// The story, in the order an owner feels it: that's me, that's why, here's what changes,
+// people I respect are in, the founder gets it, it won't eat my day, what does it cost.
 const COPY = {
   heading: "Your Next Regular Doesn't Know You Exist Yet",
   intro: "They're looking for exactly what you do, but you're buried behind pages of Amazon, Walmart and Temu listings.",
@@ -44,6 +46,8 @@ const COPY = {
     "People buy from them because it's convenient. Nobody told them you're ten minutes away and a whole lot more interesting.",
   problemAnswer: "We will.",
   benefitsHeading: ["You've Poured Everything Into Your Business.", "People Should Know About It."],
+  neighborsHeading: "You'd Be in Good Company",
+  neighbors: "Some of Reno's favorite businesses, already on Check Local First.",
   founderHeading: "From One Shop Owner to Another",
   easyHeading: "Sign Up on Your Lunch Break",
   easy: "This was built by a business owner who knows how precious your time is.",
@@ -86,27 +90,33 @@ const BENEFITS: readonly PhotoStory[] = [
   },
 ];
 
+// Owners at work, right under "a whole lot more interesting".
+const AT_WORK = [
+  {
+    src: "/membership/honed-by-jones-market.jpg",
+    alt: "The owner of Honed By Jones smiling beside a sharpening wheel at the market",
+    focus: "50% 45%",
+    business: { name: "Honed By Jones", slug: "honed-by-jones" },
+  },
+  {
+    src: "/membership/mane-collective-stylist.jpg",
+    alt: "A stylist at Mane Collective + Co laughing while finishing a client's hair",
+    focus: "12% 50%",
+    business: { name: "Mane Collective + Co", slug: "mane-collective--co" },
+  },
+  {
+    src: "/membership/photography-by-izabella.jpg",
+    alt: "The photographer behind Photography By Izabella holding a camera",
+    focus: "50% 75%",
+    business: { name: "Photography By Izabella", slug: "photography-by-izabella" },
+  },
+];
+
 // Tessa's pick (Dec 2026): the best-known businesses, each shown by a photo of its owner.
-// They sit right above "You've Poured Everything Into Your Business".
-const NEIGHBORS = [
-  {
-    src: "/membership/sierra-water-gardens.jpg",
-    alt: "The owner of Sierra Water Gardens outside on a sunny day",
-    focus: "38% 50%",
-    business: { name: "Sierra Water Gardens", slug: "sierra-water" },
-  },
-  {
-    src: "/membership/black-hole-body-piercing.jpg",
-    alt: "The owner of Black Hole Body Piercing",
-    focus: "50% 30%",
-    business: { name: "Black Hole Body Piercing", slug: "black-hole-body-piercing" },
-  },
-  {
-    src: "/membership/waste-less-shop.jpg",
-    alt: "The owner of The Waste Less Shop at the shop's counter",
-    focus: "50% 50%",
-    business: { name: "The Waste Less Shop", slug: "the-waste-less-shop" },
-  },
+const NEIGHBORS: readonly PhotoCard[] = [
+  { title: "Sierra Water Gardens", slug: "sierra-water", photo: "/membership/sierra-water-gardens.jpg", focus: "38% 50%" },
+  { title: "Black Hole Body Piercing", slug: "black-hole-body-piercing", photo: "/membership/black-hole-body-piercing.jpg", focus: "50% 30%" },
+  { title: "The Waste Less Shop", slug: "the-waste-less-shop", photo: "/membership/waste-less-shop.jpg" },
 ];
 
 // Tessa's note for this page (Dec 30 2026), polished at Tessa's request. It's signed by
@@ -167,18 +177,13 @@ const QUESTIONS = [
   },
 ];
 
-/**
- * NEIGHBORS whose listing is still public. When the API can't say (it's down, or it's the
- * test API, which has none of them), all of them.
- */
-async function currentNeighbors(): Promise<typeof NEIGHBORS> {
-  const live = new Set((await getBusinesses().catch(() => [])).map((b) => b.slug));
-  const current = NEIGHBORS.filter((n) => live.has(n.business.slug));
-  return current.length > 0 ? current : NEIGHBORS;
-}
-
 export default async function BusinessMembershipPage() {
-  const neighbors = await currentNeighbors();
+  const live = new Set((await getBusinesses().catch(() => [])).map((b) => b.slug));
+  // When the API can't say (it's down, or it's the test API, which has none of them), all of them.
+  const known = NEIGHBORS.some((n) => live.has(n.slug));
+  const neighbors = known ? NEIGHBORS.filter((n) => live.has(n.slug)) : NEIGHBORS;
+  // These keep their photo either way: a gap would break the row.
+  const atWork = AT_WORK.map((photo) => (known && !live.has(photo.business.slug) ? { ...photo, business: undefined } : photo));
 
   return (
     <>
@@ -204,9 +209,14 @@ export default async function BusinessMembershipPage() {
         </Section>
 
         <Section>
-          <PhotoStrip photos={neighbors} />
+          <PhotoStrip photos={atWork} />
           <SectionHeading title={COPY.benefitsHeading} />
           <PhotoStories stories={BENEFITS} />
+        </Section>
+
+        <Section>
+          <SectionHeading title={COPY.neighborsHeading}>{COPY.neighbors}</SectionHeading>
+          <PhotoCards portraits cards={neighbors} />
         </Section>
 
         <Section>
