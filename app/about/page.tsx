@@ -126,17 +126,6 @@ export default async function AboutPage() {
           <Link href="/search" className={PRIMARY_BUTTON}>
             {COPY.search}
           </Link>
-          <div className="relative mt-6 md:mt-8 w-full aspect-square md:aspect-[16/9] 2xl:aspect-[2/1] overflow-hidden rounded-[20px] bg-warm-gray">
-            <Image
-              src="/vintagephone.avif"
-              alt="Tessa Miller on a vintage sofa, talking on a yellow corded phone"
-              fill
-              preload
-              sizes="100vw"
-              className="object-cover"
-              style={{ objectPosition: "56% 80%" }}
-            />
-          </div>
         </PageTop>
 
         <Section tone="bg-forest">
@@ -146,7 +135,18 @@ export default async function AboutPage() {
           </SectionHeading>
         </Section>
 
+        {/* Title, green band, photo, story: the same order the membership pages open in. */}
         <Section>
+          <div className="relative mb-14 md:mb-20 w-full aspect-square md:aspect-[2/1] overflow-hidden rounded-[20px] bg-warm-gray">
+            <Image
+              src="/vintagephone.avif"
+              alt="Tessa Miller on a vintage sofa, talking on a yellow corded phone"
+              fill
+              sizes="100vw"
+              className="object-cover"
+              style={{ objectPosition: "56% 80%" }}
+            />
+          </div>
           <SectionHeading title={COPY.storyHeading}>
             My name is Tessa and I own{" "}
             <Link href={`/businesses/${THE_NEST.slug}`} className="underline hover:text-forest-dark">
