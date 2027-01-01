@@ -88,8 +88,7 @@ const STORY: readonly PhotoStory[] = [
 
 const OWNERS: readonly PhotoCard[] = [
   { title: "Temple Yoga Reno", slug: "temple-yoga-reno", photo: "/owners/temple-yoga-mel.jpg", focus: "50% 75%" },
-  // An early member, and Tessa's pick for a central spot (Dec 2026).
-  { title: "ModestMix Teas", slug: "modestmix-teas", photo: "/owners/modestmix-jamah.jpg", focus: "50% 6%" },
+  { title: "Immortal House of Skin", slug: "immortal-house-of-skin", photo: "/owners/immortal-house-of-skin-jess.jpg", focus: "50% 30%" },
   { title: "Segara Coffee", slug: "segara-coffee", photo: "/owners/segara-coffee-esther.jpg", focus: "50% 20%" },
 ];
 

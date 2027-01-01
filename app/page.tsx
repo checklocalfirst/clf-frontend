@@ -38,12 +38,13 @@ const COPY = {
   handle: "@checklocalfirstreno",
 };
 
-// The baker is Kayla of Beloved's Bread, a real person: say only what's true of their bakery.
+// Real owners: say only what's true of them. The tea-slinger line is Tessa's.
 const STORIES: readonly PhotoStory[] = [
   {
-    heading: "The Baker Who Made the Bread",
-    body: "They were up before the sun baking with the highest quality flour they can find, because they care what you feed your family.",
-    photo: { src: "/home/baker.jpg", alt: "A baker smiling behind a wooden crate of fresh loaves", focus: "50% 86%" },
+    heading: "The Lovable, Filthy\u2011Mouthed Tea\u2011Slinger",
+    body: "Jamah creates blends of the highest quality, with names we can't repeat here. If laughter is the best medicine, this tea comes with a full dose.",
+    photo: { src: "/owners/modestmix-jamah.jpg", alt: "Jamah, the owner of ModestMix Teas, smiling with a jar of iced tea in front of a brick wall", focus: "50% 20%" },
+    business: { name: "ModestMix Teas", slug: "modestmix-teas" },
   },
   {
     heading: "The Stylist Who Gets Your Hair",
