@@ -31,7 +31,7 @@ const COPY = {
   voteLink: "Read how it all started",
   featuredHeading: "Today's Featured Business",
   featuredLink: "Meet them",
-  storiesHeading: "Here's What You're Voting For",
+  storiesHeading: "You're Voting for the Person Behind It",
   joinHeading: "Two Ways to Be Part of It",
   followHeading: "Follow the Community",
   handle: "@checklocalfirstreno",
@@ -39,20 +39,20 @@ const COPY = {
 
 const STORIES: readonly PhotoStory[] = [
   {
-    heading: "A Gift With a Story",
-    body: "Nobody else is bringing one of these to the party. When they open it and ask where you found it, you'll have a good answer.",
-    photo: { src: "/about-nest-shelves.jpg", alt: "Shelves of vintage dishes, tins and glassware at The Nest" },
-    business: { name: "The Nest", slug: "the-nest" },
-  },
-  {
-    heading: "Bread From a Real Baker",
+    heading: "The One Who Made It",
     body: "Somebody was up before the sun to bake that loaf. Ask which one is their favorite. You'll probably go home with two.",
     photo: { src: "/home/baker.jpg", alt: "A baker smiling behind a wooden crate of fresh loaves", focus: "50% 24%" },
   },
   {
-    heading: "An Afternoon With No Plan",
-    body: "Wander the market. Try a sample of something you can't pronounce. Run into somebody you haven't seen in years.",
-    photo: { src: "/home/market-street.jpg", alt: "People walking past the tents at a Reno street market", focus: "50% 72%" },
+    heading: "The One Who Can Fix It",
+    body: "Those dull knives in your drawer have years left in them. Somebody in town knows exactly how to bring them back.",
+    photo: { src: "/membership/honed-by-jones-sharpening.jpg", alt: "Hands sharpening a blade on a grinding wheel", focus: "50% 55%" },
+    business: { name: "Honed By Jones", slug: "honed-by-jones" },
+  },
+  {
+    heading: "The One You'll Run Into Later",
+    body: "You bought your coffee from them on Tuesday. On Saturday they're two blankets over at the park, waving.",
+    photo: { src: "/home/park.jpg", alt: "Neighbors on picnic blankets under the trees at a Reno park", focus: "50% 75%" },
   },
 ];
 
