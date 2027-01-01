@@ -48,7 +48,7 @@ export default function AccountStep({
   onContinue: () => void;
 }) {
   const form = useFormSubmit({ fields: FIELDS });
-  // A taken email or phone is marked on its field until it's changed.
+  // A taken email or phone, or a stolen password, is marked on its field until it's changed.
   const takenError = (field: Taken["field"]) => form.field(field).error ?? (taken?.field === field ? taken.message : undefined);
 
   const submit = form.handleSubmit(async () => {
@@ -133,6 +133,7 @@ export default function AccountStep({
       <FormField
         label="Create a password"
         {...form.field("password")}
+        error={takenError("password")}
         type="password"
         autoComplete="new-password"
         placeholder={`${MIN_PASSWORD} or more characters`}

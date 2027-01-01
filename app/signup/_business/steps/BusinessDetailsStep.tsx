@@ -1,5 +1,7 @@
 "use client";
 
+import { useEffect } from "react";
+import BotTrap from "@/components/BotTrap";
 import ErrorSummary from "@/components/ErrorSummary";
 import FormField from "@/components/FormField";
 import ConditionsCheckbox from "@/components/listing/ConditionsCheckbox";
@@ -9,6 +11,7 @@ import QuickHours from "@/components/listing/QuickHours";
 import StepActions from "@/components/listing/ui/StepActions";
 import { ApiError, ERROR_MESSAGES } from "@/lib/api";
 import { signupBusiness } from "@/lib/billing/business";
+import { prepareBotCheck, withBotCheck } from "@/lib/botCheck";
 import { updateMyBusinessHours } from "@/lib/business-dashboard";
 import { saveMyStockists } from "@/lib/dashboard-stockists";
 import { asksForMarkets, marketPlaces } from "@/lib/listing/markets";
@@ -46,15 +49,18 @@ export default function BusinessDetailsStep({
 }) {
   const form = useFormSubmit({ fields: FIELDS, idPrefix: "join_" });
 
-  const submit = form.handleSubmit(async () => {
+  useEffect(() => void prepareBotCheck(), []);
+
+  const submit = form.handleSubmit(async (e) => {
+    const formElement = e.currentTarget;
     const prepared = signupPayload(values);
     if (!prepared.ok) throw ApiError.validation(prepared.fields);
 
     let result;
     try {
-      result = await signupBusiness(prepared.body);
+      result = await signupBusiness(await withBotCheck(prepared.body, formElement));
     } catch (err) {
-      // A taken email or phone goes back to the account step, where those fields are.
+      // A taken email or phone, or a stolen password, goes back to the account step, where those fields are.
       const taken = takenFrom(err);
       if (taken) return onTaken(taken);
       throw err;
@@ -105,6 +111,7 @@ export default function BusinessDetailsStep({
         onChange={(meets_conditions) => onChange({ meets_conditions })}
         field={form.field("meets_conditions")}
       />
+      <BotTrap />
       <StepActions
         label="Continue"
         busyLabel="Creating your account…"
