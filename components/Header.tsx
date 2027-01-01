@@ -125,7 +125,7 @@ export default function Header() {
       </a>
       <header className="sticky top-0 z-50 md:relative">
         {/* ── Desktop (md+) ── */}
-        <div className="hidden md:flex items-center justify-between h-24 pl-16 pr-10 bg-[#faf6e9] border-b border-[#dbe0d9]">
+        <div className="hidden md:flex items-center justify-between h-24 px-10 lg:page-x bg-[#faf6e9] border-b border-[#dbe0d9]">
           <Link href="/" className="flex-shrink-0 w-[62px] h-[70px]">
             <Image src="/clfblacklogo.png" alt="Check Local First" width={62} height={70} priority className="w-full h-full object-contain" />
           </Link>

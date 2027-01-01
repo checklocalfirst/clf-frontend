@@ -21,7 +21,7 @@ const COPY = {
   empty: "No businesses in this category yet. Try another category below.",
 };
 
-/** Businesses shown at a time: full rows, two or three across. */
+/** Businesses shown at a time: full rows, two, three or four across. */
 const BATCH = 24;
 
 function batches<T>(items: T[]): T[][] {

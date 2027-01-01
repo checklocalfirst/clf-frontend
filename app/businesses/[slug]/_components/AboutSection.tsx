@@ -32,7 +32,7 @@ export default function AboutSection({
   return (
     <>
       {featureSlot || featurePhoto ? (
-        <div className="hidden md:grid grid-cols-[1fr_2fr] items-center gap-[72px] bg-[#faf6e9] px-[64px] pt-[64px] pb-[48px]" data-about-feature="">
+        <div className="hidden md:grid grid-cols-[1fr_2fr] items-center gap-[72px] bg-[#faf6e9] page-x pt-[64px] pb-[48px]" data-about-feature="">
           <div className="relative aspect-square rounded-[12px] overflow-hidden bg-[#c9d2cf]">
             {featureSlot ?? (featurePhoto && <StoredPhoto photo={featurePhoto} alt={`${businessName} feature photo`} sizes="calc((100vw - 200px) / 3)" />)}
           </div>
@@ -45,7 +45,7 @@ export default function AboutSection({
           </div>
         </div>
       ) : (
-        <div className="hidden md:block bg-[#faf6e9] px-[64px] pt-[64px] pb-[48px]">
+        <div className="hidden md:block bg-[#faf6e9] page-x pt-[64px] pb-[48px]">
           {heading}
           {note}
           <p className="font-body text-[20px] text-[rgba(66,57,38,0.8)] leading-[1.6] mt-[40px] columns-2 gap-[72px]">
