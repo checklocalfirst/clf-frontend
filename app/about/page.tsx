@@ -89,7 +89,7 @@ const STORY: readonly PhotoStory[] = [
 const OWNERS: readonly PhotoCard[] = [
   { title: "Temple Yoga Reno", slug: "temple-yoga-reno", photo: "/owners/temple-yoga-mel.jpg", focus: "50% 75%" },
   { title: "Immortal House of Skin", slug: "immortal-house-of-skin", photo: "/owners/immortal-house-of-skin-jess.jpg", focus: "50% 30%" },
-  { title: "Segara Coffee", slug: "segara-coffee", photo: "/owners/segara-coffee-esther.jpg", focus: "50% 20%" },
+  { title: "Photography by Izabella", slug: "photography-by-izabella", photo: "/owners/photography-by-izabella.jpg", focus: "50% 85%" },
 ];
 
 // Tessa doesn't want this to feel like asking for anything: it's why you'd want to.
