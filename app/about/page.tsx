@@ -35,6 +35,9 @@ const COPY = {
   ask: "(You really should though.) I get it. It's hard. But hard things start with changing one small habit and then building on it.",
   askAnswer: "So start with this one: Check Local First.",
   storyHeading: "Tessa's Story",
+  cheapHeading: "Cheap Crap Is Expensive",
+  cheap: "It breaks so you buy it again. Then it breaks again. There's a name for that: planned obsolescence. It keeps us stuck in the rat race, working to replace things we already paid for. How is that convenient?",
+  cheapAnswer: "Somebody down the street is making one by hand because they love it. You'll only have to buy it once.",
   ownersHeading: "This Is Who Gets Your Money",
   owners: "Not a handful of billionaires. Your neighbors.",
   perksHeading: "You're Going to Like This Better",
@@ -151,6 +154,14 @@ export default async function AboutPage() {
             , a vintage boutique right here in Reno.
           </SectionHeading>
           <PhotoStories stories={STORY} />
+        </Section>
+
+        {/* Cheap and mass-made here, then the people who make things with care right below */}
+        <Section tone="bg-forest">
+          <SectionHeading light title={COPY.cheapHeading}>
+            {COPY.cheap}
+            <strong className="block mt-4 font-bold">{COPY.cheapAnswer}</strong>
+          </SectionHeading>
         </Section>
 
         <Section tone="bg-cream-muted">
