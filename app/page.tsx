@@ -31,10 +31,10 @@ const COPY = {
   featuredHeading: "Today's Featured Business",
   featuredLink: "Meet them",
   storiesHeading: "You're Voting for the Person Behind It",
-  joinHeading: "Where Will Your Next Dollar Go?",
-  // Picks up the vote and the three people above it, so the page tells one story (Tessa, Jan 2027).
-  join: "You've met the tea\u2011slinger, the hair masters and the lovebirds. There are plenty more neighbors where they came from.",
-  joinAnswer: "Come meet the rest.",
+  joinHeading: "Here's Where You Come In",
+  // Picks up the three people above it and leads into the two boxes below: shopper or shop (Tessa, Jan 2027).
+  join: "You've met the tea\u2011slinger, the hair masters and the lovebirds. A good neighborhood needs people who open the doors and people who walk through them.",
+  joinAnswer: "Which one are you?",
   followHeading: "Follow the Community",
   handle: "@checklocalfirstreno",
 };
@@ -65,7 +65,7 @@ const STORIES: readonly PhotoStory[] = [
 const JOIN = [
   {
     heading: "Become a Member",
-    body: "Invest in your community and get perks like local discounts.\nLook around for free first.",
+    body: "Invest in your community and get local discounts.\nLook around for free first.",
     link: "See memberships",
     href: "/membership/locals",
     panel: "bg-forest",
@@ -224,7 +224,7 @@ export default async function HomePage() {
           </SectionHeading>
           <div className="grid overflow-hidden rounded-[20px] md:grid-cols-2">
             {JOIN.map(({ heading, body, link, href, panel, button }) => (
-              <div key={href} className={`flex flex-col items-center gap-4 p-7 text-center text-cream-warm md:p-8 lg:p-12 ${panel}`}>
+              <div key={href} className={`flex flex-col items-center gap-4 p-7 text-center text-cream-warm md:p-8 lg:px-6 lg:py-12 ${panel}`}>
                 <h3 className="font-display font-bold text-[22px] lg:text-[30px] leading-[1.2] tracking-[-0.5px]">{heading}</h3>
                 <p className="font-body whitespace-pre-line text-balance text-[19px] lg:text-[22px] leading-[1.6]">{body}</p>
                 <Link href={href} className={`mt-auto ${LIGHT_BUTTON} ${button}`}>
