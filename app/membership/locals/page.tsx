@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Image from "next/image";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import ScriptLine from "@/components/ScriptLine";
@@ -9,6 +8,7 @@ import {
   PageTop,
   PhotoCards,
   PhotoStories,
+  PhotoStrip,
   PlanCard,
   PLANS_ID,
   PRIMARY_BUTTON,
@@ -178,13 +178,7 @@ export default async function LocalsMembershipPage() {
         </Section>
 
         <Section>
-          <div className="mb-14 md:mb-20 grid w-full grid-cols-3 overflow-hidden rounded-[20px]">
-            {HERO_PHOTOS.map(({ src, alt, focus }) => (
-              <div key={src} className="relative aspect-[2/3] md:aspect-[4/5] 2xl:aspect-square bg-warm-gray">
-                <Image src={src} alt={alt} fill sizes="33vw" className="object-cover" style={{ objectPosition: focus }} />
-              </div>
-            ))}
-          </div>
+          <PhotoStrip photos={HERO_PHOTOS} />
           <SectionHeading title={COPY.stepsHeading} />
           <Steps steps={STEPS} />
         </Section>

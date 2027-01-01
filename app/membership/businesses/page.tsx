@@ -9,15 +9,14 @@ import {
   BoldList,
   JumpToPlans,
   PageTop,
-  PhotoCards,
   PhotoStories,
+  PhotoStrip,
   PlanCard,
   PLANS_ID,
   PRIMARY_BUTTON,
   SECONDARY_BUTTON,
   Section,
   SectionHeading,
-  type PhotoCard,
   type PhotoStory,
 } from "@/components/membership/sections";
 import { formatCents, PLANS } from "@/lib/billing/plans";
@@ -26,15 +25,15 @@ import { getBusinesses } from "@/lib/directory";
 export const metadata: Metadata = {
   title: "Business Membership",
   description:
-    "Help Reno shoppers find your business. See what a Check Local First listing looks like, what's in the Basic and Premium plans, and sign up.",
+    "Help Reno shoppers find your business. See what's in the Basic and Premium plans, and sign up.",
   alternates: { canonical: "/membership/businesses" },
 };
 
-// The neighbors section leaves out a business once its listing is gone (see currentNeighbors).
+// The owners' photo strip leaves out a business once its listing is gone (see currentNeighbors).
 export const revalidate = 60;
 
-// The story, in the order an owner feels it: that's me, that's why, here's what changes,
-// people I respect are in, the founder gets it, it won't eat my day, what does it cost.
+// The story, in the order an owner feels it: that's me, that's why, people I respect are in, here's what changes,
+// the founder gets it, it won't eat my day, what does it cost.
 const COPY = {
   heading: "Your Next Regular Doesn't Know You Exist Yet",
   intro: "They're looking for exactly what you do, but you're buried behind pages of Amazon, Walmart and Temu listings.",
@@ -45,8 +44,6 @@ const COPY = {
     "People buy from them because it's convenient. Nobody told them you're ten minutes away and a whole lot more interesting.",
   problemAnswer: "We will.",
   benefitsHeading: ["You've Poured Everything Into Your Business.", "People Should Know About It."],
-  neighborsHeading: "You'd Be in Good Company",
-  neighbors: "Some of Reno's favorite businesses, already on Check Local First.",
   founderHeading: "From One Shop Owner to Another",
   easyHeading: "Sign Up on Your Lunch Break",
   easy: "This was built by a business owner who knows how precious your time is.",
@@ -60,8 +57,6 @@ const COPY = {
 };
 
 const BOOK_A_VISIT_URL = "/visit";
-
-const LISTING_ALT = "The Nest's listing on Check Local First, with its logo, address, buttons to call or visit the website, and a big photo of the shop";
 
 // Headings all start with "Be" and stay on one line on a computer (30 characters at most).
 const BENEFITS: readonly PhotoStory[] = [
@@ -92,10 +87,26 @@ const BENEFITS: readonly PhotoStory[] = [
 ];
 
 // Tessa's pick (Dec 2026): the best-known businesses, each shown by a photo of its owner.
-const NEIGHBORS: readonly PhotoCard[] = [
-  { title: "Sierra Water Gardens", slug: "sierra-water", photo: "/membership/sierra-water-gardens.jpg", focus: "38% 50%" },
-  { title: "Black Hole Body Piercing", slug: "black-hole-body-piercing", photo: "/membership/black-hole-body-piercing.jpg", focus: "50% 30%" },
-  { title: "The Waste Less Shop", slug: "the-waste-less-shop", photo: "/membership/waste-less-shop.jpg" },
+// They sit right above "You've Poured Everything Into Your Business".
+const NEIGHBORS = [
+  {
+    src: "/membership/sierra-water-gardens.jpg",
+    alt: "The owner of Sierra Water Gardens outside on a sunny day",
+    focus: "38% 50%",
+    business: { name: "Sierra Water Gardens", slug: "sierra-water" },
+  },
+  {
+    src: "/membership/black-hole-body-piercing.jpg",
+    alt: "The owner of Black Hole Body Piercing",
+    focus: "50% 30%",
+    business: { name: "Black Hole Body Piercing", slug: "black-hole-body-piercing" },
+  },
+  {
+    src: "/membership/waste-less-shop.jpg",
+    alt: "The owner of The Waste Less Shop at the shop's counter",
+    focus: "50% 50%",
+    business: { name: "The Waste Less Shop", slug: "the-waste-less-shop" },
+  },
 ];
 
 // Tessa's note for this page (Dec 30 2026), polished at Tessa's request. It's signed by
@@ -160,9 +171,9 @@ const QUESTIONS = [
  * NEIGHBORS whose listing is still public. When the API can't say (it's down, or it's the
  * test API, which has none of them), all of them.
  */
-async function currentNeighbors(): Promise<readonly PhotoCard[]> {
+async function currentNeighbors(): Promise<typeof NEIGHBORS> {
   const live = new Set((await getBusinesses().catch(() => [])).map((b) => b.slug));
-  const current = NEIGHBORS.filter((n) => live.has(n.slug));
+  const current = NEIGHBORS.filter((n) => live.has(n.business.slug));
   return current.length > 0 ? current : NEIGHBORS;
 }
 
@@ -183,7 +194,6 @@ export default async function BusinessMembershipPage() {
           }
         >
           <JumpToPlans>{COPY.jump}</JumpToPlans>
-          <ListingPreview />
         </PageTop>
 
         <Section tone="bg-forest">
@@ -194,13 +204,9 @@ export default async function BusinessMembershipPage() {
         </Section>
 
         <Section>
+          <PhotoStrip photos={neighbors} />
           <SectionHeading title={COPY.benefitsHeading} />
           <PhotoStories stories={BENEFITS} />
-        </Section>
-
-        <Section>
-          <SectionHeading title={COPY.neighborsHeading}>{COPY.neighbors}</SectionHeading>
-          <PhotoCards portraits cards={neighbors} />
         </Section>
 
         <Section>
@@ -289,24 +295,5 @@ export default async function BusinessMembershipPage() {
       </main>
       <Footer />
     </>
-  );
-}
-
-/** A real listing (The Nest's) as it looks on a computer and a phone; just the phone on phones. */
-function ListingPreview() {
-  return (
-    <div className="relative w-full mt-6 md:mt-8">
-      <div className="hidden md:block mb-10 rounded-[14px] overflow-hidden border border-warm-gray shadow-[0_20px_50px_rgba(37,48,34,0.18)]">
-        <div aria-hidden="true" className="flex gap-2 bg-warm-gray px-4 py-3">
-          <span className="size-[10px] rounded-full bg-cream-warm" />
-          <span className="size-[10px] rounded-full bg-cream-warm" />
-          <span className="size-[10px] rounded-full bg-cream-warm" />
-        </div>
-        <Image src="/membership/listing-desktop-2027.jpg" alt={LISTING_ALT} width={2880} height={1740} preload sizes="100vw" className="block w-full h-auto 2xl:aspect-[2/1] 2xl:object-cover 2xl:object-top" />
-      </div>
-      <div className="mx-auto w-[250px] md:absolute md:right-6 2xl:right-12 md:bottom-0 md:w-[210px] 2xl:w-[280px] rounded-[28px] border-[7px] border-forest-dark bg-forest-dark overflow-hidden shadow-[0_16px_36px_rgba(37,48,34,0.3)]">
-        <Image src="/membership/listing-phone-2027.jpg" alt="The same listing on a phone" width={780} height={1600} sizes="280px" className="block w-full h-auto rounded-[20px]" />
-      </div>
-    </div>
   );
 }
