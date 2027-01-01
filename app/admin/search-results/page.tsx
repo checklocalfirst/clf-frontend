@@ -76,7 +76,7 @@ function Words({ title, about, words, link }: { title: string; about: string; wo
         {shown.map((word) => (
           <li
             key={word.query}
-            className="flex flex-col gap-2 border-b border-[#ecece6] px-4 py-4 last:border-b-0 md:grid md:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)_auto] md:items-center md:gap-6 md:px-6"
+            className="flex flex-col gap-2 border-b border-[#ecece6] px-4 py-4 last:border-b-0 md:grid md:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)_170px] md:items-center md:gap-6 md:px-6"
           >
             <span className="font-display font-bold text-[17px] text-[#253022] [overflow-wrap:anywhere]">{word.query}</span>
             <span className={text}>

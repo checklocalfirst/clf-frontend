@@ -76,10 +76,15 @@ export function noteSearch({ query, category = "", hadLocation, total, shown }: 
   }
 }
 
-/** The latest search that showed this listing, if the shopper made one lately in this tab. */
+/**
+ * The search this listing was opened from: the last one on screen in this tab, if it showed
+ * the listing. Not an earlier one, or the "You Might Like" ideas under a search that found
+ * nothing would count as a success for the search before it.
+ */
 export function searchBehind(slug: string, now = Date.now()): string | undefined {
   try {
-    return remembered(now).find(({ slugs }) => slugs.includes(slug))?.id;
+    const [latest] = remembered(now);
+    return latest?.slugs.includes(slug) ? latest.id : undefined;
   } catch {
     return undefined;
   }

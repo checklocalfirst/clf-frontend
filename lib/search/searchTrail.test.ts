@@ -38,6 +38,14 @@ it("gives a listing to the latest search that showed it", () => {
   expect(searchBehind("the-nest", START + MINUTE)).toBe(sent()[1].id);
 });
 
+it("doesn't give a listing to an earlier search when the latest one didn't show it", () => {
+  noteSearch(lamp, START);
+  noteSearch({ query: "pizza", hadLocation: false, total: 0, shown: [] }, START + MINUTE);
+  expect(searchBehind("the-nest", START + MINUTE)).toBeUndefined();
+  noteSearch(lamp, START + 2 * MINUTE);
+  expect(searchBehind("the-nest", START + 2 * MINUTE)).toBe(sent()[0].id);
+});
+
 it("lets go of a search after half an hour", () => {
   noteSearch(lamp, START);
   expect(searchBehind("the-nest", START + 31 * MINUTE)).toBeUndefined();
