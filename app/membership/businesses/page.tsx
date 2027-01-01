@@ -42,8 +42,8 @@ const COPY = {
   introAnswer: "Let's fix that.",
   jump: "Sign up now",
   problemHeading: "The Billionaires Will Be Fine Without This Sale",
-  problem:
-    "People buy from them because it's convenient. Nobody told them you're ten minutes away and a whole lot more interesting.",
+  problem: "People buy from them because it's convenient.",
+  problemTurn: "Nobody told them you're ten minutes away and a whole lot more interesting.",
   problemAnswer: "We will.",
   // One thought in two headings: the photos sit between them (Tessa, Jan 2027).
   atWorkHeading: "You've Poured Everything Into Your Business",
@@ -205,7 +205,7 @@ export default async function BusinessMembershipPage() {
 
         <Section tone="bg-forest">
           <SectionHeading light title={COPY.problemHeading}>
-            {COPY.problem}
+            {COPY.problem} <span className="block">{COPY.problemTurn}</span>
             <ScriptLine>{COPY.problemAnswer}</ScriptLine>
           </SectionHeading>
         </Section>
