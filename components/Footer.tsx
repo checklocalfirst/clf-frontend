@@ -36,7 +36,7 @@ function NavColumn({
   links: { label: string; href: string }[];
 }) {
   return (
-    <div className="flex flex-col gap-4 w-[160px]">
+    <div className="flex flex-col gap-4 w-max">
       <p className="font-display font-bold text-[20px] text-forest-dark/75 uppercase">
         {heading}
       </p>
@@ -162,10 +162,10 @@ export default function Footer() {
       {/* ── Desktop (md+) ──
           Dark text on the sage: white was 2.5:1 (headings and copyright under 1.7:1).
           Every colour in this footer now meets WCAG AA for its size. */}
-      <div className="hidden md:flex flex-col gap-16 bg-[#9ca889] pt-20 pb-10 px-20">
-        <div className="flex items-start justify-between">
+      <div className="hidden md:flex flex-col gap-16 bg-[#9ca889] pt-20 pb-10 px-10 lg:page-x">
+        <div className="flex flex-wrap items-start justify-between gap-10">
           {/* Brand */}
-          <div className="w-[360px]">
+          <div>
             <Link
               href="/"
               className="font-display font-bold text-[20px] text-forest-dark uppercase whitespace-nowrap"
@@ -175,7 +175,7 @@ export default function Footer() {
           </div>
 
           {/* Nav columns */}
-          <div className="flex gap-20 items-start">
+          <div className="flex gap-10 lg:gap-20 items-start">
             <NavColumn heading="Explore" links={EXPLORE} />
             {forBusinesses.length > 0 && <NavColumn heading="For Businesses" links={forBusinesses} />}
             <NavColumn heading="Other" links={OTHER} />
@@ -183,7 +183,7 @@ export default function Footer() {
         </div>
 
         {/* Bottom bar */}
-        <div className="border-t border-[#41523d] flex items-center justify-between pt-6">
+        <div className="border-t border-[#41523d] flex flex-wrap items-center justify-between gap-3 pt-6">
           <p className="font-mono text-[20px] text-forest-dark whitespace-nowrap">
             © 2026 Check Local First. All rights reserved.
           </p>

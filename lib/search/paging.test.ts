@@ -35,6 +35,8 @@ describe("search paging", () => {
     expect(searchHref({ q: "yoga & tea", page: 1 })).toBe("/search?q=yoga+%26+tea");
     expect(searchHref({ q: "leash", category: "pets", page: 2 })).toBe("/search?q=leash&category=pets&page=2");
     expect(searchHref({ q: "tea", nearby: { lat: 39.5, lng: -119.8, miles: 30 }, page: 3 })).toBe("/search?q=tea&lat=39.5&lng=-119.8&page=3");
+    expect(searchHref({ all: true, page: 2 })).toBe("/search?all=1&page=2");
+    expect(searchHref({ all: true, q: "tea" })).toBe("/search?q=tea");
   });
 
   it("sends a category on its own to its own page, and keeps /search for anything narrower", () => {

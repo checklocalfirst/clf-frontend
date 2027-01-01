@@ -14,7 +14,7 @@ The website never talks to the database. Everything goes through the API, except
 
 **Public pages** (`/`, `/businesses/[slug]`, `/search`, `/sitemap.xml`) are server components. They call the API from Vercel's servers through `lib/api.ts` and send finished HTML.
 - The home page is static and revalidates every 60 seconds. If the API is down it renders without listings rather than failing.
-- Listing pages (`/businesses/[slug]`) are cached too (ISR): each is rendered on its first visit, then served from Vercel's cache and rebuilt in the background at most once a minute, or straight away when its owner or an admin changes it on the site ([Fresh listings after a change](#performance)). Search renders on each request.
+- Listing pages (`/businesses/[slug]`) are cached too (ISR): each is rendered on its first visit, then served from Vercel's cache and rebuilt in the background at most once a minute, or straight away when its owner or an admin changes it on the site ([Fresh listings after a change](#performance)). Search renders on each request. Plain `/search` is a start page (search box, categories, the six newest businesses); the full list, 20 at a time, is `/search?all=1`.
 - Category pages (`/categories/[slug]`, words in `lib/search/categoryPages.ts`) are cached the same way. `/search?category=x` with no words or location redirects there (`next.config.ts`). A category with fewer than three businesses asks search engines not to list it and is left out of the sitemap.
 - Lists come with each card's photo and categories already attached (`primary_photo`, `categories`), so a page makes one or two API requests, not two per card. See [Performance](#performance).
 - Optional extras (photos, categories, discounts) use `.catch(() => [])`, so one slow call can't take a page down.
@@ -23,6 +23,8 @@ The website never talks to the database. Everything goes through the API, except
 **Dashboards** (`/account`, `/dashboard`, `/admin`) are client components behind `RequireAuth`. They fetch in the browser with the signed-in person's token, usually with `useApiResource` (loading/error/refetch) from `lib/useApiResource.ts`.
 - It follows who is signed in, not the token: a session refresh (hourly, or from another tab) changes the token and must not refetch, or every dashboard would flash a spinner and lose what the person was doing.
 - `loading` is also true during a refetch while `data` still holds the last answer. Show a full-page spinner only for `loading && !data`, as `BusinessProvider` and `AdminBusinessProvider` do, so uploads, unsaved text and dialogs survive a refetch.
+
+**Page edges.** On a computer, the header, footer, listing pages and every public section share one left and right edge: the `page-x` utility in `app/globals.css` (64px, and nothing wider than 1920px). Build new sections with `Section` (`components/membership/sections.tsx`) or `lg:page-x`; don't add a `max-w` wrapper of your own. Reading and form pages (terms, privacy, who belongs, sign-up, log-in) stay narrow on purpose.
 
 **The admin area's look.** `/admin` is a workspace, so it uses IBM Plex Sans, bigger text and sentence case instead of the site's typewriter fonts and capitals. Pages there are written with the usual classes; `app/admin/admin.css` is the one place that maps them (inside `.admin-look`), so components shared with the owners' dashboard suit both. The menu, its groups and which link is current are in `components/dashboard/AdminShell.tsx`.
 

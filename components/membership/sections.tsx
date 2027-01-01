@@ -33,8 +33,8 @@ export function JumpToPlans({ children }: { children: ReactNode }) {
 export function Section({ id, tone = "bg-cream-warm", children }: { id?: string; tone?: string; children: ReactNode }) {
   return (
     // scroll-mt: the phone header is sticky, and would cover the heading after the jump.
-    <section id={id} className={`${tone} scroll-mt-[66px] md:scroll-mt-0 px-5 md:px-10 lg:px-16 py-14 md:py-20`}>
-      <div className="mx-auto w-full max-w-[1120px]">{children}</div>
+    <section id={id} className={`${tone} scroll-mt-[66px] md:scroll-mt-0 px-5 md:px-10 lg:page-x py-14 md:py-20`}>
+      {children}
     </section>
   );
 }
@@ -84,9 +84,9 @@ export function PhotoStories({ stories }: { stories: readonly PhotoStory[] }) {
       {stories.map((story, i) => (
         <div key={story.heading} className="grid md:grid-cols-2">
           <StoryPhoto story={story} className={i % 2 === 1 ? "md:order-2" : ""} />
-          <div className={`flex flex-col justify-center gap-4 p-7 md:p-8 lg:p-12 text-cream-warm ${PANELS[i % PANELS.length]}`}>
-            <h3 className="font-display font-bold text-balance text-[18px] md:text-[22px] lg:text-[26px] leading-[1.2] tracking-[-0.5px]">{story.heading}</h3>
-            <p className="font-body text-[17px] lg:text-[19px] leading-[1.6]">{story.body}</p>
+          <div className={`flex flex-col justify-center gap-4 p-7 md:p-8 lg:p-12 2xl:px-20 text-cream-warm ${PANELS[i % PANELS.length]}`}>
+            <h3 className="font-display font-bold text-balance text-[18px] md:text-[22px] lg:text-[26px] 2xl:text-[34px] leading-[1.2] tracking-[-0.5px]">{story.heading}</h3>
+            <p className="font-body text-[17px] lg:text-[19px] 2xl:text-[22px] leading-[1.6]">{story.body}</p>
           </div>
         </div>
       ))}
@@ -95,13 +95,13 @@ export function PhotoStories({ stories }: { stories: readonly PhotoStory[] }) {
 }
 
 function StoryPhoto({ story: { photo, business }, className }: { story: PhotoStory; className: string }) {
-  const frame = `relative block overflow-hidden aspect-[4/3] md:aspect-auto md:min-h-[420px] bg-forest-dark ${className}`;
+  const frame = `relative block overflow-hidden aspect-[4/3] md:aspect-auto md:min-h-[420px] 2xl:min-h-[560px] bg-forest-dark ${className}`;
   const image = (
     <Image
       src={photo.src}
       alt={photo.alt}
       fill
-      sizes="(min-width: 768px) 560px, 100vw"
+      sizes="(min-width: 768px) 50vw, 100vw"
       className="object-cover"
       style={{ objectPosition: photo.focus ?? "center" }}
     />
@@ -130,13 +130,13 @@ export function PhotoCards({ cards, portraits = false }: { cards: readonly Photo
       {cards.map((card) => (
         <li key={card.slug}>
           <Link href={`/businesses/${card.slug}`} className="group flex flex-col gap-3">
-            <span className={`relative block overflow-hidden rounded-[12px] bg-warm-gray ${portraits ? "aspect-square md:aspect-[4/5]" : "aspect-square md:aspect-[4/3]"}`}>
+            <span className={`relative block overflow-hidden rounded-[12px] bg-warm-gray ${portraits ? "aspect-square md:aspect-[4/5] 2xl:aspect-square" : "aspect-square md:aspect-[4/3]"}`}>
               <Image
                 src={card.photo}
                 unoptimized={skipsImageOptimiser(card.photo)}
                 alt=""
                 fill
-                sizes={portraits ? "(min-width: 768px) 357px, 100vw" : "(min-width: 768px) 357px, 50vw"}
+                sizes={portraits ? "(min-width: 768px) 33vw, 100vw" : "(min-width: 768px) 33vw, 50vw"}
                 className="object-cover"
                 style={{ objectPosition: card.focus ?? "center" }}
               />
@@ -158,7 +158,7 @@ export function PhotoCards({ cards, portraits = false }: { cards: readonly Photo
 /** Bullet points that open with a bold phrase and carry straight on. */
 export function BoldList({ items }: { items: readonly { title: string; body: string }[] }) {
   return (
-    <ul className="mx-auto flex max-w-[820px] list-disc flex-col gap-5 pl-6 marker:text-terracotta-ink">
+    <ul className="mx-auto flex max-w-[1000px] list-disc flex-col gap-5 pl-6 marker:text-terracotta-ink">
       {items.map(({ title, body }) => (
         <li key={title} className="pl-2 font-body text-[17px] md:text-[19px] leading-[1.6] text-brown">
           <strong className="font-bold">{title}.</strong> {body}
@@ -181,7 +181,7 @@ export function Steps({ steps, numbered = true }: { steps: readonly { title: str
             </span>
           )}
           <h3 className="font-display font-bold text-[20px] leading-[1.3] text-brown">{step.title}</h3>
-          <p className="font-body text-[16px] md:text-[17px] leading-[1.6] text-brown">{step.body}</p>
+          <p className="font-body text-[16px] md:text-[17px] 2xl:text-[19px] leading-[1.6] text-brown">{step.body}</p>
         </li>
       ))}
     </List>
@@ -221,7 +221,7 @@ export function PlanCard({
       </div>
       <ul className="flex flex-col gap-4">
         {perks.map((perk) => (
-          <li key={perk.title} className={`flex gap-3 font-body text-[16px] leading-[1.5] ${ink}`}>
+          <li key={perk.title} className={`flex gap-3 font-body text-[16px] 2xl:text-[19px] leading-[1.5] ${ink}`}>
             <span aria-hidden="true" className="font-bold">
               ✓
             </span>

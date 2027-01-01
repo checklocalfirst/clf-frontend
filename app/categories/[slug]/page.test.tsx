@@ -9,6 +9,7 @@ vi.mock("@/lib/directory", async (importOriginal) => ({
   ...mocks,
 }));
 // Page chrome that needs a router or session; not what these tests are about.
+vi.mock("@/lib/plexSans", () => ({ ibmPlexSans: { variable: "" } }));
 vi.mock("@/components/Header", () => ({ default: () => null }));
 vi.mock("@/components/Footer", () => ({ default: () => null }));
 vi.mock("@/components/SearchBar", () => ({ default: () => null }));
@@ -35,7 +36,10 @@ describe("category page", () => {
     setUp();
     render(await CategoryPage(params("pets")));
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Pets in Reno & Nearby");
-    expect(screen.getAllByRole("link").map((a) => a.getAttribute("href"))).toEqual(["/businesses/sage"]);
+    expect(screen.getAllByRole("link").map((a) => a.getAttribute("href"))).toEqual([
+      "/businesses/sage",
+      "/membership/locals", // "Become a member", at the bottom of the page
+    ]);
   });
 
   it("is its own page for search engines, unless it has too few businesses", async () => {
