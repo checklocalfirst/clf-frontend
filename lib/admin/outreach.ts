@@ -4,11 +4,11 @@
  */
 import { apiFetch } from "../api";
 
-export type OutreachKind = "finish_listing" | "sign_in_link" | "finish_signup";
+export type OutreachKind = "finish_listing" | "sign_in_link" | "finish_signup" | "pilot_survey";
 
 /** Who gets the email. Each kind takes one kind of id. */
 export type OutreachAudience =
-  | { kind: "finish_listing"; business_ids: number[] }
+  | { kind: "finish_listing" | "pilot_survey"; business_ids: number[] }
   | { kind: "sign_in_link"; user_ids: string[] }
   | { kind: "finish_signup"; emails: string[] };
 
@@ -44,6 +44,7 @@ export interface OutreachSendResult {
 export function audienceIds(audience: OutreachAudience): (string | number)[] {
   switch (audience.kind) {
     case "finish_listing":
+    case "pilot_survey":
       return audience.business_ids;
     case "sign_in_link":
       return audience.user_ids;

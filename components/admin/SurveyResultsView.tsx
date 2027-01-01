@@ -1,7 +1,9 @@
 "use client";
 
 import { useState } from "react";
+import OutreachPanel from "@/components/admin/OutreachPanel";
 import PremiumMark from "@/components/admin/PremiumMark";
+import { RowCheckbox, SelectAllCheckbox, useSelection } from "@/components/admin/useSelection";
 import EmptyState from "@/components/dashboard/EmptyState";
 import { useToast } from "@/components/dashboard/ToastProvider";
 import { getSurveyResults, surveyLink, type SurveyResponse, type SurveyResults } from "@/lib/pilotSurvey/api";
@@ -12,11 +14,14 @@ const QUESTIONS = PARTS.flatMap(({ questions }) => questions);
 const VIEWS = ["By business", "By question"] as const;
 const CARD = "bg-white border border-[#dbe0d9] rounded-[16px] p-6";
 
+/** The Nest and Photography By Izabella are our own, so "Select all" leaves them out. */
+const OUR_OWN = [7, 30];
+
 const sentOn = (iso: string) => new Date(iso).toLocaleDateString(undefined, { month: "long", day: "numeric" });
 
 /** What the pilot businesses answered, and a link to send to the ones who haven't yet. */
 export default function SurveyResultsView() {
-  const { data, error } = useApiResource(getSurveyResults);
+  const { data, error, refetch } = useApiResource(getSurveyResults);
   const [view, setView] = useState<(typeof VIEWS)[number]>("By business");
 
   return (
@@ -55,7 +60,7 @@ export default function SurveyResultsView() {
               {view === "By business" ? <ByBusiness responses={data.responses} /> : <ByQuestion responses={data.responses} />}
             </>
           )}
-          <Waiting businesses={data.waiting} />
+          <Waiting businesses={data.waiting} onSent={refetch} />
         </>
       )}
     </div>
@@ -146,8 +151,11 @@ function ByQuestion({ responses }: { responses: SurveyResponse[] }) {
   );
 }
 
-function Waiting({ businesses }: { businesses: SurveyResults["waiting"] }) {
+function Waiting({ businesses, onSent }: { businesses: SurveyResults["waiting"]; onSent: () => void }) {
   const toast = useToast();
+  const selection = useSelection(businesses.map(({ id }) => id));
+  const pilots = businesses.filter(({ id }) => !OUR_OWN.includes(id));
+  const allPilots = pilots.length > 0 && pilots.every(({ id }) => selection.isSelected(id));
   if (businesses.length === 0) return null;
 
   async function copy(name: string, token: string) {
@@ -165,14 +173,30 @@ function Waiting({ businesses }: { businesses: SurveyResults["waiting"] }) {
         Haven&apos;t answered yet ({businesses.length})
       </summary>
       <p className="mt-4 font-body text-[14px] text-[#596155] max-w-[640px]">
-        Each business has its own link, so only send a link to the business it belongs to.
+        Tick who to email, then preview it below. Nothing sends until you say so. Each business has its own link, so only
+        send a copied link to the business it belongs to.
       </p>
+      <p className="mt-2 mb-4 font-body text-[14px] text-[#596155] max-w-[640px]">
+        &ldquo;Select all&rdquo; leaves out The Nest and Photography By Izabella. To send yourself a test, tick only The Nest.
+      </p>
+      <SelectAllCheckbox
+        total={pilots.length}
+        allSelected={allPilots}
+        someSelected={selection.selected.length > 0 && !allPilots}
+        onChange={(on) => {
+          selection.clear();
+          pilots.forEach(({ id }) => selection.toggle(id, on));
+        }}
+      />
       <ul className="mt-3 flex flex-col max-w-[760px]">
         {businesses.map(({ id, name, token }) => (
           <li key={id} className="flex items-center justify-between gap-4 border-t border-[#dbe0d9] py-3">
-            <span className="font-body text-[15px] text-[#253022]">
-              {name}
-              <PremiumMark id={id} />
+            <span className="flex items-center gap-3 font-body text-[15px] text-[#253022]">
+              <RowCheckbox label={`Email ${name}`} checked={selection.isSelected(id)} onChange={(on) => selection.toggle(id, on)} />
+              <span>
+                {name}
+                <PremiumMark id={id} />
+              </span>
             </span>
             {token && (
               <button
@@ -186,6 +210,18 @@ function Waiting({ businesses }: { businesses: SurveyResults["waiting"] }) {
           </li>
         ))}
       </ul>
+      <div className="mt-6">
+        <OutreachPanel
+          audience={{ kind: "pilot_survey", business_ids: selection.selected }}
+          title="Send the feedback email"
+          recipient={{ one: "business", many: "businesses" }}
+          nameFor={(id) => businesses.find((business) => business.id === id)?.name ?? `Business #${id}`}
+          onSent={() => {
+            selection.clear();
+            onSent();
+          }}
+        />
+      </div>
     </details>
   );
 }
