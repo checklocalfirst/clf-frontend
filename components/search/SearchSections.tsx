@@ -8,9 +8,9 @@ import { Section, SectionHeading } from "@/components/membership/sections";
  */
 
 const INVITE = {
-  heading: "Know a Business That Belongs Here?",
-  body: "Send the owner our way. The more neighbors we have in here, the more you'll find.",
-  button: "Add a business",
+  heading: "Own a Local Business?",
+  body: "Your neighbors are in here looking for what you sell, make or fix. Let them find you.",
+  button: "Join as a business",
 };
 
 /** The page's h1 in the middle, then the search box and location controls (`children`). */
@@ -26,7 +26,7 @@ export function SearchHero({ title, intro, children }: { title: string; intro?: 
   );
 }
 
-/** The last band: how the business someone couldn't find gets in here. */
+/** The last band, for owners: its button goes to the business membership page. */
 export function BusinessInvite() {
   return (
     <Section tone="bg-terracotta-ink">
