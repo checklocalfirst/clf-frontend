@@ -15,6 +15,12 @@ import Notice from "../ui/Notice";
 import StepActions from "../ui/StepActions";
 import { useWizard } from "../wizard/WizardContext";
 
+const LIST_WORDS = {
+  title: "Already have a list? (optional)",
+  detail: "Your products, services or brands all work. Add a CSV file or paste your list, and we'll take it from there.",
+  button: "Add a list",
+};
+
 /** Keywords save as they're added or removed; a brand list saves with Continue. */
 export default function KeywordsStep() {
   const { listing, token, nextHref, backHref, finish } = useWizard();
@@ -41,8 +47,18 @@ export default function KeywordsStep() {
           </Link>
         </Notice>
       )}
+      <section aria-labelledby="keywords-how" className="flex flex-col gap-2 rounded-[12px] bg-[#f0f5ee] p-5 font-body text-[14px] text-[#423926]">
+        <h2 id="keywords-how" className="font-display font-bold text-[16px]">
+          How to fill this out
+        </h2>
+        <ul className="flex list-disc flex-col gap-1 pl-5">
+          <li>A few is plenty. Start with what you most want to be found for.</li>
+          <li>Think of what a customer would type, like &ldquo;oil change,&rdquo; &ldquo;birthday cake&rdquo; or a brand you carry.</li>
+          <li>Don&apos;t worry about the rest. Our team writes them for you, and you can change them anytime.</li>
+        </ul>
+      </section>
       <KeywordsEditor token={token} slug={listing.slug} categoryId={categoryId} />
-      {categoryId !== null && <BrandList value={brands} onChange={setBrands} />}
+      {categoryId !== null && <BrandList value={brands} onChange={setBrands} words={LIST_WORDS} />}
       <StepActions label={brandsToSave.length > 0 ? "Save my list" : "Continue"} busy={form.submitting} secondary={{ label: "Skip for now", href: nextHref }} backHref={backHref} />
     </form>
   );

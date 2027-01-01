@@ -300,7 +300,7 @@ export default function AdminBusinessProfilePage() {
   function handleDelete() {
     confirm.ask({
       title: "Delete this business permanently?",
-      body: `This permanently deletes "${business.name}" and its services, photos and discounts. The owner's login is deleted too, unless they're an admin or own another business.`,
+      body: `This permanently deletes "${business.name}" and its keywords, photos and discounts. The owner's login is deleted too, unless they're an admin or own another business.`,
       confirmLabel: "Delete everything",
       onConfirm: async () => {
         if (!token) return;

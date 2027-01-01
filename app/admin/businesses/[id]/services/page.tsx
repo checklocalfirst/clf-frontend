@@ -5,7 +5,7 @@ import { useToken } from "@/lib/auth";
 import { useAdminBusiness } from "@/components/dashboard/AdminBusinessContext";
 import { useApiResource } from "@/lib/useApiResource";
 import { getCategories, type Category, type Service } from "@/lib/directory";
-import { createAdminService, updateAdminService, deleteAdminService } from "@/lib/admin/services";
+import { createAdminService, updateAdminService, deleteAdminService, MORE_WORDS_HINT, MORE_WORDS_LABEL } from "@/lib/admin/services";
 import FormField from "@/components/FormField";
 import { useConfirm } from "@/components/dashboard/ConfirmDialog";
 import { useToast } from "@/components/dashboard/ToastProvider";
@@ -39,11 +39,11 @@ function ServiceRow({
   });
   const rowForm = useFormSubmit({
     fields: {
-      name: { label: "Offering", id: `svc-name-${service.id}` },
-      description: { label: "Keywords", id: `svc-desc-${service.id}` },
+      name: { label: "Keyword", id: `svc-name-${service.id}` },
+      description: { label: "Related words", id: `svc-desc-${service.id}` },
       category_id: { label: "Category", id: `svc-cat-${service.id}` },
     },
-    genericError: "Couldn't update service.",
+    genericError: "Couldn't update keyword.",
   });
 
   const categoryName = categories.find((c) => c.id === service.category_id)?.name ?? "Uncategorized";
@@ -99,13 +99,14 @@ function ServiceRow({
     <div className="flex flex-col gap-3 bg-white border border-[#dbe0d9] rounded-[12px] p-4">
       <ErrorSummary {...rowForm.summary} />
       <FormField
-        label="Offering"
+        label="Keyword"
         {...rowForm.field("name")}
         value={form.name}
         onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
       />
       <FormField
-        label="Keywords"
+        label={MORE_WORDS_LABEL}
+        hint={MORE_WORDS_HINT}
         {...rowForm.field("description")}
         as="textarea"
         value={form.description}
@@ -165,9 +166,9 @@ export default function AdminBusinessServicesPage() {
   const [showForm, setShowForm] = useState(false);
   const [values, setValues] = useState<ServiceFormState>(emptyForm);
   const form = useFormSubmit({
-    fields: { name: "Offering", description: "Keywords", category_id: "Category" },
+    fields: { name: "Keyword", description: "Related words", category_id: "Category" },
     idPrefix: "svc_new_",
-    genericError: "Couldn't add service.",
+    genericError: "Couldn't add keyword.",
   });
 
   const handleSubmit = form.handleSubmit(async () => {
@@ -179,7 +180,7 @@ export default function AdminBusinessServicesPage() {
       category_id: categoryId,
     });
     setServices((prev) => [...prev, created]);
-    toast.success("Service added.");
+    toast.success("Keyword added.");
     setShowForm(false);
     setValues(emptyForm);
   });
@@ -191,19 +192,19 @@ export default function AdminBusinessServicesPage() {
     if (!token) return;
     const updated = await updateAdminService(token, id, patch);
     setServices((prev) => prev.map((s) => (s.id === id ? updated : s)));
-    toast.success("Service updated.");
+    toast.success("Keyword updated.");
   }
 
   function handleDelete(service: Service) {
     confirm.ask({
-      title: "Delete this service?",
-      body: `This removes "${service.name}" from the business's listing permanently.`,
+      title: "Delete this keyword?",
+      body: `This removes "${service.name}" and its related words, so shoppers searching for them may not find this business.`,
       confirmLabel: "Delete",
       onConfirm: async () => {
         if (!token) return;
         await deleteAdminService(token, service.id);
         setServices((prev) => prev.filter((s) => s.id !== service.id));
-        toast.success("Service deleted.");
+        toast.success("Keyword deleted.");
       },
     });
   }
@@ -211,17 +212,22 @@ export default function AdminBusinessServicesPage() {
   return (
     <div className="flex flex-col gap-6 max-w-[640px]">
       <div className="flex items-center justify-between">
-        <h3 className="font-display font-bold text-[18px] text-[#423926]">Services</h3>
+        <h3 className="font-display font-bold text-[18px] text-[#423926]">Keywords</h3>
         {!showForm && (
           <button
             type="button"
             onClick={() => setShowForm(true)}
             className="bg-[#2c4a34] text-white rounded-[8px] px-4 py-2 font-display font-bold text-[12px] uppercase hover:bg-[#253022] transition-colors cursor-pointer"
           >
-            + Add Service
+            + Add keyword
           </button>
         )}
       </div>
+
+      <p className="font-body text-[14px] text-[#596155]">
+        These are the words shoppers type in search to find this business. Owners only give us the ones they know they
+        want, or a list. We write the rest.
+      </p>
 
       {showForm && (
         <form
@@ -230,13 +236,14 @@ export default function AdminBusinessServicesPage() {
         >
           <ErrorSummary {...form.summary} />
           <FormField
-            label="Offering"
+            label="Keyword"
             {...form.field("name")}
             value={values.name}
             onChange={(e) => setValues((f) => ({ ...f, name: e.target.value }))}
           />
           <FormField
-            label="Keywords"
+            label={MORE_WORDS_LABEL}
+            hint={MORE_WORDS_HINT}
             {...form.field("description")}
             as="textarea"
             value={values.description}
@@ -264,7 +271,7 @@ export default function AdminBusinessServicesPage() {
               disabled={form.submitting || values.category_id === ""}
               className="bg-[#2c4a34] rounded-[8px] px-6 py-[10px] font-display font-bold text-[13px] text-white uppercase hover:bg-[#253022] transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
             >
-              {form.submitting ? "Adding..." : "Add Service"}
+              {form.submitting ? "Adding..." : "Add keyword"}
             </button>
             <button
               type="button"
@@ -283,7 +290,7 @@ export default function AdminBusinessServicesPage() {
 
       <div className="flex flex-col gap-3">
         {services.length === 0 && (
-          <p className="font-body text-[14px] text-[#596155]">No services for this business yet.</p>
+          <p className="font-body text-[14px] text-[#596155]">No keywords for this business yet.</p>
         )}
         {services.map((service) => (
           <ServiceRow
