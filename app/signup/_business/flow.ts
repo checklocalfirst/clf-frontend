@@ -53,7 +53,7 @@ export interface JoinBusiness {
  */
 export type Taken =
   | { field: "email"; by: "account" | "listing"; message: string }
-  | { field: "phone"; message: string };
+  | { field: "phone" | "password"; message: string };
 
 export const EMAIL_HAS_ACCOUNT = "This email already has an account.";
 
@@ -62,6 +62,7 @@ export function takenFrom(err: unknown): Taken | null {
   if (!(err instanceof ApiError)) return null;
   if (err.code === "EMAIL_TAKEN") return { field: "email", by: "account", message: EMAIL_HAS_ACCOUNT };
   if (err.code === "BUSINESS_EMAIL_TAKEN") return { field: "email", by: "listing", message: err.fields.email ?? err.message };
+  if (err.fields.password) return { field: "password", message: err.fields.password };
   if (err.code === "PHONE_TAKEN") return { field: "phone", message: err.fields.phone ?? err.message };
   return null;
 }

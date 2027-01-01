@@ -6,10 +6,12 @@ import { useRouter } from "next/navigation";
 import FormField from "@/components/FormField";
 import ErrorSummary from "@/components/ErrorSummary";
 import Notice from "@/components/listing/ui/Notice";
+import BotTrap from "@/components/BotTrap";
 import { apiFetch, ApiError } from "@/lib/api";
 import { useAuth, accountHomeFor } from "@/lib/auth";
 import { businessSignupHref } from "@/lib/join-now";
 import { normalizeEmail, normalizeFields, normalizePhoneForDisplay } from "@/lib/normalize";
+import { prepareBotCheck, withBotCheck } from "@/lib/botCheck";
 import { passwordProblem } from "@/lib/password";
 import { loginHref } from "@/lib/safeRedirect";
 import { useFormSubmit } from "@/lib/useFormSubmit";
@@ -127,6 +129,8 @@ function PersonalSignupForm({ next }: { next: string | null }) {
   const [emailTaken, setEmailTaken] = useState(false);
   const takenRef = useRef<HTMLDivElement>(null);
 
+  useEffect(() => void prepareBotCheck(), []);
+
   useEffect(() => {
     if (!emailTaken) return;
     takenRef.current?.focus();
@@ -134,7 +138,8 @@ function PersonalSignupForm({ next }: { next: string | null }) {
   }, [emailTaken]);
 
   const handleSubmit = form.handleSubmit(async (e) => {
-    const fd = new FormData(e.currentTarget);
+    const formElement = e.currentTarget;
+    const fd = new FormData(formElement);
     const text = (name: string) => String(fd.get(name) ?? "");
     setEmailTaken(false);
 
@@ -149,7 +154,7 @@ function PersonalSignupForm({ next }: { next: string | null }) {
     if (Object.keys(fields).length > 0) throw ApiError.validation(fields);
 
     try {
-      await apiFetch("/auth/signup/user", { method: "POST", body: JSON.stringify(body) });
+      await apiFetch("/auth/signup/user", { method: "POST", body: JSON.stringify(await withBotCheck(body, formElement)) });
     } catch (err) {
       if (err instanceof ApiError && err.code === "EMAIL_TAKEN") {
         setEmailTaken(true);
@@ -224,6 +229,7 @@ function PersonalSignupForm({ next }: { next: string | null }) {
           className="flex-1"
         />
       </div>
+      <BotTrap />
       <button type="submit" disabled={form.submitting} className={submitCls}>
         {form.submitting ? COPY.personal.submitLoading : COPY.personal.submitIdle}
       </button>
