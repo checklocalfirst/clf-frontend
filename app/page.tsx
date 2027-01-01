@@ -39,19 +39,19 @@ const COPY = {
 
 const STORIES: readonly PhotoStory[] = [
   {
-    heading: "The One Who Made It",
+    heading: "The Baker Who Made the Bread",
     body: "Somebody was up before the sun to bake that loaf. Ask which one is their favorite. You'll probably go home with two.",
     photo: { src: "/home/baker.jpg", alt: "A baker smiling behind a wooden crate of fresh loaves", focus: "50% 24%" },
   },
   {
-    heading: "The One Who Can Fix It",
-    body: "Those dull knives in your drawer have years left in them. Somebody in town knows exactly how to bring them back.",
-    photo: { src: "/membership/honed-by-jones-sharpening.jpg", alt: "Hands sharpening a blade on a grinding wheel", focus: "50% 55%" },
-    business: { name: "Honed By Jones", slug: "honed-by-jones" },
+    heading: "The Stylist Who Gets Your Hair",
+    body: "You said \"just a trim\" and they knew exactly what you meant. You've been telling people about them ever since.",
+    photo: { src: "/membership/offers/caliber.jpg", alt: "A stylist braiding a client's long hair at Caliber", focus: "40% 50%" },
+    business: { name: "Caliber Hair & Makeup Studio", slug: "caliber-hair--makeup-studio" },
   },
   {
-    heading: "The One You'll Run Into Later",
-    body: "You bought your coffee from them on Tuesday. On Saturday they're two blankets over at the park, waving.",
+    heading: "The Neighbor You'll See at the Park",
+    body: "You bought your coffee from them on Tuesday. On Saturday they're two blankets over, waving.",
     photo: { src: "/home/park.jpg", alt: "Neighbors on picnic blankets under the trees at a Reno park", focus: "50% 75%" },
   },
 ];
