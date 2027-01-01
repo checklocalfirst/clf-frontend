@@ -86,8 +86,8 @@ const BENEFITS: readonly PhotoStory[] = [
   {
     heading: "Be More Than a Shopping Cart",
     body: "Nobody ever hugged an online shopping cart. You stayed up late getting your product just right, and you put intention and love into it. Let people see the face and the story behind it.",
-    photo: { src: "/membership/radish-hotel.jpg", alt: "The two owners of The Radish Hotel smiling behind their market table", focus: "50% 32%" },
-    business: { name: "The Radish Hotel", slug: "the-radish-hotel" },
+    photo: { src: "/membership/modestmix-jamah.jpg", alt: "Jamah, the owner of ModestMix Teas, smiling with a jar of iced tea in front of a brick wall", focus: "50% 9%" },
+    business: { name: "ModestMix Teas", slug: "modestmix-teas" },
   },
 ];
 
