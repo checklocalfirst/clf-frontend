@@ -171,30 +171,6 @@ export function updateBusinessFull(
   });
 }
 
-export function setPilot(token: string, id: number, pilot_business: boolean): Promise<Business> {
-  return apiFetch<Business>(`/admin/businesses/${id}/pilot`, {
-    method: "PATCH",
-    token,
-    body: JSON.stringify({ pilot_business }),
-  });
-}
-
-export function setFeatured(token: string, id: number, is_featured: boolean): Promise<Business> {
-  return apiFetch<Business>(`/admin/businesses/${id}/featured`, {
-    method: "PATCH",
-    token,
-    body: JSON.stringify({ is_featured }),
-  });
-}
-
-export function setCarousel(token: string, id: number, in_carousel: boolean): Promise<Business> {
-  return apiFetch<Business>(`/admin/businesses/${id}/carousel`, {
-    method: "PATCH",
-    token,
-    body: JSON.stringify({ in_carousel }),
-  });
-}
-
 /** Replaces the categories; the primary one (shown on listing cards) must be one of them. */
 export function updateAdminBusinessCategories(
   token: string,
