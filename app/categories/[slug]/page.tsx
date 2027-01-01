@@ -2,10 +2,10 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import Footer from "@/components/Footer";
 import Header from "@/components/Header";
-import SearchBar from "@/components/SearchBar";
 import { Section } from "@/components/membership/sections";
 import CategoryNav from "@/components/search/CategoryNav";
-import { BusinessInvite, SearchHero } from "@/components/search/SearchSections";
+import { BusinessInvite, ResultsIntro, SearchHero, SearchMain } from "@/components/search/SearchSections";
+import ShowMore from "@/components/search/ShowMore";
 import NearbyControls from "@/components/search/NearbyControls";
 import ResultsBlock, { businessCard } from "@/components/search/ResultsBlock";
 import { getCategories, getEnrichedBusinesses } from "@/lib/directory";
@@ -16,10 +16,17 @@ import { DEFAULT_OG_IMAGE } from "@/lib/site";
 type Props = { params: Promise<{ slug: string }> };
 
 const COPY = {
-  searchPlaceholder: "Search all categories...",
+  showMore: "Show more",
   count: (n: number) => `${n} ${n === 1 ? "business" : "businesses"}`,
   empty: "No businesses in this category yet. Try another category below.",
 };
+
+/** Businesses shown at a time: full rows, two or three across. */
+const BATCH = 24;
+
+function batches<T>(items: T[]): T[][] {
+  return Array.from({ length: Math.ceil(items.length / BATCH) }, (_, i) => items.slice(i * BATCH, (i + 1) * BATCH));
+}
 
 // Cached like the listing pages: built on the first visit, then rebuilt at most once a
 // minute. Keep in step with PUBLIC_REVALIDATE_SECONDS (Next needs a literal here).
@@ -68,25 +75,26 @@ export default async function CategoryPage({ params }: Props) {
   return (
     <>
       <Header />
-      <main>
-        <SearchHero title={heading} intro={businesses.length > 0 ? intro : COPY.empty}>
-          <SearchBar className="w-full" placeholder={COPY.searchPlaceholder} shortPlaceholder={COPY.searchPlaceholder} />
-          <NearbyControls query="" category={slug} />
-        </SearchHero>
+      <SearchMain>
+        <SearchHero title={heading} intro={businesses.length > 0 ? intro : COPY.empty} />
 
         <CategoryNav tiles={categoryTiles(categories, slug)} />
 
         {businesses.length > 0 && (
           <Section>
-            <p className="mb-8 md:mb-10 text-center font-body text-[17px] md:text-[19px] leading-[1.6] text-brown">
-              {COPY.count(businesses.length)}
-            </p>
-            <ResultsBlock cards={businesses.map(businessCard)} firstIsMain />
+            <ResultsIntro controls={<NearbyControls query="" category={slug} />}>
+              <p>{COPY.count(businesses.length)}</p>
+            </ResultsIntro>
+            <ShowMore label={COPY.showMore}>
+              {batches(businesses).map((batch, i) => (
+                <ResultsBlock key={batch[0].id} cards={batch.map(businessCard)} firstIsMain={i === 0} />
+              ))}
+            </ShowMore>
           </Section>
         )}
 
         <BusinessInvite />
-      </main>
+      </SearchMain>
       <Footer />
     </>
   );

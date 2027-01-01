@@ -9,6 +9,7 @@ vi.mock("@/lib/directory", async (importOriginal) => ({
   ...mocks,
 }));
 // Page chrome that needs a router or session; not what these tests are about.
+vi.mock("@/lib/plexSans", () => ({ ibmPlexSans: { variable: "" } }));
 vi.mock("@/components/Header", () => ({ default: () => null }));
 vi.mock("@/components/Footer", () => ({ default: () => null }));
 vi.mock("@/components/SearchBar", () => ({ default: () => null }));

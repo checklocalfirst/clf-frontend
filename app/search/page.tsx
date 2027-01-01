@@ -3,11 +3,10 @@ import { redirect } from "next/navigation";
 import Link from "next/link";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
-import SearchBar from "@/components/SearchBar";
-import { Section, SectionHeading } from "@/components/membership/sections";
+import { SECONDARY_BUTTON, Section, SectionHeading } from "@/components/membership/sections";
 import CategoryNav from "@/components/search/CategoryNav";
 import NearbyControls from "@/components/search/NearbyControls";
-import { BusinessInvite, SearchHero } from "@/components/search/SearchSections";
+import { BusinessInvite, ResultsIntro, SearchHero, SearchMain } from "@/components/search/SearchSections";
 import PageLinks from "@/components/search/PageLinks";
 import ResultsBlock, { businessCard, UNCATEGORIZED_LABEL, type ResultCard } from "@/components/search/ResultsBlock";
 import type { Pagination } from "@/lib/api";
@@ -32,8 +31,9 @@ export const metadata: Metadata = {
 };
 
 const COPY = {
-  heading: "Somebody Around Here Has It",
-  intro: "Type in what you need and meet the neighbor who sells it, makes it or fixes it.",
+  heading: "What Are You Looking For?",
+  newestHeading: "New to the Neighborhood",
+  seeAll: (n: number) => `See all ${n} businesses`,
   nearYouHeading: "Businesses Near You",
   nearAreaHeading: (area: string) => `Businesses Near ${area}`,
   nearbyNote: (miles: number, place: string) =>
@@ -50,13 +50,14 @@ const COPY = {
   noneNearbyHint: (miles: number, place: string) => `Nothing within ${miles} miles of ${place} yet. Try a bigger distance.`,
   suggestionsHeading: "You Might Like",
   correctedQueryPrefix: "Showing results for",
-  // Searching from a category page searches every category (the box doesn't keep the filter).
-  categorySearchPlaceholder: "Search all categories...",
   resultsPagesLabel: "Search results pages",
 };
 
 /** How many businesses to suggest when a search finds nothing (the API sends up to 50). */
 const MAX_SUGGESTIONS = 6;
+
+/** How many of the newest businesses the start page shows, however many have joined. */
+const NEWEST = 6;
 
 /** The results' anchor: page links jump here, past the search box and categories. */
 const RESULTS_ID = "results";
@@ -95,6 +96,14 @@ async function toResultCards(results: SearchResult[]): Promise<ResultCard[]> {
       photosInReview: business.has_photos_in_review === true,
     };
   });
+}
+
+/** What plain /search shows under the categories: the newest few, and how many there are in all. */
+async function getNewest(): Promise<{ cards: ResultCard[]; total: number }> {
+  const businesses = await getEnrichedBusinesses();
+  const newest = new Set([...businesses].sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at)).slice(0, NEWEST));
+  // Shown in the list's own order, which puts Premium first.
+  return { cards: businesses.filter((b) => newest.has(b)).map(businessCard), total: businesses.length };
 }
 
 async function getSearchView(
@@ -144,7 +153,7 @@ function resultsHeading(query: string, total: number, categoryName: string | nul
   if (query) return total > 0 ? `Results for \u201c${query}\u201d` : COPY.noMatchesHeading(query);
   if (categoryName) return categoryName;
   if (nearby) return nearby.area ? COPY.nearAreaHeading(nearby.area.name) : COPY.nearYouHeading;
-  return COPY.heading;
+  return COPY.allBusinessesHeading;
 }
 
 /** "Midtown Reno", or "you" for the shopper's own location. */
@@ -176,61 +185,47 @@ export default async function SearchPage({
   const nearby = parseNearby({ near: one(params.near), lat: one(params.lat), lng: one(params.lng), within: one(params.within) });
   const page = parsePage(one(params.page));
 
+  // Plain /search is a place to start: the box, the categories and a few new faces, so it
+  // stays this size with hundreds of businesses. The full list is /search?all=1 (and older
+  // links to /search?page=2).
+  if (!query && !category && !nearby && page === 1 && one(params.all) !== "1") return renderStart();
+
   const [{ pagination, cards, relatedCards, fallback, correctedQuery }, categories] = await Promise.all([
     getSearchView(query, category, nearby, page),
     getCategories(),
   ]);
 
-  // Every page link carries the filters, and jumps to the results heading.
-  const pageHref = (n: number) => `${searchHref({ q: query, category, nearby, page: n })}#${RESULTS_ID}`;
+  // Every page link carries the filters, and jumps to the results.
+  const hrefForPage = (n: number) => searchHref({ q: query, category, nearby, page: n, all: true });
   // Past the last page (an old link, fewer results since): go to the last page there is.
   if (pagination.totalPages > 0 && page > pagination.totalPages) {
-    redirect(searchHref({ q: query, category, nearby, page: pagination.totalPages }));
+    redirect(hrefForPage(pagination.totalPages));
   }
 
   const total = pagination.total;
   const categoryName = categories.find((c) => c.slug === category)?.name ?? null;
   // Which tile is the page being shown: the category, or "All" when nothing narrows the list.
   const currentTile = category || (!query ? "" : null);
-  const CATEGORIES = categoryTiles(categories, currentTile, nearby);
-
-  // Nothing narrows the list: the page introduces itself. Otherwise it says what was found.
-  const browsingAll = !query && !category && !nearby;
-  const categoryNav = <CategoryNav tiles={CATEGORIES} />;
+  const categoryNav = <CategoryNav tiles={categoryTiles(categories, currentTile, nearby)} />;
 
   return (
     <>
       <Header />
-      <main>
-        <SearchHero title={resultsHeading(query, total, categoryName, nearby)} intro={browsingAll ? COPY.intro : total === 0 ? emptyHint(query, category, nearby) : undefined}>
-          <SearchBar
-            defaultValue={query}
-            nearby={nearby}
-            className="w-full"
-            {...(category && !query ? { placeholder: COPY.categorySearchPlaceholder, shortPlaceholder: COPY.categorySearchPlaceholder } : {})}
-          />
-          <NearbyControls nearby={nearby} query={query} category={category} />
-          {nearby && (
-            <p className="font-body text-[15px] md:text-[16px] leading-[1.5] text-balance text-brown">
-              {total > 0 ? (
-                COPY.nearbyNote(nearby.miles, placeName(nearby))
-              ) : (
-                <Link href={searchHref({ q: query, category })} className="underline hover:text-forest-dark">
-                  {COPY.searchEverywhere}
-                </Link>
-              )}
-            </p>
-          )}
-        </SearchHero>
+      <SearchMain>
+        <SearchHero
+          title={resultsHeading(query, total, categoryName, nearby)}
+          intro={total === 0 ? emptyHint(query, category, nearby) : undefined}
+          query={query}
+          nearby={nearby}
+        />
 
         {/* After a typed search the results come first, and the categories follow them. */}
         {!query && categoryNav}
 
-        {(total > 0 || fallback) && (
-          <Section id={RESULTS_ID} tone={query ? "bg-cream-muted" : "bg-cream-warm"}>
-            {browsingAll && <SectionHeading title={COPY.allBusinessesHeading}>{COPY.allCount(total)}</SectionHeading>}
-            {!browsingAll && total > 0 && (
-              <p className="mb-8 md:mb-10 text-center font-body text-[17px] md:text-[19px] leading-[1.6] text-brown">
+        <Section id={RESULTS_ID} tone={query ? "bg-cream-muted" : "bg-cream-warm"}>
+          <ResultsIntro controls={<NearbyControls nearby={nearby} query={query} category={category} />}>
+            {total > 0 && (
+              <p>
                 {resultCountLabel(total)}
                 {correctedQuery && (
                   <>
@@ -240,20 +235,19 @@ export default async function SearchPage({
                 )}
               </p>
             )}
-
-            {cards.length > 0 && <ResultsBlock cards={cards} firstIsMain />}
-
-            {relatedCards.length > 0 && (
-              <div className="pt-14 md:pt-20">
-                <SectionHeading title={COPY.relatedResultsLabel} />
-                <ResultsBlock cards={relatedCards} />
-              </div>
+            {nearby && (
+              <p className="max-w-[720px] text-[15px] md:text-[16px] text-balance">
+                {total > 0 ? (
+                  COPY.nearbyNote(nearby.miles, placeName(nearby))
+                ) : (
+                  <Link href={searchHref({ q: query, category, all: true })} className="underline hover:text-forest-dark">
+                    {COPY.searchEverywhere}
+                  </Link>
+                )}
+              </p>
             )}
-
-            <PageLinks pagination={pagination} hrefFor={pageHref} label={COPY.resultsPagesLabel} />
-
             {fallback?.didYouMean && (
-              <p className="not-last:mb-10 text-center font-body text-[17px] md:text-[19px] text-brown">
+              <p>
                 {COPY.didYouMeanPrefix}{" "}
                 <Link
                   // Re-runs the search with the suggested term, keeping any category/location filter.
@@ -265,20 +259,61 @@ export default async function SearchPage({
                 ?
               </p>
             )}
-            {fallback && fallback.cards.length > 0 && (
-              <>
-                <SectionHeading title={COPY.suggestionsHeading} />
-                {/* With no results above, the first suggestion is the page's main image. */}
-                <ResultsBlock cards={fallback.cards} firstIsMain={cards.length === 0} />
-              </>
-            )}
-          </Section>
-        )}
+          </ResultsIntro>
+
+          {cards.length > 0 && <ResultsBlock cards={cards} firstIsMain />}
+
+          {relatedCards.length > 0 && (
+            <div className="pt-14 md:pt-20">
+              <SectionHeading title={COPY.relatedResultsLabel} />
+              <ResultsBlock cards={relatedCards} />
+            </div>
+          )}
+
+          <PageLinks pagination={pagination} hrefFor={(n) => `${hrefForPage(n)}#${RESULTS_ID}`} label={COPY.resultsPagesLabel} />
+
+          {fallback && fallback.cards.length > 0 && (
+            <>
+              <SectionHeading title={COPY.suggestionsHeading} />
+              {/* With no results above, the first suggestion is the page's main image. */}
+              <ResultsBlock cards={fallback.cards} firstIsMain={cards.length === 0} />
+            </>
+          )}
+        </Section>
 
         {query && categoryNav}
 
         <BusinessInvite />
-      </main>
+      </SearchMain>
+      <Footer />
+    </>
+  );
+}
+
+async function renderStart() {
+  const [{ cards, total }, categories] = await Promise.all([getNewest(), getCategories()]);
+
+  return (
+    <>
+      <Header />
+      <SearchMain>
+        <SearchHero title={COPY.heading} />
+        <CategoryNav tiles={categoryTiles(categories, null)} />
+        {cards.length > 0 && (
+          <Section>
+            <SectionHeading title={COPY.newestHeading} />
+            <ResultsBlock cards={cards} firstIsMain />
+            {total > cards.length && (
+              <p className="pt-12 md:pt-16 text-center">
+                <Link href={searchHref({ all: true })} className={SECONDARY_BUTTON}>
+                  {COPY.seeAll(total)}
+                </Link>
+              </p>
+            )}
+          </Section>
+        )}
+        <BusinessInvite />
+      </SearchMain>
       <Footer />
     </>
   );

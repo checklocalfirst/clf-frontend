@@ -22,12 +22,12 @@ const COPY = {
 };
 
 const pill =
-  "h-11 px-3 md:px-4 rounded-full border font-body text-[15px] transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2c4a34]";
+  "h-11 px-3 md:px-4 rounded-full border font-body text-[16px] transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2c4a34]";
 const idle = "bg-white border-border text-brown hover:border-forest";
 const chosen = "bg-forest border-forest text-white";
 
 /**
- * Under the search box: "Near me" (asks for the device's location), or an area for anyone who
+ * Above the results: "Near me" (asks for the device's location), or an area for anyone who
  * would rather not share it, then how far to look. Each choice keeps the words and category
  * and starts again from page 1.
  */
@@ -39,7 +39,7 @@ export default function NearbyControls({ nearby, query, category }: { nearby?: N
   const miles = nearby?.miles ?? DEFAULT_MILES;
 
   function show(next: Nearby | undefined) {
-    router.push(searchHref({ q: query, category, nearby: next }));
+    router.push(searchHref({ q: query, category, nearby: next, all: true }));
   }
 
   async function nearMe() {
@@ -105,7 +105,7 @@ export default function NearbyControls({ nearby, query, category }: { nearby?: N
           <button
             type="button"
             onClick={() => show(undefined)}
-            className="h-11 px-2 font-body text-[15px] text-brown underline cursor-pointer hover:text-forest"
+            className="h-11 px-2 font-body text-[16px] text-brown underline cursor-pointer hover:text-forest"
           >
             {COPY.clear}
           </button>

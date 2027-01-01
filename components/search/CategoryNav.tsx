@@ -104,8 +104,8 @@ export default function CategoryNav({ tiles }: { tiles: CategoryTile[] }) {
 }
 
 const SIZES = {
-  desktop: { link: "w-[148px] gap-3 px-2 py-4", icon: "w-[44px] h-[44px]", label: "text-[15px]" },
-  mobile: { link: "w-[104px] gap-2 px-1 py-3", icon: "w-8 h-8", label: "text-[13px]" },
+  desktop: { link: "w-[148px] gap-3 px-2 py-4", icon: "w-[44px] h-[44px]", label: "text-[17px]" },
+  mobile: { link: "w-[104px] gap-2 px-1 py-3", icon: "w-8 h-8", label: "text-[15px]" },
 } as const;
 
 function CategoryLink({ tile, size }: { tile: CategoryTile; size: keyof typeof SIZES }) {

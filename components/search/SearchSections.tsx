@@ -1,11 +1,17 @@
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import Link from "next/link";
+import SearchBar from "@/components/SearchBar";
 import { Section, SectionHeading } from "@/components/membership/sections";
+import { ibmPlexSans } from "@/lib/plexSans";
+import type { Nearby } from "@/lib/search/nearby";
 
 /**
  * The top and the bottom of the search page and the category pages, in the look the About and
  * membership pages share (components/membership/sections.tsx).
  */
+
+/** You don't need to know a business's name: any item will do. Same words as the home page. */
+const PLACEHOLDER = { long: "Search for anything you need...", short: "Search for anything..." };
 
 const INVITE = {
   heading: "Own a Local Business?",
@@ -13,16 +19,48 @@ const INVITE = {
   button: "Join as a business",
 };
 
-/** The page's h1 in the middle, then the search box and location controls (`children`). */
-export function SearchHero({ title, intro, children }: { title: string; intro?: ReactNode; children: ReactNode }) {
+const PLAIN = "var(--font-ibm-plex-sans), system-ui, sans-serif";
+const PLAIN_FONTS = {
+  "--font-display": PLAIN,
+  "--font-body": PLAIN,
+  "--font-ibm-plex-mono": PLAIN,
+  "--font-fragment-mono": PLAIN,
+  fontFamily: PLAIN,
+} as CSSProperties;
+
+/**
+ * The page between the header and footer, in the easy-to-read font. Tessa wants the typewriter
+ * fonts only as a small accent, so shared pieces in here (the search box, section headings)
+ * get the plain one too; `font-mono` is still the accent.
+ */
+export function SearchMain({ children }: { children: ReactNode }) {
+  return (
+    <main className={ibmPlexSans.variable} style={PLAIN_FONTS}>
+      {children}
+    </main>
+  );
+}
+
+/** The page's h1 and the search box, and as little else as possible (Tessa: simple, just start typing). */
+export function SearchHero({ title, intro, query, nearby }: { title: string; intro?: string; query?: string; nearby?: Nearby }) {
   return (
     <section className="bg-cream-warm px-5 md:px-10 pt-10 md:pt-16 pb-9 md:pb-12">
       <div className="mx-auto w-full max-w-[1120px] flex flex-col items-center gap-5 md:gap-6 text-center">
         <h1 className="max-w-full font-display font-bold text-[32px] md:text-[52px] leading-[1.1] tracking-[-1px] text-balance break-words text-brown">{title}</h1>
         {intro && <p className="max-w-[920px] font-body text-[17px] md:text-[21px] leading-[1.5] text-balance text-brown">{intro}</p>}
-        <div className="mt-1 md:mt-2 w-full max-w-[720px] flex flex-col gap-4">{children}</div>
+        <SearchBar defaultValue={query} nearby={nearby} className="mt-1 md:mt-2 w-full max-w-[720px]" placeholder={PLACEHOLDER.long} shortPlaceholder={PLACEHOLDER.short} />
       </div>
     </section>
+  );
+}
+
+/** Above a list of results: how many there are, then the location filter and anything about it. */
+export function ResultsIntro({ children, controls }: { children: ReactNode; controls: ReactNode }) {
+  return (
+    <div className="mb-9 md:mb-12 flex flex-col items-center gap-4 text-center font-body text-[17px] md:text-[19px] leading-[1.6] text-brown">
+      {children}
+      {controls}
+    </div>
   );
 }
 
