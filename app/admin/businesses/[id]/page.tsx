@@ -8,9 +8,6 @@ import { useAdminBusiness } from "@/components/dashboard/AdminBusinessContext";
 import {
   updateBusinessStatus,
   updateBusinessFull,
-  setPilot,
-  setFeatured,
-  setCarousel,
   deleteAdminBusiness,
   statusChangeConfirmation,
   BUSINESS_STATUSES,
@@ -28,7 +25,6 @@ import ChipGroup from "@/components/listing/ui/ChipGroup";
 import SwitchRow from "@/components/listing/ui/SwitchRow";
 import { toggleLocationType } from "@/lib/listing/location";
 import { LOCATION_TYPES, LOCATION_TYPE_LABELS } from "@/lib/listing/types";
-import Toggle from "@/components/dashboard/Toggle";
 import { useConfirm } from "@/components/dashboard/ConfirmDialog";
 import { useToast } from "@/components/dashboard/ToastProvider";
 import { ApiError } from "@/lib/api";
@@ -250,53 +246,6 @@ export default function AdminBusinessProfilePage() {
     }
   });
 
-  async function handlePilotToggle(next: boolean) {
-    if (!token) return;
-    try {
-      // Don't trust the PATCH response's shape for the flag — apply the value we
-      // already know we just sent, same reasoning as the other mutation responses
-      // in this codebase (categories, business profile, services).
-      await setPilot(token, business.id, next);
-      setBusiness({ ...business, pilot_business: next });
-    } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "Couldn't update pilot status.");
-    }
-  }
-
-  function handleFeaturedToggle(next: boolean) {
-    if (!token) return;
-    if (!next) {
-      setFeatured(token, business.id, false)
-        .then(() => {
-          setBusiness({ ...business, is_featured: false });
-          toast.success("Skipped. The next business in turn is featured now.");
-        })
-        .catch((err) => toast.error(err instanceof ApiError ? err.message : "Couldn't update."));
-      return;
-    }
-    confirm.ask({
-      title: "Feature this business today?",
-      body: "It takes the home page spot for the rest of today. The spot moves to the next Premium business in turn tomorrow, as it does every day.",
-      danger: false,
-      confirmLabel: "Feature it today",
-      onConfirm: async () => {
-        await setFeatured(token, business.id, true);
-        setBusiness({ ...business, is_featured: true });
-        toast.success("Featured for the rest of today.");
-      },
-    });
-  }
-
-  async function handleCarouselToggle(next: boolean) {
-    if (!token) return;
-    try {
-      await setCarousel(token, business.id, next);
-      setBusiness({ ...business, in_carousel: next });
-    } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "Couldn't update carousel status.");
-    }
-  }
-
   function handleDelete() {
     confirm.ask({
       title: "Delete this business permanently?",
@@ -310,8 +259,6 @@ export default function AdminBusinessProfilePage() {
       },
     });
   }
-
-  const isPremium = business.business_tier === "premium";
 
   return (
     <div className="flex flex-col gap-8 max-w-[680px]">
@@ -347,31 +294,6 @@ export default function AdminBusinessProfilePage() {
                 : "waiting for the owner to confirm"}
             </strong>
           </p>
-        )}
-      </div>
-
-      <div className="bg-white border border-[#dbe0d9] rounded-[16px] p-6 flex flex-col gap-4">
-        <p className="font-display font-bold text-[13px] text-[#b7a78c] uppercase tracking-widest">Flags</p>
-        <div className="flex items-center justify-between">
-          <span className="font-body text-[14px] text-[#423926]">Pilot business</span>
-          <Toggle checked={!!business.pilot_business} onChange={handlePilotToggle} label="Pilot business" />
-        </div>
-        <div className="flex items-center justify-between">
-          <span className="font-body text-[14px] text-[#423926]">Featured (homepage hero)</span>
-          <Toggle checked={business.is_featured} onChange={handleFeaturedToggle} disabled={!isPremium} label="Featured (homepage hero)" />
-        </div>
-        {isPremium && (
-          <p className="font-body text-[12px] text-[#596155]">
-            The home page features a different Premium business with a photo every day, taking turns. Switch this on to
-            feature this one for the rest of today, or off to skip to the next business now.
-          </p>
-        )}
-        <div className="flex items-center justify-between">
-          <span className="font-body text-[14px] text-[#423926]">In carousel</span>
-          <Toggle checked={business.in_carousel} onChange={handleCarouselToggle} disabled={!isPremium} label="In carousel" />
-        </div>
-        {!isPremium && (
-          <p className="font-body text-[12px] text-[#b7a78c]">Featured and carousel need the Premium tier.</p>
         )}
       </div>
 
