@@ -104,7 +104,7 @@ export function PhotoStories({ stories }: { stories: readonly PhotoStory[] }) {
           <StoryPhoto story={story} className={i % 2 === 1 ? "md:order-2" : ""} />
           <div className={`flex flex-col justify-center gap-4 p-7 md:p-8 lg:p-12 2xl:px-20 text-cream-warm ${PANELS[i % PANELS.length]}`}>
             <h3 className="font-display font-bold text-balance text-[22px] lg:text-[26px] 2xl:text-[34px] leading-[1.2] tracking-[-0.5px]">{story.heading}</h3>
-            <p className="font-body text-[19px] lg:text-[21px] 2xl:text-[24px] leading-[1.6]">{story.body}</p>
+            <p className="font-body text-pretty text-[19px] lg:text-[21px] 2xl:text-[24px] leading-[1.6]">{story.body}</p>
           </div>
         </div>
       ))}

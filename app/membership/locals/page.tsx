@@ -105,20 +105,20 @@ const REASONS: readonly PhotoStory[] = [
   },
   {
     heading: "An Unexpected Rendezvous",
-    body: "You went out for tomatoes. You ran into your old neighbor and got to meet the new baby. It only took five extra minutes, and you smiled the whole way home.",
+    body: "You went out for locally grown heirloom tomatoes. You ran into your old neighbor and got to meet the new baby. It only took five extra minutes, and you smiled the whole way home.",
     photo: { src: "/people.JPG", alt: "Neighbors walking through a Reno market", focus: "50% 80%" },
-  },
-  {
-    heading: "Things With a Past",
-    body: "Somebody's grandmother read by that lamp. Somebody fell asleep on that couch with a baby on their chest. Take it home, and the next part of the story is yours.",
-    photo: { src: "/membership/the-nest-inside.jpg", alt: "A blue vintage sofa, lamps and paintings inside The Nest" },
-    business: { name: "The Nest", slug: "the-nest" },
   },
   {
     heading: "A Craft That Took Years",
     body: "Somebody spent years learning to do one thing really, really well. When you walk through their door, you're telling them it was worth it.",
     photo: { src: "/membership/honed-by-jones-sharpening.jpg", alt: "Hands sharpening a knife at Honed By Jones", focus: "50% 45%" },
     business: { name: "Honed By Jones", slug: "honed-by-jones" },
+  },
+  {
+    heading: "Things With a Past",
+    body: "Somebody's grandmother read by that lamp. Somebody fell asleep on that couch with a baby on their chest. Take it home, and the next part of the story is yours.",
+    photo: { src: "/membership/the-nest-inside.jpg", alt: "A blue vintage sofa, lamps and paintings inside The Nest" },
+    business: { name: "The Nest", slug: "the-nest" },
   },
 ];
 
