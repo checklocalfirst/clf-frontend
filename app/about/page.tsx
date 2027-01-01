@@ -76,7 +76,7 @@ const STORY: readonly PhotoStory[] = [
     business: { name: "The Waste Less Shop", slug: "the-waste-less-shop" },
   },
   {
-    heading: "This Is Me Doing Something",
+    heading: "I Couldn't Just Watch",
     body: "Meanwhile I kept seeing my fellow business owners close their doors. I'm a single mom and a resilient small business owner. You won't see me complaining: I'm going to do something about it. Check Local First is that something.",
     photo: { src: "/about-nest-storefront.jpg", alt: "Tessa Miller standing in front of The Nest, hands on hips", focus: "52% 50%" },
     business: THE_NEST,
