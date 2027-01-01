@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useId, useRef } from "react";
+import { useAutoscroll } from "@/lib/useAutoscroll";
 import { usePrefersReducedMotion } from "@/lib/useMediaQuery";
 import { useScrollOverflow } from "@/lib/useScrollOverflow";
 import { CategoryIcon } from "@/lib/search/categoryIcons";
@@ -17,6 +18,8 @@ export interface CategoryTile {
 }
 
 const HEADING = "Browse by Category";
+/** About 16px a second, half the speed of Meet Your Neighbors: these are small and get clicked. */
+const DRIFT_INTERVAL_MS = 60;
 const NO_SCROLLBAR = "[scrollbar-width:none] [&::-webkit-scrollbar]:hidden";
 
 /** Scrolls the current tile into the middle of its row (not the page), so it's in view on load. */
@@ -33,7 +36,8 @@ function useCurrentTileInView(row: React.RefObject<HTMLUListElement | null>) {
  * The category tiles in a green band across the page: one row that scrolls sideways. The tile for
  * the page being shown is marked (aria-current and a highlight). On desktops, arrows either
  * side scroll the row when some tiles are out of view, and a fade marks the
- * hidden edge; phones swipe. A navigation landmark named by its visible title, which is
+ * hidden edge; phones swipe. The row drifts along slowly by itself (Tessa, Dec 2026), except
+ * on a category's own page, where its tile stays in view. A navigation landmark named by its visible title, which is
  * not a heading, so the page's h1 (the results heading) is its first heading.
  */
 export default function CategoryNav({ tiles }: { tiles: CategoryTile[] }) {
@@ -46,10 +50,15 @@ export default function CategoryNav({ tiles }: { tiles: CategoryTile[] }) {
   const reducedMotion = usePrefersReducedMotion();
   useCurrentTileInView(desktopRow);
   useCurrentTileInView(mobileRow);
+  const drifts = !tiles.some((tile) => tile.current && tile.slug !== null);
+  // Only the row showing at this screen size moves: the other has no width.
+  const desktop = useAutoscroll(desktopRow, drifts, DRIFT_INTERVAL_MS);
+  const mobile = useAutoscroll(mobileRow, drifts, DRIFT_INTERVAL_MS);
 
   function scrollRow(direction: "left" | "right") {
     const el = desktopRow.current;
     if (!el) return;
+    desktop.pauseThenResume();
     const distance = el.clientWidth * 0.8;
     el.scrollBy({ left: direction === "right" ? distance : -distance, behavior: reducedMotion ? "auto" : "smooth" });
   }
@@ -59,14 +68,14 @@ export default function CategoryNav({ tiles }: { tiles: CategoryTile[] }) {
   return (
     <div className="bg-forest px-5 md:px-10">
       {/* Desktop */}
-      <nav aria-labelledby={headingId} className="hidden md:block mx-auto w-full max-w-[1240px] py-12">
+      <nav {...desktop.areaProps} aria-labelledby={headingId} className="hidden md:block mx-auto w-full max-w-[1240px] py-12">
         <p id={headingId} className="mb-8 text-center font-display font-bold text-[32px] leading-[1.15] tracking-[-0.5px] text-cream-warm">
           {HEADING}
         </p>
         <div className="flex items-center gap-4">
           {overflows && <ScrollArrow direction="left" label="Scroll categories left" disabled={!canScrollLeft} onClick={() => scrollRow("left")} />}
           <div className="relative min-w-0 flex-1">
-            <ul ref={desktopRow} className={`flex items-start gap-3 overflow-x-auto py-1 ${NO_SCROLLBAR}`}>
+            <ul ref={desktopRow} {...desktop.rowProps} className={`flex items-start gap-3 overflow-x-auto py-1 ${NO_SCROLLBAR}`}>
               {tiles.map((tile) => (
                 // The auto margins center a row that fits, and give way when it doesn't.
                 <li key={tile.href} className="flex flex-shrink-0 first:ml-auto last:mr-auto">
@@ -87,11 +96,11 @@ export default function CategoryNav({ tiles }: { tiles: CategoryTile[] }) {
       </nav>
 
       {/* Mobile: the row runs to the screen's edges, so a cut-off tile shows there is more */}
-      <nav aria-labelledby={mobileHeadingId} className="md:hidden py-8">
+      <nav {...mobile.areaProps} aria-labelledby={mobileHeadingId} className="md:hidden py-8">
         <p id={mobileHeadingId} className="mb-5 text-center font-display font-bold text-[24px] leading-[1.15] tracking-[-0.5px] text-cream-warm">
           {HEADING}
         </p>
-        <ul ref={mobileRow} className={`-mx-5 flex items-start gap-2 overflow-x-auto px-5 py-1 ${NO_SCROLLBAR}`}>
+        <ul ref={mobileRow} {...mobile.rowProps} className={`-mx-5 flex items-start gap-2 overflow-x-auto px-5 py-1 ${NO_SCROLLBAR}`}>
           {tiles.map((tile) => (
             <li key={tile.href} className="flex flex-shrink-0">
               <CategoryLink tile={tile} size="mobile" />
