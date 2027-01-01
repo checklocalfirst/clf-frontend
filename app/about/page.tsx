@@ -36,7 +36,7 @@ const COPY = {
   askAnswer: "So start with this one: Check Local First.",
   storyHeading: "Tessa's Story",
   cheapHeading: "Cheap Crap Is Expensive",
-  cheapAnswer: "Meanwhile somebody down the street is making one by hand because they love it and they care about making you something that lasts.",
+  cheapAnswer: "Meanwhile somebody down the street is making it by hand because they love it and they care about making you something that lasts.",
   ownersHeading: "This Is Who Gets Your Money Instead",
   owners: "Not a handful of billionaires. Your neighbors.",
   perksHeading: "You're Going to Like This Better",
