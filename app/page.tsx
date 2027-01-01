@@ -26,13 +26,13 @@ const COPY = {
   neighborsHeading: "Meet Your Neighbors",
   neighbors: "Reno's local businesses, in a new mix every time you visit.",
   voteHeading: "Every Dollar Is a Vote",
-  vote: "Spend it with a neighbor and you've voted for the bakery on the corner, the shop with the creaky floor and the person who remembers your name.",
+  vote: "Spend it with a neighbor and you've voted for the bakery on the corner, the friend who finally opened that shop and the person who remembers your name.",
   voteAnswer: "That's the town we want to live in.",
   voteLink: "Read how it all started",
   featuredHeading: "Today's Featured Business",
   featuredLink: "Meet them",
-  storiesHeading: "What Are You in the Mood For?",
-  joinHeading: "There's Room for You Here",
+  storiesHeading: "Here's What You're Voting For",
+  joinHeading: "Two Ways to Be Part of It",
   followHeading: "Follow the Community",
   handle: "@checklocalfirstreno",
 };
@@ -150,6 +150,12 @@ export default async function HomePage() {
           </SectionHeading>
         </Section>
 
+        {/* What the vote buys: pictures make the point, so the words above can stay short. */}
+        <Section tone="bg-cream-muted">
+          <SectionHeading title={COPY.storiesHeading} />
+          <PhotoStories stories={STORIES} />
+        </Section>
+
         <Section>
           <SectionHeading title={COPY.featuredHeading} />
           <div className="grid overflow-hidden rounded-[20px] md:grid-cols-2">
@@ -174,11 +180,6 @@ export default async function HomePage() {
         </Section>
 
         <Section tone="bg-cream-muted">
-          <SectionHeading title={COPY.storiesHeading} />
-          <PhotoStories stories={STORIES} />
-        </Section>
-
-        <Section>
           <SectionHeading title={COPY.joinHeading} />
           <div className="grid overflow-hidden rounded-[20px] md:grid-cols-2">
             {JOIN.map(({ heading, body, link, href, panel, button }) => (
@@ -193,7 +194,7 @@ export default async function HomePage() {
           </div>
         </Section>
 
-        <Section tone="bg-cream-muted">
+        <Section>
           <SectionHeading title={COPY.followHeading}>
             <a href={INSTAGRAM_URL} target="_blank" rel="noopener noreferrer" className="underline underline-offset-4 hover:text-forest-dark">
               {COPY.handle}
