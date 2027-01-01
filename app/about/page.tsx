@@ -50,7 +50,7 @@ const THE_NEST = { name: "The Nest", slug: "the-nest" };
 // any new wording before it goes live.
 const STORY: readonly PhotoStory[] = [
   {
-    heading: "We Used to Go See People",
+    heading: "We Used to Interact in Person",
     body: "I've been in business in this area for over 20 years now. I've seen us go from looking up mom and pop businesses in the phone book and visiting them in the flesh to getting cheap crap delivered to our doors.",
     photo: { src: "/about-nest-inside.jpg", alt: "Vintage furniture, lamps and paintings inside The Nest" },
     business: THE_NEST,
@@ -62,13 +62,13 @@ const STORY: readonly PhotoStory[] = [
     business: THE_NEST,
   },
   {
-    heading: "So I Made a Nice List",
-    body: "I put everything I knew into a local holiday shopping guide called the Reno Nice List. People loved it. It really made me realize how many of us want to support our neighbors instead of greedy billionaires. We've just forgotten how to do it.",
+    heading: "Convenience Is Hard to Quit",
+    body: "I know how easy it is to get addicted to it. So I made the Reno Nice List to make shopping local for the holidays easier. People loved it. It made me realize that many of us want to support our neighborhoods instead of billionaires. We've just forgotten how to do it.",
     photo: { src: "/basket.JPG", alt: "A shopper carrying a basket of fresh vegetables", focus: "50% 60%" },
   },
   {
     heading: "Then Came the Texts",
-    body: "After the Reno Nice List took off, friends started asking me where to get all sorts of random necessities. The toilet brush. Non-toxic hand soap. It got me thinking: if you could easily search for these things and know exactly where to go, you'd be more likely to shop small and local.",
+    body: "After that my friends started asking me where to get all sorts of random necessities. The toilet brush. Non-toxic hand soap. It got me thinking: if you could easily search for these things and know exactly where to go, you'd be more likely to shop small and local.",
     photo: { src: "/the-waste-less-shop.jpg", alt: "The Waste Less Shop's wooden sign above a row of glass bottles" },
     business: { name: "The Waste Less Shop", slug: "the-waste-less-shop" },
   },
