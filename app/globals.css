@@ -12,8 +12,8 @@
      ---------------------------------------------------------- */
 
   /* Cream / Background */
-  --color-cream:        #faf8f5;   /* page background */
-  --color-cream-warm:   #faf6e9;   /* header, hero, sections */
+  --color-cream:        #faf8f5;   /* signed-in workspaces (dashboards) */
+  --color-cream-warm:   #faf6e9;   /* the one background of every public page */
   --color-cream-muted:  #f4f3ee;   /* card backgrounds */
   --color-cream-text:   #f0edd8;   /* body text on dark-brown surfaces */
 
@@ -149,10 +149,13 @@
    FONTS — wired to next/font CSS variables
    ---------------------------------------------------------- */
 
+/* One easy-to-read font for everything (Tessa, Dec 2026). The typewriter font, `font-mono`, is
+   a small accent only: a short label, never a heading or a sentence. The script font is
+   components/ScriptLine.tsx. */
 @theme inline {
-  --font-display: var(--font-ibm-plex-mono);
-  --font-body:    var(--font-fragment-mono);
-  --font-mono:    var(--font-jetbrains-mono);
+  --font-display: var(--font-ibm-plex-sans), system-ui, sans-serif;
+  --font-body:    var(--font-ibm-plex-sans), system-ui, sans-serif;
+  --font-mono:    var(--font-ibm-plex-mono), monospace;
 }
 
 /* ----------------------------------------------------------
@@ -160,7 +163,7 @@
    ---------------------------------------------------------- */
 
 :root {
-  --background: var(--color-cream);
+  --background: var(--color-cream-warm);
   --foreground: var(--color-ink);
 }
 
@@ -289,6 +292,5 @@ body {
      bg: --color-brown
 
    Page Background
-     bg: --color-cream-warm (most sections)
-     bg: --color-cream (global page bg)
+     bg: --color-cream-warm, on every public page. Only forest and terracotta bands break it up.
    ---------------------------------------------------------- */

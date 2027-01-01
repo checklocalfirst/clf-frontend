@@ -2,7 +2,7 @@ import Link from "next/link";
 import { clfFirst, stockistHref, type LinkedListing, type Stockist } from "@/lib/listing/stockists";
 import { WHERE_TO_FIND_US_ID } from "./FindUsAt";
 
-const lineCls = "font-body text-[14px] md:text-[24px] text-[rgba(66,57,38,0.8)] leading-[1.6]";
+const lineCls = "font-body text-[19px] md:text-[20px] 2xl:text-[22px] text-brown leading-[1.6]";
 const linkCls = "underline underline-offset-[3px] text-terracotta-ink hover:text-terracotta-hover transition-colors";
 
 /** One place: a link to its CLF listing, else its plain name, with its note in brackets. */

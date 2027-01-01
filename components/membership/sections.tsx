@@ -30,6 +30,23 @@ export function JumpToPlans({ children }: { children: ReactNode }) {
   );
 }
 
+/**
+ * The top of a page: its heading, one line under it, and as little else as possible. Every page
+ * built from these sections starts with it, so the tops share one size and spacing.
+ */
+export function PageTop({ title, intro, children }: { title: string; intro: ReactNode; children?: ReactNode }) {
+  return (
+    <section className="bg-cream-warm px-5 md:px-10 lg:page-x pt-12 md:pt-16 pb-12 md:pb-16">
+      <div className="flex flex-col items-center gap-6 text-center">
+        <h1 className="font-display font-bold text-[34px] md:text-[56px] 2xl:text-[64px] leading-[1.1] tracking-[-1px] text-balance text-brown">{title}</h1>
+        <p className="font-body text-[20px] md:text-[24px] leading-[1.5] text-balance text-brown">{intro}</p>
+        {children}
+      </div>
+    </section>
+  );
+}
+
+/** One warm cream background on every page; only forest and terracotta bands break it up (Tessa, Dec 2026). */
 export function Section({ id, tone = "bg-cream-warm", children }: { id?: string; tone?: string; children: ReactNode }) {
   return (
     // scroll-mt: the phone header is sticky, and would cover the heading after the jump.
@@ -180,8 +197,8 @@ export function Steps({ steps, numbered = true }: { steps: readonly { title: str
               {i + 1}
             </span>
           )}
-          <h3 className="font-display font-bold text-[20px] leading-[1.3] text-brown">{step.title}</h3>
-          <p className="font-body text-[18px] md:text-[19px] 2xl:text-[21px] leading-[1.6] text-brown">{step.body}</p>
+          <h3 className="font-display font-bold text-[22px] md:text-[24px] leading-[1.3] text-brown">{step.title}</h3>
+          <p className="font-body text-[19px] md:text-[20px] 2xl:text-[22px] leading-[1.6] text-brown">{step.body}</p>
         </li>
       ))}
     </List>

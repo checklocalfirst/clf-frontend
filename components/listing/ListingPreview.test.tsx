@@ -44,7 +44,7 @@ describe("the owner's listing preview", () => {
       </ListingPreview>
     );
     expect((screen.getByRole("button", { name: "Save this business" }) as HTMLButtonElement).disabled).toBe(true);
-    expect((screen.getByRole("button", { name: "REVEAL CODE" }) as HTMLButtonElement).disabled).toBe(true);
+    expect((screen.getByRole("button", { name: "Reveal Code" }) as HTMLButtonElement).disabled).toBe(true);
     expect(trackBusinessEvent).not.toHaveBeenCalled();
   });
 });

@@ -16,7 +16,7 @@ const appearance: StripeElementsOptions["appearance"] = {
     colorBackground: "#ffffff",
     colorText: "#423926",
     colorDanger: "#dc2626",
-    fontFamily: "'Fragment Mono', monospace",
+    fontFamily: "'IBM Plex Sans', system-ui, sans-serif",
     borderRadius: "8px",
   },
 };
@@ -29,7 +29,7 @@ export const LOAD_ERROR =
 export const LOAD_TIMEOUT_MS = 20_000;
 
 const fonts: StripeElementsOptions["fonts"] = [
-  { cssSrc: "https://fonts.googleapis.com/css2?family=Fragment+Mono&display=swap" },
+  { cssSrc: "https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;600&display=swap" },
 ];
 
 function PayButton({

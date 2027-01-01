@@ -10,7 +10,7 @@ const linkCls = "underline underline-offset-[3px] text-terracotta-ink hover:text
 
 function Place({ stockist }: { stockist: Stockist }) {
   const target = stockistHref(stockist);
-  if (!target) return <span className="text-[rgba(66,57,38,0.8)]">{stockist.name}</span>;
+  if (!target) return <span className="text-brown">{stockist.name}</span>;
   return (
     <Link href={target.href} className={linkCls}>
       {stockist.name}
@@ -42,24 +42,24 @@ export default function FindUsAt({
   return (
     <section
       aria-label={hasStorefront ? "Also find us at" : "Find us at"}
-      className={`bg-[#faf8f5] border border-[#dbe0d9] rounded-[12px] px-[20px] py-[16px] w-full max-w-[500px] ${centered ? "self-center" : ""} ${className}`}
+      className={`bg-white border border-[#dbe0d9] rounded-[12px] px-[20px] py-[16px] w-full max-w-[500px] ${centered ? "self-center" : ""} ${className}`}
       data-find-us-at=""
     >
-      <h2 className="font-display font-bold text-[14px] md:text-[15px] tracking-[1.5px] text-[#423926] uppercase">
+      <h2 className="font-display font-bold text-[19px] md:text-[20px] text-brown">
         {hasStorefront ? "Also find us at" : "Find us at"}
       </h2>
-      <ul className="mt-[8px] flex flex-col gap-[6px] font-body text-[16px] md:text-[18px] leading-snug">
+      <ul className="mt-[8px] flex flex-col gap-[6px] font-body text-[18px] md:text-[19px] leading-snug">
         {shown.map((stockist, i) => (
           <li key={`${stockist.name}-${i}`}>
             <Place stockist={stockist} />
             {stockist.note && (
-              <span className="block text-[14px] md:text-[15px] text-[rgba(66,57,38,0.8)]">{stockist.note}</span>
+              <span className="block text-[16px] md:text-[17px] text-brown">{stockist.note}</span>
             )}
           </li>
         ))}
       </ul>
       {more > 0 && (
-        <a href={`#${WHERE_TO_FIND_US_ID}`} className={`inline-block mt-[8px] font-body text-[14px] md:text-[15px] ${linkCls}`}>
+        <a href={`#${WHERE_TO_FIND_US_ID}`} className={`inline-block mt-[8px] font-body text-[16px] md:text-[17px] ${linkCls}`}>
           See all {stockists.length} places ↓
         </a>
       )}

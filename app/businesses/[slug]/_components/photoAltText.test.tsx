@@ -19,8 +19,8 @@ describe("listing photos' alt text", () => {
 
   it("says Meet the owners, and owners in the alt text, when there is more than one owner", () => {
     render(<OwnerSection bio="Short bio." photoUrl={PHOTO} businessName="Juniper Lane" multipleOwners />);
-    expect(screen.getAllByText("MEET THE OWNERS").length).toBeGreaterThan(0);
-    expect(screen.queryByText("MEET THE OWNER")).toBeNull();
+    expect(screen.getAllByText("Meet the Owners").length).toBeGreaterThan(0);
+    expect(screen.queryByText("Meet the Owner")).toBeNull();
     expect(screen.getAllByAltText("Juniper Lane owners").length).toBeGreaterThan(0);
   });
 

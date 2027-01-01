@@ -102,7 +102,7 @@ export default function NeighborsCarousel({ heading, intro, businesses: given }:
               <span className="font-display font-bold text-[20px] md:text-[22px] leading-[1.3] text-brown underline decoration-transparent group-hover:decoration-current">
                 {b.name}
               </span>
-              <span className="accent-type text-[16px] md:text-[17px] text-terracotta-ink">{b.category}</span>
+              <span className="font-mono text-[16px] md:text-[17px] text-terracotta-ink">{b.category}</span>
               {b.place && <span className="font-body text-[17px] md:text-[18px] text-brown">{b.place}</span>}
             </span>
           </Link>

@@ -9,11 +9,11 @@ import FindUsAt from "./FindUsAt";
 import ListingLogo from "./ListingLogo";
 import SocialLinks from "./SocialLinks";
 
-const backCls = "font-body text-[20px] text-[rgba(66,57,38,0.8)] hover:opacity-70 transition-opacity";
-const placeCls = "font-body text-[20px] text-[rgba(66,57,38,0.8)]";
-const hoursCls = "font-body text-[16px] text-[#2c4a34] underline hover:opacity-70 transition-opacity cursor-pointer";
+const backCls = "font-body text-[20px] text-brown hover:opacity-70 transition-opacity";
+const placeCls = "font-body text-[20px] text-brown";
+const hoursCls = "font-body text-[18px] md:text-[20px] text-forest underline hover:opacity-70 transition-opacity cursor-pointer";
 const favoriteCls =
-  "flex-shrink-0 bg-[#2c4a34] w-[36px] h-[36px] rounded-full flex items-center justify-center hover:bg-[#253022] transition-colors cursor-pointer disabled:opacity-60";
+  "flex-shrink-0 bg-[#2c4a34] w-[44px] h-[44px] rounded-full flex items-center justify-center hover:bg-[#253022] transition-colors cursor-pointer disabled:opacity-60";
 
 export interface IntroProps {
   listing: PublicListing;
@@ -31,7 +31,7 @@ function PlaceInfo({ listing, details, mapsUrl, className, centered = false }: I
   const label = listing.address_label?.trim();
   return (
     <div className={`flex flex-col gap-[4px] ${centered ? "items-center text-center" : ""} ${className ?? ""}`}>
-      {label && <p className="font-body font-semibold text-[16px] md:text-[18px] text-[#423926] max-w-[500px]">{label}</p>}
+      {label && <p className="font-body font-semibold text-[18px] md:text-[20px] text-[#423926] max-w-[500px]">{label}</p>}
       {mapsUrl && details.streetAddress ? (
         <TrackedLink
           slug={listing.slug}
@@ -73,7 +73,7 @@ function EmailButton({ slug, email, className }: { slug: string; email: string; 
 function WebsiteButton({ slug, href, className }: { slug: string; href: string; className: string }) {
   return (
     <TrackedLink slug={slug} event="website_click" href={href} target="_blank" rel="noopener noreferrer" className={className}>
-      <span className="font-display font-bold text-[16px] text-white">VISIT WEBSITE</span>
+      Visit Website
     </TrackedLink>
   );
 }
@@ -91,21 +91,21 @@ function DesktopContact({ listing, details, stacked }: IntroProps & { stacked: b
         <CallButton
           slug={listing.slug}
           phone={details.phone}
-          className={`bg-[#423926] text-[#f3f5e7] font-display font-bold tracking-[1px] rounded-full whitespace-nowrap hover:bg-[#2c4a34] transition-colors ${pill}`}
+          className={`bg-forest text-white font-display font-bold rounded-full whitespace-nowrap hover:bg-forest-dark transition-colors ${pill}`}
         />
       )}
       {details.email && (
         <EmailButton
           slug={listing.slug}
           email={details.email}
-          className={`border-2 border-[#423926] text-[#423926] font-display font-bold tracking-[1px] rounded-full whitespace-nowrap hover:bg-[#423926] hover:text-[#f3f5e7] transition-colors ${outline}`}
+          className={`border-2 border-forest text-forest font-display font-bold rounded-full whitespace-nowrap hover:bg-forest hover:text-white transition-colors ${outline}`}
         />
       )}
       {listing.website_url && (
         <WebsiteButton
           slug={listing.slug}
           href={listing.website_url}
-          className={`relative bg-terracotta-ink rounded-[8px] flex items-center justify-center px-[24px] hover:bg-terracotta-hover transition-colors overflow-hidden ${stacked ? "w-full h-[76px]" : "h-[52px] w-[199px]"}`}
+          className={`bg-terracotta-ink text-white font-display font-bold rounded-full whitespace-nowrap hover:bg-terracotta-hover transition-colors ${pill}`}
         />
       )}
     </>
@@ -173,8 +173,8 @@ export default function ListingIntro({
       </Link>
       <div className={`flex items-center gap-[24px] ${underLogo}`}>
         {drawLogo("computer", logoSlot ? "h-[148px] w-[148px]" : "h-[112px] w-[112px]")}
-        <h1 className="min-w-0 font-display font-bold text-[64px] text-[#423926] tracking-[-0.32px] leading-none">
-          {listing.name.toUpperCase()}
+        <h1 className="min-w-0 font-display font-bold text-[56px] 2xl:text-[64px] text-brown tracking-[-1px] leading-[1.1]">
+          {listing.name}
         </h1>
       </div>
     </>
@@ -229,8 +229,8 @@ export default function ListingIntro({
         </div>
         <div className={`mt-[12px] flex items-center gap-[12px] ${underLogo}`}>
           {drawLogo("phone", logoSlot ? "h-[112px] w-[112px]" : "h-[72px] w-[72px]")}
-          <h1 className="min-w-0 font-display font-bold text-[30px] text-[#423926] tracking-[-0.15px] leading-tight">
-            {listing.name.toUpperCase()}
+          <h1 className="min-w-0 font-display font-bold text-[32px] text-brown tracking-[-0.5px] leading-[1.15]">
+            {listing.name}
           </h1>
         </div>
         <PlaceInfo {...props} className="mt-[16px]" />
@@ -239,21 +239,21 @@ export default function ListingIntro({
           <CallButton
             slug={listing.slug}
             phone={details.phone}
-            className="flex items-center justify-center w-full bg-[#423926] text-[#f3f5e7] font-display font-bold text-[20px] tracking-[1px] py-[13px] rounded-full mt-[24px] hover:bg-[#2c4a34] transition-colors"
+            className="flex items-center justify-center w-full bg-forest text-white font-display font-bold text-[20px] py-[13px] rounded-full mt-[24px] hover:bg-forest-dark transition-colors"
           />
         )}
         {details.email && (
           <EmailButton
             slug={listing.slug}
             email={details.email}
-            className={`flex items-center justify-center w-full border-2 border-[#423926] text-[#423926] font-display font-bold text-[20px] tracking-[1px] py-[11px] rounded-full ${details.phone ? "mt-[12px]" : "mt-[24px]"} hover:bg-[#423926] hover:text-[#f3f5e7] transition-colors`}
+            className={`flex items-center justify-center w-full border-2 border-forest text-forest font-display font-bold text-[20px] py-[11px] rounded-full ${details.phone ? "mt-[12px]" : "mt-[24px]"} hover:bg-forest hover:text-white transition-colors`}
           />
         )}
         {listing.website_url && (
           <WebsiteButton
             slug={listing.slug}
             href={listing.website_url}
-            className="relative flex items-center justify-center w-full bg-terracotta-ink h-[52px] rounded-[8px] mt-[16px] px-[24px] hover:bg-terracotta-hover transition-colors"
+            className="flex items-center justify-center w-full bg-terracotta-ink text-white font-display font-bold text-[20px] py-[13px] rounded-full mt-[12px] hover:bg-terracotta-hover transition-colors"
           />
         )}
         {hasSocial && (

@@ -13,9 +13,7 @@ import { FOLLOW_PHOTOS, INSTAGRAM_URL } from "@/lib/site";
 import { placeLine, streetAddress } from "@/lib/listing/address";
 import { openingSentences } from "@/lib/openingSentences";
 import { liveSearchIdeas } from "@/lib/search/ideas";
-import { ibmPlexSans } from "@/lib/plexSans";
 import { satisfy } from "@/lib/scriptFont";
-import "./plain-type.css";
 
 // Built from the same pieces as the About and membership pages, so they look like one set.
 const COPY = {
@@ -159,7 +157,7 @@ export default async function HomePage() {
   return (
     <>
       <Header />
-      <main className={`plain-type ${ibmPlexSans.variable}`}>
+      <main>
         {/* Tessa wants the top kept this simple: the logo, a search box, one line (Dec 2026). */}
         <section className="relative flex min-h-[560px] md:min-h-[660px] flex-col items-center justify-center gap-7 md:gap-9 overflow-hidden px-5 md:px-10 py-12 text-center">
           {/* The page's largest paint. */}
@@ -203,7 +201,7 @@ export default async function HomePage() {
             <div className="flex flex-col justify-center gap-5 bg-terracotta-ink p-7 md:p-8 lg:p-12 text-cream-warm">
               <div className="flex flex-col gap-2">
                 <h3 className="font-display font-bold text-balance text-[26px] lg:text-[34px] leading-[1.15] tracking-[-0.5px]">{featured.name}</h3>
-                <p className="accent-type text-[17px] md:text-[18px]">{featured.category}</p>
+                <p className="font-mono text-[17px] md:text-[18px]">{featured.category}</p>
                 {featured.place && <p className="font-body font-bold text-[18px] lg:text-[20px]">{featured.place}</p>}
               </div>
               {featured.sentences.map((sentence) => (

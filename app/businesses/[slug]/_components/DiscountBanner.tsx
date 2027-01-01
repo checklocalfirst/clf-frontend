@@ -1,6 +1,6 @@
 import DiscountRedeemButton from "@/components/DiscountRedeemButton";
 
-/** The member offer across the top: a scrolling ticker on desktop, one line on phones. */
+/** The member offer across the top: a scrolling ticker on desktop, the offer and its button on phones. */
 export default function DiscountBanner({
   slug,
   discount,
@@ -22,24 +22,24 @@ export default function DiscountBanner({
         {/* The ticker repeats the offer 16 times; screen readers get it once. */}
         <p className="sr-only">{discount.description}</p>
         <div className="absolute inset-y-0 left-0 w-[70px] bg-gradient-to-r from-terracotta-ink to-transparent z-10 pointer-events-none" />
-        <div className="absolute inset-y-0 right-0 w-[222px] bg-gradient-to-l from-terracotta-ink to-transparent z-10 pointer-events-none" />
+        <div className="absolute inset-y-0 right-0 w-[340px] bg-gradient-to-l from-terracotta-ink from-70% to-transparent z-10 pointer-events-none" />
         <DiscountRedeemButton
           slug={slug}
           discountId={discount.id}
           // Hover darkens the text: fading the cream (as before) took it under AA.
-          className="group absolute right-[22px] top-[11px] z-20 bg-[#faf6e9] rounded-full h-[34px] flex items-center px-[16px] cursor-pointer"
-          textClassName="font-display font-bold text-[12px] text-terracotta-ink group-hover:text-terracotta-hover transition-colors whitespace-nowrap"
+          className="group absolute right-[22px] top-[8px] z-20 bg-[#faf6e9] rounded-full h-[40px] flex items-center px-[20px] cursor-pointer"
+          textClassName="font-display font-bold text-[16px] text-terracotta-ink group-hover:text-terracotta-hover transition-colors whitespace-nowrap"
         />
       </div>
-      <div className="md:hidden bg-[#253022] h-[40px] flex items-center justify-center gap-[8px] px-4">
-        <p className="font-display font-bold text-[12px] text-[#faf6e9] text-center whitespace-nowrap overflow-hidden text-ellipsis">
+      <div className="md:hidden bg-terracotta-ink flex flex-wrap items-center justify-center gap-x-4 gap-y-2 px-4 py-3">
+        <p className="font-display font-bold text-[18px] leading-[1.3] text-white text-center text-balance">
           {discount.description}
         </p>
         <DiscountRedeemButton
           slug={slug}
           discountId={discount.id}
-          className="flex-shrink-0 bg-[#faf6e9] rounded-full h-[26px] flex items-center px-[10px] cursor-pointer hover:opacity-90 transition-opacity"
-          textClassName="font-display font-bold text-[10px] text-[#253022] whitespace-nowrap"
+          className="flex-shrink-0 bg-[#faf6e9] rounded-full h-[40px] flex items-center px-[18px] cursor-pointer hover:opacity-90 transition-opacity"
+          textClassName="font-display font-bold text-[16px] text-terracotta-ink whitespace-nowrap"
         />
       </div>
     </>

@@ -13,12 +13,12 @@ export interface TimelineEntry {
   slot?: (where: "computer" | "phone") => ReactNode;
 }
 
-const HEADING = "HOW THEY STARTED";
+const HEADING = "How They Started";
 
 function Arrow({ size }: { size: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 16 16" fill="none" aria-hidden="true">
-      <path d="M3 8H13M13 8L9 4M13 8L9 12" stroke="#423926" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M3 8H13M13 8L9 4M13 8L9 12" stroke="#a8552f" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   );
 }
@@ -46,8 +46,8 @@ export default function TimelineSection({
 
   return (
     <>
-      <div className="hidden md:flex flex-col gap-[36px] bg-[#423926] page-x py-[96px]">
-        <h2 className="font-display font-bold text-[64px] text-[#faf6e9] tracking-[0.64px] leading-none">{HEADING}</h2>
+      <div className="hidden md:flex flex-col gap-[36px] bg-terracotta-ink page-x py-20">
+        <h2 className="font-display font-bold text-[40px] leading-[1.15] tracking-[-0.5px] text-cream-warm">{HEADING}</h2>
 
         {/* Grid rows (photo / dot / text) keep every dot at the same height whichever entries
             have photos; the photo row is dropped when none do. */}
@@ -57,7 +57,7 @@ export default function TimelineSection({
         >
           {/* The line runs through the dots. A lone dot reads as a stray bullet, so one entry has neither. */}
           {showDots && (
-            <div className="self-center h-[2px] bg-[rgba(250,246,233,0.25)]" style={{ gridRow: dotRow, gridColumn: "1 / -1" }} />
+            <div className="self-center h-[2px] bg-[rgba(250,246,233,0.4)]" style={{ gridRow: dotRow, gridColumn: "1 / -1" }} />
           )}
           {entries.map(({ year, photoUrl, photoStyle, description, slot }, i) => (
             <Fragment key={i}>
@@ -81,8 +81,8 @@ export default function TimelineSection({
                 className="flex flex-col gap-[16px] min-w-0"
                 style={{ gridRow: showDots ? dotRow + 1 : dotRow, gridColumn: i + 1 }}
               >
-                <p className="font-display font-bold text-[48px] text-[#c9d2cf] tracking-[-0.5px] leading-none">{year}</p>
-                <p className="font-body text-[20px] text-[rgba(250,246,233,0.7)] leading-[1.6]">{description}</p>
+                <p className="font-display font-bold text-[40px] text-cream-warm tracking-[-0.5px] leading-none">{year}</p>
+                <p className="font-body text-[20px] 2xl:text-[22px] text-cream-warm leading-[1.6]">{description}</p>
               </div>
             </Fragment>
           ))}
@@ -93,17 +93,17 @@ export default function TimelineSection({
             <a
               href={visitHref}
               {...visitProps}
-              className="bg-[#faf6e9] rounded-full h-[78px] w-[246px] flex items-center justify-center gap-[12px] hover:bg-white transition-colors"
+              className="bg-[#faf6e9] rounded-full h-[64px] px-10 flex items-center justify-center gap-[10px] hover:bg-white transition-colors"
             >
-              <span className="font-display font-bold text-[32px] text-[#423926] tracking-[1px]">VISIT US</span>
+              <span className="font-display font-bold text-[20px] text-terracotta-ink">Visit Us</span>
               <Arrow size={16} />
             </a>
           </div>
         )}
       </div>
 
-      <div className="md:hidden flex flex-col gap-[32px] bg-[#423926] px-[16px] py-[48px]">
-        <h2 className="font-display font-bold text-[26px] text-[#faf6e9] tracking-[0.26px] leading-none">{HEADING}</h2>
+      <div className="md:hidden flex flex-col gap-[32px] bg-terracotta-ink px-[16px] py-14">
+        <h2 className="font-display font-bold text-[28px] leading-[1.15] tracking-[-0.5px] text-cream-warm">{HEADING}</h2>
         <div className="flex flex-col gap-[32px]">
           {entries.map(({ year, photoUrl, photoStyle, description, slot }, i) => (
             <div key={i} className="flex flex-col gap-[16px]">
@@ -115,8 +115,8 @@ export default function TimelineSection({
                 </div>
               )}
               <div className="flex flex-col gap-[8px] text-center">
-                <p className="font-display font-bold text-[32px] text-[#c9d2cf] tracking-[-0.5px] leading-none">{year}</p>
-                <p className="font-body text-[15px] text-[rgba(250,246,233,0.7)] leading-[1.6]">{description}</p>
+                <p className="font-display font-bold text-[30px] text-cream-warm tracking-[-0.5px] leading-none">{year}</p>
+                <p className="font-body text-[19px] text-cream-warm leading-[1.6]">{description}</p>
               </div>
             </div>
           ))}
@@ -128,7 +128,7 @@ export default function TimelineSection({
               {...visitProps}
               className="bg-[#faf6e9] rounded-full h-[56px] w-[200px] flex items-center justify-center gap-[10px] hover:bg-white transition-colors"
             >
-              <span className="font-display font-bold text-[18px] text-[#423926] tracking-[1px]">VISIT US</span>
+              <span className="font-display font-bold text-[18px] text-terracotta-ink">Visit Us</span>
               <Arrow size={14} />
             </a>
           </div>

@@ -22,7 +22,7 @@ export default function DiscountRedeemButton(props: DiscountRedeemButtonProps) {
   if (preview) {
     return (
       <button type="button" disabled title="Members reveal the code here" className={props.className}>
-        <span className={props.textClassName}>REVEAL CODE</span>
+        <span className={props.textClassName}>Reveal Code</span>
       </button>
     );
   }
@@ -78,14 +78,14 @@ function LiveDiscountRedeemButton({
     <button type="button" onClick={handleClick} disabled={loading} className={className}>
       <span className={textClassName}>
         {code
-          ? `CODE: ${code}`
+          ? `Code: ${code}`
           : loading
             ? "..."
             : !token
-              ? "SIGN UP TO USE DISCOUNT"
+              ? "Sign Up to Use Discount"
               : canRetry
-                ? "TRY AGAIN"
-                : "REVEAL CODE"}
+                ? "Try Again"
+                : "Reveal Code"}
       </span>
     </button>
   );

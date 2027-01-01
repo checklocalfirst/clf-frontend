@@ -28,7 +28,7 @@ export default function AboutSection({
   businessName: string;
 }) {
   const text = description?.trim() || FALLBACK;
-  const heading = <h2 className="font-display font-bold text-[64px] text-[#423926] tracking-[0.64px] leading-none">ABOUT</h2>;
+  const heading = <h2 className="font-display font-bold text-[40px] leading-[1.15] tracking-[-0.5px] text-brown">About</h2>;
   return (
     <>
       {featureSlot || featurePhoto ? (
@@ -39,7 +39,7 @@ export default function AboutSection({
           <div>
             {heading}
             {note}
-            <p className="font-body text-[20px] text-[rgba(66,57,38,0.8)] leading-[1.6] mt-[40px] max-w-[860px]">
+            <p className="font-body text-[20px] 2xl:text-[22px] text-brown leading-[1.6] mt-6 max-w-[860px]">
               <TextWithBreaks text={text} />
             </p>
           </div>
@@ -48,15 +48,15 @@ export default function AboutSection({
         <div className="hidden md:block bg-[#faf6e9] page-x pt-[64px] pb-[48px]">
           {heading}
           {note}
-          <p className="font-body text-[20px] text-[rgba(66,57,38,0.8)] leading-[1.6] mt-[40px] columns-2 gap-[72px]">
+          <p className="font-body text-[20px] 2xl:text-[22px] text-brown leading-[1.6] mt-6 columns-2 gap-[72px]">
             <TextWithBreaks text={text} />
           </p>
         </div>
       )}
       <div className="md:hidden px-[16px] pt-[32px] pb-[32px]">
-        <h2 className="font-display font-bold text-[26px] text-[#423926] tracking-[0.26px] leading-none">ABOUT</h2>
+        <h2 className="font-display font-bold text-[28px] leading-[1.15] tracking-[-0.5px] text-brown">About</h2>
         {note}
-        <p className="font-body text-[12px] text-[rgba(66,57,38,0.8)] leading-[22px] mt-[20px]">
+        <p className="font-body text-[19px] text-brown leading-[1.6] mt-4">
           <TextWithBreaks text={text} />
         </p>
       </div>

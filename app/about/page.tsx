@@ -5,6 +5,7 @@ import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import ScriptLine from "@/components/ScriptLine";
 import {
+  PageTop,
   PhotoCards,
   PhotoStories,
   PRIMARY_BUTTON,
@@ -112,33 +113,29 @@ export default async function AboutPage() {
     <>
       <Header />
       <main>
-        <section className="bg-cream-warm px-5 md:px-10 lg:page-x pt-12 md:pt-20 pb-14 md:pb-24">
-          <div className="flex flex-col items-center gap-6 text-center">
-            <h1 className="font-display font-bold text-[34px] md:text-[56px] 2xl:text-[64px] leading-[1.1] tracking-[-1px] text-balance text-brown">{COPY.heading}</h1>
-            <p className="font-body text-[20px] md:text-[24px] leading-[1.5] text-balance text-brown">{COPY.intro}</p>
-            <p className="font-body text-[15px] md:text-[16px] leading-[1.5] text-balance text-brown">
-              (Fun fact: you can get a toilet brush at{" "}
-              <Link href="/businesses/the-waste-less-shop" className="underline hover:text-forest-dark">
-                The Waste Less Shop
-              </Link>
-              .)
-            </p>
-            <Link href="/search" className={PRIMARY_BUTTON}>
-              {COPY.search}
+        <PageTop title={COPY.heading} intro={COPY.intro}>
+          <p className="font-body text-[17px] md:text-[18px] leading-[1.5] text-balance text-brown">
+            (Fun fact: you can get a toilet brush at{" "}
+            <Link href="/businesses/the-waste-less-shop" className="underline hover:text-forest-dark">
+              The Waste Less Shop
             </Link>
-            <div className="relative mt-6 md:mt-8 w-full aspect-square md:aspect-[16/9] 2xl:aspect-[2/1] overflow-hidden rounded-[20px] bg-warm-gray">
-              <Image
-                src="/vintagephone.avif"
-                alt="Tessa Miller on a vintage sofa, talking on a yellow corded phone"
-                fill
-                preload
-                sizes="100vw"
-                className="object-cover"
-                style={{ objectPosition: "56% 80%" }}
-              />
-            </div>
+            .)
+          </p>
+          <Link href="/search" className={PRIMARY_BUTTON}>
+            {COPY.search}
+          </Link>
+          <div className="relative mt-6 md:mt-8 w-full aspect-square md:aspect-[16/9] 2xl:aspect-[2/1] overflow-hidden rounded-[20px] bg-warm-gray">
+            <Image
+              src="/vintagephone.avif"
+              alt="Tessa Miller on a vintage sofa, talking on a yellow corded phone"
+              fill
+              preload
+              sizes="100vw"
+              className="object-cover"
+              style={{ objectPosition: "56% 80%" }}
+            />
           </div>
-        </section>
+        </PageTop>
 
         <Section tone="bg-forest">
           <SectionHeading light title={COPY.askHeading}>
@@ -168,7 +165,7 @@ export default async function AboutPage() {
           </SectionHeading>
         </Section>
 
-        <Section tone="bg-cream-muted">
+        <Section>
           <SectionHeading title={COPY.ownersHeading}>{COPY.owners}</SectionHeading>
           <PhotoCards portraits cards={owners} />
         </Section>
@@ -182,17 +179,17 @@ export default async function AboutPage() {
           <SectionHeading light title={COPY.closingHeading}>
             {COPY.closing}
             <strong className="block mt-4 font-bold">{COPY.closingAnswer}</strong>
-            <span className="block mt-4">{COPY.signature}</span>
+            <ScriptLine>{COPY.signature}</ScriptLine>
           </SectionHeading>
           <p className="text-center">
             <Link
               href="/membership/locals"
-              className="inline-flex items-center justify-center rounded-full px-8 py-4 font-body font-bold text-[16px] bg-cream-warm text-terracotta-ink hover:bg-white transition-colors"
+              className="inline-flex items-center justify-center rounded-full px-8 py-4 font-body font-bold text-[18px] bg-cream-warm text-terracotta-ink hover:bg-white transition-colors"
             >
               {COPY.join}
             </Link>
           </p>
-          <p className="text-center mt-5 font-body text-[16px] text-cream-warm">
+          <p className="text-center mt-5 font-body text-[18px] text-cream-warm">
             {COPY.ownerAsk}{" "}
             <Link href="/membership/businesses" className="underline underline-offset-4 hover:no-underline">
               {COPY.ownerLink}

@@ -6,5 +6,5 @@ import { satisfy } from "@/lib/scriptFont";
  * Keep it to one short sentence per section, at this size or larger: script is slow to read.
  */
 export default function ScriptLine({ children }: { children: ReactNode }) {
-  return <span className={`${satisfy.className} block mt-4 text-[28px] md:text-[36px] leading-[1.3]`}>{children}</span>;
+  return <span className={`${satisfy.className} block mt-4 text-balance text-[28px] md:text-[36px] leading-[1.3]`}>{children}</span>;
 }

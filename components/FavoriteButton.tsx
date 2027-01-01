@@ -32,7 +32,7 @@ export default function FavoriteButton(props: FavoriteButtonProps) {
 
 function BookmarkIcon({ filled }: { filled: boolean }) {
   return (
-    <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+    <svg width="20" height="20" viewBox="0 0 16 16" fill="none">
       <path
         d="M4.5 2C4.22 2 4 2.22 4 2.5V13.5C4 13.69 4.11 13.86 4.28 13.94C4.45 14.02 4.66 14 4.8 13.87L8 11.15L11.2 13.87C11.34 14 11.55 14.02 11.72 13.94C11.89 13.86 12 13.69 12 13.5V2.5C12 2.22 11.78 2 11.5 2H4.5Z"
         fill={filled ? "white" : "none"}
