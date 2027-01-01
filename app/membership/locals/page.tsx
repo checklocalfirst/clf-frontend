@@ -34,7 +34,7 @@ export const revalidate = 60;
 const PRICE = `$${PREMIUM_PRICE_CENTS / 100}`;
 
 const COPY = {
-  heading: "Think of a Place You Still Miss",
+  heading: "Think of a Business You Still Miss",
   intro: "The one that closed before you got to say goodbye.",
   jump: "See memberships",
   problemHeading: "It Didn't Close Because Nobody Loved It",
