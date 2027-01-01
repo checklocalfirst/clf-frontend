@@ -112,9 +112,9 @@ export default async function AboutPage() {
     <>
       <Header />
       <main>
-        <section className="bg-cream-warm px-5 md:px-10 pt-12 md:pt-20 pb-14 md:pb-24">
-          <div className="mx-auto w-full max-w-[1120px] flex flex-col items-center gap-6 text-center">
-            <h1 className="font-display font-bold text-[34px] md:text-[56px] leading-[1.1] tracking-[-1px] text-balance text-brown">{COPY.heading}</h1>
+        <section className="bg-cream-warm px-5 md:px-10 lg:page-x pt-12 md:pt-20 pb-14 md:pb-24">
+          <div className="flex flex-col items-center gap-6 text-center">
+            <h1 className="font-display font-bold text-[34px] md:text-[56px] 2xl:text-[64px] leading-[1.1] tracking-[-1px] text-balance text-brown">{COPY.heading}</h1>
             <p className="font-body text-[20px] md:text-[24px] leading-[1.5] text-balance text-brown">{COPY.intro}</p>
             <p className="font-body text-[15px] md:text-[16px] leading-[1.5] text-balance text-brown">
               (Fun fact: you can get a toilet brush at{" "}
@@ -126,13 +126,13 @@ export default async function AboutPage() {
             <Link href="/search" className={PRIMARY_BUTTON}>
               {COPY.search}
             </Link>
-            <div className="relative mt-6 md:mt-8 w-full aspect-square md:aspect-[16/9] overflow-hidden rounded-[20px] bg-warm-gray">
+            <div className="relative mt-6 md:mt-8 w-full aspect-square md:aspect-[16/9] 2xl:aspect-[2/1] overflow-hidden rounded-[20px] bg-warm-gray">
               <Image
                 src="/vintagephone.avif"
                 alt="Tessa Miller on a vintage sofa, talking on a yellow corded phone"
                 fill
                 preload
-                sizes="(min-width: 1200px) 1120px, 100vw"
+                sizes="100vw"
                 className="object-cover"
                 style={{ objectPosition: "56% 80%" }}
               />

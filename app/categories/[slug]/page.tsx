@@ -21,7 +21,7 @@ const COPY = {
   empty: "No businesses in this category yet. Try another category below.",
 };
 
-/** Businesses shown at a time: full rows, two or three across. */
+/** Businesses shown at a time: full rows, two, three or four across. */
 const BATCH = 24;
 
 function batches<T>(items: T[]): T[][] {
@@ -82,9 +82,9 @@ export default async function CategoryPage({ params }: Props) {
 
         {businesses.length > 0 && (
           <Section>
-            <ResultsIntro controls={<NearbyControls query="" category={slug} />}>
-              <p>{COPY.count(businesses.length)}</p>
-            </ResultsIntro>
+            <div className="mb-9 md:mb-12">
+              <ResultsIntro count={COPY.count(businesses.length)} controls={<NearbyControls query="" category={slug} />} />
+            </div>
             <ShowMore label={COPY.showMore}>
               {batches(businesses).map((batch, i) => (
                 <ResultsBlock key={batch[0].id} cards={batch.map(businessCard)} firstIsMain={i === 0} />

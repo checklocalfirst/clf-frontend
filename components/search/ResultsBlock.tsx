@@ -58,27 +58,27 @@ export function businessCard(b: EnrichedBusiness): ResultCard {
 }
 
 /**
- * Results as photo cards, two across on phones and three from md, with
- * a short row centered. Square, so a logo used as the main photo shows whole. Shared by the search page
+ * Results as photo cards, two across on phones, three from md and
+ * four on a wide screen (`oneRow`: all six in one row there), with a short row centered. Square, so a logo used as the main photo shows whole. Shared by the search page
  * (main results, "Related results", the no-match fallback) and the category pages. One set of
  * markup for every screen size, so each photo loads once.
  * `firstIsMain`: the first card's photo is the likely largest paint, so it loads first.
  */
-export default function ResultsBlock({ cards, firstIsMain = false }: { cards: ResultCard[]; firstIsMain?: boolean }) {
+export default function ResultsBlock({ cards, firstIsMain = false, oneRow = false }: { cards: ResultCard[]; firstIsMain?: boolean; oneRow?: boolean }) {
   return (
     <ul className="flex flex-wrap justify-center gap-x-4 gap-y-9 md:gap-x-6 md:gap-y-12">
       {cards.map((card, i) => {
         const where = whereLine(card);
         return (
-          <li key={card.href} className="w-[calc((100%-16px)/2)] md:w-[calc((100%-48px)/3)]">
+          <li key={card.href} className={`w-[calc((100%-16px)/2)] md:w-[calc((100%-48px)/3)] ${oneRow ? "min-[112.5rem]:w-[calc((100%-120px)/6)]" : "2xl:w-[calc((100%-72px)/4)]"}`}>
             <Link href={card.href} className="group flex flex-col gap-3 md:gap-4">
               <span className="relative block aspect-square overflow-hidden rounded-[12px] bg-warm-gray">
                 {card.photo ? (
                   <StoredPhoto
                     photo={card.photo}
                     alt=""
-                    // Three cards and two gaps in 1120px; two cards and a gap on phones.
-                    sizes="(min-width: 1200px) 357px, (min-width: 768px) 30vw, 45vw"
+                    // The widths above, less the page's edges.
+                    sizes={`${oneRow ? "(min-width: 1800px) 15vw" : "(min-width: 1536px) 23vw"}, (min-width: 768px) 30vw, 45vw`}
                     important={firstIsMain && i === 0}
                   />
                 ) : (

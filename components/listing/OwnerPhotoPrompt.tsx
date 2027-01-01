@@ -88,7 +88,7 @@ export default function OwnerPhotoPrompt({
   if (business.has_approved_photos ?? hasApprovedPhotos) return null;
 
   return (
-    <div className="px-[16px] pt-[24px] md:px-[64px]">
+    <div className="px-[16px] pt-[24px] md:page-x">
       <OwnerPhotoPromptCard inReview={business.has_photos_in_review ?? inReview} />
     </div>
   );

@@ -92,7 +92,7 @@ export default function BusinessGallery({
 
   return (
     <div
-      className={`bg-[#faf6e9] px-[16px] md:px-[64px] pt-[8px] md:pt-[16px] pb-[32px] md:pb-[48px] ${photos.length === 0 ? "md:hidden" : ""}`}
+      className={`bg-[#faf6e9] px-[16px] md:page-x pt-[8px] md:pt-[16px] pb-[32px] md:pb-[48px] ${photos.length === 0 ? "md:hidden" : ""}`}
       {...areaProps}
     >
       {scrollable && (

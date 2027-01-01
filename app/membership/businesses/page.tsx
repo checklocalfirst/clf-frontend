@@ -172,9 +172,9 @@ export default async function BusinessMembershipPage() {
       <Header />
       <main>
         {/* The hook, the way straight to the plans, and what they'd be getting */}
-        <section className="bg-cream-warm px-5 md:px-10 pt-12 md:pt-20 pb-14 md:pb-24">
-          <div className="mx-auto w-full max-w-[1000px] flex flex-col items-center gap-6 text-center">
-            <h1 className="font-display font-bold text-[34px] md:text-[56px] leading-[1.1] tracking-[-1px] text-balance text-brown">{COPY.heading}</h1>
+        <section className="bg-cream-warm px-5 md:px-10 lg:page-x pt-12 md:pt-20 pb-14 md:pb-24">
+          <div className="flex flex-col items-center gap-6 text-center">
+            <h1 className="font-display font-bold text-[34px] md:text-[56px] 2xl:text-[64px] leading-[1.1] tracking-[-1px] text-balance text-brown">{COPY.heading}</h1>
             <p className="font-body text-[20px] md:text-[24px] leading-[1.5] text-brown">{COPY.intro}</p>
             <JumpToPlans>{COPY.jump}</JumpToPlans>
             <ListingPreview />
@@ -200,19 +200,19 @@ export default async function BusinessMembershipPage() {
 
         <Section>
           <div className="grid md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-8 md:gap-14">
-            <div className="relative aspect-square md:aspect-auto rounded-[12px] overflow-hidden">
+            <div className="relative aspect-square md:aspect-auto 2xl:min-h-[640px] rounded-[12px] overflow-hidden">
               <Image
                 src="/thenest.jpg"
                 alt="Tessa Miller waving in front of The Nest"
                 fill
-                sizes="(min-width: 768px) 420px, 100vw"
+                sizes="(min-width: 768px) 40vw, 100vw"
                 className="object-cover"
                 style={{ objectPosition: "50% 45%" }}
               />
             </div>
-            <div className="flex flex-col gap-5 md:py-4">
+            <div className="flex flex-col justify-center gap-5 md:py-4">
               <h2 className="font-display font-bold text-[28px] md:text-[36px] leading-[1.15] tracking-[-0.5px] text-brown">{COPY.founderHeading}</h2>
-              <blockquote className="flex flex-col gap-4 font-body text-[17px] md:text-[19px] leading-[1.65] text-brown">
+              <blockquote className="flex flex-col gap-4 font-body text-[17px] md:text-[19px] 2xl:text-[22px] leading-[1.65] text-brown">
                 {FOUNDER_WORDS.map((p) => (
                   <p key={p}>{p}</p>
                 ))}
@@ -267,7 +267,7 @@ export default async function BusinessMembershipPage() {
             {QUESTIONS.map(({ q, a }) => (
               <div key={q} className="flex flex-col gap-2">
                 <dt className="font-display font-bold text-[18px] md:text-[20px] text-brown">{q}</dt>
-                <dd className="font-body text-[16px] md:text-[17px] leading-[1.6] text-brown">{a}</dd>
+                <dd className="font-body text-[16px] md:text-[17px] 2xl:text-[19px] leading-[1.6] text-brown">{a}</dd>
               </div>
             ))}
           </dl>
@@ -291,16 +291,16 @@ export default async function BusinessMembershipPage() {
 function ListingPreview() {
   return (
     <div className="relative w-full mt-6 md:mt-8">
-      <div className="hidden md:block mx-6 mb-10 rounded-[14px] overflow-hidden border border-warm-gray shadow-[0_20px_50px_rgba(37,48,34,0.18)]">
+      <div className="hidden md:block mb-10 rounded-[14px] overflow-hidden border border-warm-gray shadow-[0_20px_50px_rgba(37,48,34,0.18)]">
         <div aria-hidden="true" className="flex gap-2 bg-warm-gray px-4 py-3">
           <span className="size-[10px] rounded-full bg-cream-warm" />
           <span className="size-[10px] rounded-full bg-cream-warm" />
           <span className="size-[10px] rounded-full bg-cream-warm" />
         </div>
-        <Image src="/membership/listing-desktop.jpg" alt={LISTING_ALT} width={1920} height={1448} preload sizes="(min-width: 1080px) 950px, 90vw" className="block w-full h-auto" />
+        <Image src="/membership/listing-desktop.jpg" alt={LISTING_ALT} width={2880} height={1740} preload sizes="100vw" className="block w-full h-auto 2xl:aspect-[2/1] 2xl:object-cover 2xl:object-top" />
       </div>
-      <div className="mx-auto w-[250px] md:absolute md:right-0 md:bottom-0 md:w-[210px] rounded-[28px] border-[7px] border-forest-dark bg-forest-dark overflow-hidden shadow-[0_16px_36px_rgba(37,48,34,0.3)]">
-        <Image src="/membership/listing-phone.jpg" alt="The same listing on a phone" width={780} height={1600} sizes="250px" className="block w-full h-auto rounded-[20px]" />
+      <div className="mx-auto w-[250px] md:absolute md:right-6 2xl:right-12 md:bottom-0 md:w-[210px] 2xl:w-[280px] rounded-[28px] border-[7px] border-forest-dark bg-forest-dark overflow-hidden shadow-[0_16px_36px_rgba(37,48,34,0.3)]">
+        <Image src="/membership/listing-phone.jpg" alt="The same listing on a phone" width={780} height={1600} sizes="280px" className="block w-full h-auto rounded-[20px]" />
       </div>
     </div>
   );

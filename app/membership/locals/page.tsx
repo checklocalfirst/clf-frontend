@@ -164,9 +164,9 @@ export default async function LocalsMembershipPage() {
     <>
       <Header />
       <main>
-        <section className="bg-cream-warm px-5 md:px-10 pt-12 md:pt-16 pb-9 md:pb-12">
-          <div className="mx-auto w-full max-w-[1120px] flex flex-col items-center gap-6 text-center">
-            <h1 className="font-display font-bold text-[34px] md:text-[56px] leading-[1.1] tracking-[-1px] text-balance text-brown">{COPY.heading}</h1>
+        <section className="bg-cream-warm px-5 md:px-10 lg:page-x pt-12 md:pt-16 pb-9 md:pb-12">
+          <div className="flex flex-col items-center gap-6 text-center">
+            <h1 className="font-display font-bold text-[34px] md:text-[56px] 2xl:text-[64px] leading-[1.1] tracking-[-1px] text-balance text-brown">{COPY.heading}</h1>
             <p className="font-body text-[20px] md:text-[24px] leading-[1.5] text-balance text-brown">{COPY.intro}</p>
             <JumpToPlans>{COPY.jump}</JumpToPlans>
           </div>
@@ -182,8 +182,8 @@ export default async function LocalsMembershipPage() {
         <Section>
           <div className="mb-14 md:mb-20 grid w-full grid-cols-3 overflow-hidden rounded-[20px]">
             {HERO_PHOTOS.map(({ src, alt, focus }) => (
-              <div key={src} className="relative aspect-[2/3] md:aspect-[4/5] bg-warm-gray">
-                <Image src={src} alt={alt} fill sizes="(min-width: 1120px) 374px, 33vw" className="object-cover" style={{ objectPosition: focus }} />
+              <div key={src} className="relative aspect-[2/3] md:aspect-[4/5] 2xl:aspect-square bg-warm-gray">
+                <Image src={src} alt={alt} fill sizes="33vw" className="object-cover" style={{ objectPosition: focus }} />
               </div>
             ))}
           </div>
