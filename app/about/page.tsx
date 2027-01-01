@@ -42,7 +42,7 @@ const COPY = {
   perksHeading: "You're Going to Like This Better",
   closingHeading: "Every Movement Starts Small",
   closing: "Call me a crazy optimist but I believe a lot of the world's problems can be solved by shifting our focus to our local communities. It starts with one person changing one small thing. Then a neighbor does it too. Then a whole town.",
-  closingAnswer: "Check Local First and let's see how far we can take this.",
+  closingAnswer: "It may have started with a toilet brush but let's see how far we can take it.",
   signature: "Tessa Miller, Founder",
   join: "Join the movement",
 };
