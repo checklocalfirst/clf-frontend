@@ -41,10 +41,11 @@ const COPY = {
   ownersHeading: "This Is Who Gets Your Money Instead",
   owners: "Not a handful of billionaires. Your neighbors.",
   perksHeading: "You're Going to Like This Better",
-  closingHeading: "Call Me a Crazy Optimist",
-  closing: "But I believe a lot of the world's problems can be solved by shifting our focus to our local communities. I hope you'll join me.",
+  closingHeading: "Every Movement Starts Small",
+  closing: "Call me a crazy optimist but I believe a lot of the world's problems can be solved by shifting our focus to our local communities. It starts with one person changing one small thing. Then a neighbor does it too. Then a whole town.",
+  closingAnswer: "This one started with a toilet brush.",
   signature: "Tessa Miller, Founder",
-  join: "Join the community",
+  join: "Join the movement",
 };
 
 const THE_NEST = { name: "The Nest", slug: "the-nest" };
@@ -177,7 +178,8 @@ export default async function AboutPage() {
         <Section tone="bg-terracotta-ink">
           <SectionHeading light title={COPY.closingHeading}>
             {COPY.closing}
-            <strong className="block mt-4 font-bold">{COPY.signature}</strong>
+            <strong className="block mt-4 font-bold">{COPY.closingAnswer}</strong>
+            <span className="block mt-4">{COPY.signature}</span>
           </SectionHeading>
           <p className="text-center">
             <RoleAwareLink
