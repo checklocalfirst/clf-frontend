@@ -58,7 +58,7 @@ const STORY: readonly PhotoStory[] = [
   {
     heading: "We Used to Interact in Person",
     body: "I've been in business in this area for over 20 years now. I've seen us go from looking up mom and pop businesses in the phone book and visiting them in the flesh to getting cheap crap delivered to our doors after one thoughtless \"add to cart\" click.",
-    photo: { src: "/about-nest-inside.jpg", alt: "Vintage furniture, lamps and paintings inside The Nest" },
+    photo: { src: "/about-nest-shelves.jpg", alt: "Shelves of vintage dishes, tins and glassware inside The Nest" },
     business: THE_NEST,
   },
   {
@@ -87,9 +87,9 @@ const STORY: readonly PhotoStory[] = [
 ];
 
 const OWNERS: readonly PhotoCard[] = [
-  { title: "Little Lupine Bakery", slug: "little-lupine-bakery", photo: "/membership/little-lupine-owners.jpg", focus: "50% 58%" },
-  { title: "Black Hole Body Piercing", slug: "black-hole-body-piercing", photo: "/membership/black-hole-body-piercing.jpg", focus: "50% 30%" },
-  { title: "The Radish Hotel", slug: "the-radish-hotel", photo: "/membership/radish-hotel.jpg", focus: "50% 32%" },
+  { title: "Segara Coffee", slug: "segara-coffee", photo: "/owners/segara-coffee-esther.jpg", focus: "50% 20%" },
+  { title: "Honed By Jones", slug: "honed-by-jones", photo: "/owners/honed-by-jones-warren.jpg", focus: "50% 20%" },
+  { title: "Temple Yoga Reno", slug: "temple-yoga-reno", photo: "/owners/temple-yoga-mel.jpg", focus: "50% 75%" },
 ];
 
 // Tessa doesn't want this to feel like asking for anything: it's why you'd want to.

@@ -84,7 +84,7 @@ const OFFERS: readonly Offer[] = [
     photo: "/membership/offers/black-hole.jpg",
     short: { from: "Redeem $5 off a new piercing!", to: "$5 off a new piercing" },
   },
-  { slug: "the-nest", photo: "/membership/offers/the-nest.jpg" },
+  { slug: "the-nest", photo: "/membership/offers/the-nest-sign.jpg" },
 ];
 /** Fewer than this looks like nobody is taking part, so the section is left out. */
 const MIN_OFFERS = 3;
@@ -99,7 +99,7 @@ const REASONS: readonly PhotoStory[] = [
   {
     heading: "Someone Who Asks How You Are",
     body: "Your hairdresser heard about the breakup before your mom did. Nobody who drops a package at your door has ever asked how you're holding up.",
-    photo: { src: "/mane-collective.jpg", alt: "A stylist laughing with a client in the chair at Mane Collective + Co", focus: "50% 45%" },
+    photo: { src: "/membership/mane-collective-chair.jpg", alt: "A stylist and a client laughing together at Mane Collective + Co", focus: "50% 36%" },
     business: { name: "Mane Collective + Co", slug: "mane-collective--co" },
   },
   {
