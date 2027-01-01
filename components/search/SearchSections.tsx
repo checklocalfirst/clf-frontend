@@ -42,25 +42,42 @@ export function SearchMain({ children }: { children: ReactNode }) {
   );
 }
 
-/** The page's h1 and the search box, and as little else as possible (Tessa: simple, just start typing). */
-export function SearchHero({ title, intro, query, nearby, oneLine = false }: { title: string; intro?: string; query?: string; nearby?: Nearby; /** Sizes a title of about 25 characters to fit one line on any phone. */ oneLine?: boolean }) {
+/**
+ * The shared search box, bigger on these pages, where it's the main thing (Tessa: the box and its
+ * words were too small). The button and the room beside it grow to match.
+ */
+const BIG_BOX = `w-full max-w-[900px] h-[58px]! rounded-full! md:h-[80px]!
+  [&_input]:text-[18px] [&_input]:pr-[62px] md:[&_input]:text-[24px] md:[&_input]:pr-[88px] md:[&_input]:pl-[64px]
+  md:[&>button:first-child]:left-[24px] [&_button_svg]:w-[18px] [&_button_svg]:h-[18px] md:[&_button_svg]:w-[24px] md:[&_button_svg]:h-[24px]
+  [&>button:last-child]:w-[46px] [&>button:last-child]:h-[46px] [&>button:last-child]:rounded-full
+  md:[&>button:last-child]:w-[66px] md:[&>button:last-child]:h-[66px]`;
+
+/**
+ * The page's h1 and the search box, and as little else as possible (Tessa: simple, just start
+ * typing). `children` sit close under the box: a typed search's count and location filter.
+ */
+export function SearchHero({ title, intro, query, nearby, oneLine = false, children }: { title: string; intro?: string; query?: string; nearby?: Nearby; /** Sizes a title of about 25 characters to fit one line on any phone. */ oneLine?: boolean; children?: ReactNode }) {
   return (
-    <section className="bg-cream-warm px-5 md:px-10 pt-10 md:pt-16 pb-9 md:pb-12">
+    <section className="bg-cream-warm px-5 md:px-10 pt-10 md:pt-14 pb-9 md:pb-12">
       <div className="mx-auto w-full max-w-[1120px] flex flex-col items-center gap-5 md:gap-6 text-center">
         <h1 className={`max-w-full font-display font-bold ${oneLine ? "text-[min(7.2vw,32px)]" : "text-[32px]"} md:text-[52px] leading-[1.1] tracking-[-1px] text-balance break-words text-brown`}>{title}</h1>
         {intro && <p className="max-w-[920px] font-body text-[17px] md:text-[21px] leading-[1.5] text-balance text-brown">{intro}</p>}
-        <SearchBar defaultValue={query} nearby={nearby} className="mt-1 md:mt-2 w-full max-w-[720px]" placeholder={PLACEHOLDER.long} shortPlaceholder={PLACEHOLDER.short} />
+        <SearchBar defaultValue={query} nearby={nearby} className={BIG_BOX} placeholder={PLACEHOLDER.long} shortPlaceholder={PLACEHOLDER.short} />
+        {children}
       </div>
     </section>
   );
 }
 
-/** Above a list of results: how many there are, then the location filter and anything about it. */
-export function ResultsIntro({ children, controls }: { children: ReactNode; controls: ReactNode }) {
+/** Above a list of results: how many there are beside the location filter, then any notes. */
+export function ResultsIntro({ count, controls, children }: { count?: string; controls: ReactNode; children?: ReactNode }) {
   return (
-    <div className="mb-9 md:mb-12 flex flex-col items-center gap-4 text-center font-body text-[17px] md:text-[19px] leading-[1.6] text-brown">
+    <div className="flex flex-col items-center gap-4 text-center font-body text-[17px] md:text-[19px] leading-[1.6] text-brown">
+      <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-3">
+        {count && <p className="text-[19px] md:text-[21px] font-semibold">{count}</p>}
+        {controls}
+      </div>
       {children}
-      {controls}
     </div>
   );
 }
