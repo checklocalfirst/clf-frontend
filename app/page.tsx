@@ -219,7 +219,7 @@ export default async function HomePage() {
             <Link href={`/businesses/${featured.slug}`} tabIndex={-1} aria-hidden="true" className="relative block aspect-square 2xl:aspect-[4/3] overflow-hidden bg-forest-dark">
               <StoredPhoto photo={featured.photo} alt="" sizes="(min-width: 768px) 50vw, 100vw" />
             </Link>
-            <div className="flex flex-col justify-center gap-5 bg-terracotta-ink p-7 md:p-8 lg:p-12 text-cream-warm">
+            <div className="flex flex-col justify-center gap-5 bg-forest p-7 md:p-8 lg:p-12 text-cream-warm">
               <div className="flex flex-col gap-2">
                 <h3 className="font-display font-bold text-balance text-[26px] lg:text-[34px] leading-[1.15] tracking-[-0.5px]">{featured.name}</h3>
                 <p className="font-mono text-[17px] md:text-[18px]">{featured.category}</p>
@@ -228,7 +228,7 @@ export default async function HomePage() {
               {featured.sentences.map((sentence) => (
                 <p key={sentence} className="font-body text-[19px] lg:text-[22px] leading-[1.6]">{sentence}</p>
               ))}
-              <Link href={`/businesses/${featured.slug}`} aria-label={`${COPY.featuredLink}: ${featured.name}`} className={`${LIGHT_BUTTON} text-terracotta-ink`}>
+              <Link href={`/businesses/${featured.slug}`} aria-label={`${COPY.featuredLink}: ${featured.name}`} className={`${LIGHT_BUTTON} text-forest`}>
                 {COPY.featuredLink}
               </Link>
             </div>
