@@ -32,6 +32,8 @@ import Toggle from "@/components/dashboard/Toggle";
 import { useConfirm } from "@/components/dashboard/ConfirmDialog";
 import { useToast } from "@/components/dashboard/ToastProvider";
 import { ApiError } from "@/lib/api";
+import { CONDITIONS_HREF, CONDITIONS_TITLE } from "@/lib/conditions";
+import { formatDate } from "@/lib/dates";
 import {
   formatPhone,
   normalizeEmail,
@@ -336,6 +338,16 @@ export default function AdminBusinessProfilePage() {
         <p className="font-body text-[12px] text-[#596155]">
           Approved listings are live on the site. A listing needs at least one category before it can be approved.
         </p>
+        {business.conditions_confirmed_at !== undefined && (
+          <p className="font-body text-[14px] text-[#423926]">
+            <Link href={CONDITIONS_HREF} target="_blank" className="underline">{CONDITIONS_TITLE}</Link>:{" "}
+            <strong>
+              {business.conditions_confirmed_at
+                ? `the owner confirmed on ${formatDate(business.conditions_confirmed_at)}`
+                : "waiting for the owner to confirm"}
+            </strong>
+          </p>
+        )}
       </div>
 
       <div className="bg-white border border-[#dbe0d9] rounded-[16px] p-6 flex flex-col gap-4">

@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useBusiness } from "@/components/dashboard/BusinessContext";
+import ConditionsCard from "@/components/dashboard/ConditionsCard";
 import StatCard from "@/components/dashboard/StatCard";
 import BillingBanner from "@/components/listing/BillingBanner";
 import CompletenessChecklist from "@/components/listing/CompletenessChecklist";
@@ -104,6 +105,7 @@ export default function DashboardOverviewPage() {
 
       {!(action && listing.billing_status === "awaiting_payment") && <BillingBanner status={listing.billing_status} />}
       <StatusNotice listing={listing} />
+      <ConditionsCard listing={listing} />
 
       {action && (
         <section

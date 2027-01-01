@@ -43,6 +43,7 @@ const filled: JoinValues = {
   city: "Reno",
   state: "Nevada",
   zip: "89501-1234",
+  meets_conditions: true,
 };
 
 describe("joinReducer", () => {

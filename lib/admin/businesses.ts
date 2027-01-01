@@ -55,6 +55,8 @@ export interface BusinessFull extends Omit<Business, "location_types">, ListingS
   premium_until?: string | null;
   /** The owner's choice from the reminder email: null = not chosen yet (= Keep Premium). */
   premium_choice?: "premium" | "basic" | null;
+  /** When the owner confirmed they meet the conditions; null: not yet; missing: unknown. */
+  conditions_confirmed_at?: string | null;
 }
 
 // The backend nests the business row under `business` alongside its related

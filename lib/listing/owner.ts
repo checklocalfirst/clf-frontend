@@ -4,6 +4,7 @@
  * lib/business-dashboard.ts; this module adds the wave-2 calls.
  */
 import { apiFetch } from "@/lib/api";
+import { CONDITIONS_VERSION } from "@/lib/conditions";
 import { readOwnerListing, type Completeness, type LocationType, type OwnerListing } from "./types";
 
 export async function getOwnerListing(token: string): Promise<OwnerListing> {
@@ -85,5 +86,14 @@ export function submitListing(token: string, slug: string): Promise<SubmitResult
   return apiFetch<SubmitResult>(`/businesses/${encodeURIComponent(slug)}/submit`, {
     method: "POST",
     token,
+  });
+}
+
+/** Saves that the owner read the conditions and their business meets them (lib/conditions.ts). */
+export function confirmConditions(token: string, slug: string): Promise<{ conditions_confirmed_at: string }> {
+  return apiFetch<{ conditions_confirmed_at: string }>(`/businesses/${encodeURIComponent(slug)}/conditions`, {
+    method: "POST",
+    token,
+    body: JSON.stringify({ version: CONDITIONS_VERSION }),
   });
 }
