@@ -11,6 +11,7 @@ import { mixNeighbors, readSeenNeighbors, rememberNeighbors } from "@/lib/neighb
 import { useAutoscroll } from "@/lib/useAutoscroll";
 import { usePrefersReducedMotion } from "@/lib/useMediaQuery";
 import { useScrollOverflow } from "@/lib/useScrollOverflow";
+import { searchHref } from "@/lib/search/paging";
 
 /** The row's gap-6, in pixels. */
 const CARD_GAP = 24;
@@ -109,7 +110,7 @@ export default function NeighborsCarousel({ heading, intro, businesses: given }:
       </div>
       <div className="mt-8 md:mt-10 flex items-center justify-center gap-3 px-5">
         <RowArrows row={row} onScroll={pauseThenResume} />
-        <Link href="/search" className={`ml-2 ${SECONDARY_BUTTON}`}>
+        <Link href={searchHref({ all: true })} className={`ml-2 ${SECONDARY_BUTTON}`}>
           See everyone
         </Link>
       </div>
