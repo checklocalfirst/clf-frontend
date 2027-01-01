@@ -41,18 +41,18 @@ const COPY = {
 const STORIES: readonly PhotoStory[] = [
   {
     heading: "The Baker Who Made the Bread",
-    body: "They were up before the sun baking with the highest quality flour they can find, because they care what you feed your family. You get talking about how a croissant is made, and now you're going home with one of those too.",
+    body: "They were up before the sun baking with the highest quality flour they can find, because they care what you feed your family.",
     photo: { src: "/home/baker.jpg", alt: "A baker smiling behind a wooden crate of fresh loaves", focus: "50% 86%" },
   },
   {
     heading: "The Stylist Who Gets Your Hair",
-    body: "Before they pick up the scissors, they take the time to find out how you wear it, what you love and what you've been too nervous to try. No haircut horror stories here, just a whole lot of good hair days.",
+    body: "Before they pick up the scissors, they take the time to find out how you wear it, what you love and what you've been too nervous to try.",
     photo: { src: "/home/stylist.jpg", alt: "Two stylists working on a client's curly hair at Caliber" },
     business: { name: "Caliber Hair & Makeup Studio", slug: "caliber-hair--makeup-studio" },
   },
   {
     heading: "The Neighbor You'll See at the Park",
-    body: "On Tuesday you stopped by their coffee shop and they explained to you why they roast their beans in such small batches. On Sunday they're two blankets over at the farmers market, waving.",
+    body: "You bought your coffee from them on Tuesday. On Sunday they're two blankets over at the farmers market, waving.",
     photo: { src: "/home/neighbors.jpg", alt: "Two smiling people and their black poodle on a picnic blanket in a Reno park" },
   },
 ];
