@@ -3,6 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
+import ScriptLine from "@/components/ScriptLine";
 import JoinNowLink from "@/components/JoinNowLink";
 import {
   BoldList,
@@ -183,7 +184,7 @@ export default async function BusinessMembershipPage() {
         <Section tone="bg-forest">
           <SectionHeading light title={COPY.problemHeading}>
             {COPY.problem}
-            <strong className="block mt-4 font-bold">{COPY.problemAnswer}</strong>
+            <ScriptLine>{COPY.problemAnswer}</ScriptLine>
           </SectionHeading>
         </Section>
 

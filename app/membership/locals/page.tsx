@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
+import ScriptLine from "@/components/ScriptLine";
 import RoleAwareLink from "@/components/RoleAwareLink";
 import {
   JumpToPlans,
@@ -174,7 +175,7 @@ export default async function LocalsMembershipPage() {
         <Section tone="bg-forest">
           <SectionHeading light title={COPY.problemHeading}>
             {COPY.problem}
-            <strong className="block mt-4 font-bold">{COPY.problemAnswer}</strong>
+            <ScriptLine>{COPY.problemAnswer}</ScriptLine>
           </SectionHeading>
         </Section>
 

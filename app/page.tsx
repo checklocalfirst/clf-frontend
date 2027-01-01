@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
+import ScriptLine from "@/components/ScriptLine";
 import SearchBar from "@/components/SearchBar";
 import SearchIdeas from "@/components/SearchIdeas";
 import NeighborsCarousel from "@/components/NeighborsCarousel";
@@ -13,6 +14,7 @@ import { FOLLOW_PHOTOS, INSTAGRAM_URL } from "@/lib/site";
 import { placeLine } from "@/lib/listing/address";
 import { liveSearchIdeas } from "@/lib/search/ideas";
 import { ibmPlexSans } from "@/lib/plexSans";
+import { satisfy } from "@/lib/scriptFont";
 import "./plain-type.css";
 
 // Built from the same pieces as the About and membership pages, so they look like one set.
@@ -129,7 +131,7 @@ export default async function HomePage() {
             <Image src="/clfheadlogo.png" alt="Check Local First" fill loading="eager" sizes="(min-width: 768px) 400px, 288px" className="object-contain" />
           </h1>
           <SearchBar placeholder={COPY.searchPlaceholder} shortPlaceholder={COPY.searchPlaceholderPhone} className="w-full max-w-[760px]" />
-          <p className="relative font-display font-bold whitespace-nowrap text-[min(5.7vw,24px)] md:text-[36px] leading-[1.3] text-cream-warm">{COPY.tagline}</p>
+          <p className={`${satisfy.className} relative whitespace-nowrap text-[min(6.9vw,30px)] md:text-[46px] leading-[1.3] text-cream-warm`}>{COPY.tagline}</p>
         </section>
 
         <SearchIdeas ideas={liveSearchIdeas(businesses.map((b) => b.slug))} />
@@ -141,7 +143,7 @@ export default async function HomePage() {
         <Section tone="bg-forest">
           <SectionHeading light title={COPY.voteHeading}>
             {COPY.vote}
-            <strong className="block mt-4 font-bold">{COPY.voteAnswer}</strong>
+            <ScriptLine>{COPY.voteAnswer}</ScriptLine>
             <Link href="/about" className="mt-4 inline-block underline underline-offset-4 hover:no-underline">
               {COPY.voteLink}
             </Link>
