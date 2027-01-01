@@ -24,6 +24,6 @@ export const SECURITY_HEADERS: ReadonlyArray<{ key: string; value: string }> = [
   { key: "Content-Security-Policy", value: "frame-ancestors 'none'" },
   {
     key: "Permissions-Policy",
-    value: "camera=(), microphone=(), geolocation=(self), usb=(), serial=(), hid=(), browsing-topics=()",
+    value: "camera=(), microphone=(), geolocation=(self), usb=(), serial=(), hid=()",
   },
 ];

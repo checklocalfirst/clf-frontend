@@ -183,7 +183,7 @@ export default function Footer() {
         {/* Bottom bar */}
         <div className="border-t border-[#41523d] flex flex-wrap items-center justify-between gap-3 pt-6">
           <p className="font-body text-[18px] text-forest-dark whitespace-nowrap">
-            © 2026 Check Local First. All rights reserved.
+            © 2027 Check Local First. All rights reserved.
           </p>
           <a
             href="https://www.yashilaphoto.com/contact/"
@@ -227,7 +227,7 @@ export default function Footer() {
             </a>
           </p>
           <p className="font-body text-[16px] text-[#8c9c81]">
-            © 2026 Check Local First. All rights reserved.
+            © 2027 Check Local First. All rights reserved.
           </p>
           <a
             href="https://www.yashilaphoto.com/contact/"

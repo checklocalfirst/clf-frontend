@@ -14,7 +14,7 @@ export default function BusinessNotFound() {
           Business Not Found
         </h1>
         <p className="font-body text-[19px] md:text-[22px] leading-[1.5] text-balance text-brown max-w-[640px]">
-          We couldn&apos;t find a business at this address — it may have been removed or the link is incorrect.
+          We couldn&apos;t find a business at this address. It may have been removed, or the link is incorrect.
         </p>
         <Link
           href="/search"

@@ -90,9 +90,9 @@ const OFFERS: readonly Offer[] = [
 const MIN_OFFERS = 3;
 
 const STEPS = [
-  { title: "Search for what you need", body: "A birthday gift, an oil change, a haircut. Type it in and see who does it near you. You might be surprised who's been here all along." },
-  { title: "Pick your place", body: "Read about the owner, check the hours and save your favorites. By the time you walk in, it'll feel like you've already met." },
-  { title: "Show your code", body: "Members tap to see the discount code on a listing, then use it when they buy. One $20 coupon pays for two months of membership." },
+  { title: "Search for What You Need", body: "A birthday gift, an oil change, a haircut. Type it in and see who does it near you. You might be surprised who's been here all along." },
+  { title: "Pick Your Place", body: "Read about the owner, check the hours and save your favorites. By the time you walk in, it'll feel like you've already met." },
+  { title: "Show Your Code", body: "Members tap to see the discount code on a listing, then use it when they buy. One $20 coupon pays for two months of membership." },
 ];
 
 // Each heading finishes the sentence "Some things can't be shipped, like..." (Tessa, Jan 2027).

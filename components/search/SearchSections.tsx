@@ -77,7 +77,7 @@ export function MemberInvite() {
       <p className="text-center">
         <Link
           href="/membership/locals"
-          className="inline-flex items-center justify-center rounded-full px-8 py-4 font-body font-bold text-[16px] bg-cream-warm text-terracotta-ink hover:bg-white transition-colors"
+          className="inline-flex items-center justify-center rounded-full px-8 py-4 font-body font-bold text-[18px] bg-cream-warm text-terracotta-ink hover:bg-white transition-colors"
         >
           {INVITE.button}
         </Link>

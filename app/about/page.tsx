@@ -94,9 +94,9 @@ const OWNERS: readonly PhotoCard[] = [
 
 // Tessa doesn't want this to feel like asking for anything: it's why you'd want to.
 const PERKS = [
-  { title: "You'll have it today", body: "No tracking number. No waiting around for a truck. You walk out with it in your hand." },
-  { title: "You'll make a friend", body: "The first time, you're a customer. A few visits in, they're asking how your dog is doing." },
-  { title: "You'll feel good about it", body: "Your money went to somebody you've met in the town you both live in." },
+  { title: "You'll Have It Today", body: "No tracking number. No waiting around for a truck. You walk out with it in your hand." },
+  { title: "You'll Make a Friend", body: "The first time, you're a customer. A few visits in, they're asking how your dog is doing." },
+  { title: "You'll Feel Good About It", body: "Your money went to somebody you've met in the town you both live in." },
 ];
 
 /** OWNERS whose listing is still public, or all of them when the API can't say. */

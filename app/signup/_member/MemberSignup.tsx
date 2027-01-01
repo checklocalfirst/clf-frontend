@@ -76,7 +76,7 @@ export function checkMemberSignup(input: MemberSignupValues): {
 }
 
 const toggleCls = (active: boolean) =>
-  `px-5 py-[11px] rounded-full font-display font-bold text-[14px] transition-colors ${
+  `flex items-center justify-center px-2 sm:px-5 py-[11px] rounded-full text-center font-display font-bold text-[14px] transition-colors ${
     active ? "bg-[#2c4a34] text-white" : "bg-white border border-[#dbe0d9] text-[#423926] hover:border-[#b7a78c]"
   }`;
 
@@ -97,7 +97,7 @@ export default function MemberSignup({ next }: { next: string | null }) {
 
   return (
     <>
-      <nav aria-label="Account type" className="flex gap-2 flex-wrap">
+      <nav aria-label="Account type" className="grid grid-cols-2 gap-2 sm:flex">
         <span aria-current="page" className={toggleCls(true)}>
           {COPY.personalToggle}
         </span>

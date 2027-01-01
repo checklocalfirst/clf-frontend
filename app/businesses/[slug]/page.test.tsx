@@ -88,14 +88,14 @@ describe("what they offer", () => {
       { id: 1, name: "Houseplants", description: "pothos, fern" },
       { id: 3, name: "plant shop near me", description: null },
     ]);
-    const items = screen.getByRole("region", { name: "What they offer" }).querySelectorAll("li");
+    const items = screen.getByRole("region", { name: "What They Offer" }).querySelectorAll("li");
     expect([...items].map((li) => li.textContent?.replace("·", "").trim())).toEqual(["Houseplants", "Pots & Planters"]);
     expect(screen.queryByText(/terracotta/)).toBeNull();
   });
 
   it("leaves the section out when there are none", async () => {
     await renderPage(listing({}), [{ id: 3, name: "plant shop near me", description: "" }]);
-    expect(screen.queryByText("What they offer")).toBeNull();
+    expect(screen.queryByText("What They Offer")).toBeNull();
   });
 });
 
