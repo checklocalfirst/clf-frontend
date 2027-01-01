@@ -64,7 +64,7 @@ export function inCategory<T extends { categories?: Category[] }>(businesses: T[
 // A location filter stays on from one category to the next.
 export function categoryTiles(categories: Category[], current: string | null, nearby?: Nearby): CategoryTile[] {
   return [
-    { label: "All Businesses", slug: null, href: searchHref({ nearby }), current: current === "" },
+    { label: "All Businesses", slug: null, href: searchHref({ nearby, all: true }), current: current === "" },
     ...categories.map((c) => ({
       label: c.name,
       slug: c.slug,
