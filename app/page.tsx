@@ -2,117 +2,123 @@ import Image from "next/image";
 import Link from "next/link";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
+import ScriptLine from "@/components/ScriptLine";
 import SearchBar from "@/components/SearchBar";
-import FollowCarousel from "@/components/FollowCarousel";
+import SearchIdeas from "@/components/SearchIdeas";
 import NeighborsCarousel from "@/components/NeighborsCarousel";
-import SaveBusinessesLink from "@/components/SaveBusinessesLink";
-import RoleAwareLink from "@/components/RoleAwareLink";
+import StoredPhoto from "@/components/photos/StoredPhoto";
 import TextWithBreaks from "@/components/TextWithBreaks";
+import { Section, SectionHeading, type PhotoStory } from "@/components/membership/sections";
 import { getEnrichedBusinesses } from "@/lib/directory";
 import { FOLLOW_PHOTOS, INSTAGRAM_URL } from "@/lib/site";
 import { placeLine } from "@/lib/listing/address";
-import { skipsImageOptimiser } from "@/lib/photos/storageUrls";
+import { liveSearchIdeas } from "@/lib/search/ideas";
+import { ibmPlexSans } from "@/lib/plexSans";
+import { satisfy } from "@/lib/scriptFont";
+import "./plain-type.css";
 
-/* Images served from /public. */
-// Both heroes' wordmarks are the same file. With the same `sizes` they share one preload,
-// whichever hero is shown; different ones preloaded a file the hidden hero never used.
-const WORDMARK_SIZES = "(min-width: 768px) 383px, 288px";
-
-const IMG = {
-  heroDesktop:     "/mainpage2.JPG",
-  wordmarkDesktop: "/clfheadlogo.png",
-  heroMobile:      "/mainpage2.JPG",
-  wordmarkMobile:  "/clfheadlogo.png",
-  aboutMobile:     "/mainpage1.JPG",
-  aboutDesktop:    "/market.JPG",
-  ig4:             "/sasquatchsnacks.jpg",
-};
-
-
-// User-facing copy, kept together so wording can be edited without touching layout/markup below.
+// Built from the same pieces as the About and membership pages, so they look like one set.
 const COPY = {
-  heroTagline: "Your guide to local shopping in Reno, NV",
-  heroSearchPlaceholder: "Search specific items, businesses & more...",
-  aboutPhotoAlt: "About Check Local First",
-  startExploring: {
-    heading: "Start Exploring",
-    mobileBody:
-      "Check Local First is Reno's local directory. Browse by category or search for exactly what you need, then save the places you want to come back to.",
-    desktopBody1:
-      "Check Local First is Reno's local directory, browse by category or search for exactly what you need, save the places you love, and discover the independently owned shops that make this city what it is.",
-    desktopBody2:
-      "Sign up to join a community that keeps Reno's money in Reno, while unlocking exclusive member discounts along the way.",
-    cta: "Save Businesses",
-  },
-  aboutUs: {
-    eyebrow: "About us",
-    mobileHeading: "Every dollar is a vote",
-    mobileBody:
-      "Check Local First started with a simple idea: every dollar spent at a local business is a vote for the kind of community we want to live in. We built this directory to make it effortless to find, support, and celebrate the small businesses that make Reno the Biggest Little City — and to keep neighbors connected to the people behind the counter.",
-    mobileLink: "Learn more about our story",
-    desktopHeading: "About Us",
-    desktopBody:
-      "Check Local First started with a simple idea: every dollar spent at a local business is a vote for the kind of community we want to live in. We built this directory to make it effortless to find, support, and celebrate the small businesses that make Reno the Biggest Little City — and to keep neighbors connected to the people behind the counter.",
-    desktopLink: "Learn More About Our Story",
-  },
-  featured: {
-    mobileEyebrow: "Featured business",
-    desktopEyebrow: "FEATURED BUSINESS",
-    mobileCta: "View full profile",
-    desktopCta: "VIEW FULL PROFILE",
-    fallbackDescription: "No description provided yet.",
-  },
-  becomeMember: {
-    eyebrow: "Membership",
-    heading: "Become a Member",
-    body:
-      "Members get exclusive discounts at local shops, and as our community grows, those perks only multiply. More than that, joining means investing in your neighborhood, keeping your money close to home, and building real connections with the people around you.",
-    cta: "Join as a Member",
-  },
-  beFound: {
-    heading: "Get Found by Local Customers",
-    mobileBody:
-      "Own an independent business in the Reno–Tahoe area? List your business and get connected with shoppers who are actively looking to buy local — a community that already loves where they shop.",
-    desktopBody:
-      "Own an independent business in the Reno–Tahoe area? List your business and get connected with shoppers who are actively looking to buy local — a community that already cares where their money goes. Share your hours, upload photos, and let neighbors discover the heart of your trade.",
-    cta: "List your business",
-  },
-  followCommunity: {
-    mobileHeading: "Follow the community",
-    desktopHeading: "Follow THE COMMUNITY",
-    handle: "@checklocalfirstreno",
-  },
+  // People don't need to know a business's name: the box takes any item (Tessa, Dec 2026).
+  searchPlaceholder: "Search for anything you need...",
+  searchPlaceholderPhone: "Search for anything...",
+  tagline: "Find out who has it here in Reno.",
+  neighborsHeading: "Meet Your Neighbors",
+  neighbors: "Reno's local businesses, in a new mix every time you visit.",
+  voteHeading: "Every Dollar Is a Vote",
+  vote: "Spend it with a neighbor and you've voted for the bakery on the corner, the friend who finally opened that shop and the person who remembers your name.",
+  voteAnswer: "That's the town we want to live in.",
+  voteLink: "Read how it all started",
+  featuredHeading: "Today's Featured Business",
+  featuredLink: "Meet them",
+  storiesHeading: "You're Voting for the Person Behind It",
+  joinHeading: "Two Ways to Be Part of It",
+  followHeading: "Follow the Community",
+  handle: "@checklocalfirstreno",
 };
 
-// Shown only when GET /businesses/featured has nothing set, or the featured
-// business hasn't had a listing photo uploaded yet — keeps the homepage from
-// ever showing a broken/empty featured slot.
+// The baker is Kayla of Beloved's Bread, a real person: say only what's true of their bakery.
+const STORIES: readonly PhotoStory[] = [
+  {
+    heading: "The Baker Who Made the Bread",
+    body: "They were up before the sun baking with the highest quality flour they can find, because they care what you feed your family.",
+    photo: { src: "/home/baker.jpg", alt: "A baker smiling behind a wooden crate of fresh loaves", focus: "50% 86%" },
+  },
+  {
+    heading: "The Stylist Who Gets Your Hair",
+    body: "Before they pick up the scissors, they take the time to find out how you wear it, what you love and what you've been too nervous to try.",
+    photo: { src: "/home/stylist.jpg", alt: "Two stylists working on a client's curly hair at Caliber" },
+    business: { name: "Caliber Hair & Makeup Studio", slug: "caliber-hair--makeup-studio" },
+  },
+  {
+    heading: "The Neighbor You'll See at the Park",
+    body: "You bought your coffee from them on Tuesday. On Sunday they're two blankets over at the farmers market, waving.",
+    photo: { src: "/home/neighbors.jpg", alt: "Two smiling people and their black poodle on a picnic blanket in a Reno park" },
+  },
+];
+
+const JOIN = [
+  {
+    heading: "Find Your New Favorite Spot",
+    body: "Look around for free, or become a member and get discounts at local businesses.",
+    link: "See memberships",
+    href: "/membership/locals",
+    panel: "bg-forest",
+    button: "text-forest",
+  },
+  {
+    heading: "Be Their New Favorite Spot",
+    body: "Own a local business? Your next regular is looking for exactly what you do. Let's introduce you.",
+    link: "Join as a business",
+    href: "/membership/businesses",
+    panel: "bg-terracotta-ink",
+    button: "text-terracotta-ink",
+  },
+];
+
+const LIGHT_BUTTON =
+  "inline-flex w-fit items-center justify-center rounded-full px-8 py-4 font-body font-bold text-[18px] bg-cream-warm hover:bg-white transition-colors";
+
+/** Shown when no business is featured, or the featured one has no photo yet. */
 const FEATURED_FALLBACK = {
   name: "The Nest",
   slug: "the-nest",
-  img: "/the-nest.jpg",
+  photo: { url: "/the-nest.jpg", blur_data_url: null },
+  category: "Home Decor & Furniture",
+  description: "A vintage boutique right here in Reno.",
 };
 
-const MARQUEE_ITEMS = [
-  "Made with intention", "Made in Reno, NV",
-  "Made with intention", "Made in Reno, NV",
-  "Made with intention", "Made in Reno, NV",
-  "Made with intention", "Made in Reno, NV",
-];
+export const revalidate = 60;
 
-function Dot() {
-  return <span className="inline-block w-[6px] h-[6px] rounded-full bg-white opacity-60 flex-shrink-0" />;
-}
-
-function ChevronRight({ color = "currentColor" }: { color?: string }) {
+/** Three tall photos side by side on a computer, so nobody's head or bread gets cut off. */
+function StoryCards() {
   return (
-    <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
-      <path d="M3 8h10M13 8l-4-4M13 8l-4 4" stroke={color} strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
+    <div className="grid overflow-hidden rounded-[20px] lg:grid-cols-3">
+      {STORIES.map(({ heading, body, photo, business }, i) => {
+        const frame = "relative block overflow-hidden aspect-[4/5] bg-forest-dark";
+        const image = (
+          <Image src={photo.src} alt={photo.alt} fill sizes="(min-width: 1024px) 33vw, (min-width: 768px) 50vw, 100vw" className="object-cover" style={{ objectPosition: photo.focus }} />
+        );
+        return (
+          <div key={heading} className={`grid md:grid-cols-2 lg:grid-cols-1 lg:grid-rows-[auto_1fr] text-cream-warm ${i % 2 === 1 ? "bg-terracotta-ink" : "bg-forest"}`}>
+            {business ? (
+              <Link href={`/businesses/${business.slug}`} className={`group ${frame}`}>
+                {image}
+                <span className="absolute bottom-3 left-3 rounded-full bg-forest-dark/85 px-3 py-1.5 font-body text-[16px] md:text-[17px] group-hover:underline">{business.name}</span>
+              </Link>
+            ) : (
+              <div className={frame}>{image}</div>
+            )}
+            <div className="flex flex-col justify-center gap-4 p-7 md:p-8 lg:justify-start 2xl:p-10">
+              <h3 className="font-display font-bold text-balance text-[22px] xl:text-[24px] 2xl:text-[30px] leading-[1.2] tracking-[-0.5px]">{heading}</h3>
+              <p className="font-body text-pretty text-[19px] xl:text-[20px] 2xl:text-[24px] leading-[1.6]">{body}</p>
+            </div>
+          </div>
+        );
+      })}
+    </div>
   );
 }
-
-export const revalidate = 60;
 
 export default async function HomePage() {
   // One API request: GET /businesses includes each business's main photo and categories.
@@ -120,327 +126,121 @@ export default async function HomePage() {
   // failing the whole build or request; revalidate (above) fills them in within a minute.
   const businesses = await getEnrichedBusinesses().catch(() => []);
 
-  const carouselBusinesses = businesses.filter((b) => b.in_carousel);
-  const neighborBusinesses = carouselBusinesses.length > 0 ? carouselBusinesses : businesses.slice(0, 4);
-  const neighbors = neighborBusinesses.map((b) => ({
+  const inCarousel = businesses.filter((b) => b.in_carousel);
+  const neighbors = (inCarousel.length > 0 ? inCarousel : businesses.slice(0, 4)).map((b) => ({
     category: b.categoryNames[0] ?? "Local Business",
     name: b.name,
-    neighborhood: placeLine(b),
-    addressLabel: b.address_label?.trim() || null,
-    description: b.description,
+    place: b.address_label?.trim() || placeLine(b),
     photo: b.primary_photo,
     href: `/businesses/${b.slug}`,
     photosInReview: b.has_photos_in_review === true,
   }));
 
   // The featured business (at most one) is public, so it's in the list as well.
-  const featuredBusiness = businesses.find((b) => b.is_featured);
-  const featuredPhoto = featuredBusiness?.primary_photo;
-  const useFeaturedFallback = !featuredBusiness || !featuredPhoto;
-
-  const featured = useFeaturedFallback
-    ? { name: FEATURED_FALLBACK.name, slug: FEATURED_FALLBACK.slug, description: null as string | null }
-    : featuredBusiness;
-  const featuredImg = useFeaturedFallback ? FEATURED_FALLBACK.img : featuredPhoto.url;
-  const featuredCategory = useFeaturedFallback
-    ? "Local Business"
-    : featuredBusiness.categoryNames[0] ?? "Local Business";
+  const today = businesses.find((b) => b.is_featured);
+  const featured = today?.primary_photo
+    ? {
+        name: today.name,
+        slug: today.slug,
+        photo: today.primary_photo,
+        category: today.categoryNames[0] ?? "Local Business",
+        // The opening paragraph: cutting off mid-listing left a lone "…" on its own line.
+        description: today.description?.trim().split(/\n\s*\n/)[0],
+      }
+    : FEATURED_FALLBACK;
 
   return (
     <>
       <Header />
+      <main className={`plain-type ${ibmPlexSans.variable}`}>
+        {/* Tessa wants the top kept this simple: the logo, a search box, one line (Dec 2026). */}
+        <section className="relative flex min-h-[560px] md:min-h-[660px] flex-col items-center justify-center gap-7 md:gap-9 overflow-hidden px-5 md:px-10 py-12 text-center">
+          {/* The page's largest paint. */}
+          <Image src="/mainpage2.JPG" alt="" fill preload sizes="100vw" className="object-cover" />
+          <div className="absolute inset-0 bg-forest-dark/50" />
+          <h1 className="relative h-[203px] w-[288px] md:h-[282px] md:w-[400px]">
+            <Image src="/clfheadlogo.png" alt="Check Local First" fill loading="eager" sizes="(min-width: 768px) 400px, 288px" className="object-contain" />
+          </h1>
+          <SearchBar placeholder={COPY.searchPlaceholder} shortPlaceholder={COPY.searchPlaceholderPhone} className="w-full max-w-[760px] [&_input]:text-[18px] md:[&_input]:text-[21px]" />
+          <p className={`${satisfy.className} relative whitespace-nowrap text-[min(6.9vw,30px)] md:text-[46px] leading-[1.3] text-cream-warm`}>{COPY.tagline}</p>
+        </section>
 
-      {/* ════════════════════════════════
-          HERO
-      ════════════════════════════════ */}
+        <SearchIdeas ideas={liveSearchIdeas(businesses.map((b) => b.slug))} />
 
-      {/* Desktop */}
-      <section className="hidden md:block relative h-[620px] w-full overflow-hidden bg-[#faf6e9]">
-        <Image
-          src={IMG.heroDesktop}
-          alt=""
-          aria-hidden
-          fill
-          // The page's largest paint. Same file and sizes as the phone hero below, so the
-          // browser preloads and downloads it once whichever is shown.
-          preload
-          sizes="100vw"
-          className="object-cover object-center"
-        />
-        <div className="absolute inset-0 bg-gradient-to-b from-transparent to-black/45 pointer-events-none" />
+        {neighbors.length > 0 && (
+          <NeighborsCarousel heading={COPY.neighborsHeading} intro={COPY.neighbors} businesses={neighbors} />
+        )}
 
-        {/* Wordmark */}
-        {/* The page's h1 is the wordmark, here and in the phone hero (only one is shown). */}
-        <h1 className="absolute left-1/2 -translate-x-1/2 top-16 w-[383px] h-[270px]">
-          <Image
-            src={IMG.wordmarkDesktop}
-            alt="Check Local First"
-            fill
-            loading="eager"
-            sizes={WORDMARK_SIZES}
-            className="object-contain"
-          />
-        </h1>
-
-        {/* Tagline */}
-        <p className="absolute bottom-32 left-1/2 -translate-x-1/2 w-[1029px] text-center font-display font-bold text-[40px] text-[#faf6e9]">
-          {COPY.heroTagline}
-        </p>
-
-        {/* Search bar */}
-        <div className="absolute bottom-14 left-1/2 -translate-x-1/2 w-[880px]">
-          <SearchBar className="h-[64px]" />
-        </div>
-      </section>
-
-      {/* Mobile */}
-      <section className="md:hidden relative h-[560px] w-full flex flex-col items-center justify-center gap-7 px-[26px] overflow-hidden">
-        <Image
-          src={IMG.heroMobile}
-          alt=""
-          aria-hidden
-          fill
-          preload
-          sizes="100vw"
-          className="object-cover object-center"
-        />
-        <div className="absolute inset-0 bg-[rgba(21,24,20,0.36)] pointer-events-none" />
-
-        <h1 className="relative w-[288px] h-[203px]">
-          <Image
-            src={IMG.wordmarkMobile}
-            alt="Check Local First"
-            fill
-            loading="eager"
-            sizes={WORDMARK_SIZES}
-            className="object-contain"
-          />
-        </h1>
-
-        {/* Phones get SearchBar's short placeholder: this one is cut off mid-word there. */}
-        <SearchBar placeholder={COPY.heroSearchPlaceholder} className="w-full" />
-
-        <p className="relative font-body text-[12px] text-[#f0edd8] text-center leading-5">
-          {COPY.heroTagline}
-        </p>
-      </section>
-
-      {/* ════════════════════════════════
-          MARQUEE TICKER
-      ════════════════════════════════ */}
-      <div className="bg-[#2c4a34] relative overflow-hidden flex items-center h-[47px] md:h-[92px]">
-        <div className="absolute left-0 top-0 h-full w-16 md:w-[90px] bg-gradient-to-r from-[#2c4a34] to-transparent z-10 pointer-events-none" />
-        <div className="absolute right-0 top-0 h-full w-16 md:w-[90px] bg-gradient-to-l from-[#2c4a34] to-transparent z-10 pointer-events-none" />
-        <div className="flex gap-6 items-center animate-marquee whitespace-nowrap">
-          {[...MARQUEE_ITEMS, ...MARQUEE_ITEMS].map((item, i) => (
-            <span key={i} className="flex items-center gap-6">
-              <span className="font-display font-bold text-[13px] md:text-[20px] text-white uppercase">{item}</span>
-              <Dot />
-            </span>
-          ))}
-        </div>
-      </div>
-
-      {/* ════════════════════════════════
-          START EXPLORING
-      ════════════════════════════════ */}
-      <section className="bg-[#faf6e9] flex flex-col items-center text-center gap-[18px] md:gap-10 px-[30px] md:px-[240px] pt-[60px] md:pt-20 pb-12 md:pb-[120px]">
-        <h2 className="font-display font-bold text-[26px] md:text-[64px] leading-tight text-[#253022] uppercase w-full">
-          {COPY.startExploring.heading}
-        </h2>
-        {/* Mobile */}
-        <p className="md:hidden font-body text-[12px] text-[#596155] leading-[22px] w-full">
-          {COPY.startExploring.mobileBody}
-        </p>
-        {/* Desktop */}
-        <p className="hidden md:block font-body text-[20px] text-[#596155] leading-[1.6] w-full">
-          {COPY.startExploring.desktopBody1}
-          <br /><br />
-          {COPY.startExploring.desktopBody2}
-        </p>
-        <SaveBusinessesLink className="md:hidden bg-[#2c4a34] text-[#faf6e9] font-display font-bold text-[10px] tracking-[1.8px] uppercase px-7 py-4 rounded-[2px] hover:bg-[#253022] transition-colors">
-          {COPY.startExploring.cta}
-        </SaveBusinessesLink>
-        <SaveBusinessesLink className="hidden md:inline-flex items-center gap-3 bg-[#2c4a34] text-white font-display font-bold text-[16px] uppercase px-6 h-12 rounded-[8px] w-fit hover:bg-[#253022] transition-colors">
-          {COPY.startExploring.cta} <ChevronRight color="white" />
-        </SaveBusinessesLink>
-      </section>
-
-      {/* ════════════════════════════════
-          MEET YOUR NEIGHBORS
-      ════════════════════════════════ */}
-
-      <NeighborsCarousel businesses={neighbors} />
-
-      {/* ════════════════════════════════
-          ABOUT US
-      ════════════════════════════════ */}
-
-      {/* Mobile */}
-      <section className="md:hidden bg-[#faf6e9] flex flex-col pb-[56px]">
-        <div className="relative h-[320px] w-full overflow-hidden">
-          <Image src={IMG.aboutMobile} alt={COPY.aboutPhotoAlt} fill sizes="100vw" className="object-cover object-bottom" />
-        </div>
-        <div className="flex flex-col gap-4 items-center text-center pt-11 px-[30px]">
-          <h2 className="font-display font-bold text-[24px] text-[#253022] uppercase leading-[32px] w-full">{COPY.aboutUs.mobileHeading}</h2>
-          <p className="font-body text-[12px] text-[#596155] leading-[22px] w-full">
-            {COPY.aboutUs.mobileBody}
-          </p>
-          <Link href="/about" className="font-display font-bold text-[10px] text-[#253022] tracking-[1.6px] uppercase underline w-full">
-            {COPY.aboutUs.mobileLink}
-          </Link>
-        </div>
-      </section>
-
-      {/* Desktop */}
-      <section className="hidden md:flex items-center gap-20 bg-[#faf6e9] px-20 py-[120px]">
-        <div className="shadow-[-4px_12px_16px_rgba(37,48,34,0.08)] rounded-[4px] p-6 flex-shrink-0 w-[440px] overflow-hidden">
-          <div className="relative h-[360px] w-full rounded-[2px] overflow-hidden">
-            <Image src={IMG.aboutDesktop} alt={COPY.aboutPhotoAlt} fill sizes="440px" className="object-cover" />
-          </div>
-        </div>
-        <div className="flex flex-col gap-8 flex-1">
-          <h2 className="font-display font-bold text-[64px] text-[#151814] uppercase leading-none">{COPY.aboutUs.desktopHeading}</h2>
-          <div className="bg-[#f4f3ee] border border-[#dbe0d9] rounded-[16px] p-10 flex flex-col gap-6">
-            <p className="font-body text-[20px] text-[#151814] leading-[1.6]">
-              {COPY.aboutUs.desktopBody}
-            </p>
-            <Link href="/about" className="font-display font-bold text-[20px] text-[#253022] uppercase underline flex items-center gap-2 hover:opacity-70 transition-opacity">
-              {COPY.aboutUs.desktopLink} <ChevronRight color="#253022" />
+        <Section tone="bg-forest">
+          <SectionHeading light title={COPY.voteHeading}>
+            {COPY.vote}
+            <ScriptLine>{COPY.voteAnswer}</ScriptLine>
+            <Link href="/about" className="mt-4 inline-block underline underline-offset-4 hover:no-underline">
+              {COPY.voteLink}
             </Link>
-          </div>
-        </div>
-      </section>
+          </SectionHeading>
+        </Section>
 
-      {/* ════════════════════════════════
-          FEATURED BUSINESS
-      ════════════════════════════════ */}
+        {/* What the vote buys: pictures make the point, so the words above can stay short. */}
+        <Section>
+          <SectionHeading title={COPY.storiesHeading} />
+          <StoryCards />
+        </Section>
 
-      {/* Mobile */}
-      <section className="md:hidden bg-[#d9d1c7] flex flex-col">
-        <div className="flex flex-col gap-[14px] items-center text-center pt-[56px] pb-6 px-[30px]">
-          <p className="font-display font-bold text-[9px] text-[#41523d] tracking-[3px] uppercase w-full">{COPY.featured.mobileEyebrow}</p>
-          <h2 className="font-display font-bold text-[30px] text-[#253022] leading-[38px] w-full">{featured.name}</h2>
-          <p className="font-display font-bold text-[9px] text-[#423926] tracking-[1.8px] uppercase w-full">
-            {featuredCategory}
-          </p>
-        </div>
-        <div className="px-5 pt-[10px]">
-          <div className="relative h-[300px] w-full rounded-[2px] overflow-hidden bg-[#c9d2cf]">
-            <Image src={featuredImg} unoptimized={skipsImageOptimiser(featuredImg)} alt={featured.name} fill sizes="calc(100vw - 40px)" className="object-cover" />
-          </div>
-        </div>
-        <div className="flex flex-col gap-5 items-center text-center pt-7 pb-[56px] px-[30px]">
-          <p className="font-body text-[12px] text-[#423926] leading-[22px] line-clamp-4">
-            <TextWithBreaks text={featured.description ?? COPY.featured.fallbackDescription} />
-          </p>
-          <Link href={`/businesses/${featured.slug}`} className="bg-[#2c4a34] text-[#faf6e9] font-display font-bold text-[10px] tracking-[1.8px] uppercase px-7 py-4 rounded-[2px] hover:bg-[#253022] transition-colors">
-            {COPY.featured.mobileCta}
-          </Link>
-        </div>
-      </section>
-
-      {/* Desktop */}
-      <section className="hidden md:block relative bg-[#faf6e9] py-24 overflow-hidden">
-        <div className="px-20">
-          <p className="font-display font-bold text-[13px] text-tan-ink uppercase tracking-wider">{COPY.featured.desktopEyebrow}</p>
-          <p className="font-display font-bold text-[40px] text-[#151814] mt-[6px]">{featured.name.toUpperCase()}</p>
-          <p className="font-display font-bold text-[13px] text-[#596155] uppercase mt-1">{featuredCategory}</p>
-
-          <div className="flex gap-20 mt-[48px]">
-            {/* Left: photo */}
-            <div className="relative h-[340px] w-[560px] flex-shrink-0 rounded-[12px] overflow-hidden bg-[#c9d2cf]">
-              <Image src={featuredImg} unoptimized={skipsImageOptimiser(featuredImg)} alt={featured.name} fill sizes="560px" className="object-cover" />
-            </div>
-
-            {/* Right: text */}
-            <div className="flex flex-col gap-7 flex-1">
-              <p className="font-display text-[17px] text-[#151814] leading-relaxed line-clamp-5">
-                <TextWithBreaks text={featured.description ?? COPY.featured.fallbackDescription} />
-              </p>
-              <Link href={`/businesses/${featured.slug}`} className="inline-flex items-center gap-3 bg-[#2c4a34] text-white font-display font-bold text-[16px] uppercase px-6 h-12 rounded-[8px] w-fit hover:bg-[#253022] transition-colors">
-                {COPY.featured.desktopCta} <ChevronRight color="white" />
+        <Section>
+          <SectionHeading title={COPY.featuredHeading} />
+          <div className="grid overflow-hidden rounded-[20px] md:grid-cols-2">
+            <Link href={`/businesses/${featured.slug}`} tabIndex={-1} aria-hidden="true" className="relative block aspect-square 2xl:aspect-[4/3] overflow-hidden bg-forest-dark">
+              <StoredPhoto photo={featured.photo} alt="" sizes="(min-width: 768px) 50vw, 100vw" />
+            </Link>
+            <div className="flex flex-col justify-center gap-5 bg-terracotta-ink p-7 md:p-8 lg:p-12 text-cream-warm">
+              <div className="flex flex-col gap-2">
+                <h3 className="font-display font-bold text-balance text-[26px] lg:text-[34px] leading-[1.15] tracking-[-0.5px]">{featured.name}</h3>
+                <p className="accent-type text-[17px] md:text-[18px]">{featured.category}</p>
+              </div>
+              {featured.description && (
+                <p className="font-body text-[19px] lg:text-[22px] leading-[1.6] line-clamp-6">
+                  <TextWithBreaks text={featured.description} />
+                </p>
+              )}
+              <Link href={`/businesses/${featured.slug}`} aria-label={`${COPY.featuredLink}: ${featured.name}`} className={`${LIGHT_BUTTON} text-terracotta-ink`}>
+                {COPY.featuredLink}
               </Link>
             </div>
           </div>
-        </div>
-      </section>
+        </Section>
 
-      {/* ════════════════════════════════
-          BECOME A MEMBER
-      ════════════════════════════════ */}
-      <section className="flex flex-col items-center text-center gap-[18px] md:gap-8 px-8 md:px-[240px] py-16 md:py-[100px] bg-[#2c4a34] md:bg-[#423926]">
-        <p className="md:hidden font-display font-bold text-[9px] text-[#b5c98a] tracking-[3px] uppercase">{COPY.becomeMember.eyebrow}</p>
-        <h2 className="font-display font-bold text-[24px] md:text-[64px] text-[#faf6e9] uppercase tracking-[0.5px] md:tracking-normal leading-[30px] md:leading-none">
-          {COPY.becomeMember.heading}
-        </h2>
-        {/* Mobile */}
-        <p className="md:hidden font-body text-[12px] text-[#e8ebe6] leading-[22px]">
-          {COPY.becomeMember.body}
-        </p>
-        {/* Desktop */}
-        <p className="hidden md:block font-body text-[20px] text-[#e8ebe6] leading-[1.6]">
-          {COPY.becomeMember.body}
-        </p>
-        {/* Everyone gets the button: the membership page explains it, and its own Join
-            buttons send each person to the right signup (or hide when they can't join). */}
-        <Link href="/membership/locals" className="bg-[#faf6e9] md:bg-[#faf8f5] text-[#253022] font-display font-bold text-[10px] md:text-[20px] tracking-[1.8px] md:tracking-normal uppercase px-7 md:px-10 py-4 rounded-[2px] md:rounded-[100px] inline-flex items-center gap-2 hover:opacity-90 transition-opacity">
-          {COPY.becomeMember.cta}
-          <span className="hidden md:block"><ChevronRight color="#253022" /></span>
-        </Link>
-      </section>
+        <Section>
+          <SectionHeading title={COPY.joinHeading} />
+          <div className="grid overflow-hidden rounded-[20px] md:grid-cols-2">
+            {JOIN.map(({ heading, body, link, href, panel, button }) => (
+              <div key={href} className={`flex flex-col items-center gap-4 p-7 text-center text-cream-warm md:p-8 lg:p-12 ${panel}`}>
+                <h3 className="font-display font-bold text-[22px] lg:text-[30px] leading-[1.2] tracking-[-0.5px]">{heading}</h3>
+                <p className="font-body text-balance text-[19px] lg:text-[22px] leading-[1.6]">{body}</p>
+                <Link href={href} className={`mt-auto ${LIGHT_BUTTON} ${button}`}>
+                  {link}
+                </Link>
+              </div>
+            ))}
+          </div>
+        </Section>
 
-      {/* ════════════════════════════════
-          BE FOUND
-      ════════════════════════════════ */}
-      <section className="flex flex-col items-center text-center gap-[18px] md:gap-8 px-7 md:px-[240px] pt-[60px] md:py-[100px] pb-[56px] bg-[#faf6e9] border-b border-[#dbe0d9]">
-        <h2 className="font-display font-bold text-[22px] md:text-[64px] text-[#253022] uppercase tracking-[0.5px] md:tracking-normal leading-[30px] md:leading-none">
-          {COPY.beFound.heading}
-        </h2>
-        {/* Mobile */}
-        <p className="md:hidden font-body text-[12px] text-[#596155] leading-[22px]">
-          {COPY.beFound.mobileBody}
-        </p>
-        {/* Desktop */}
-        <p className="hidden md:block font-body text-[20px] text-[#596155] leading-[1.6]">
-          {COPY.beFound.desktopBody}
-        </p>
-        {/* Signed-out visitors only: signup would bounce a signed-in person to their account. */}
-        <RoleAwareLink cta="list-business" className="border border-[#253022] md:bg-[#253022] md:border-transparent md:text-white text-[#253022] font-display font-bold text-[10px] md:text-[20px] tracking-[1.8px] md:tracking-normal uppercase px-7 md:px-10 py-[15px] md:py-4 rounded-[2px] md:rounded-[100px] inline-flex items-center gap-2 hover:opacity-80 transition-opacity">
-          {COPY.beFound.cta}
-          <span className="hidden md:block"><ChevronRight color="white" /></span>
-        </RoleAwareLink>
-      </section>
-
-      {/* ════════════════════════════════
-          FOLLOW THE COMMUNITY
-      ════════════════════════════════ */}
-
-      {/* Mobile */}
-      <section className="md:hidden bg-[#faf6e9] flex flex-col gap-5 pb-[56px]">
-        <div className="flex flex-col gap-2 items-center text-center px-7 pt-[56px]">
-          <h2 className="font-display font-bold text-[17px] text-[#253022] tracking-[0.5px] uppercase w-full">{COPY.followCommunity.mobileHeading}</h2>
-          <a href={INSTAGRAM_URL} target="_blank" rel="noopener noreferrer" className="font-body text-[11px] text-[#596155] w-full hover:underline">{COPY.followCommunity.handle}</a>
-        </div>
-        {/* Pictures for pointer users; the handle above is the same link for everyone else. */}
-        <div className="flex gap-[2px] h-[128px]">
-          {FOLLOW_PHOTOS.slice(0, 3).map(({ src, position }) => (
-            <a key={src} href={INSTAGRAM_URL} target="_blank" rel="noopener noreferrer" tabIndex={-1} aria-hidden="true" className="flex-1 relative overflow-hidden">
-              <Image src={src} alt="" fill sizes="33vw" className="object-cover" style={{ objectPosition: position }} />
+        <Section>
+          <SectionHeading title={COPY.followHeading}>
+            <a href={INSTAGRAM_URL} target="_blank" rel="noopener noreferrer" className="underline underline-offset-4 hover:text-forest-dark">
+              {COPY.handle}
             </a>
-          ))}
-        </div>
-      </section>
-
-      {/* Desktop */}
-      <section className="hidden md:flex flex-col bg-[#faf6e9]">
-        <div className="px-20 pt-16">
-          <h2 className="font-display font-bold text-[64px] text-[#151814] uppercase">{COPY.followCommunity.desktopHeading}</h2>
-        </div>
-        <FollowCarousel />
-        <a href={INSTAGRAM_URL} target="_blank" rel="noopener noreferrer" className="font-body text-[20px] text-[#596155] text-center py-6 hover:underline">{COPY.followCommunity.handle}</a>
-      </section>
-
+          </SectionHeading>
+          {/* Pictures for pointer users; the handle above is the same link for everyone else. */}
+          <div className="grid grid-cols-2 overflow-hidden rounded-[20px] md:grid-cols-4">
+            {FOLLOW_PHOTOS.map(({ src, position }) => (
+              <a key={src} href={INSTAGRAM_URL} target="_blank" rel="noopener noreferrer" tabIndex={-1} aria-hidden="true" className="relative aspect-square bg-warm-gray">
+                <Image src={src} alt="" fill sizes="(min-width: 768px) 25vw, 50vw" className="object-cover" style={{ objectPosition: position }} />
+              </a>
+            ))}
+          </div>
+        </Section>
+      </main>
       <Footer />
     </>
   );

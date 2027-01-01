@@ -1,0 +1,17 @@
+/* The public pages' easy-to-read type (Tessa, Dec 2026): IBM Plex Sans, as in the admin area
+   and sign-up. The typewriter font is a small accent only: `accent-type` on short labels.
+   Goes on a page's <main> with ibmPlexSans.variable (lib/plexSans.ts); the header and
+   footer are shared with pages that don't use it yet, so they stay outside. Shared
+   components keep their usual font classes, and this changes what those mean here. */
+
+:root { --font-accent: var(--font-ibm-plex-mono); }
+
+.plain-type {
+  --font-display: var(--font-ibm-plex-sans);
+  --font-body: var(--font-ibm-plex-sans);
+  --font-ibm-plex-mono: var(--font-ibm-plex-sans);
+  --font-fragment-mono: var(--font-ibm-plex-sans);
+  font-family: var(--font-ibm-plex-sans), system-ui, sans-serif;
+}
+
+.plain-type .accent-type { font-family: var(--font-accent), monospace; }

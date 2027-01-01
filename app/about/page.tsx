@@ -3,6 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
+import ScriptLine from "@/components/ScriptLine";
 import {
   PhotoCards,
   PhotoStories,
@@ -142,7 +143,7 @@ export default async function AboutPage() {
         <Section tone="bg-forest">
           <SectionHeading light title={COPY.askHeading}>
             {COPY.ask}
-            <strong className="block mt-4 font-bold">{COPY.askAnswer}</strong>
+            <ScriptLine>{COPY.askAnswer}</ScriptLine>
           </SectionHeading>
         </Section>
 

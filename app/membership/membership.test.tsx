@@ -9,6 +9,7 @@ import LocalsMembershipPage from "./locals/page";
 
 const api = vi.hoisted(() => ({ getBusinesses: vi.fn(), getPublicListing: vi.fn(), getPublicDiscounts: vi.fn() }));
 
+vi.mock("@/lib/scriptFont", () => ({ satisfy: { className: "script" } }));
 vi.mock("@/lib/directory", () => ({ getBusinesses: api.getBusinesses }));
 vi.mock("@/lib/listing/public", () => ({ getPublicListing: api.getPublicListing }));
 vi.mock("@/lib/business-dashboard", () => ({ getPublicDiscounts: api.getPublicDiscounts }));
