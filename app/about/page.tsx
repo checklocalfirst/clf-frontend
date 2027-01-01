@@ -29,7 +29,7 @@ export const revalidate = 60;
 // Built from the same pieces as the membership pages, so the three look like one set.
 const COPY = {
   heading: "It Started With a Toilet Brush",
-  intro: "Friends kept texting me to ask where to buy certain products locally. So I built a place to look.",
+  intro: "Friends kept texting me to ask where to buy certain products locally. So I built the answer.",
   search: "Find something local",
   askHeading: "You Don't Have to Quit Amazon",
   ask: "(You really should though.) I get it. It's hard. But hard things start with changing one small habit and then building on it.",
