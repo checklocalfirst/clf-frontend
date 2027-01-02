@@ -19,7 +19,7 @@ export default function SearchWordsHeader() {
   return (
     <div className="flex flex-col gap-4">
       <Banner compact title="Search Words" script="What is Reno looking for?" photos={["/membership/the-nest-inside.jpg"]} focus="50% 60%" />
-      <nav aria-label="Search words" className="flex gap-1 border-b border-[#dbe0d9]">
+      <nav aria-label="Search words" className="flex gap-1 overflow-x-auto border-b border-[#dbe0d9]">
         {PAGES.map(({ label, href }) => (
           <Link
             key={href}
