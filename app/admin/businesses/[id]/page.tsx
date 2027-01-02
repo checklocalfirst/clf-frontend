@@ -261,9 +261,9 @@ export default function AdminBusinessProfilePage() {
   }
 
   return (
-    <div className="flex flex-col gap-8 max-w-[680px]">
-      <div className="bg-white border border-[#dbe0d9] rounded-[16px] p-6 flex flex-col gap-4">
-        <p className="font-display font-bold text-[13px] text-[#b7a78c] uppercase tracking-widest">Status</p>
+    <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(320px,34%)] xl:grid-rows-[auto_1fr]">
+      <div className="xl:col-start-2 xl:row-start-1 bg-white border border-[#dbe0d9] rounded-[16px] p-6 flex flex-col gap-4">
+        <h3 className="font-display font-bold text-[18px] text-[#423926]">Status</h3>
         <div className="flex flex-wrap gap-2">
           {BUSINESS_STATUSES.map((s) => (
             <button
@@ -299,9 +299,9 @@ export default function AdminBusinessProfilePage() {
 
       <form
         onSubmit={handleSubmit}
-        className="flex flex-col gap-5 bg-white border border-[#dbe0d9] rounded-[16px] p-6 md:p-8"
+        className="xl:col-start-1 xl:row-start-1 xl:row-span-2 flex flex-col gap-5 bg-white border border-[#dbe0d9] rounded-[16px] p-6 md:p-8"
       >
-        <p className="font-display font-bold text-[13px] text-[#b7a78c] uppercase tracking-widest">Full editor</p>
+        <h3 className="font-display font-bold text-[18px] text-[#423926]">Their Listing</h3>
         <ErrorSummary {...editor.summary} />
 
         <FormField
@@ -505,8 +505,8 @@ export default function AdminBusinessProfilePage() {
         </button>
       </form>
 
-      <div className="bg-white border border-red-200 rounded-[16px] p-6 flex flex-col gap-4">
-        <p className="font-display font-bold text-[13px] text-red-600 uppercase tracking-widest">Danger zone</p>
+      <div className="xl:col-start-2 xl:row-start-2 bg-white border border-[#dbe0d9] rounded-[16px] p-6 flex flex-col gap-4">
+        <h3 className="font-display font-bold text-[18px] text-[#423926]">Remove This Business</h3>
         <button
           type="button"
           onClick={handleDelete}
