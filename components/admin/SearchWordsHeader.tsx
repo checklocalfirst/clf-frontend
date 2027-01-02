@@ -25,7 +25,7 @@ export default function SearchWordsHeader() {
             key={href}
             href={href}
             aria-current={pathname === href ? "page" : undefined}
-            className={`-mb-px whitespace-nowrap border-b-2 px-4 py-3 font-display font-bold text-[14px] transition-colors ${
+            className={`whitespace-nowrap border-b-2 px-4 py-3 font-display font-bold text-[14px] transition-colors ${
               pathname === href ? "border-[#2c4a34] text-[#253022]" : "border-transparent text-[#596155] hover:text-[#253022]"
             }`}
           >
