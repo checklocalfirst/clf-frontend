@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useMemo, useState, type ReactNode } from "react";
+import GoodNewsPanel from "@/components/admin/analytics/GoodNewsPanel";
 import PremiumMark from "@/components/admin/PremiumMark";
 import Banner from "@/components/admin/look/Banner";
 import { BannerNumbers, BusinessCard } from "@/components/admin/look/cards";
@@ -10,7 +11,8 @@ import { lookText, lookTitle, pillPrimary, pillSecondary, type Tone } from "@/co
 import StatCard from "@/components/dashboard/StatCard";
 import { linkClass, LoadError, PLANNER_PATH } from "@/components/team/social/shared";
 import { daysSeen, getAdminAnalyticsOverview, looksNoClicks, needBoost, type ListingActivity } from "@/lib/admin/analytics";
-import { TEAM_HOME } from "@/lib/accountAreas";
+import { topThree } from "@/lib/admin/goodNews";
+import { getListingsBoard } from "@/lib/team/listingsBoard";
 import { formatDay, listSocialBusinesses, todayInReno } from "@/lib/team/socialPlanner";
 import { useApiResource } from "@/lib/useApiResource";
 
@@ -37,6 +39,9 @@ const MOST = 15;
 export default function AdminAnalyticsPage() {
   const { data, loading, error, refetch } = useApiResource(getAdminAnalyticsOverview);
   const planner = useApiResource(listSocialBusinesses);
+  // How to reach each owner, for the good news.
+  const board = useApiResource(getListingsBoard);
+  const [telling, setTelling] = useState<number | null>(null);
   const [now] = useState(() => Date.now());
   const today = todayInReno();
   const lastPost = new Map(planner.data?.map(({ id, last_featured }) => [id, last_featured]));
@@ -47,6 +52,8 @@ export default function AdminAnalyticsPage() {
   const boost = needBoost(listings, now).slice(0, MOST);
   const noClicks = looksNoClicks(listings);
   const loved = [...listings].sort((a, b) => b.views + b.clicks - (a.views + a.clicks)).filter(({ clicks }) => clicks > 0).slice(0, MOST);
+
+  const top = topThree(listings);
 
   /** When it was last posted about, or will be. Nothing if the planner didn't load. */
   function posted(id: number): string | null {
@@ -82,7 +89,7 @@ export default function AdminAnalyticsPage() {
         <>
           <Group
             title="Shoppers Love These"
-            label="Loved"
+            label={(listing) => (top.has(listing.id) ? "Top 3" : "Loved")}
             tone="gold"
             about="Tell the owner! Good news is a great reason to say hello."
             empty="No clicks yet."
@@ -91,13 +98,32 @@ export default function AdminAnalyticsPage() {
             detail={(listing) => [`${count(listing.views, "view")}, ${count(listing.clicks, "click")}`]}
             action={(listing) => (
               <>
-                <Link href={`${TEAM_HOME}/listings?open=${listing.id}`} aria-label={`Send ${listing.name} the good news`} className={pillSecondary}>
-                  Send the Good News
-                </Link>
+                <button
+                  type="button"
+                  aria-expanded={telling === listing.id}
+                  aria-label={telling === listing.id ? `Close the message for ${listing.name}` : `Send ${listing.name} the good news`}
+                  onClick={() => setTelling(telling === listing.id ? null : listing.id)}
+                  disabled={board.loading && !board.data}
+                  className={pillSecondary}
+                >
+                  {telling === listing.id ? "Close" : "Send the Good News"}
+                </button>
                 <Link href={`/admin/businesses/${listing.id}/analytics`} aria-label={`See ${listing.name}'s numbers`} className={`${linkClass} font-body text-[15px]`}>
                   See their numbers
                 </Link>
               </>
+            )}
+            open={telling}
+            panel={(listing) => (
+              <GoodNewsPanel
+                listing={listing}
+                top={top.has(listing.id)}
+                owner={board.data?.find(({ business_id }) => business_id === listing.id)}
+                onLogged={() => {
+                  setTelling(null);
+                  board.refetch();
+                }}
+              />
             )}
           />
           <Group
@@ -153,9 +179,9 @@ export default function AdminAnalyticsPage() {
 const count = (n: number, one: string) => `${n.toLocaleString()} ${n === 1 ? one : `${one}s`}`;
 
 /** Listings in one situation, each with the one thing to do about it. Starts with five. */
-function Group({ title, label, tone, about, empty, photos, listings, detail, action }: {
+function Group({ title, label, tone, about, empty, photos, listings, detail, action, open = null, panel }: {
   title: string;
-  label: string;
+  label: string | ((listing: ListingActivity) => string);
   tone: Tone;
   photos: ReadonlyMap<number, string | null>;
   about: string;
@@ -163,6 +189,9 @@ function Group({ title, label, tone, about, empty, photos, listings, detail, act
   listings: ListingActivity[];
   detail: (listing: ListingActivity) => (string | null)[];
   action: (listing: ListingActivity) => ReactNode;
+  /** The listing whose `panel` is showing, across the whole row. */
+  open?: number | null;
+  panel?: (listing: ListingActivity) => ReactNode;
 }) {
   const [all, setAll] = useState(false);
   const shown = all ? listings : listings.slice(0, SHOWN);
@@ -175,16 +204,17 @@ function Group({ title, label, tone, about, empty, photos, listings, detail, act
       {listings.length === 0 ? (
         <p className={`${lookText} rounded-[22px] border border-[#dbe0d9] bg-white px-6 py-5`}>{empty}</p>
       ) : (
-        <ul className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4">
+        <ul className="grid grid-flow-row-dense grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4">
           {shown.map((listing) => (
-            <li key={listing.id}>
-              <BusinessCard id={listing.id} url={photos.get(listing.id)} label={label} tone={tone}>
+            <li key={listing.id} className={open === listing.id ? "col-span-full" : ""}>
+              <BusinessCard id={listing.id} url={photos.get(listing.id)} label={typeof label === "string" ? label : label(listing)} tone={tone} wide={open === listing.id}>
                 <h4 className="font-body font-bold text-[18px] leading-[1.25] text-[#253022]">
                   {listing.name}
                   <PremiumMark id={listing.id} />
                 </h4>
                 <p className="flex flex-col font-body text-[15px] text-[#596155]">{detail(listing).map((part) => part && <span key={part}>{part}</span>)}</p>
                 <div className="mt-auto flex flex-wrap items-center gap-x-5 gap-y-3 pt-2">{action(listing)}</div>
+                {open === listing.id && panel?.(listing)}
               </BusinessCard>
             </li>
           ))}
