@@ -11,6 +11,7 @@ const RESULTS = {
   waiting: [business(20, "Live Lamps"), business(21, "Live Looms"), business(30, "Photography By Izabella"), business(7, "The Nest")],
 };
 
+vi.mock("@/lib/scriptFont", () => ({ satisfy: { className: "script" } }));
 vi.mock("@/lib/auth", () => ({ useToken: () => "admin-token" }));
 vi.mock("@/lib/useApiResource", () => ({ useApiResource: () => ({ data: RESULTS, error: null, refetch: mocks.refetch }) }));
 vi.mock("@/components/admin/PremiumMark", () => ({ default: () => null }));
