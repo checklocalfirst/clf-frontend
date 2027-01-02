@@ -3,12 +3,15 @@ import Image from "next/image";
 import Link from "next/link";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
+import ScriptLine from "@/components/ScriptLine";
 import JoinNowLink from "@/components/JoinNowLink";
 import {
   BoldList,
   JumpToPlans,
+  PageTop,
   PhotoCards,
   PhotoStories,
+  PhotoStrip,
   PlanCard,
   PLANS_ID,
   PRIMARY_BUTTON,
@@ -24,24 +27,27 @@ import { getBusinesses } from "@/lib/directory";
 export const metadata: Metadata = {
   title: "Business Membership",
   description:
-    "Help Reno shoppers find your business. See what a Check Local First listing looks like, what's in the Basic and Premium plans, and sign up.",
+    "Help Reno shoppers find your business. See what's in the Basic and Premium plans, and sign up.",
   alternates: { canonical: "/membership/businesses" },
 };
 
-// The neighbors section leaves out a business once its listing is gone (see currentNeighbors).
+// Once a listing is gone, the neighbors section leaves the business out and the photo strip drops its name and link.
 export const revalidate = 60;
 
 // The story, in the order an owner feels it: that's me, that's why, here's what changes,
 // people I respect are in, the founder gets it, it won't eat my day, what does it cost.
 const COPY = {
   heading: "Your Next Regular Doesn't Know You Exist Yet",
-  intro: "Let's introduce you.",
-  jump: "Choose your plan",
+  intro: "They're looking for exactly what you do, but you're buried behind pages of Amazon, Walmart and Temu listings.",
+  introAnswer: "Let's fix that.",
+  jump: "Sign up now",
   problemHeading: "The Billionaires Will Be Fine Without This Sale",
-  problem:
-    "People buy from them because it's convenient. Nobody told them you're ten minutes away and a whole lot more interesting.",
+  problem: "People buy from them because it's convenient.",
+  problemTurn: "Nobody told them you're ten minutes away and a whole lot more interesting.",
   problemAnswer: "We will.",
-  benefitsHeading: ["You've Poured Everything Into Your Business.", "People Should Know About It."],
+  // One thought in two headings: the photos sit between them (Tessa, Jan 2027).
+  atWorkHeading: "You've Poured Everything Into Your Business",
+  benefitsHeading: "People Should Know About It",
   neighborsHeading: "You'd Be in Good Company",
   neighbors: "Some of Reno's favorite businesses, already on Check Local First.",
   founderHeading: "From One Shop Owner to Another",
@@ -58,8 +64,6 @@ const COPY = {
 
 const BOOK_A_VISIT_URL = "/visit";
 
-const LISTING_ALT = "The Nest's listing on Check Local First, with its logo, address, buttons to call or visit the website, and a big photo of the shop";
-
 // Headings all start with "Be" and stay on one line on a computer (30 characters at most).
 const BENEFITS: readonly PhotoStory[] = [
   {
@@ -70,7 +74,7 @@ const BENEFITS: readonly PhotoStory[] = [
   },
   {
     heading: "Be There When They Need You",
-    body: "Right now, somebody in Reno is looking for exactly what you do. They can't choose you if you're buried on page 13, behind all the Amazon, Walmart and Temu listings. Let's fix that.",
+    body: "An anniversary that almost got forgotten. A laptop that quit the night before a big deadline. Some things can't wait two days for shipping. You're right around the corner, and now they'll know it.",
     photo: { src: "/membership/sierra-water-gardens-shop.jpg", alt: "Plants and pots filling the shop at Sierra Water Gardens" },
     business: { name: "Sierra Water Gardens", slug: "sierra-water" },
   },
@@ -83,8 +87,30 @@ const BENEFITS: readonly PhotoStory[] = [
   {
     heading: "Be More Than a Shopping Cart",
     body: "Nobody ever hugged an online shopping cart. You stayed up late getting your product just right, and you put intention and love into it. Let people see the face and the story behind it.",
-    photo: { src: "/membership/radish-hotel.jpg", alt: "The two owners of The Radish Hotel smiling behind their market table", focus: "50% 32%" },
+    photo: { src: "/membership/happy-mushroom-walker.jpg", alt: "Walker of Happy Mushroom Co. behind their market table", focus: "50% 30%" },
+    business: { name: "Happy Mushroom Co.", slug: "happy-mushroom-co-llc" },
+  },
+];
+
+// People giving their work everything, right under "a whole lot more interesting" (Tessa, Jan 2027).
+const AT_WORK = [
+  {
+    src: "/membership/radish-hotel-customers.jpg",
+    alt: "The Radish Hotel's owner smiling with customers at the market table",
+    focus: "50% 60%",
     business: { name: "The Radish Hotel", slug: "the-radish-hotel" },
+  },
+  {
+    src: "/membership/mane-collective-brows.jpg",
+    alt: "A Mane Collective + Co artist bent over a client, carefully working on their brows",
+    focus: "50% 40%",
+    business: { name: "Mane Collective + Co", slug: "mane-collective--co" },
+  },
+  {
+    src: "/membership/honed-by-jones-market.jpg",
+    alt: "The owner of Honed By Jones smiling beside a sharpening wheel at the market",
+    focus: "50% 45%",
+    business: { name: "Honed By Jones", slug: "honed-by-jones" },
   },
 ];
 
@@ -153,70 +179,70 @@ const QUESTIONS = [
   },
 ];
 
-/**
- * NEIGHBORS whose listing is still public. When the API can't say (it's down, or it's the
- * test API, which has none of them), all of them.
- */
-async function currentNeighbors(): Promise<readonly PhotoCard[]> {
-  const live = new Set((await getBusinesses().catch(() => [])).map((b) => b.slug));
-  const current = NEIGHBORS.filter((n) => live.has(n.slug));
-  return current.length > 0 ? current : NEIGHBORS;
-}
-
 export default async function BusinessMembershipPage() {
-  const neighbors = await currentNeighbors();
+  const live = new Set((await getBusinesses().catch(() => [])).map((b) => b.slug));
+  // When the API can't say (it's down, or it's the test API, which has none of them), all of them.
+  const known = NEIGHBORS.some((n) => live.has(n.slug));
+  const neighbors = known ? NEIGHBORS.filter((n) => live.has(n.slug)) : NEIGHBORS;
+  // These keep their photo either way: a gap would break the row.
+  const atWork = AT_WORK.map((photo) => (known && !live.has(photo.business.slug) ? { ...photo, business: undefined } : photo));
 
   return (
     <>
       <Header />
       <main>
-        {/* The hook, the way straight to the plans, and what they'd be getting */}
-        <section className="bg-cream-warm px-5 md:px-10 pt-12 md:pt-20 pb-14 md:pb-24">
-          <div className="mx-auto w-full max-w-[1000px] flex flex-col items-center gap-6 text-center">
-            <h1 className="font-display font-bold text-[34px] md:text-[56px] leading-[1.1] tracking-[-1px] text-balance text-brown">{COPY.heading}</h1>
-            <p className="font-body text-[20px] md:text-[24px] leading-[1.5] text-brown">{COPY.intro}</p>
-            <JumpToPlans>{COPY.jump}</JumpToPlans>
-            <ListingPreview />
-          </div>
-        </section>
+        <PageTop
+          title={COPY.heading}
+          intro={
+            <>
+              {COPY.intro}
+              <ScriptLine>{COPY.introAnswer}</ScriptLine>
+            </>
+          }
+        >
+          <JumpToPlans>{COPY.jump}</JumpToPlans>
+        </PageTop>
 
         <Section tone="bg-forest">
           <SectionHeading light title={COPY.problemHeading}>
-            {COPY.problem}
-            <strong className="block mt-4 font-bold">{COPY.problemAnswer}</strong>
+            {COPY.problem} <span className="block">{COPY.problemTurn}</span>
+            <ScriptLine>{COPY.problemAnswer}</ScriptLine>
           </SectionHeading>
         </Section>
 
         <Section>
+          <SectionHeading title={COPY.atWorkHeading} />
+          <PhotoStrip photos={atWork} />
           <SectionHeading title={COPY.benefitsHeading} />
           <PhotoStories stories={BENEFITS} />
         </Section>
 
-        <Section tone="bg-cream-muted">
+        <Section>
           <SectionHeading title={COPY.neighborsHeading}>{COPY.neighbors}</SectionHeading>
           <PhotoCards portraits cards={neighbors} />
         </Section>
 
         <Section>
           <div className="grid md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-8 md:gap-14">
-            <div className="relative aspect-square md:aspect-auto rounded-[12px] overflow-hidden">
+            {/* This shape keeps the whole sign and both feet in view (Tessa, Jan 2027). */}
+            <div className="relative w-full aspect-[5/6] self-center rounded-[12px] overflow-hidden">
               <Image
-                src="/thenest.jpg"
-                alt="Tessa Miller waving in front of The Nest"
+                src="/membership/tessa-white-dress.jpg"
+                alt="Tessa Miller in a long white dress in front of The Nest"
                 fill
-                sizes="(min-width: 768px) 420px, 100vw"
+                sizes="(min-width: 768px) 40vw, 100vw"
                 className="object-cover"
-                style={{ objectPosition: "50% 45%" }}
+                style={{ objectPosition: "50% 47%" }}
               />
             </div>
-            <div className="flex flex-col gap-5 md:py-4">
-              <h2 className="font-display font-bold text-[28px] md:text-[36px] leading-[1.15] tracking-[-0.5px] text-brown">{COPY.founderHeading}</h2>
-              <blockquote className="flex flex-col gap-4 font-body text-[17px] md:text-[19px] leading-[1.65] text-brown">
+            <div className="flex flex-col justify-center gap-5 md:py-4">
+              <h2 className="font-display font-bold text-[28px] md:text-[40px] leading-[1.15] tracking-[-0.5px] text-brown">{COPY.founderHeading}</h2>
+              <blockquote className="flex flex-col gap-4 font-body text-[19px] md:text-[20px] 2xl:text-[22px] leading-[1.6] text-brown">
                 {FOUNDER_WORDS.map((p) => (
                   <p key={p}>{p}</p>
                 ))}
               </blockquote>
-              <p className="font-body text-[16px] text-brown">
+              <p className="font-body text-[18px] text-brown">
                 <strong className="font-bold">Tessa Miller</strong>, founder of Check Local First and owner of The Nest.{" "}
                 <Link href="/about" className="underline hover:text-forest-dark">
                   Read Tessa&apos;s story
@@ -226,7 +252,7 @@ export default async function BusinessMembershipPage() {
           </div>
         </Section>
 
-        <Section tone="bg-cream-muted">
+        <Section>
           <SectionHeading title={COPY.easyHeading}>{COPY.easy}</SectionHeading>
           <BoldList items={EASY} />
         </Section>
@@ -260,13 +286,13 @@ export default async function BusinessMembershipPage() {
           </div>
         </Section>
 
-        <Section tone="bg-cream-muted">
+        <Section>
           <SectionHeading title={COPY.questionsHeading} />
           <dl className="grid md:grid-cols-2 gap-x-16 gap-y-8">
             {QUESTIONS.map(({ q, a }) => (
               <div key={q} className="flex flex-col gap-2">
-                <dt className="font-display font-bold text-[18px] md:text-[20px] text-brown">{q}</dt>
-                <dd className="font-body text-[16px] md:text-[17px] leading-[1.6] text-brown">{a}</dd>
+                <dt className="font-display font-bold text-[21px] md:text-[22px] leading-[1.3] text-brown">{q}</dt>
+                <dd className="font-body text-[19px] md:text-[20px] 2xl:text-[22px] leading-[1.6] text-brown">{a}</dd>
               </div>
             ))}
           </dl>
@@ -283,24 +309,5 @@ export default async function BusinessMembershipPage() {
       </main>
       <Footer />
     </>
-  );
-}
-
-/** A real listing (The Nest's) as it looks on a computer and a phone; just the phone on phones. */
-function ListingPreview() {
-  return (
-    <div className="relative w-full mt-6 md:mt-8">
-      <div className="hidden md:block mx-6 mb-10 rounded-[14px] overflow-hidden border border-warm-gray shadow-[0_20px_50px_rgba(37,48,34,0.18)]">
-        <div aria-hidden="true" className="flex gap-2 bg-warm-gray px-4 py-3">
-          <span className="size-[10px] rounded-full bg-cream-warm" />
-          <span className="size-[10px] rounded-full bg-cream-warm" />
-          <span className="size-[10px] rounded-full bg-cream-warm" />
-        </div>
-        <Image src="/membership/listing-desktop.jpg" alt={LISTING_ALT} width={1920} height={1448} preload sizes="(min-width: 1080px) 950px, 90vw" className="block w-full h-auto" />
-      </div>
-      <div className="mx-auto w-[250px] md:absolute md:right-0 md:bottom-0 md:w-[210px] rounded-[28px] border-[7px] border-forest-dark bg-forest-dark overflow-hidden shadow-[0_16px_36px_rgba(37,48,34,0.3)]">
-        <Image src="/membership/listing-phone.jpg" alt="The same listing on a phone" width={780} height={1600} sizes="250px" className="block w-full h-auto rounded-[20px]" />
-      </div>
-    </div>
   );
 }

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { submitCls } from "@/components/AuthPage";
 import FormField from "@/components/FormField";
 import ErrorSummary from "@/components/ErrorSummary";
 import Notice from "@/components/listing/ui/Notice";
@@ -17,9 +18,6 @@ import { loginHref } from "@/lib/safeRedirect";
 import { useFormSubmit } from "@/lib/useFormSubmit";
 import { MIN_PASSWORD } from "../_business/flow";
 
-const submitCls =
-  "w-full bg-[#2c4a34] rounded-[8px] py-[14px] font-display font-bold text-[16px] text-white uppercase hover:bg-[#253022] transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed";
-
 // Field messages are the API's own words (api/modules/auth/auth.schemas.ts), so a check
 // here and the same check on the server read the same.
 export const SIGNUP_MESSAGES = {
@@ -32,10 +30,10 @@ export const SIGNUP_MESSAGES = {
 } as const;
 
 const COPY = {
-  personalToggle: "PERSONAL ACCOUNT",
-  businessToggle: "BUSINESS ACCOUNT",
+  personalToggle: "Personal Account",
+  businessToggle: "Business Account",
   personal: {
-    submitIdle: "CREATE ACCOUNT",
+    submitIdle: "Create Account",
     submitLoading: "Creating account...",
     phoneHint: "Optional. A 10-digit US number.",
     passwordHint: `${MIN_PASSWORD} or more characters.`,
@@ -78,7 +76,7 @@ export function checkMemberSignup(input: MemberSignupValues): {
 }
 
 const toggleCls = (active: boolean) =>
-  `px-5 py-[10px] rounded-full font-display font-bold text-[13px] transition-colors ${
+  `flex items-center justify-center px-6 sm:px-5 py-[11px] rounded-full text-center font-display font-bold text-[14px] transition-colors ${
     active ? "bg-[#2c4a34] text-white" : "bg-white border border-[#dbe0d9] text-[#423926] hover:border-[#b7a78c]"
   }`;
 
@@ -99,7 +97,7 @@ export default function MemberSignup({ next }: { next: string | null }) {
 
   return (
     <>
-      <nav aria-label="Account type" className="flex gap-2 flex-wrap">
+      <nav aria-label="Account type" className="grid grid-cols-2 gap-2 sm:flex">
         <span aria-current="page" className={toggleCls(true)}>
           {COPY.personalToggle}
         </span>

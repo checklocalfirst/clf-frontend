@@ -2,9 +2,10 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import Footer from "@/components/Footer";
 import Header from "@/components/Header";
-import SearchBar from "@/components/SearchBar";
+import { BigSearchBox } from "@/components/search/SearchSections";
 import { getPublicDiscounts } from "@/lib/business-dashboard";
 import { getBusinessPhotos, getBusinessServices, type Photo } from "@/lib/directory";
+import { cityName, stateName } from "@/lib/listing/address";
 import { chooseHero } from "@/lib/listing/hero";
 import { getPublicListing, publicDetails, type PublicDetails, type PublicListing } from "@/lib/listing/public";
 import { DEFAULT_OG_IMAGE, getSiteUrl } from "@/lib/site";
@@ -55,8 +56,8 @@ function jsonLd(listing: PublicListing, details: PublicDetails, imageUrl: string
       : {
           "@type": "PostalAddress",
           streetAddress: details.streetAddress ? (listing.address ?? undefined) : undefined,
-          addressLocality: listing.city ?? undefined,
-          addressRegion: listing.state ?? undefined,
+          addressLocality: cityName(listing.city) || undefined,
+          addressRegion: stateName(listing.state) || undefined,
           postalCode: details.streetAddress ? (listing.zip ?? undefined) : undefined,
           addressCountry: "US",
         },
@@ -116,7 +117,7 @@ export default async function BusinessDetailPage({ params }: Props) {
   const { hero } = chooseHero(photos);
 
   return (
-    <main className="bg-[#faf6e9]">
+    <main className="bg-cream-warm">
       {/* `<` is escaped so a business name or description can't end the script tag early. */}
       <script
         type="application/ld+json"
@@ -127,13 +128,8 @@ export default async function BusinessDetailPage({ params }: Props) {
       <TrackPageView slug={listing.slug} />
       <Header />
 
-      <div className="bg-[#faf6e9] border-b border-[#dbe0d9]">
-        <div className="hidden md:flex items-center justify-center h-[112px] px-[280px]">
-          <SearchBar className="w-[880px]" />
-        </div>
-        <div className="md:hidden flex items-center h-[72px] px-[16px]">
-          <SearchBar className="w-full" />
-        </div>
+      <div className="flex justify-center bg-cream-warm border-b border-border px-[16px] md:px-10 py-[14px] md:py-5">
+        <BigSearchBox />
       </div>
 
       <ListingSections

@@ -50,7 +50,7 @@ const TEAM_LINKS: NavLink[] = [link(House, "Home", TEAM_HOME), ...DAY_TO_DAY, ..
 
 /** The link for the page that's open, or for the page it's part of: one business is under Businesses. */
 export function currentLink(pathname: string): string {
-  if (pathname === "/admin/search-synonyms") return SEARCH_WORDS;
+  if (pathname === "/admin/search-synonyms" || pathname === "/admin/search-results") return SEARCH_WORDS;
   // The menu only has pages that lead to something to do (Tessa, 2026-12-30). These are linked from Businesses.
   if (/^\/admin\/(services|discounts|categories|activity)(\/|$)/.test(pathname)) return "/admin/businesses";
   const part = LINKS.filter(({ href }) => href !== "/admin").find(({ href }) => pathname.startsWith(`${href}/`));

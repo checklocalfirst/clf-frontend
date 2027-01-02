@@ -4,6 +4,7 @@ import { useEffect } from "react";
 import BotTrap from "@/components/BotTrap";
 import ErrorSummary from "@/components/ErrorSummary";
 import FormField from "@/components/FormField";
+import ConditionsCheckbox from "@/components/listing/ConditionsCheckbox";
 import LocationFields, { LOCATION_FIELD_LABELS, type LocationFieldName } from "@/components/listing/LocationFields";
 import MarketPicker, { MARKET_FIELD_LABELS } from "@/components/listing/MarketPicker";
 import QuickHours from "@/components/listing/QuickHours";
@@ -20,11 +21,12 @@ import { sessionFromAuthResponse, writeSession } from "@/lib/session";
 import { useFormSubmit } from "@/lib/useFormSubmit";
 import { signupPayload, takenFrom, type JoinBusiness, type JoinValues, type Taken } from "../flow";
 
-const FIELDS: Record<"business_name" | "hours" | keyof typeof MARKET_FIELD_LABELS | LocationFieldName, string> = {
+const FIELDS: Record<"business_name" | "hours" | "meets_conditions" | keyof typeof MARKET_FIELD_LABELS | LocationFieldName, string> = {
   business_name: "Business name",
   ...LOCATION_FIELD_LABELS,
   ...MARKET_FIELD_LABELS,
   hours: "Hours",
+  meets_conditions: "Your confirmation",
 };
 
 /**
@@ -104,6 +106,11 @@ export default function BusinessDetailsStep({
       {asksForHours(values.location_types) && (
         <QuickHours value={values.hours} onChange={(hours) => onChange({ hours })} field={form.field("hours")} />
       )}
+      <ConditionsCheckbox
+        checked={values.meets_conditions}
+        onChange={(meets_conditions) => onChange({ meets_conditions })}
+        field={form.field("meets_conditions")}
+      />
       <BotTrap />
       <StepActions
         label="Continue"

@@ -9,6 +9,7 @@ import LocalsMembershipPage from "./locals/page";
 
 const api = vi.hoisted(() => ({ getBusinesses: vi.fn(), getPublicListing: vi.fn(), getPublicDiscounts: vi.fn() }));
 
+vi.mock("@/lib/scriptFont", () => ({ satisfy: { className: "script" } }));
 vi.mock("@/lib/directory", () => ({ getBusinesses: api.getBusinesses }));
 vi.mock("@/lib/listing/public", () => ({ getPublicListing: api.getPublicListing }));
 vi.mock("@/lib/business-dashboard", () => ({ getPublicDiscounts: api.getPublicDiscounts }));
@@ -29,7 +30,7 @@ const href = (name: string | RegExp) => screen.getByRole("link", { name }).getAt
 describe("the business membership page", () => {
   it("jumps from the top button to the plans", async () => {
     const { container } = render(await BusinessMembershipPage());
-    expect(href(/Choose your plan/)).toBe("#plans");
+    expect(href(/Sign up now/)).toBe("#plans");
     expect(container.querySelector("#plans")?.textContent).toContain("Sign up for Basic");
   });
 
@@ -56,6 +57,13 @@ describe("the shopper membership page", () => {
     expect(container.querySelector("#plans")).toBeTruthy();
     expect(href("Become a member")).toBe("/signup?next=%2Faccount%2Fmembership");
     expect(href("Create a free account")).toBe("/signup");
+  });
+
+  it("links the top photos to their businesses", async () => {
+    render(await LocalsMembershipPage());
+    expect(href("The Radish Hotel")).toBe("/businesses/the-radish-hotel");
+    expect(href("Sierra Water Gardens")).toBe("/businesses/sierra-water");
+    expect(href("Little Lupine Bakery")).toBe("/businesses/little-lupine-bakery");
   });
 
   it("shows the offers on the listings, and no offers section when the API is down", async () => {

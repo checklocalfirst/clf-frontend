@@ -34,7 +34,7 @@ export const PAGE_WORDS: Record<string, string> = {
   "/admin": "overview dashboard numbers messages to-do",
   [TEAM_HOME]: "overview dashboard messages to-do",
   [BOARD]: "needs work ready for tessa contact history",
-  [SOCIAL]: "planner calendar posts captions instagram facebook",
+  [SOCIAL]: "planner campaigns evergreen ideas posts captions instagram facebook",
   [`${TEAM_HOME}/appointments`]: "bookings visits schedule hours",
   [`${TEAM_HOME}/files`]: "documents drive upload word pdf",
   [`${TEAM_HOME}/notes`]: "meeting notes writing docs",
@@ -46,6 +46,7 @@ export const PAGE_WORDS: Record<string, string> = {
 
 /** Pages inside a page, which the menu doesn't list. */
 const TEAM_PAGES: FindPage[] = [
+  { label: "Calendar", detail: "Social media", href: `${SOCIAL}?view=calendar`, words: "posts month schedule" },
   { label: "Grid preview", detail: "Social media", href: `${SOCIAL}?view=grid`, words: "instagram" },
   { label: "Stories", detail: "Social media", href: `${SOCIAL}?view=stories`, words: "instagram" },
   { label: "Photos", detail: "Social media", href: `${SOCIAL}?view=photos`, words: "pictures albums" },
@@ -62,6 +63,7 @@ const ADMIN_PAGES: FindPage[] = [
   { label: "Categories", detail: "Businesses", href: "/admin/categories", words: "sections" },
   { label: "Activity history", detail: "Businesses", href: "/admin/activity", words: "changes log" },
   { label: "Missed searches", detail: "Search words", href: "/admin/search-misses", words: "not found reach out invite outreach leads" },
+  { label: "Did they find it?", detail: "Search words", href: "/admin/search-results", words: "searches results clicks worked analytics" },
 ];
 
 export function insidePages(isAdmin: boolean): FindPage[] {

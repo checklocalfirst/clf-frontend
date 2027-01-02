@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState, useSyncExternalStore, type RefObject } from "react";
 import ScrollArrow from "@/components/ScrollArrow";
+import { SECONDARY_BUTTON, SectionHeading } from "@/components/membership/sections";
 import ListingPhotoPlaceholder from "@/components/listing/ListingPhotoPlaceholder";
 import StoredPhoto from "@/components/photos/StoredPhoto";
 import type { CardPhoto } from "@/lib/directory";
@@ -10,14 +11,16 @@ import { mixNeighbors, readSeenNeighbors, rememberNeighbors } from "@/lib/neighb
 import { useAutoscroll } from "@/lib/useAutoscroll";
 import { usePrefersReducedMotion } from "@/lib/useMediaQuery";
 import { useScrollOverflow } from "@/lib/useScrollOverflow";
+import { searchHref } from "@/lib/search/paging";
+
+/** The row's gap-6, in pixels. */
+const CARD_GAP = 24;
 
 interface Business {
   category: string;
   name: string;
-  /** "Reno, NV" or "Online"; null when there's nothing to show (lib/listing/address.ts). */
-  neighborhood: string | null;
-  addressLabel?: string | null;
-  description?: string | null;
+  /** The owner's own location line, else "Reno, NV" or "Online"; null when there's nothing to show. */
+  place: string | null;
   /** The business's main photo (with its blur preview), or null for the placeholder. */
   photo: CardPhoto | null;
   href: string;
@@ -31,30 +34,26 @@ interface Business {
  */
 function RowArrows({
   row,
-  step,
   onScroll,
-  size = "md",
 }: {
   row: RefObject<HTMLDivElement | null>;
-  /** How far one click scrolls: about one card. */
-  step: number;
   /** An arrow is about to scroll the row: the autoscroll steps aside. */
   onScroll: () => void;
-  size?: "sm" | "md";
 }) {
   // Most visits have more neighbours than fit, so start with arrows rather than pop them in.
   const { canScrollLeft, canScrollRight } = useScrollOverflow(row, { canScrollLeft: false, canScrollRight: true });
   const reducedMotion = usePrefersReducedMotion();
   if (!canScrollLeft && !canScrollRight) return null;
 
-  function scroll(dir: "left" | "right") {
+  function scroll(direction: 1 | -1) {
     onScroll();
-    row.current?.scrollBy({ left: dir === "right" ? step : -step, behavior: reducedMotion ? "auto" : "smooth" });
+    const card = row.current?.firstElementChild?.clientWidth ?? 0;
+    row.current?.scrollBy({ left: direction * (card + CARD_GAP), behavior: reducedMotion ? "auto" : "smooth" });
   }
   return (
     <>
-      <ScrollArrow direction="left" label="Previous businesses" size={size} disabled={!canScrollLeft} onClick={() => scroll("left")} />
-      <ScrollArrow direction="right" label="More businesses" size={size} disabled={!canScrollRight} onClick={() => scroll("right")} />
+      <ScrollArrow direction="left" label="Previous businesses" disabled={!canScrollLeft} onClick={() => scroll(-1)} />
+      <ScrollArrow direction="right" label="More businesses" disabled={!canScrollRight} onClick={() => scroll(1)} />
     </>
   );
 }
@@ -73,111 +72,48 @@ function useMixedBusinesses(businesses: Business[]): Business[] {
 }
 
 /** A row of businesses that moves along by itself, in a new mix on every visit (Tessa, Dec 2026). */
-export default function NeighborsCarousel({ businesses: given }: { businesses: Business[] }) {
+export default function NeighborsCarousel({ heading, intro, businesses: given }: { heading: string; intro: string; businesses: Business[] }) {
   const businesses = useMixedBusinesses(given);
-  const desktopRef = useRef<HTMLDivElement>(null);
-  const mobileRef = useRef<HTMLDivElement>(null);
-  // Only the row showing at this screen size moves: the other has no width.
-  const desktop = useAutoscroll(desktopRef);
-  const mobile = useAutoscroll(mobileRef);
+  const row = useRef<HTMLDivElement>(null);
+  const { areaProps, rowProps, pauseThenResume } = useAutoscroll(row);
 
   return (
-    <>
-      {/* ── Mobile ── */}
-      <section {...mobile.areaProps} className="md:hidden bg-[#faf6e9] flex flex-col gap-[22px] pt-[52px] pb-[56px]">
-        <div className="flex items-center justify-between px-5">
-          <h2 className="font-display font-bold text-[17px] text-[#253022] tracking-[0.5px] uppercase">Meet Your Neighbors</h2>
-          <div className="flex items-center gap-2">
-            <RowArrows row={mobileRef} step={218} onScroll={mobile.pauseThenResume} size="sm" />
-            <Link
-              href="/search"
-              className="ml-1 font-display font-bold text-[9px] text-[#596155] tracking-[1.8px] uppercase underline"
-            >
-              View all
-            </Link>
-          </div>
-        </div>
-        <div
-          ref={mobileRef}
-          {...mobile.rowProps}
-          className="flex justify-center-safe gap-[12px] overflow-x-auto pl-[20px] pr-[20px] pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-        >
-          {businesses.map((b) => (
-            <Link key={b.href} href={b.href} className="flex flex-col gap-[12px] w-[206px] flex-shrink-0">
-              <div className="relative aspect-square rounded-[2px] overflow-hidden bg-[#b7a78c]">
-                {b.photo ? (
-                  <StoredPhoto photo={b.photo} alt={b.name} sizes="206px" />
-                ) : (
-                  <ListingPhotoPlaceholder listing={{ has_photos_in_review: b.photosInReview }} />
-                )}
-              </div>
-              <div className="flex flex-col gap-[6px]">
-                <p className="font-display font-bold text-[8px] text-tan-ink tracking-[1.8px] uppercase">
-                  {b.category}
-                </p>
-                <p className="font-display font-bold text-[13px] text-[#253022] leading-[19px]">{b.name}</p>
-                {b.addressLabel && (
-                  <p className="font-body font-semibold text-[10px] text-[#423926]">{b.addressLabel}</p>
-                )}
-                {b.neighborhood && <p className="font-body text-[10px] text-[#596155]">{b.neighborhood}</p>}
-              </div>
-              <div className="border border-[#253022] flex items-center justify-center py-[11px] rounded-[2px]">
-                <span className="font-display font-bold text-[9px] text-[#253022] tracking-[1.6px] uppercase">
-                  View shop
-                </span>
-              </div>
-            </Link>
-          ))}
-        </div>
-      </section>
-
-      {/* ── Desktop ── */}
-      <section {...desktop.areaProps} className="hidden md:flex flex-col gap-12 bg-[#faf6e9] px-20 py-[100px]">
-        <div className="flex items-center justify-between w-full">
-          <h2 className="font-display font-bold text-[64px] text-[#151814] uppercase">
-            Meet Your Neighbors
-          </h2>
-          <div className="flex items-center gap-3">
-            <RowArrows row={desktopRef} step={392} onScroll={desktop.pauseThenResume} />
-            <Link
-              href="/search"
-              className="ml-2 font-display font-bold text-[20px] text-[#253022] uppercase flex items-center gap-2 hover:opacity-70 transition-opacity"
-            >
-              View all businesses
-            </Link>
-          </div>
-        </div>
-        <div
-          ref={desktopRef}
-          {...desktop.rowProps}
-          // Centred when every card fits; "safe" keeps a row that overflows starting at the left.
-          className="flex justify-center-safe gap-8 items-stretch overflow-x-auto pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-        >
-          {businesses.map((b) => (
-            <Link
-              key={b.href}
-              href={b.href}
-              className="bg-white border border-[#dbe0d9] rounded-[16px] shadow-[0px_8px_24px_0px_rgba(37,48,34,0.04)] flex flex-col gap-3 p-6 w-[360px] flex-shrink-0 hover:shadow-[0px_12px_32px_0px_rgba(37,48,34,0.10)] transition-shadow"
-            >
-              <p className="font-display font-bold text-[20px] text-[#6b7d67] uppercase">{b.category}</p>
-              <p className="font-display font-bold text-[20px] text-[#151814] uppercase">{b.name}</p>
-              <div className="relative aspect-square rounded-[8px] overflow-hidden bg-[#b7a78c] flex-shrink-0">
-                {b.photo ? (
-                  <StoredPhoto photo={b.photo} alt={b.name} sizes="360px" />
-                ) : (
-                  <ListingPhotoPlaceholder listing={{ has_photos_in_review: b.photosInReview }} />
-                )}
-              </div>
-              {b.addressLabel && (
-                <p className="font-body font-semibold text-[16px] text-[#423926] line-clamp-1">{b.addressLabel}</p>
+    <section {...areaProps} className="bg-cream-warm py-14 md:py-20">
+      <div className="px-5 md:px-10">
+        <SectionHeading title={heading}>{intro}</SectionHeading>
+      </div>
+      {/* Edge to edge, so cards slide in from the side of the screen. */}
+      <div
+        ref={row}
+        {...rowProps}
+        // Centred when every card fits; "safe" keeps a row that overflows starting at the left.
+        className="mt-9 md:mt-14 flex justify-center-safe gap-6 overflow-x-auto px-5 md:px-10 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+      >
+        {businesses.map((b) => (
+          <Link key={b.href} href={b.href} className="group flex w-[240px] md:w-[320px] flex-shrink-0 flex-col gap-3">
+            <span className="relative block aspect-square overflow-hidden rounded-[12px] bg-warm-gray">
+              {b.photo ? (
+                <StoredPhoto photo={b.photo} alt="" sizes="(min-width: 768px) 320px, 240px" />
+              ) : (
+                <ListingPhotoPlaceholder listing={{ has_photos_in_review: b.photosInReview }} />
               )}
-              <p className="font-body text-[20px] text-[#596155] leading-[1.5] line-clamp-2">
-                {b.description ?? b.neighborhood}
-              </p>
-            </Link>
-          ))}
-        </div>
-      </section>
-    </>
+            </span>
+            <span className="flex flex-col gap-1">
+              <span className="font-display font-bold text-[20px] md:text-[22px] leading-[1.3] text-brown underline decoration-transparent group-hover:decoration-current">
+                {b.name}
+              </span>
+              <span className="font-body text-[17px] md:text-[18px] text-terracotta-ink">{b.category}</span>
+              {b.place && <span className="font-body text-[17px] md:text-[18px] text-brown">{b.place}</span>}
+            </span>
+          </Link>
+        ))}
+      </div>
+      <div className="mt-8 md:mt-10 flex items-center justify-center gap-3 px-5">
+        <RowArrows row={row} onScroll={pauseThenResume} />
+        <Link href={searchHref({ all: true })} className={`ml-2 ${SECONDARY_BUTTON}`}>
+          See everyone
+        </Link>
+      </div>
+    </section>
   );
 }

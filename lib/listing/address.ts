@@ -29,9 +29,21 @@ export function isOnlineOnlyBusiness(b: Pick<AddressParts, "location_types">): b
   return isOnlineOnly((b.location_types ?? []).filter(isLocationType));
 }
 
+/** The city as a sign would print it, when an owner typed it in all capitals: "SUN VALLEY" is "Sun Valley". */
+export function cityName(value: string | null | undefined): string {
+  const city = part(value);
+  return city && city === city.toUpperCase() ? city.toLowerCase().replace(/(^|[\s-])\p{L}/gu, (c) => c.toUpperCase()) : city;
+}
+
+/** The state, with a two-letter code in capitals ("Nv" is "NV"). */
+export function stateName(value: string | null | undefined): string {
+  const state = part(value);
+  return state.length === 2 ? state.toUpperCase() : state;
+}
+
 /** "Reno, NV", "Reno" or "NV": only the parts there are. "" when neither is. */
 export function cityState(b: AddressParts): string {
-  return [part(b.city), part(b.state)].filter(Boolean).join(", ");
+  return [cityName(b.city), stateName(b.state)].filter(Boolean).join(", ");
 }
 
 /**
@@ -43,8 +55,8 @@ export function cityState(b: AddressParts): string {
 export function streetAddress(b: AddressParts): string | null {
   const street = part(b.address);
   if (!street || isOnlineOnlyBusiness(b)) return null;
-  const stateZip = [part(b.state), part(b.zip)].filter(Boolean).join(" ");
-  return [street, part(b.city), stateZip].filter(Boolean).join(", ");
+  const stateZip = [stateName(b.state), part(b.zip)].filter(Boolean).join(" ");
+  return [street, cityName(b.city), stateZip].filter(Boolean).join(", ");
 }
 
 /**
@@ -57,6 +69,26 @@ export function placeLine(b: AddressParts, { withNeighborhood = false } = {}): s
   if (isOnlineOnlyBusiness(b)) return area ? `Online · ${area}` : "Online";
   const line = [withNeighborhood ? part(b.neighborhood) : "", area].filter(Boolean).join(" · ");
   return line || null;
+}
+
+/**
+ * The one location line on a business's card: its city ("Reno, NV") or "Online". The owner's
+ * own address label ("At Plumas Commons") is for the listing page, and shows here only when
+ * there's no city. One line for everyone, so cards side by side match (Tessa, Jan 2027).
+ */
+export function cardPlace(b: AddressParts & { address_label?: string | null }): string | null {
+  return placeLine(b) ?? (part(b.address_label) || null);
+}
+
+/**
+ * The owner's own address label for the listing page, or null when it only repeats the city or
+ * the street that the page shows (or hides) already: "Reno" above "141 E Pueblo St, Reno, NV".
+ */
+export function ownLabel(b: AddressParts & { address_label?: string | null }): string | null {
+  const label = part(b.address_label);
+  const plain = (text: string) => text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+  const repeats = [part(b.city), cityState(b), part(b.address), streetAddress(b) ?? ""].map(plain).filter(Boolean);
+  return label && !repeats.includes(plain(label)) ? label : null;
 }
 
 /** A Google Maps search for a street address (opens the app on phones). */

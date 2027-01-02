@@ -8,10 +8,11 @@ export const SEARCH_WORDS = "/admin/search-misses";
 
 const PAGES = [
   { label: "Missed searches", href: SEARCH_WORDS },
+  { label: "Did they find it?", href: "/admin/search-results" },
   { label: "Synonyms", href: "/admin/search-synonyms" },
 ];
 
-/** The top of both search pages: what shoppers couldn't find, and the synonyms that fix it. */
+/** The top of the search pages: what shoppers couldn't find, what their searches led to, and the synonyms that fix them. */
 export default function SearchWordsHeader() {
   const pathname = usePathname();
   return (

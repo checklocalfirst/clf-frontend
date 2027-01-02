@@ -7,6 +7,7 @@ import { writeSession } from "@/lib/session";
 import LoginPage from "./page";
 
 const nav = vi.hoisted(() => ({ replace: vi.fn(), push: vi.fn() }));
+vi.mock("@/lib/scriptFont", () => ({ satisfy: { className: "script" } }));
 vi.mock("next/navigation", () => ({ useRouter: () => nav, usePathname: () => "/login" }));
 vi.mock("@/components/Header", () => ({ default: () => null }));
 vi.mock("@/components/Footer", () => ({ default: () => null }));
@@ -36,7 +37,7 @@ async function logIn() {
   vi.stubGlobal("fetch", vi.fn(async () => Response.json({ success: true, data: member })));
   fireEvent.change(screen.getByLabelText("Email"), { target: { value: member.email } });
   fireEvent.change(screen.getByLabelText("Password"), { target: { value: "not-a-real-password" } });
-  fireEvent.click(screen.getByRole("button", { name: "LOG IN" }));
+  fireEvent.click(screen.getByRole("button", { name: "Log In" }));
   await waitFor(() => expect(destinations().length).toBeGreaterThan(0));
   await new Promise((resolve) => setTimeout(resolve, 0));
 }
@@ -77,7 +78,7 @@ describe("LoginPage: the Sign up link", () => {
 });
 
 describe("LoginPage: problems", () => {
-  const submit = () => fireEvent.click(screen.getByRole("button", { name: "LOG IN" }));
+  const submit = () => fireEvent.click(screen.getByRole("button", { name: "Log In" }));
   const fill = (email: string, password: string) => {
     fireEvent.change(screen.getByLabelText("Email"), { target: { value: email } });
     fireEvent.change(screen.getByLabelText("Password"), { target: { value: password } });

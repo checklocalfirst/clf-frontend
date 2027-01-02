@@ -264,26 +264,8 @@ export type AnalyticsEventType =
   | "discount_click"
   | "facebook_click"
   | "instagram_click"
-  | "yelp_click";
-
-/** Per day: clicks and views, plus how often our team put them on our own Instagram. */
-export type AnalyticsSeries = Partial<Record<AnalyticsEventType | "our_story" | "our_post", Record<string, number>>>;
-
-export function getBusinessAnalytics(
-  token: string,
-  slug: string,
-  from?: string,
-  to?: string
-): Promise<AnalyticsSeries> {
-  const params = new URLSearchParams();
-  if (from) params.set("from", from);
-  if (to) params.set("to", to);
-  const qs = params.toString();
-  return apiFetch<AnalyticsSeries>(
-    `/businesses/${encodeURIComponent(slug)}/analytics${qs ? `?${qs}` : ""}`,
-    { token }
-  );
-}
+  | "yelp_click"
+  | "hours_click";
 
 // Upgrading and cancelling a plan (and undoing a cancel) are in lib/billing/membership.ts.
 

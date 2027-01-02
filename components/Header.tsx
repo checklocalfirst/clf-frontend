@@ -121,24 +121,24 @@ export default function Header() {
     <>
       <a
         href={`#${MAIN_CONTENT_ID}`}
-        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[70] focus:bg-[#253022] focus:text-[#faf6e9] focus:font-display focus:font-bold focus:text-[14px] focus:uppercase focus:px-4 focus:py-3 focus:rounded-[8px]"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[70] focus:bg-[#253022] focus:text-[#faf6e9] focus:font-display focus:font-bold focus:text-[18px] focus:px-4 focus:py-3 focus:rounded-[8px]"
       >
         Skip to main content
       </a>
       <header className="sticky top-0 z-50 md:relative">
         {/* ── Desktop (md+) ── */}
-        <div className="hidden md:flex items-center justify-between h-24 pl-8 lg:pl-16 pr-6 lg:pr-10 bg-[#faf6e9] border-b border-[#dbe0d9]">
+        <div className="hidden md:flex items-center justify-between h-24 px-10 lg:page-x bg-[#faf6e9] border-b border-[#dbe0d9]">
           <Link href="/" className="flex-shrink-0 w-[62px] h-[70px]">
             <Image src="/clfblacklogo.png" alt="Check Local First" width={62} height={70} priority className="w-full h-full object-contain" />
           </Link>
 
-          <div className="flex items-center gap-4 lg:gap-6">
-            <nav className="flex items-center gap-4 lg:gap-5">
+          <div className="flex items-center gap-6">
+            <nav className="flex items-center gap-5">
               {NAV_LINKS.map(({ label, href }) => (
                 <Link
                   key={href}
                   href={href}
-                  className={`font-display font-bold text-[15px] lg:text-[20px] uppercase whitespace-nowrap transition-colors ${
+                  className={`font-display font-bold text-[20px] whitespace-nowrap transition-colors ${
                     pathname === href ? "text-[#253022]" : "text-[#596155] hover:text-[#253022]"
                   }`}
                 >
@@ -153,7 +153,7 @@ export default function Header() {
                   onClick={() => setMembershipMenuOpen((o) => !o)}
                   aria-expanded={membershipMenuOpen}
                   aria-controls={ids.membership}
-                  className={`font-display font-bold text-[15px] lg:text-[20px] uppercase whitespace-nowrap transition-colors flex items-center gap-1 cursor-pointer ${
+                  className={`font-display font-bold text-[20px] whitespace-nowrap transition-colors flex items-center gap-1 cursor-pointer ${
                     membershipActive ? "text-[#253022]" : "text-[#596155] hover:text-[#253022]"
                   }`}
                 >
@@ -168,7 +168,7 @@ export default function Header() {
                         key={href}
                         href={href}
                         onClick={() => setMembershipMenuOpen(false)}
-                        className="font-display font-bold text-[13px] text-[#253022] uppercase px-4 py-3 hover:bg-[#faf6e9] transition-colors"
+                        className="font-display font-bold text-[18px] text-[#253022] px-4 py-3 hover:bg-[#faf6e9] transition-colors"
                       >
                         {label}
                       </Link>
@@ -184,7 +184,7 @@ export default function Header() {
                 <div className="flex items-center gap-5 flex-shrink-0">
                   <Link
                     href={accountHomeFor(user.accountType)}
-                    className={`font-display font-bold text-[15px] lg:text-[20px] uppercase whitespace-nowrap transition-colors ${
+                    className={`font-display font-bold text-[20px] whitespace-nowrap transition-colors ${
                       pathname.startsWith(accountHomeFor(user.accountType))
                         ? "text-[#253022]"
                         : "text-[#596155] hover:text-[#253022]"
@@ -212,7 +212,7 @@ export default function Header() {
                             key={link.href}
                             href={link.href}
                             onClick={() => setAccountMenuOpen(false)}
-                            className="font-display font-bold text-[13px] text-[#253022] uppercase px-4 py-3 hover:bg-[#faf6e9] transition-colors"
+                            className="font-display font-bold text-[18px] text-[#253022] px-4 py-3 hover:bg-[#faf6e9] transition-colors"
                           >
                             {link.label}
                           </Link>
@@ -224,7 +224,7 @@ export default function Header() {
                             setAccountMenuOpen(false);
                             logout();
                           }}
-                          className="font-display font-bold text-[13px] text-[#596155] uppercase px-4 py-3 text-left hover:bg-[#faf6e9] transition-colors cursor-pointer"
+                          className="font-display font-bold text-[18px] text-[#596155] px-4 py-3 text-left hover:bg-[#faf6e9] transition-colors cursor-pointer"
                         >
                           Log Out
                         </button>
@@ -235,14 +235,8 @@ export default function Header() {
               ) : (
                 <div className="flex items-center gap-3 flex-shrink-0">
                   <Link
-                    href="/signup"
-                    className="border-2 border-[#2c4a34] text-[#2c4a34] font-display font-bold text-[15px] lg:text-[20px] uppercase px-4 lg:px-6 py-[8px] rounded-[6px] whitespace-nowrap hover:bg-[#2c4a34] hover:text-white transition-colors"
-                  >
-                    Sign Up
-                  </Link>
-                  <Link
                     href="/login"
-                    className="bg-[#2c4a34] text-white font-display font-bold text-[15px] lg:text-[20px] uppercase px-4 lg:px-6 py-[10px] rounded-[6px] whitespace-nowrap hover:bg-[#253022] transition-colors"
+                    className="bg-[#2c4a34] text-white font-display font-bold text-[20px] px-7 py-[10px] rounded-full whitespace-nowrap hover:bg-[#253022] transition-colors"
                   >
                     Log In
                   </Link>
@@ -326,96 +320,92 @@ export default function Header() {
             <div className="w-6" />
           </div>
 
-          {/* Nav links */}
-          <nav className="flex flex-col px-8 pt-10 gap-1 flex-1 overflow-y-auto">
-            {NAV_LINKS.map(({ label, href }) => (
-              <Link
-                key={href}
-                href={href}
-                onClick={() => setMenuOpen(false)}
-                className={`font-display font-bold text-[38px] uppercase leading-tight py-3 border-b border-[rgba(250,246,233,0.10)] transition-opacity ${
-                  pathname === href ? "text-[#faf6e9]" : "text-[rgba(250,246,233,0.55)] hover:text-[#faf6e9]"
-                }`}
-              >
-                {label}
-              </Link>
-            ))}
+          {/* Links and buttons scroll as one, so on a short phone the buttons move down
+              instead of covering the open Membership links. */}
+          <div className="flex flex-col flex-1 min-h-0 overflow-y-auto">
+            <nav className="flex flex-col px-8 pt-4 gap-1 flex-shrink-0">
+              {NAV_LINKS.map(({ label, href }) => (
+                <Link
+                  key={href}
+                  href={href}
+                  onClick={() => setMenuOpen(false)}
+                  className={`font-display font-bold text-[32px] leading-tight py-3 border-b border-[rgba(250,246,233,0.10)] transition-opacity ${
+                    pathname === href ? "text-[#faf6e9]" : "text-[rgba(250,246,233,0.55)] hover:text-[#faf6e9]"
+                  }`}
+                >
+                  {label}
+                </Link>
+              ))}
 
-            <div className="flex flex-col border-b border-[rgba(250,246,233,0.10)]">
-              <button
-                type="button"
-                onClick={() => setMobileMembershipOpen((o) => !o)}
-                aria-expanded={mobileMembershipOpen}
-                className={`flex items-center justify-between gap-3 font-display font-bold text-[38px] uppercase leading-tight py-3 transition-opacity cursor-pointer ${
-                  membershipActive ? "text-[#faf6e9]" : "text-[rgba(250,246,233,0.55)] hover:text-[#faf6e9]"
-                }`}
-              >
-                Membership
-                <ChevronIcon open={mobileMembershipOpen} />
-              </button>
-
-              {mobileMembershipOpen && (
-                <div className="flex flex-col gap-1 pb-4 pl-2">
-                  {MEMBERSHIP_LINKS.map(({ label, href }) => (
-                    <Link
-                      key={href}
-                      href={href}
-                      onClick={() => setMenuOpen(false)}
-                      className="font-display font-bold text-[22px] uppercase text-[rgba(250,246,233,0.7)] hover:text-[#faf6e9] transition-opacity py-2"
-                    >
-                      {label}
-                    </Link>
-                  ))}
-                </div>
-              )}
-            </div>
-
-          </nav>
-
-          {/* Bottom CTAs */}
-          <div className="px-8 pb-12 flex flex-col gap-3 flex-shrink-0">
-            {user ? (
-              <>
-                {accountLinks(user).map((link, i, links) => (
-                  <Link
-                    key={link.href}
-                    href={link.href}
-                    onClick={() => setMenuOpen(false)}
-                    className="w-full bg-[#9ca889] text-[#253022] font-display font-bold text-[15px] uppercase text-center py-4 rounded-[8px] hover:opacity-90 transition-opacity"
-                  >
-                    {/* One dashboard keeps the short label; two need their full names. */}
-                    {links.length === 1 ? HOME_LINK_LABEL[user.accountType] : link.label}
-                  </Link>
-                ))}
+              <div className="flex flex-col border-b border-[rgba(250,246,233,0.10)]">
                 <button
                   type="button"
-                  onClick={() => {
-                    setMenuOpen(false);
-                    logout();
-                  }}
-                  className="w-full border border-[rgba(250,246,233,0.3)] text-[#faf6e9] font-display font-bold text-[15px] uppercase text-center py-4 rounded-[8px] hover:border-[rgba(250,246,233,0.6)] transition-colors cursor-pointer"
+                  onClick={() => setMobileMembershipOpen((o) => !o)}
+                  aria-expanded={mobileMembershipOpen}
+                  className={`flex items-center justify-between gap-3 font-display font-bold text-[32px] leading-tight py-3 transition-opacity cursor-pointer ${
+                    membershipActive ? "text-[#faf6e9]" : "text-[rgba(250,246,233,0.55)] hover:text-[#faf6e9]"
+                  }`}
                 >
-                  Log Out
+                  Membership
+                  <ChevronIcon open={mobileMembershipOpen} />
                 </button>
-              </>
-            ) : (
-              <>
-                <Link
-                  href="/signup"
-                  onClick={() => setMenuOpen(false)}
-                  className="w-full bg-[#9ca889] text-[#253022] font-display font-bold text-[15px] uppercase text-center py-4 rounded-[8px] hover:opacity-90 transition-opacity"
-                >
-                  Sign Up
-                </Link>
-                <Link
-                  href="/login"
-                  onClick={() => setMenuOpen(false)}
-                  className="w-full border border-[rgba(250,246,233,0.3)] text-[#faf6e9] font-display font-bold text-[15px] uppercase text-center py-4 rounded-[8px] hover:border-[rgba(250,246,233,0.6)] transition-colors"
-                >
-                  Log In
-                </Link>
-              </>
-            )}
+
+                {mobileMembershipOpen && (
+                  <div className="flex flex-col gap-1 pb-4 pl-2">
+                    {MEMBERSHIP_LINKS.map(({ label, href }) => (
+                      <Link
+                        key={href}
+                        href={href}
+                        onClick={() => setMenuOpen(false)}
+                        className="font-display font-bold text-[22px] text-[rgba(250,246,233,0.7)] hover:text-[#faf6e9] transition-opacity py-2"
+                      >
+                        {label}
+                      </Link>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+            </nav>
+
+            {/* Bottom CTAs */}
+            <div className="mt-auto px-8 pt-5 pb-8 flex flex-col gap-3 flex-shrink-0">
+              {user ? (
+                <>
+                  {accountLinks(user).map((link, i, links) => (
+                    <Link
+                      key={link.href}
+                      href={link.href}
+                      onClick={() => setMenuOpen(false)}
+                      className="w-full bg-[#9ca889] text-[#253022] font-display font-bold text-[20px] text-center py-4 rounded-full hover:opacity-90 transition-opacity"
+                    >
+                      {/* One dashboard keeps the short label; two need their full names. */}
+                      {links.length === 1 ? HOME_LINK_LABEL[user.accountType] : link.label}
+                    </Link>
+                  ))}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMenuOpen(false);
+                      logout();
+                    }}
+                    className="w-full border border-[rgba(250,246,233,0.3)] text-[#faf6e9] font-display font-bold text-[20px] text-center py-4 rounded-full hover:border-[rgba(250,246,233,0.6)] transition-colors cursor-pointer"
+                  >
+                    Log Out
+                  </button>
+                </>
+              ) : (
+                <>
+                  <Link
+                    href="/login"
+                    onClick={() => setMenuOpen(false)}
+                    className="w-full border border-[rgba(250,246,233,0.3)] text-[#faf6e9] font-display font-bold text-[20px] text-center py-4 rounded-full hover:border-[rgba(250,246,233,0.6)] transition-colors"
+                  >
+                    Log In
+                  </Link>
+                </>
+              )}
+            </div>
           </div>
         </div>
       )}

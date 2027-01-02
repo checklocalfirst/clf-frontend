@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, useSyncExternalStore } from "react";
+import { authHeadingCls } from "@/components/AuthPage";
 import { ApiError } from "@/lib/api";
 import {
   formatDay,
@@ -78,7 +79,7 @@ export default function PremiumChoiceForm() {
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-col gap-3 text-center">
-        <h1 className="font-display font-bold text-[28px] text-[#423926] leading-tight">{view.business_name}</h1>
+        <h1 className={authHeadingCls}>{view.business_name}</h1>
         <p className="font-body text-[14px] text-[#596155]">
           Your free Premium ends on {endDate}. Choose what happens next. You can change your mind any time before then.
         </p>
@@ -155,7 +156,7 @@ function ChoiceButton(props: {
 function Message({ title, text }: { title: string; text: string }) {
   return (
     <div className="flex flex-col gap-3 text-center">
-      <h1 className="font-display font-bold text-[28px] text-[#423926] leading-tight">{title}</h1>
+      <h1 className={authHeadingCls}>{title}</h1>
       <p className="font-body text-[14px] text-[#596155]">{text}</p>
     </div>
   );

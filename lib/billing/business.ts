@@ -27,6 +27,8 @@ export interface BusinessSignupInput {
   city?: string;
   state?: string;
   zip?: string;
+  /** Which version of the conditions the owner confirmed (lib/conditions.ts). */
+  conditions_version: string;
 }
 
 export interface SignupBusinessSummary {

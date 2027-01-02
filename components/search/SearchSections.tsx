@@ -1,0 +1,87 @@
+import type { ReactNode } from "react";
+import Link from "next/link";
+import SearchBar from "@/components/SearchBar";
+import { Section, SectionHeading } from "@/components/membership/sections";
+import { PREMIUM_PRICE_CENTS } from "@/lib/premium";
+import type { Nearby } from "@/lib/search/nearby";
+import { PAGE_TITLE_CLASS } from "@/lib/pageTitle";
+
+/**
+ * The top and the bottom of the search page and the category pages, in the look the About and
+ * membership pages share (components/membership/sections.tsx).
+ */
+
+/** You don't need to know a business's name: any item will do. Same words as the home page. */
+const PLACEHOLDER = { long: "Search for anything you need...", short: "Search for anything..." };
+
+const INVITE = {
+  heading: "Check Local First and Save",
+  body: `Members get discounts from Check Local First businesses for $${PREMIUM_PRICE_CENTS / 100} a month. One $20 coupon pays for two months of membership.`,
+  button: "Become a member",
+};
+
+/**
+ * The shared search box, bigger on these pages, where it's the main thing (Tessa: the box and its
+ * words were too small). The button and the room beside it grow to match.
+ */
+const BIG_BOX = `w-full max-w-[900px] h-[58px]! rounded-full! md:h-[80px]!
+  [&_input]:text-[18px] [&_input]:pr-[62px] md:[&_input]:text-[24px] md:[&_input]:pr-[88px] md:[&_input]:pl-[64px]
+  md:[&>button:first-child]:left-[24px] [&_button_svg]:w-[18px] [&_button_svg]:h-[18px] md:[&_button_svg]:w-[24px] md:[&_button_svg]:h-[24px]
+  [&>button:last-child]:w-[46px] [&>button:last-child]:h-[46px] [&>button:last-child]:rounded-full
+  md:[&>button:last-child]:w-[66px] md:[&>button:last-child]:h-[66px]`;
+
+export function BigSearchBox(props: { defaultValue?: string; nearby?: Nearby }) {
+  return <SearchBar {...props} className={BIG_BOX} placeholder={PLACEHOLDER.long} shortPlaceholder={PLACEHOLDER.short} />;
+}
+
+/**
+ * The page's h1 and the search box, and as little else as possible (Tessa: simple, just start
+ * typing). `children` sit close under the box: a typed search's count and location filter.
+ */
+export function SearchHero({ title, intro, query, nearby, children }: { title: string; intro?: string; query?: string; nearby?: Nearby; children?: ReactNode }) {
+  return (
+    <section className="bg-cream-warm px-5 md:px-10 lg:page-x pt-12 md:pt-16 pb-9 md:pb-12">
+      <div className="flex flex-col items-center gap-5 md:gap-6 text-center">
+        {/* A little past the phone margin, so "What Are You Looking For?" stays on one line. */}
+        <div className="-mx-3 md:mx-0 self-stretch flex justify-center">
+          <h1 className={PAGE_TITLE_CLASS}>{title}</h1>
+        </div>
+        {intro && <p className="max-w-[920px] font-body text-[20px] md:text-[24px] leading-[1.5] text-balance text-brown">{intro}</p>}
+        <BigSearchBox defaultValue={query} nearby={nearby} />
+        {children}
+      </div>
+    </section>
+  );
+}
+
+/** Above a list of results: how many there are beside the location filter, then any notes. */
+export function ResultsIntro({ count, controls, children }: { count?: string; controls: ReactNode; children?: ReactNode }) {
+  return (
+    <div className="flex flex-col items-center gap-4 text-center font-body text-[17px] md:text-[19px] leading-[1.6] text-brown">
+      <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-3">
+        {count && <p className="text-[19px] md:text-[21px] font-semibold">{count}</p>}
+        {controls}
+      </div>
+      {children}
+    </div>
+  );
+}
+
+/** The last band, for shoppers: member discounts, and the membership page to join on. */
+export function MemberInvite() {
+  return (
+    <Section tone="bg-terracotta-ink">
+      <SectionHeading light title={INVITE.heading}>
+        {INVITE.body}
+      </SectionHeading>
+      <p className="text-center">
+        <Link
+          href="/membership/locals"
+          className="inline-flex items-center justify-center rounded-full px-8 py-4 font-body font-bold text-[18px] bg-cream-warm text-terracotta-ink hover:bg-white transition-colors"
+        >
+          {INVITE.button}
+        </Link>
+      </p>
+    </Section>
+  );
+}

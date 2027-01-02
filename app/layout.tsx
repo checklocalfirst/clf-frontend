@@ -1,31 +1,21 @@
 import type { Metadata } from "next";
-import { IBM_Plex_Mono, Fragment_Mono, JetBrains_Mono } from "next/font/google";
+import { IBM_Plex_Mono } from "next/font/google";
 import { AuthProvider } from "@/lib/auth";
 import { ToastProvider } from "@/components/dashboard/ToastProvider";
 import ScrollToTop from "@/components/ScrollToTop";
 import SpeedInsights from "@/components/SpeedInsights";
 import VisitCounter from "@/components/VisitCounter";
+import { ibmPlexSans } from "@/lib/plexSans";
 import { getSiteUrl } from "@/lib/site";
 import TestSiteBar from "@/components/testsite/TestSiteBar";
 import "./globals.css";
 
+// The typewriter accent (`font-mono`). Few pages use it, so none wait for it.
 const ibmPlexMono = IBM_Plex_Mono({
-  weight: ["400", "700"],
+  weight: ["400"],
   subsets: ["latin"],
   variable: "--font-ibm-plex-mono",
-});
-
-const fragmentMono = Fragment_Mono({
-  weight: ["400"],
-  style: ["normal", "italic"],
-  subsets: ["latin"],
-  variable: "--font-fragment-mono",
-});
-
-const jetbrainsMono = JetBrains_Mono({
-  weight: ["400"],
-  subsets: ["latin"],
-  variable: "--font-jetbrains-mono",
+  preload: false,
 });
 
 const defaultTitle = "Check Local First — Reno's Local Business Directory";
@@ -62,9 +52,9 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${ibmPlexMono.variable} ${fragmentMono.variable} ${jetbrainsMono.variable} h-full antialiased`}
+      className={`${ibmPlexSans.variable} ${ibmPlexMono.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col bg-[#faf8f5]">
+      <body className="min-h-full flex flex-col bg-cream-warm">
         <ScrollToTop />
         <VisitCounter />
         <AuthProvider>

@@ -1,5 +1,4 @@
-/* The admin area's look (Tessa, 2026-12-30): a plain, bigger, sentence-case workspace. The
-   public site and the owners' dashboard keep their typewriter fonts.
+/* The admin area's look (Tessa, 2026-12-30): a plain, bigger, sentence-case workspace.
 
    Admin pages are written with the same classes as the rest of the site; this file is the one
    place that changes what those classes mean inside `.admin-look` (app/admin/layout.tsx), so
@@ -9,11 +8,6 @@
 
 /* `~ *` is the toasts, which ToastProvider puts right after the page. */
 :is(.admin-look, .admin-look ~ *) {
-  --font-display: var(--font-ibm-plex-sans);
-  --font-body: var(--font-ibm-plex-sans);
-  --font-ibm-plex-mono: var(--font-ibm-plex-sans);
-  --font-fragment-mono: var(--font-ibm-plex-sans);
-  font-family: var(--font-ibm-plex-sans), system-ui, sans-serif;
   --bigger: 1.06;
   font-size: calc(17px * var(--bigger));
 }

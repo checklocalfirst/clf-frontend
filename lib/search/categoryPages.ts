@@ -38,6 +38,10 @@ const INTROS: Record<string, string> = {
   "personal-and-creative":
     "Photographers, artists, calligraphers and other local people who make something just for you or your event.",
   "professional-services": "Independent local help with your business, your money and your technology.",
+  pets: "Treats, toys and gifts for pets and their people, from locally owned businesses around Reno.",
+  "books-games-media": "Books, games and puzzles from locally owned shops around Reno.",
+  "auto-and-transportation": "Oil changes, repairs and care for your car, from locally owned businesses around Reno.",
+  "fitness-and-movement": "Yoga, Pilates and other ways to move, at locally owned studios around Reno.",
   "education-and-classes": "Workshops, classes and hands-on things to learn at locally owned businesses around Reno.",
 };
 
@@ -64,7 +68,7 @@ export function inCategory<T extends { categories?: Category[] }>(businesses: T[
 // A location filter stays on from one category to the next.
 export function categoryTiles(categories: Category[], current: string | null, nearby?: Nearby): CategoryTile[] {
   return [
-    { label: "All Businesses", slug: null, href: searchHref({ nearby }), current: current === "" },
+    { label: "All Businesses", slug: null, href: searchHref({ nearby, all: true }), current: current === "" },
     ...categories.map((c) => ({
       label: c.name,
       slug: c.slug,

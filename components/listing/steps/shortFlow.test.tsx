@@ -8,6 +8,7 @@ import AboutQuestions, { describe as describeBusiness, QUESTIONS } from "./About
 import ReviewStep from "./ReviewStep";
 
 const mocks = vi.hoisted(() => ({ updateListing: vi.fn(async () => ({})), submitListing: vi.fn(async () => ({})) }));
+vi.mock("@/lib/scriptFont", () => ({ satisfy: { className: "script" } }));
 vi.mock("@/lib/listing/owner", () => mocks);
 
 afterEach(() => {

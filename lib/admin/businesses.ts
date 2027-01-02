@@ -55,6 +55,8 @@ export interface BusinessFull extends Omit<Business, "location_types">, ListingS
   premium_until?: string | null;
   /** The owner's choice from the reminder email: null = not chosen yet (= Keep Premium). */
   premium_choice?: "premium" | "basic" | null;
+  /** When the owner confirmed they meet the conditions; null: not yet; missing: unknown. */
+  conditions_confirmed_at?: string | null;
 }
 
 // The backend nests the business row under `business` alongside its related
@@ -166,30 +168,6 @@ export function updateBusinessFull(
     method: "PATCH",
     token,
     body: JSON.stringify(patch),
-  });
-}
-
-export function setPilot(token: string, id: number, pilot_business: boolean): Promise<Business> {
-  return apiFetch<Business>(`/admin/businesses/${id}/pilot`, {
-    method: "PATCH",
-    token,
-    body: JSON.stringify({ pilot_business }),
-  });
-}
-
-export function setFeatured(token: string, id: number, is_featured: boolean): Promise<Business> {
-  return apiFetch<Business>(`/admin/businesses/${id}/featured`, {
-    method: "PATCH",
-    token,
-    body: JSON.stringify({ is_featured }),
-  });
-}
-
-export function setCarousel(token: string, id: number, in_carousel: boolean): Promise<Business> {
-  return apiFetch<Business>(`/admin/businesses/${id}/carousel`, {
-    method: "PATCH",
-    token,
-    body: JSON.stringify({ in_carousel }),
   });
 }
 

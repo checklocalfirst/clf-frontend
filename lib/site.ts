@@ -21,12 +21,12 @@ export const DEFAULT_OG_IMAGE = {
   alt: "Check Local First — Reno's Local Business Directory",
 } as const;
 
-/** Check Local First on Instagram (home page "Follow the community", phone footer). */
+/** Check Local First on Instagram (home page "Follow the community", footer). */
 export const INSTAGRAM_URL = "https://www.instagram.com/checklocalfirstreno/";
 
 /**
  * Main photos from live listings, shown as squares under "Follow the community" on the
- * home page: all four across on a computer, the first three on a phone. Copies live in
+ * home page: four across on a computer, two by two on a phone. Copies live in
  * /public so an owner swapping their listing photo doesn't change or break the home page.
  * `position` is the CSS object-position for the square crop.
  */

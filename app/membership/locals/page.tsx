@@ -1,12 +1,14 @@
 import type { Metadata } from "next";
-import Image from "next/image";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
+import ScriptLine from "@/components/ScriptLine";
 import RoleAwareLink from "@/components/RoleAwareLink";
 import {
   JumpToPlans,
+  PageTop,
   PhotoCards,
   PhotoStories,
+  PhotoStrip,
   PlanCard,
   PLANS_ID,
   PRIMARY_BUTTON,
@@ -34,7 +36,7 @@ export const revalidate = 60;
 const PRICE = `$${PREMIUM_PRICE_CENTS / 100}`;
 
 const COPY = {
-  heading: "Think of a Place You Still Miss",
+  heading: "Think of a Business You Still Miss",
   intro: "The one that closed before you got to say goodbye.",
   jump: "See memberships",
   problemHeading: "It Didn't Close Because Nobody Loved It",
@@ -82,34 +84,29 @@ const OFFERS: readonly Offer[] = [
     photo: "/membership/offers/black-hole.jpg",
     short: { from: "Redeem $5 off a new piercing!", to: "$5 off a new piercing" },
   },
-  { slug: "the-nest", photo: "/membership/offers/the-nest.jpg" },
+  { slug: "the-nest", photo: "/membership/offers/the-nest-sign.jpg" },
 ];
 /** Fewer than this looks like nobody is taking part, so the section is left out. */
 const MIN_OFFERS = 3;
 
 const STEPS = [
-  { title: "Search for what you need", body: "A birthday gift, an oil change, a haircut. Type it in and see who does it near you. You might be surprised who's been here all along." },
-  { title: "Pick your place", body: "Read about the owner, check the hours and save your favorites. By the time you walk in, it'll feel like you've already met." },
-  { title: "Show your code", body: "Members tap to see the discount code on a listing, then use it when they buy. One $20 coupon pays for two months of membership." },
+  { title: "Search for What You Need", body: "A birthday gift, an oil change, a haircut. Type it in and see who does it near you. You might be surprised who's been here all along." },
+  { title: "Pick Your Place", body: "Read about the owner, check the hours and save your favorites. By the time you walk in, it'll feel like you've already met." },
+  { title: "Show Your Code", body: "Members tap to see the discount code on a listing, then use it when they buy. One $20 coupon pays for two months of membership." },
 ];
 
+// Each heading finishes the sentence "Some things can't be shipped, like..." (Tessa, Jan 2027).
 const REASONS: readonly PhotoStory[] = [
   {
-    heading: "Someone Who Asks How You Are",
+    heading: "A Hug From Your Hairdresser",
     body: "Your hairdresser heard about the breakup before your mom did. Nobody who drops a package at your door has ever asked how you're holding up.",
-    photo: { src: "/mane-collective.jpg", alt: "A stylist laughing with a client in the chair at Mane Collective + Co", focus: "50% 45%" },
+    photo: { src: "/membership/mane-collective-chair.jpg", alt: "A stylist and a client laughing together at Mane Collective + Co", focus: "50% 30%", tall: true },
     business: { name: "Mane Collective + Co", slug: "mane-collective--co" },
   },
   {
-    heading: "The Long Way Home",
-    body: "You went out for tomatoes. You ran into your old neighbor and got to meet the new baby. It only took five extra minutes, and you smiled the whole way home.",
-    photo: { src: "/people.JPG", alt: "Neighbors walking through a Reno market", focus: "50% 80%" },
-  },
-  {
-    heading: "Things With a Past",
-    body: "Somebody's grandmother read by that lamp. Somebody fell asleep on that couch with a baby on their chest. Take it home, and the next part of the story is yours.",
-    photo: { src: "/membership/the-nest-inside.jpg", alt: "A blue vintage sofa, lamps and paintings inside The Nest" },
-    business: { name: "The Nest", slug: "the-nest" },
+    heading: "An Unexpected Rendezvous",
+    body: "You went out for locally grown heirloom tomatoes. You ran into your old neighbor and got to meet the new baby. It only took five extra minutes, and you smiled the whole way home.",
+    photo: { src: "/people.JPG", alt: "Neighbors walking through a Reno market", focus: "50% 69%" },
   },
   {
     heading: "A Craft That Took Years",
@@ -117,13 +114,34 @@ const REASONS: readonly PhotoStory[] = [
     photo: { src: "/membership/honed-by-jones-sharpening.jpg", alt: "Hands sharpening a knife at Honed By Jones", focus: "50% 45%" },
     business: { name: "Honed By Jones", slug: "honed-by-jones" },
   },
+  {
+    heading: "Things With a Past",
+    body: "Somebody's grandmother read by that lamp. Somebody fell asleep on that couch with a baby on their chest. Take it home, and the next part of the story is yours.",
+    photo: { src: "/membership/the-nest-inside.jpg", alt: "A blue vintage sofa, lamps and paintings inside The Nest" },
+    business: { name: "The Nest", slug: "the-nest" },
+  },
 ];
 
-// No business names on these: the heading above them is about places that have closed.
+// Each photo names and links to its business, like the photos on every other page (Tessa, Jan 2027).
 const HERO_PHOTOS = [
-  { src: "/membership/hands-jar.jpg", alt: "Two hands holding out a jar of rosemary herb salt", focus: "50% 60%" },
-  { src: "/membership/flowers-shopkeeper.jpg", alt: "A shopkeeper arranging a bouquet in a shop full of flowers", focus: "50% 50%" },
-  { src: "/membership/hands-scones.jpg", alt: "Glaze being poured over fresh scones", focus: "50% 50%" },
+  {
+    src: "/membership/hands-jar.jpg",
+    alt: "Two hands holding out a jar of rosemary herb salt",
+    focus: "50% 60%",
+    business: { name: "The Radish Hotel", slug: "the-radish-hotel" },
+  },
+  {
+    src: "/membership/flowers-shopkeeper.jpg",
+    alt: "A shopkeeper arranging a bouquet in a shop full of flowers",
+    focus: "50% 50%",
+    business: { name: "Sierra Water Gardens", slug: "sierra-water" },
+  },
+  {
+    src: "/membership/hands-scones.jpg",
+    alt: "Glaze being poured over fresh scones",
+    focus: "50% 50%",
+    business: { name: "Little Lupine Bakery", slug: "little-lupine-bakery" },
+  },
 ];
 
 const MEMBER_PERKS = [
@@ -163,35 +181,25 @@ export default async function LocalsMembershipPage() {
     <>
       <Header />
       <main>
-        <section className="bg-cream-warm px-5 md:px-10 pt-12 md:pt-16 pb-9 md:pb-12">
-          <div className="mx-auto w-full max-w-[1120px] flex flex-col items-center gap-6 text-center">
-            <h1 className="font-display font-bold text-[34px] md:text-[56px] leading-[1.1] tracking-[-1px] text-balance text-brown">{COPY.heading}</h1>
-            <p className="font-body text-[20px] md:text-[24px] leading-[1.5] text-balance text-brown">{COPY.intro}</p>
-            <JumpToPlans>{COPY.jump}</JumpToPlans>
-          </div>
-        </section>
+        <PageTop title={COPY.heading} intro={COPY.intro}>
+          <JumpToPlans>{COPY.jump}</JumpToPlans>
+        </PageTop>
 
         <Section tone="bg-forest">
           <SectionHeading light title={COPY.problemHeading}>
             {COPY.problem}
-            <strong className="block mt-4 font-bold">{COPY.problemAnswer}</strong>
+            <ScriptLine>{COPY.problemAnswer}</ScriptLine>
           </SectionHeading>
         </Section>
 
         <Section>
-          <div className="mb-14 md:mb-20 grid w-full grid-cols-3 overflow-hidden rounded-[20px]">
-            {HERO_PHOTOS.map(({ src, alt, focus }) => (
-              <div key={src} className="relative aspect-[2/3] md:aspect-[4/5] bg-warm-gray">
-                <Image src={src} alt={alt} fill sizes="(min-width: 1120px) 374px, 33vw" className="object-cover" style={{ objectPosition: focus }} />
-              </div>
-            ))}
-          </div>
+          <PhotoStrip photos={HERO_PHOTOS} />
           <SectionHeading title={COPY.stepsHeading} />
           <Steps steps={STEPS} />
         </Section>
 
         {offers.length >= MIN_OFFERS && (
-          <Section tone="bg-cream-muted">
+          <Section>
             <SectionHeading title={COPY.offersHeading}>{COPY.offers}</SectionHeading>
             <PhotoCards cards={offers} />
           </Section>
@@ -202,7 +210,7 @@ export default async function LocalsMembershipPage() {
           <PhotoStories stories={REASONS} />
         </Section>
 
-        <Section id={PLANS_ID} tone="bg-cream-muted">
+        <Section id={PLANS_ID}>
           <SectionHeading title={COPY.plansHeading}>{COPY.plans}</SectionHeading>
           <div className="grid md:grid-cols-2 gap-6 md:gap-8">
             <PlanCard featured name="Member" price={PRICE} pitch="Save when you shop local." perks={MEMBER_PERKS} footnote="And everything in the free account.">
@@ -221,7 +229,7 @@ export default async function LocalsMembershipPage() {
         <Section tone="bg-terracotta-ink">
           <SectionHeading light title={COPY.investHeading}>
             {COPY.invest}
-            <strong className="block mt-4 font-bold">{COPY.investThanks}</strong>
+            <ScriptLine>{COPY.investThanks}</ScriptLine>
           </SectionHeading>
         </Section>
       </main>

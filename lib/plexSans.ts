@@ -1,6 +1,6 @@
 import { IBM_Plex_Sans } from "next/font/google";
 
-/** The plain sister of the site's IBM Plex Mono, for the admin area and sign-up. */
+/** The font of the whole site (app/layout.tsx), chosen for being easy to read. */
 export const ibmPlexSans = IBM_Plex_Sans({
   weight: ["400", "500", "600", "700"],
   subsets: ["latin"],

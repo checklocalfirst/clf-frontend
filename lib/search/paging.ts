@@ -53,6 +53,8 @@ export interface SearchParamsInput {
   category?: string;
   nearby?: Nearby;
   page?: number;
+  /** The full list, a page at a time, when nothing else narrows it (plain /search is only a start page). */
+  all?: boolean;
 }
 
 /** A category's own page (app/categories/[slug]). */
@@ -64,7 +66,7 @@ export function categoryHref(slug: string): string {
  * A /search URL with only the filters that are set; page 1 is left out. A category with
  * nothing else has its own page, which lists every business in it.
  */
-export function searchHref({ q, category, nearby, page }: SearchParamsInput): string {
+export function searchHref({ q, category, nearby, page, all }: SearchParamsInput): string {
   if (category && !q && !nearby) return categoryHref(category);
   const params = new URLSearchParams();
   if (q) params.set("q", q);
@@ -76,6 +78,7 @@ export function searchHref({ q, category, nearby, page }: SearchParamsInput): st
     params.set("lng", String(nearby.lng));
   }
   if (nearby && nearby.miles !== DEFAULT_MILES) params.set("within", String(nearby.miles));
+  if (all && !q && !category && !nearby) params.set("all", "1");
   if (page && page > 1) params.set("page", String(page));
   const qs = params.toString();
   return qs ? `/search?${qs}` : "/search";

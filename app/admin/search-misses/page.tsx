@@ -5,15 +5,10 @@ import { useApiResource } from "@/lib/useApiResource";
 import { getRecentSearchMisses, type SearchMiss } from "@/lib/admin/searchMisses";
 import DataTable, { type Column } from "@/components/dashboard/DataTable";
 import Pager from "@/components/dashboard/Pager";
+import PeriodButtons from "@/components/admin/search/PeriodButtons";
 import SearchGapsView from "@/components/admin/search/SearchGapsView";
 import SearchWordsHeader from "@/components/admin/SearchWordsHeader";
 import SearchMissLabel from "@/components/admin/SearchMissLabel";
-
-const PERIODS = [
-  { days: 30, label: "30 days" },
-  { days: 90, label: "90 days" },
-  { days: 365, label: "Year" },
-] as const;
 
 function formatDate(iso: string): string {
   return new Date(iso).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
@@ -47,23 +42,7 @@ export default function AdminSearchMissesPage() {
           What shoppers looked for and didn&apos;t find, and who to reach out to about it. The most wanted is first.
           Visits can include search engines reading the site, so go by the order more than the exact number.
         </p>
-        <div className="flex gap-2" role="group" aria-label="Time range">
-          {PERIODS.map((period) => (
-            <button
-              key={period.days}
-              type="button"
-              onClick={() => setDays(period.days)}
-              aria-pressed={days === period.days}
-              className={`px-4 py-2 rounded-full border font-display font-bold text-[12px] transition-colors cursor-pointer ${
-                days === period.days
-                  ? "bg-[#2c4a34] border-[#2c4a34] text-white"
-                  : "bg-white border-[#dbe0d9] text-[#423926] hover:border-[#b7a78c]"
-              }`}
-            >
-              {period.label}
-            </button>
-          ))}
-        </div>
+        <PeriodButtons days={days} onChange={setDays} />
       </div>
 
       <SearchGapsView days={days} />

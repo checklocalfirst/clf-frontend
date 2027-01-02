@@ -14,6 +14,8 @@ interface DiscountRedeemButtonProps {
   discountId: number;
   className?: string;
   textClassName?: string;
+  /** What signed-out visitors see; shorter on phones, so it fits beside the offer. */
+  signUpLabel?: string;
 }
 
 export default function DiscountRedeemButton(props: DiscountRedeemButtonProps) {
@@ -22,7 +24,7 @@ export default function DiscountRedeemButton(props: DiscountRedeemButtonProps) {
   if (preview) {
     return (
       <button type="button" disabled title="Members reveal the code here" className={props.className}>
-        <span className={props.textClassName}>REVEAL CODE</span>
+        <span className={props.textClassName}>Reveal Code</span>
       </button>
     );
   }
@@ -34,6 +36,7 @@ function LiveDiscountRedeemButton({
   discountId,
   className = "",
   textClassName = "",
+  signUpLabel = "Sign Up to Use Discount",
 }: DiscountRedeemButtonProps) {
   const token = useToken();
   const router = useRouter();
@@ -78,14 +81,14 @@ function LiveDiscountRedeemButton({
     <button type="button" onClick={handleClick} disabled={loading} className={className}>
       <span className={textClassName}>
         {code
-          ? `CODE: ${code}`
+          ? `Code: ${code}`
           : loading
             ? "..."
             : !token
-              ? "SIGN UP TO USE DISCOUNT"
+              ? signUpLabel
               : canRetry
-                ? "TRY AGAIN"
-                : "REVEAL CODE"}
+                ? "Try Again"
+                : "Reveal Code"}
       </span>
     </button>
   );

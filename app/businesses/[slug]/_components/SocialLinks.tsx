@@ -25,7 +25,7 @@ const NETWORKS: { key: keyof typeof ICONS; label: string; event: AnalyticsEventT
 ];
 
 export const roundIconCls =
-  "bg-[#2c4a34] w-[36px] h-[36px] rounded-full flex items-center justify-center hover:bg-[#253022] transition-colors";
+  "bg-[#2c4a34] w-[44px] h-[44px] rounded-full flex items-center justify-center hover:bg-[#253022] transition-colors";
 
 /** The round Instagram / Facebook / Yelp buttons, for whichever links the business has. */
 export default function SocialLinks({
@@ -51,7 +51,7 @@ export default function SocialLinks({
             aria-label={label}
             className={roundIconCls}
           >
-            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 16 16" fill="none" aria-hidden="true">
               {ICONS[key]}
             </svg>
           </TrackedLink>

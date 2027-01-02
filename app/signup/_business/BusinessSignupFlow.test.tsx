@@ -7,6 +7,7 @@ import { savePlanIntent } from "@/lib/billing/planIntent";
 import BusinessSignupFlow from "./BusinessSignupFlow";
 
 const router = { push: vi.fn(), replace: vi.fn() };
+vi.mock("@/lib/scriptFont", () => ({ satisfy: { className: "script" } }));
 vi.mock("next/navigation", () => ({ useRouter: () => router }));
 
 let currentUser: Session | null = null;
@@ -77,7 +78,10 @@ async function fillAccountAndBusiness() {
   type("Close", "18:00");
   press("Tuesday");
   press("Saturday");
+  fireEvent.click(confirmation());
 }
+
+const confirmation = () => screen.getByRole("checkbox", { name: /my business meets all four conditions/ }) as HTMLInputElement;
 
 describe("business signup", () => {
   it("starts at the start when signed out", async () => {
@@ -130,6 +134,22 @@ describe("business signup", () => {
     // Changing the email clears the message.
     type("Email", "jordan@example.org");
     expect(screen.queryByText("There's already an account with this email.")).toBeNull();
+  });
+
+  it("needs the conditions confirmed, and tells the API which version", async () => {
+    render(<BusinessSignupFlow redirectStatus={null} />);
+    await fillAccountAndBusiness();
+    fireEvent.click(confirmation());
+    press("Continue");
+    expect((await screen.findAllByText(/check this box to keep going/)).length).toBeGreaterThan(0);
+    expect(signupBusiness).not.toHaveBeenCalled();
+    expect(screen.getByRole("link", { name: /Who Belongs on Check Local First/ }).getAttribute("href")).toBe("/who-belongs");
+
+    fireEvent.click(confirmation());
+    signupBusiness.mockRejectedValueOnce(new ApiError(500, "Try again."));
+    press("Continue");
+    await waitFor(() => expect(signupBusiness).toHaveBeenCalledTimes(1));
+    expect(signupBusiness.mock.calls[0][0]).toMatchObject({ conditions_version: "2026-12-31" });
   });
 
   it("on BUSINESS_EMAIL_TAKEN goes back to the account step with the message on the email field", async () => {
@@ -245,6 +265,7 @@ describe("business signup", () => {
       city: "Reno",
       state: "NV",
       zip: "89501",
+      conditions_version: "2026-12-31",
     });
     expect(updateMyBusinessHours).toHaveBeenCalledWith("access", "example-goods", expect.objectContaining({
       monday: { closed: true },

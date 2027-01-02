@@ -2,7 +2,7 @@ import Link from "next/link";
 import { clfFirst, stockistHref, type LinkedListing, type Stockist } from "@/lib/listing/stockists";
 import { WHERE_TO_FIND_US_ID } from "./FindUsAt";
 
-const lineCls = "font-body text-[14px] md:text-[24px] text-[rgba(66,57,38,0.8)] leading-[1.6]";
+const lineCls = "font-body text-[19px] md:text-[20px] 2xl:text-[22px] text-brown leading-[1.6]";
 const linkCls = "underline underline-offset-[3px] text-terracotta-ink hover:text-terracotta-hover transition-colors";
 
 /** One place: a link to its CLF listing, else its plain name, with its note in brackets. */
@@ -31,7 +31,7 @@ export function WhereToFindUs({ stockists, hasStorefront }: { businessName?: str
   const label = hasStorefront ? "Also find us at" : "Where to find us";
   const places = clfFirst(stockists);
   return (
-    <section id={WHERE_TO_FIND_US_ID} aria-label={label} className="bg-[#faf6e9] px-[16px] md:px-[64px] pb-[24px] md:pb-[40px] scroll-mt-[24px]">
+    <section id={WHERE_TO_FIND_US_ID} aria-label={label} className="bg-[#faf6e9] px-[16px] md:page-x pb-[24px] md:pb-[40px] scroll-mt-[24px]">
       <p className={lineCls}>
         <span className="font-display font-bold text-[#423926]">{label}: </span>
         {places.map((stockist, i) => (
@@ -53,7 +53,7 @@ export function WhereToFindUs({ stockists, hasStorefront }: { businessName?: str
 export function CarriedBrands({ brands }: { brands: readonly LinkedListing[] }) {
   if (brands.length === 0) return null;
   return (
-    <section aria-label="Local brands you'll find here" className="bg-[#faf6e9] px-[16px] md:px-[64px] pb-[24px] md:pb-[40px]">
+    <section aria-label="Local brands you'll find here" className="bg-[#faf6e9] px-[16px] md:page-x pb-[24px] md:pb-[40px]">
       <p className={lineCls}>
         <span className="font-display font-bold text-[#423926]">Local brands you&apos;ll find here: </span>
         {brands.map((brand, i) => (

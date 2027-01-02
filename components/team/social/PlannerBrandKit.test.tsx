@@ -6,6 +6,7 @@ import PlannerBrandKit from "./PlannerBrandKit";
 
 const mocks = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }));
 vi.mock("@/components/dashboard/ToastProvider", () => ({ useToast: () => mocks }));
+vi.mock("@/lib/scriptFont", () => ({ satisfy: { className: "script" } }));
 
 afterEach(cleanup);
 

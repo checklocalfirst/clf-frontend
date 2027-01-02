@@ -16,6 +16,7 @@ import type { BusinessSignupInput, CheckoutIntent } from "@/lib/billing/business
 import { isPlan, type BillingStatus, type Plan } from "@/lib/billing/plans";
 import type { AccountType } from "@/lib/session";
 import { accountHomeFor } from "@/lib/accountAreas";
+import { CONDITIONS_VERSION, CONFIRMATION_MISSING } from "@/lib/conditions";
 import { cleanLocation, needsStreet, type LocationValues } from "@/lib/listing/location";
 import { PLAN_POSITION, SIGNUP_TOTAL } from "@/lib/listing/steps";
 import { asksForMarkets, EMPTY_MARKETS, marketProblems, type MarketsValue } from "@/lib/listing/markets";
@@ -230,6 +231,8 @@ export type JoinValues = Flat<LocationValues> & {
   business_name: string;
   markets: MarketsValue;
   hours: QuickHoursValue;
+  /** "My business meets all four conditions" (components/listing/ConditionsCheckbox). */
+  meets_conditions: boolean;
 };
 
 export const EMPTY_JOIN_VALUES: JoinValues = {
@@ -248,6 +251,7 @@ export const EMPTY_JOIN_VALUES: JoinValues = {
   address_label: "",
   markets: EMPTY_MARKETS,
   hours: EMPTY_QUICK_HOURS,
+  meets_conditions: false,
 };
 
 export { MIN_PASSWORD } from "@/lib/password";
@@ -296,6 +300,7 @@ export function signupPayload(
   if (asksForMarkets(values.location_types)) Object.assign(fields, marketProblems(values.markets));
   const hoursProblem = asksForHours(values.location_types) ? quickHoursProblem(values.hours) : null;
   if (hoursProblem) fields.hours = hoursProblem;
+  if (values.meets_conditions !== true) fields.meets_conditions = CONFIRMATION_MISSING;
   if (Object.keys(fields).length > 0) return { ok: false, fields };
 
   const email = normalizeEmail(values.email);
@@ -316,6 +321,7 @@ export function signupPayload(
       city: payload.city ?? undefined,
       state: payload.state ?? undefined,
       zip: payload.zip ?? undefined,
+      conditions_version: CONDITIONS_VERSION,
     },
   };
 }

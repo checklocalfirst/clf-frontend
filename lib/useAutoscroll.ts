@@ -14,9 +14,10 @@ const RESUME_DELAY_MS = 2500;
  * always for visitors whose device asks for less motion.
  *
  * Spread `rowProps` on the scroller and `areaProps` on the element holding the scroller and
- * its arrows. Call `pauseThenResume` when an arrow scrolls the row.
+ * its arrows. Call `pauseThenResume` when an arrow scrolls the row. `intervalMs` is the time
+ * between one-pixel steps: higher is slower.
  */
-export function useAutoscroll(row: RefObject<HTMLElement | null>, enabled = true) {
+export function useAutoscroll(row: RefObject<HTMLElement | null>, enabled = true, intervalMs = INTERVAL_MS) {
   const [hovering, setHovering] = useState(false);
   const [focused, setFocused] = useState(false);
   const [interacting, setInteracting] = useState(false);
@@ -33,9 +34,9 @@ export function useAutoscroll(row: RefObject<HTMLElement | null>, enabled = true
       const maxScroll = el.scrollWidth - el.clientWidth;
       if (maxScroll <= 0) return;
       el.scrollLeft = el.scrollLeft >= maxScroll - 1 ? 0 : el.scrollLeft + PX_PER_TICK;
-    }, INTERVAL_MS);
+    }, intervalMs);
     return () => clearInterval(interval);
-  }, [row, running]);
+  }, [row, running, intervalMs]);
 
   useEffect(
     () => () => {

@@ -1,7 +1,9 @@
 import { apiFetch, type Paginated } from "./api";
 import { PUBLIC_READ, publicBusinessRead } from "./publicCache";
+import { searchBehind } from "./search/searchTrail";
 import type { LocationType } from "./listing/types";
 import type { AnalyticsEventType } from "./business-dashboard";
+import { isShopper, type ViewSource } from "./visitSource";
 
 export type BusinessStatus = "pending" | "approved" | "suspended" | "rejected";
 export type BusinessTier = "basic" | "premium";
@@ -249,11 +251,14 @@ export function getFeaturedBusiness(): Promise<Business | null> {
 // break the page or delay whatever action (dialer, navigation) triggered it.
 export async function trackBusinessEvent(
   slug: string,
-  event_type: AnalyticsEventType
+  event_type: AnalyticsEventType,
+  source?: ViewSource
 ): Promise<void> {
+  if (!isShopper(slug)) return;
   await apiFetch<void>(`/businesses/${encodeURIComponent(slug)}/track`, {
     method: "POST",
-    body: JSON.stringify({ event_type }),
+    // The search that showed them this listing, if one did; left out of the JSON otherwise.
+    body: JSON.stringify({ event_type, source, search_id: searchBehind(slug) }),
   }).catch(() => {});
 }
 

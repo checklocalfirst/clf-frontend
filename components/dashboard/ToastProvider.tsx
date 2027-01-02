@@ -49,7 +49,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
           {successes.map((toast) => (
             <div
               key={toast.id}
-              className="rounded-[8px] px-4 py-3 shadow-lg border font-body text-[13px] bg-[#f0f5ee] border-[#9ca889] text-[#2c4a34]"
+              className="rounded-[8px] px-4 py-3 shadow-lg border font-body text-[16px] bg-[#f0f5ee] border-[#9ca889] text-[#2c4a34]"
             >
               {toast.message}
             </div>
@@ -59,7 +59,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
           {errors.map((toast) => (
             <div
               key={toast.id}
-              className="rounded-[8px] px-4 py-3 shadow-lg border font-body text-[13px] bg-red-50 border-red-200 text-red-700"
+              className="rounded-[8px] px-4 py-3 shadow-lg border font-body text-[16px] bg-red-50 border-red-200 text-red-700"
             >
               {toast.message}
             </div>
