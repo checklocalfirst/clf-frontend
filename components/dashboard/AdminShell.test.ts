@@ -15,5 +15,6 @@ describe("currentLink", () => {
     expect(currentLink("/admin/activity")).toBe("/admin/businesses");
     expect(currentLink("/admin/discounts/3/redemptions")).toBe("/admin/businesses");
     expect(currentLink("/admin/search-synonyms")).toBe("/admin/search-misses");
+    expect(currentLink("/admin/search-results")).toBe("/admin/search-misses");
   });
 });

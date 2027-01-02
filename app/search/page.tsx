@@ -8,6 +8,7 @@ import CategoryNav from "@/components/search/CategoryNav";
 import NearbyControls from "@/components/search/NearbyControls";
 import { MemberInvite, ResultsIntro, SearchHero } from "@/components/search/SearchSections";
 import PageLinks from "@/components/search/PageLinks";
+import SearchNoter from "@/components/search/SearchNoter";
 import ResultsBlock, { businessCard, UNCATEGORIZED_LABEL, type ResultCard } from "@/components/search/ResultsBlock";
 import type { Pagination } from "@/lib/api";
 import { parseNearby, type Nearby } from "@/lib/search/nearby";
@@ -68,6 +69,8 @@ interface SearchView {
   cards: ResultCard[];
   // match_quality "partial" results, shown under a "Related results" divider
   relatedCards: ResultCard[];
+  /** The businesses on this page of a typed search, in order, for counting what it led to. */
+  shown: { id: number; slug: string }[];
   // Only when a search with input came back empty
   fallback?: { didYouMean: string | null; cards: ResultCard[] };
   // Set when a text search was auto-corrected (e.g. "blankit" → "blanket")
@@ -136,6 +139,7 @@ async function getSearchView(
       pagination,
       cards,
       relatedCards,
+      shown: results.map(({ business }) => ({ id: business.id, slug: business.slug })),
       fallback: fallback && { didYouMean: fallback.did_you_mean, cards: fallbackCards },
       correctedQuery: corrected_query?.trim() || undefined,
     };
@@ -144,7 +148,7 @@ async function getSearchView(
   // GET /businesses returns every listing at once: show it a page at a time, like search.
   const { data: businesses, pagination } = paginate(await getEnrichedBusinesses(), page);
   const cards = businesses.map(businessCard);
-  return { pagination, cards, relatedCards: [] };
+  return { pagination, cards, relatedCards: [], shown: [] };
 }
 
 /** The page's h1: what is being shown, or that a search found nothing. */
@@ -189,7 +193,7 @@ export default async function SearchPage({
   // links to /search?page=2).
   if (!query && !category && !nearby && page === 1 && one(params.all) !== "1") return renderStart();
 
-  const [{ pagination, cards, relatedCards, fallback, correctedQuery }, categories] = await Promise.all([
+  const [{ pagination, cards, relatedCards, shown, fallback, correctedQuery }, categories] = await Promise.all([
     getSearchView(query, category, nearby, page),
     getCategories(),
   ]);
@@ -253,6 +257,7 @@ export default async function SearchPage({
         >
           {query && resultsIntro}
         </SearchHero>
+        {query && <SearchNoter query={query} category={category} hadLocation={!!nearby} total={total} shown={shown} />}
 
         {/* After a typed search the results come first, right under the box on the same background,
             and the categories follow them. */}
