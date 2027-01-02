@@ -6,7 +6,7 @@
 import type { Tone } from "@/components/admin/look/styles";
 import { apiFetch } from "../api";
 import type { Todo } from "./messageBoard";
-import { addDays, addMonths, BUSINESS_KINDS, defaultTitle, type SocialPost } from "./socialPlanner";
+import { addDays, addMonths, BUSINESS_KINDS, defaultTitle, sundayOf, type SocialPost } from "./socialPlanner";
 
 export type GoalKind = "accounts" | "listings" | "other";
 
@@ -64,9 +64,6 @@ export const addToGoal = (token: string, campaign: Campaign, index: number) =>
 export const GOAL_LABELS: Record<Exclude<GoalKind, "other">, string> = { accounts: "new local accounts", listings: "new live listings" };
 
 /* ── Weeks, Sunday to Saturday ────────────────────────────────────────── */
-
-/** The Sunday on or before `day`. */
-export const sundayOf = (day: string): string => addDays(day, -new Date(`${day}T00:00:00Z`).getUTCDay());
 
 /** The Sundays of every week that touches first..last. */
 export function weeksFrom(first: string, last: string): string[] {

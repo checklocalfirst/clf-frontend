@@ -21,7 +21,7 @@ export default function Greeting({ children }: { children?: ReactNode }) {
       title={`${greeting()}${me?.first_name ? `, ${me.first_name}` : ""}`}
       script="Look who's here because of you."
       photos={["/membership/little-lupine-owners.jpg"]}
-      photoPosition="50% 42%"
+      focus="50% 42%"
     >
       {children}
     </Banner>

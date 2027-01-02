@@ -138,7 +138,7 @@ export default function AdminDiscountsPage() {
         <Link href="/admin/businesses" className="font-body text-[13px] text-[#b7a78c] hover:text-[#423926] transition-colors w-fit">
           ← Back to Businesses
         </Link>
-        <Banner compact title="All Discounts" script="A little thank you for shopping local." photos={["/membership/hands-scones.jpg"]} photoPosition="50% 50%" />
+        <Banner compact title="All Discounts" script="A little thank you for shopping local." photos={["/membership/hands-scones.jpg"]} focus="50% 50%" />
       </div>
 
       {editingId !== null && (

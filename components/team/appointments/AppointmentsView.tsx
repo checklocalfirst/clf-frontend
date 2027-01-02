@@ -21,7 +21,7 @@ export default function AppointmentsView() {
   const [tab, setTab] = useState<Tab>("week");
   return (
     <div className="flex flex-col gap-6">
-      <Banner compact title="Appointments" script="The best part is meeting them." photos={["/membership/mane-collective-chair.jpg"]} photoPosition="50% 25%">
+      <Banner compact title="Appointments" script="The best part is meeting them." photos={["/membership/mane-collective-chair.jpg"]} focus="50% 25%">
         <p className="font-body text-[15px]">
           Everyone&apos;s visits with owners, in one place. Owners book at{" "}
           <Link href="/visit" className="underline hover:no-underline">

@@ -9,8 +9,8 @@ export function Label({ tone, children }: { tone: Tone; children: ReactNode }) {
 }
 
 /** A photo filling its box. Decorative: words beside or over it say what it is. */
-export function Cover({ url, sizes, className = "", position }: { url: string; sizes: string; className?: string; position?: string }) {
-  return <Image src={url} alt="" fill sizes={sizes} unoptimized={skipsImageOptimiser(url)} className={`object-cover ${className}`} style={position ? { objectPosition: position } : undefined} />;
+export function Cover({ url, sizes, focus, className = "" }: { url: string; sizes: string; focus?: string; className?: string }) {
+  return <Image src={url} alt="" fill sizes={sizes} unoptimized={skipsImageOptimiser(url)} style={focus ? { objectPosition: focus } : undefined} className={`object-cover ${className}`} />;
 }
 
 /** A tall photo with words across the bottom and a label on top. Without a photo it's a plain card in the label's color. */
@@ -62,5 +62,29 @@ export function BannerNumbers({ numbers }: { numbers: readonly { value: number; 
         </div>
       ))}
     </dl>
+  );
+}
+
+/** On the green banner: a goal, and how far along it is. `text` replaces "50 new listings", and `note` "3 so far". */
+export function Meter({ target, label, text, count, note, children }: { target: number; label?: string; text?: string; count: number; note?: string; children?: ReactNode }) {
+  return (
+    <>
+      <p className="font-body text-[15px] leading-tight">
+        {text ? (
+          <strong className="text-[calc(22px*var(--bigger))] leading-tight">{text}</strong>
+        ) : (
+          <>
+            <strong className="text-[calc(28px*var(--bigger))] leading-none">{target.toLocaleString("en-US")}</strong> {label}
+          </>
+        )}
+      </p>
+      <span aria-hidden="true" className="h-[6px] overflow-hidden rounded-full bg-white/20">
+        <span className="block h-full rounded-full bg-[#f3d9a4]" style={{ width: `${Math.min(100, (count / target) * 100)}%` }} />
+      </span>
+      <p className="flex flex-wrap items-center gap-x-3 font-body text-[13px] text-[#cfdcc6]">
+        {note ?? (count >= target ? `${count} so far. We did it!` : `${count} so far`)}
+        {children}
+      </p>
+    </>
   );
 }

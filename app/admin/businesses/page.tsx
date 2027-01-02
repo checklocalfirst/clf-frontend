@@ -153,7 +153,7 @@ function AdminBusinessesList() {
 
   return (
     <div className="flex flex-col gap-6">
-      <Banner compact title="Businesses" script="Every one of them has a story." photos={["/home/market-street.jpg"]} photoPosition="50% 62%">
+      <Banner compact title="Businesses" script="Every one of them has a story." photos={["/home/market-street.jpg"]} focus="50% 62%">
         <label className="flex max-w-[640px] flex-col gap-2">
           <span className="font-body font-semibold text-[15px]">Find a business</span>
           <input

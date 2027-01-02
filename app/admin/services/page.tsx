@@ -109,7 +109,7 @@ export default function AdminServicesPage() {
         <Link href="/admin/businesses" className="font-body text-[13px] text-[#b7a78c] hover:text-[#423926] transition-colors w-fit">
           ← Back to Businesses
         </Link>
-        <Banner compact title="All Keywords" script="The words that help shoppers find them." photos={["/membership/honed-by-jones-sharpening.jpg"]} photoPosition="50% 50%" />
+        <Banner compact title="All Keywords" script="The words that help shoppers find them." photos={["/membership/honed-by-jones-sharpening.jpg"]} focus="50% 50%" />
       </div>
 
       {editingId !== null && (

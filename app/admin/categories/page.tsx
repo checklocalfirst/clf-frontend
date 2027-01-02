@@ -73,7 +73,7 @@ export default function AdminCategoriesPage() {
       <Link href="/admin/businesses" className="font-body text-[13px] text-[#b7a78c] hover:text-[#423926] transition-colors w-fit">
         ← Back to Businesses
       </Link>
-      <Banner compact title="Categories" script="Everyone has a place here." photos={["/membership/mane-collective-brows.jpg"]} photoPosition="50% 50%">
+      <Banner compact title="Categories" script="Everyone has a place here." photos={["/membership/mane-collective-brows.jpg"]} focus="50% 50%">
         {editingId === null && (
           <button
             type="button"

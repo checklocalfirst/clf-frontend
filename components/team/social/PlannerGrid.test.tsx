@@ -5,6 +5,7 @@ import { ApiError } from "@/lib/api";
 import type { SocialPost } from "@/lib/team/socialPlanner";
 import PlannerGrid from "./PlannerGrid";
 
+vi.mock("@/lib/scriptFont", () => ({ satisfy: { className: "script" } }));
 const mocks = vi.hoisted(() => ({ posts: [] as unknown[], accountType: "team", refetch: vi.fn(), moveOnGrid: vi.fn(), success: vi.fn() }));
 vi.mock("@/lib/auth", () => ({ useAuth: () => ({ user: { accountType: mocks.accountType } }), useToken: () => "token" }));
 vi.mock("@/lib/useApiResource", () => ({ useApiResource: () => ({ data: mocks.posts, loading: false, error: null, refetch: mocks.refetch }) }));

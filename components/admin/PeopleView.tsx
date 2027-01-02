@@ -45,7 +45,7 @@ export default function PeopleView() {
 
   return (
     <div className="flex flex-col gap-6">
-      <Banner compact title="People" script="The neighbors behind all of this." photos={["/home/neighbors.jpg"]} photoPosition="50% 40%" />
+      <Banner compact title="People" script="The neighbors behind all of this." photos={["/home/neighbors.jpg"]} focus="50% 40%" />
       <div role="group" aria-label="Show" className="flex flex-wrap gap-2">
         {PEOPLE_GROUPS.map((item) => (
           <button

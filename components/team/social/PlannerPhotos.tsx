@@ -1,20 +1,21 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
+import Banner from "@/components/admin/look/Banner";
+import { Cover } from "@/components/admin/look/cards";
+import { bannerText, lookText, lookTitle, whiteCard } from "@/components/admin/look/styles";
 import { useConfirm } from "@/components/dashboard/ConfirmDialog";
 import { useToast } from "@/components/dashboard/ToastProvider";
 import PhotoDropzone from "@/components/photos/PhotoDropzone";
 import { ApiError } from "@/lib/api";
 import { useToken } from "@/lib/auth";
 import { ImageCheckError } from "@/lib/compressImage";
-import { skipsImageOptimiser } from "@/lib/photos/storageUrls";
 import { todayInReno, type SocialBusiness } from "@/lib/team/socialPlanner";
 import { addTeamPhoto, deleteTeamPhoto, listTeamPhotos, saveLink, type TeamPhoto } from "@/lib/team/teamPhotos";
 import { useApiResource } from "@/lib/useApiResource";
 import PremiumMark from "@/components/admin/PremiumMark";
-import { linkClass, LoadError, PLANNER_PATH, PlannerHeader, plannerHref, secondaryButton, sectionTitle } from "./shared";
+import { linkClass, LoadError, PLANNER_PATH, PlannerHeader, plannerHref, secondaryButton } from "./shared";
 
 /** The album for photos that aren't of one business. */
 const GENERAL = "reno";
@@ -39,7 +40,7 @@ export default function PlannerPhotos({ month, album, businesses, businessesErro
           }}
         />
       ) : (
-        <p className="font-body text-[14px] text-[#596155]">Loading…</p>
+        <p className={lookText}>Loading…</p>
       );
   } else if (open) {
     const mine = ours.filter(({ business_id }) => business_id === (business?.id ?? null));
@@ -67,18 +68,18 @@ export default function PlannerPhotos({ month, album, businesses, businessesErro
       <>
         <label className="flex max-w-[360px] flex-col gap-1 font-body font-semibold text-[13px] text-[#423926]">
           Find a business
-          <input type="search" value={search} onChange={(event) => setSearch(event.target.value)} className="h-[44px] rounded-[8px] border border-[#9ca889] bg-white px-3 font-normal text-[14px]" />
+          <input type="search" value={search} onChange={(event) => setSearch(event.target.value)} className="h-[52px] rounded-full border border-[#9ca889] bg-white px-5 font-normal text-[14px]" />
         </label>
-        {albums.length === 0 && <p className="font-body text-[14px] text-[#596155]">No live business has that name.</p>}
-        <ul className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
+        {albums.length === 0 && <p className={lookText}>No live business has that name.</p>}
+        <ul className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-6">
           {albums.map(({ id, name, photos }) => (
-            <li key={id} className="relative flex flex-col overflow-hidden rounded-[12px] border border-[#dbe0d9] bg-white transition-colors hover:border-[#2c4a34]">
-              <Picture src={photos[0]?.thumb} sizes="(min-width: 1024px) 260px, 50vw" className="aspect-[4/3]" />
-              <Link href={albumHref(id)} className="px-3 pt-3 font-display font-bold text-[15px] text-[#423926] after:absolute after:inset-0">
+            <li key={id} className={`${whiteCard} relative flex flex-col overflow-hidden transition-colors hover:border-[#2c4a34]`}>
+              <Picture src={photos[0]?.thumb} sizes="(min-width: 1536px) 17vw, (min-width: 1024px) 25vw, 50vw" className="aspect-square" />
+              <Link href={albumHref(id)} className="px-4 pt-3 font-body font-semibold text-[16px] leading-tight text-[#253022] after:absolute after:inset-0">
                 {name}
                 {typeof id === "number" && <PremiumMark id={id} />}
               </Link>
-              <span className="px-3 pb-3 font-body text-[13px] text-[#596155]">
+              <span className="px-4 pb-4 font-body text-[13px] text-[#596155]">
                 {photos.length} {photos.length === 1 ? "photo" : "photos"}
               </span>
             </li>
@@ -89,11 +90,16 @@ export default function PlannerPhotos({ month, album, businesses, businessesErro
   }
 
   return (
-    <div className="flex flex-col gap-6 max-w-[1100px]">
-      <PlannerHeader month={month} view="photos" newPostHref={`${PLANNER_PATH}?new=${todayInReno()}&month=${month}`}>
-        All our photos in one place: the ones on each listing, and the ones we take. Open an album to add photos, save them to
-        your phone or computer, or start a post.
-      </PlannerHeader>
+    <div className="flex flex-col gap-6">
+      <PlannerHeader month={month} view="photos" newPostHref={`${PLANNER_PATH}?new=${todayInReno()}&month=${month}`} />
+      {!open && (
+        <Banner title="All Our Photos, in One Place" script="Real people. Real shops." photos={["/about-neighbors-in-the-park.jpg"]} compact>
+          <p className={bannerText}>
+            The ones on each listing, and the ones we take. Open an album to add photos, save them to your phone or computer, or
+            start a post.
+          </p>
+        </Banner>
+      )}
       {open && (
         <Link href={plannerHref(month, "photos")} className={`${linkClass} w-fit font-body text-[14px]`}>
           ← All albums
@@ -107,7 +113,7 @@ export default function PlannerPhotos({ month, album, businesses, businessesErro
 function Picture({ src, sizes, className }: { src: string | undefined; sizes: string; className: string }) {
   return (
     <span className={`relative block overflow-hidden bg-[#d9d4cc] ${className}`}>
-      {src && <Image src={src} alt="" fill sizes={sizes} unoptimized={skipsImageOptimiser(src)} className="object-cover" />}
+      {src && <Cover url={src} sizes={sizes} />}
     </span>
   );
 }
@@ -167,11 +173,11 @@ function Album({
   }
 
   const grid = (photos: { id: number; url: string; thumb: string }[], label: string, prefix: string, canDelete: boolean) => (
-    <ul aria-label={label} className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-5">
+    <ul aria-label={label} className="grid grid-cols-2 gap-4 sm:grid-cols-4 2xl:grid-cols-6">
       {photos.map(({ id, url, thumb }, i) => (
         <li key={id} className="flex flex-col gap-1 font-body text-[13px]">
           <a href={url} target="_blank" rel="noopener noreferrer" aria-label={`Open photo ${i + 1} full size`}>
-            <Picture src={thumb} sizes="(min-width: 1024px) 210px, 50vw" className="aspect-square rounded-[8px] hover:opacity-90" />
+            <Picture src={thumb} sizes="(min-width: 640px) 25vw, 50vw" className="aspect-square rounded-[18px] hover:opacity-90" />
           </a>
           <span className="flex gap-4">
             <a href={saveLink(url, `${fileName}-${prefix}${i + 1}`)} target="_blank" rel="noopener noreferrer" aria-label={`Save photo ${i + 1}`} className={linkClass}>
@@ -191,9 +197,9 @@ function Album({
   return (
     <>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h3 className="font-display font-bold text-[20px] text-[#2c4a34]">{name}<PremiumMark id={business?.id} /></h3>
+        <h3 className="font-body font-bold text-[24px] text-[#253022]">{name}<PremiumMark id={business?.id} /></h3>
         {business && !business.premium ? (
-          <p className="font-body text-[14px] text-[#596155]">On Basic: these photos are for their listing, not for posts or stories.</p>
+          <p className={lookText}>On Basic: these photos are for their listing, not for posts or stories.</p>
         ) : (
           <Link href={`${PLANNER_PATH}?new=idea&${business ? `business=${business.id}` : "kind=reno"}&month=${month}`} className={secondaryButton}>
             {business ? "Plan a post about them" : "Plan a Reno post"}
@@ -203,10 +209,10 @@ function Album({
 
       <section aria-labelledby="photos-ours" className="flex flex-col gap-3">
         <div>
-          <h4 id="photos-ours" className={sectionTitle}>
-            Photos we took ({ours.length})
+          <h4 id="photos-ours" className={lookTitle}>
+            Photos We Took ({ours.length})
           </h4>
-          <p className="font-body text-[14px] text-[#596155]">These don&apos;t show on the website. Add photos we took, or have the OK to use.</p>
+          <p className={lookText}>These don&apos;t show on the website. Add photos we took, or have the OK to use.</p>
         </div>
         <PhotoDropzone onFiles={add} disabled={uploading} />
         {upload && (
@@ -232,10 +238,10 @@ function Album({
       {business && (
         <section aria-labelledby="photos-listing" className="flex flex-col gap-3">
           <div>
-            <h4 id="photos-listing" className={sectionTitle}>
-              On their listing ({listed.length})
+            <h4 id="photos-listing" className={lookTitle}>
+              On Their Listing ({listed.length})
             </h4>
-            <p className="font-body text-[14px] text-[#596155]">Some of these came from the owner&apos;s own website, so check they&apos;re happy for us to share them.</p>
+            <p className={lookText}>Some of these came from the owner&apos;s own website, so check they&apos;re happy for us to share them.</p>
           </div>
           {grid(listed, "Photos on their listing", "listing-", false)}
         </section>

@@ -4,8 +4,8 @@ import Link from "next/link";
 import { useState } from "react";
 import { usePress, type Act } from "@/components/team/home/act";
 import Banner from "@/components/admin/look/Banner";
-import { PhotoCard } from "@/components/admin/look/cards";
-import { lookText, pillCream, pillOutline } from "@/components/admin/look/styles";
+import { Meter, PhotoCard } from "@/components/admin/look/cards";
+import { bannerPanel, lookText, pillCream, pillOutline } from "@/components/admin/look/styles";
 import { useToast } from "@/components/dashboard/ToastProvider";
 import { useToken } from "@/lib/auth";
 import { addIdea, addToGoal, cardName, STRANDS, strandOf, type Campaign, type CampaignJobs } from "@/lib/team/campaigns";
@@ -104,25 +104,18 @@ export function CampaignBanner({ campaign, eyebrow, photos, compact, act, childr
 function Goals({ campaign, act }: { campaign: Campaign; act: Act }) {
   const { busy, press } = usePress(act);
   return (
-    <div className="flex flex-col gap-4 rounded-[18px] bg-white/8 px-5 py-4">
+    <div className={bannerPanel}>
       <h3 className="font-body font-semibold text-[16px]">Our Goals for This Campaign</h3>
       <ul className="grid grid-cols-1 gap-x-7 gap-y-5 sm:grid-cols-[repeat(auto-fit,minmax(150px,1fr))]">
         {campaign.goals.map((goal, i) => (
           <li key={i} className="flex flex-col gap-2">
-            <p className="font-body text-[15px] leading-tight">
-              <strong className="text-[calc(28px*var(--bigger))] leading-none">{goal.target.toLocaleString("en-US")}</strong> {goal.label}
-            </p>
-            <span aria-hidden="true" className="h-[6px] overflow-hidden rounded-full bg-white/20">
-              <span className="block h-full rounded-full bg-[#f3d9a4]" style={{ width: `${Math.min(100, (goal.count / goal.target) * 100)}%` }} />
-            </span>
-            <p className="flex flex-wrap items-center gap-x-3 font-body text-[13px] text-[#cfdcc6]">
-              {goal.count >= goal.target ? `${goal.count} so far. We did it!` : `${goal.count} so far`}
+            <Meter target={goal.target} label={goal.label} count={goal.count}>
               {goal.kind === "other" && (
                 <button type="button" disabled={busy} aria-label={`Add one: ${goal.label}`} onClick={() => press((token) => addToGoal(token, campaign, i))} className="cursor-pointer rounded-full border border-[#faf6e9]/50 px-3 font-semibold text-[#faf6e9] hover:border-[#faf6e9] disabled:opacity-60">
                   Add one
                 </button>
               )}
-            </p>
+            </Meter>
           </li>
         ))}
       </ul>

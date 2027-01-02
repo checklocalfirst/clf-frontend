@@ -27,7 +27,7 @@ export default function SurveyResultsView() {
 
   return (
     <div className="flex flex-col gap-6">
-      <Banner compact title="Pilot Survey" script="They took a chance on us first." photos={["/membership/honed-by-jones-market.jpg"]} photoPosition="50% 22%" />
+      <Banner compact title="Pilot Survey" script="They took a chance on us first." photos={["/membership/honed-by-jones-market.jpg"]} focus="50% 22%" />
       {error && !data && (
         <p role="alert" className="font-body text-[14px] text-[#9b2c2c]">
           {error}

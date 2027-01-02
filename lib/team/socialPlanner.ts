@@ -258,22 +258,12 @@ export function addDays(day: string, count: number): string {
   return fromUtc(toUtc(day) + count * DAY_MS);
 }
 
-/** The Monday on or before `day`. */
-export function mondayOf(day: string): string {
-  return addDays(day, -((new Date(toUtc(day)).getUTCDay() + 6) % 7));
-}
+/** The Sunday on or before `day`. The planner's weeks run Sunday to Saturday. */
+export const sundayOf = (day: string): string => addDays(day, -new Date(toUtc(day)).getUTCDay());
 
-/** The seven days starting at `monday`. */
-export function weekDays(monday: string): string[] {
-  return Array.from({ length: 7 }, (_, i) => addDays(monday, i));
-}
-
-/** The Mondays of every week that touches `month` ("2026-12"). */
-export function monthWeeks(month: string): string[] {
-  const last = addDays(`${addMonths(month, 1)}-01`, -1);
-  const weeks: string[] = [];
-  for (let monday = mondayOf(`${month}-01`); monday <= last; monday = addDays(monday, 7)) weeks.push(monday);
-  return weeks;
+/** The seven days starting at `first`. */
+export function weekDays(first: string): string[] {
+  return Array.from({ length: 7 }, (_, i) => addDays(first, i));
 }
 
 export function addMonths(month: string, count: number): string {
@@ -303,7 +293,7 @@ const formatMonthName = format({ month: "long", year: "numeric" });
 export const formatMonth = (month: string) => formatMonthName(`${month}-01`);
 
 /** "Dec 28 to Jan 3" */
-export const formatWeek = (monday: string) => `${formatShort(monday)} to ${formatShort(addDays(monday, 6))}`;
+export const formatWeek = (first: string) => `${formatShort(first)} to ${formatShort(addDays(first, 6))}`;
 
 /* ── The week ─────────────────────────────────────────────────────────── */
 
@@ -311,11 +301,11 @@ export const formatWeek = (monday: string) => `${formatShort(monday)} to ${forma
 export const FEATURES_PER_WEEK = 2;
 
 /** The businesses featured in a week, each once. Stories don't count (the guide's rule). */
-export function featuredIn(posts: readonly SocialPost[], monday: string): { id: number; name: string }[] {
-  const end = addDays(monday, 6);
+export function featuredIn(posts: readonly SocialPost[], first: string): { id: number; name: string }[] {
+  const end = addDays(first, 6);
   const featured = new Map<number, string>();
   for (const { business, format: postFormat, post_date } of posts) {
-    if (business && postFormat !== "story" && post_date && post_date >= monday && post_date <= end) featured.set(business.id, business.name);
+    if (business && postFormat !== "story" && post_date && post_date >= first && post_date <= end) featured.set(business.id, business.name);
   }
   return [...featured].map(([id, name]) => ({ id, name }));
 }
@@ -350,7 +340,7 @@ export function suggestedSlot(day: string, posts: readonly SocialPost[], today: 
   return standardSlot(day);
 }
 
-/** How far ahead turns are given out: the most days one request to the API can cover, from a Monday. */
+/** How far ahead turns are given out: the most days one request to the API can cover, from the start of a week. */
 export const DAYS_AHEAD = 118;
 
 /**
