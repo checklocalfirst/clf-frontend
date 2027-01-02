@@ -49,7 +49,7 @@ describe("TeamToday", () => {
     expect(screen.queryByRole("form", { name: "Add to your list" })).toBeNull();
 
     board = { ...board, to_read: [], earlier: [update(7, "New planner", { ticked: true })] };
-    todos = { locked: false, open_count: 1, mine: [{ id: 3, title: "Film a reel", due_date: null, done_at: null, from: "Tessa", can_remove: false }], others: [] };
+    todos = { locked: false, open_count: 1, mine: [{ id: 3, title: "Film a reel", due_date: null, done_at: null, from: "Tessa", can_remove: false, campaign_id: null, posts: [] }], others: [] };
     fireEvent.click(screen.getByRole("checkbox", { name: "I've read this: New planner" }));
     fireEvent.click(await screen.findByRole("checkbox", { name: /Film a reel/ }));
     expect(screen.getByText("You're all caught up.")).toBeTruthy();

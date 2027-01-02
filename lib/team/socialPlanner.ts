@@ -49,6 +49,9 @@ export interface SocialPost {
   video: ReelVideo | null;
   /** On Instagram, a trial first: only people who don't follow us see it until it's shared with everyone. */
   trial_reel: boolean;
+  campaign_id: number | null;
+  /** Good any week of the year. With no day, it waits on the evergreen shelf. */
+  evergreen: boolean;
   /** While scheduled: it goes up by itself at its time, instead of by hand. */
   auto_post: boolean;
   /** It's going up right now. */
@@ -97,6 +100,8 @@ export interface PostInput {
   video_path: string | null;
   video_seconds: number | null;
   trial_reel: boolean;
+  campaign_id: number | null;
+  evergreen: boolean;
 }
 
 /* ── Labels ───────────────────────────────────────────────────────────── */
@@ -202,6 +207,11 @@ export function createPost(token: string, input: PostInput): Promise<SocialPost>
 
 export function updatePost(token: string, id: number, version: number, input: PostInput): Promise<SocialPost> {
   return apiFetch<SocialPost>(`/team/social/posts/${id}`, { method: "PUT", token, body: JSON.stringify({ ...input, version }) });
+}
+
+/** Drops a draft with no day yet, such as an evergreen one, into a day. */
+export function placePost(token: string, { id, version }: SocialPost, day: string): Promise<SocialPost> {
+  return apiFetch<SocialPost>(`/team/social/posts/${id}/day`, { method: "PUT", token, body: JSON.stringify({ post_date: day, post_time: standardSlot(day).time, version }) });
 }
 
 /** Goes with a step: Tessa's note, a posted link, or `auto` to have a scheduled post go up by itself. */
@@ -363,12 +373,12 @@ export function turnsAhead(posts: readonly SocialPost[], businesses: readonly So
 /**
  * The posts on our Instagram profile's grid, newest first the way Instagram shows them:
  * ideas with no day yet on top, then the latest day down to the oldest. Stories and
- * Facebook-only posts never show there.
+ * Facebook-only posts never show there, and evergreen ones wait until they have a day.
  */
 export function gridPosts(posts: readonly SocialPost[]): SocialPost[] {
   const when = ({ post_date, post_time }: SocialPost) => (post_date ? `${post_date} ${post_time ?? ""}` : "9999");
   return posts
-    .filter((post) => post.format !== "story" && post.platforms.includes("instagram"))
+    .filter((post) => post.format !== "story" && post.platforms.includes("instagram") && !(post.evergreen && !post.post_date))
     .sort((a, b) => when(b).localeCompare(when(a)) || b.grid_order - a.grid_order);
 }
 

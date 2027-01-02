@@ -136,7 +136,7 @@ export default function PlannerStories({ month, businesses, businessesError, rel
         {posts.data && ourPosts.length === 0 && (
           <p className="font-body text-[14px] text-[#596155]">
             Nothing is planned for today.{" "}
-            <Link href={plannerHref(month)} className={linkClass}>
+            <Link href={plannerHref(month, "calendar")} className={linkClass}>
               See the calendar
             </Link>
           </p>

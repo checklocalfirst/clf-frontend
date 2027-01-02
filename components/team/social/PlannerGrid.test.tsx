@@ -31,6 +31,8 @@ const post = (id: number, extra: Partial<SocialPost> = {}): SocialPost => ({
   cover_url: null,
   video: null,
   trial_reel: false,
+  campaign_id: null,
+  evergreen: false,
   auto_post: false,
   publishing: false,
   publish_problem: null,

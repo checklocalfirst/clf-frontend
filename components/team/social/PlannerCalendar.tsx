@@ -40,11 +40,11 @@ import {
   type SocialBusiness,
   type SocialPost,
 } from "@/lib/team/socialPlanner";
-import { linkClass, LoadError, PLANNER_PATH, PlannerHeader, primaryButton, secondaryButton, sectionTitle, STATUS_COLORS, Thumb, timeLabel, turnsSoFar } from "./shared";
+import { linkClass, LoadError, PLANNER_PATH, PlannerHeader, plannerHref, primaryButton, secondaryButton, sectionTitle, STATUS_COLORS, Thumb, timeLabel, turnsSoFar } from "./shared";
 
 const UP_NEXT_SHOWN = 6;
 
-/** The planner's front page: how the next two weeks look, what waits on Tessa, the month, and who to feature next. */
+/** How the next two weeks look, what waits on Tessa, the month, and who to feature next. */
 export default function PlannerCalendar({
   month,
   businesses,
@@ -75,9 +75,9 @@ export default function PlannerCalendar({
   // The API always includes these groups, whatever the month.
   const stuck = soon.data?.filter((post) => post.publish_problem) ?? [];
   const waiting = soon.data?.filter((post) => post.status === "ready") ?? [];
-  const ideas = soon.data?.filter((post) => !post.post_date) ?? [];
+  const ideas = soon.data?.filter((post) => !post.post_date && !post.evergreen) ?? [];
   const turns = soon.data && businesses ? turnsAhead(soon.data, businesses, today, last) : new Map<string, SocialBusiness>();
-  const href = (query: string) => `${PLANNER_PATH}?${query}&month=${month}`;
+  const href = (query: string) => `${PLANNER_PATH}?${query}&view=calendar&month=${month}`;
 
   return (
     <div className="flex flex-col gap-8 max-w-[1100px]">
@@ -127,15 +127,15 @@ export default function PlannerCalendar({
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h3 className={sectionTitle}>{formatMonth(month)}</h3>
           <nav aria-label="Month" className="flex gap-4 font-body text-[14px]">
-            <Link href={`${PLANNER_PATH}?month=${addMonths(month, -1)}`} scroll={false} className={linkClass}>
+            <Link href={plannerHref(addMonths(month, -1), "calendar")} scroll={false} className={linkClass}>
               ← {formatMonth(addMonths(month, -1)).split(" ")[0]}
             </Link>
             {month !== today.slice(0, 7) && (
-              <Link href={PLANNER_PATH} scroll={false} className={linkClass}>
+              <Link href={plannerHref(today.slice(0, 7), "calendar")} scroll={false} className={linkClass}>
                 Today
               </Link>
             )}
-            <Link href={`${PLANNER_PATH}?month=${addMonths(month, 1)}`} scroll={false} className={linkClass}>
+            <Link href={plannerHref(addMonths(month, 1), "calendar")} scroll={false} className={linkClass}>
               {formatMonth(addMonths(month, 1)).split(" ")[0]} →
             </Link>
           </nav>

@@ -1,14 +1,22 @@
 import Image from "next/image";
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { pillPrimary } from "@/components/admin/look/styles";
 import { formatTime12h } from "@/lib/hours";
 import { skipsImageOptimiser } from "@/lib/photos/storageUrls";
 import { formatDay, STATUS_LABELS, todayInReno, type PostStatus, type SocialBusiness, type SocialPost } from "@/lib/team/socialPlanner";
 
 export const PLANNER_PATH = "/admin/team/social";
-export type PlannerTab = "calendar" | "grid" | "stories" | "photos" | "brand" | "guide";
-/** One of the planner's tabs. The month is kept, for going back to the calendar. */
-export const plannerHref = (month: string, tab: PlannerTab = "calendar") => `${PLANNER_PATH}?${tab === "calendar" ? "" : `view=${tab}&`}month=${month}`;
+export type PlannerTab = "campaigns" | "calendar" | "grid" | "stories" | "photos" | "brand" | "guide";
+/** One of the planner's tabs. The month is kept, for going back. Campaigns is the front page. */
+export const plannerHref = (month: string, tab: PlannerTab = "campaigns") => `${PLANNER_PATH}?${tab === "campaigns" ? "" : `view=${tab}&`}month=${month}`;
+/** Where a post was opened from, to go back there: the start of its address, and its name. */
+export interface OpenedFrom {
+  query: string;
+  name: string;
+}
+export const CAMPAIGNS: OpenedFrom = { query: "", name: "Campaigns" };
+
 export const sectionTitle = "font-display font-bold text-[18px] text-[#423926]";
 export const linkClass = "text-[#2c4a34] underline hover:text-[#253022]";
 export const primaryButton =
@@ -54,34 +62,30 @@ export function LoadError({ message, retry }: { message: string; retry: () => vo
   );
 }
 
-/** The planner's title, its tabs, and "Plan a post". */
-export function PlannerHeader({ month, view, newPostHref, children }: { month: string; view: PlannerTab; newPostHref: string; children: ReactNode }) {
+/** The planner's title, its tabs, and the one main thing to do there ("Plan a post", unless `action` is something else). */
+export function PlannerHeader({ month, view, newPostHref, action, children }: { month: string; view: PlannerTab; newPostHref?: string; action?: ReactNode; children?: ReactNode }) {
   const tabs: { label: string; tab: PlannerTab }[] = [
+    { label: "Campaigns", tab: "campaigns" },
     { label: "Calendar", tab: "calendar" },
-    { label: "Grid preview", tab: "grid" },
+    { label: "Grid Preview", tab: "grid" },
     { label: "Stories", tab: "stories" },
     { label: "Photos", tab: "photos" },
-    { label: "Brand kit", tab: "brand" },
+    { label: "Brand Kit", tab: "brand" },
     { label: "Guide", tab: "guide" },
   ];
   return (
     <div className="flex flex-col gap-2">
-      <Link href="/admin/team" className="font-body text-[13px] text-[#7a6a4d] hover:text-[#423926] transition-colors w-fit">
-        ← Back to Home
-      </Link>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="font-display font-bold text-[24px] text-[#423926]">Social media planner</h2>
-        <Link href={newPostHref} className={primaryButton}>
-          Plan a post
-        </Link>
+        <h2 className="font-body font-bold text-[24px] text-[#253022]">Social Media</h2>
+        {action ?? (newPostHref && <Link href={newPostHref} className={pillPrimary}>Plan a Post</Link>)}
       </div>
-      <nav aria-label="Planner views" className="flex flex-wrap gap-x-1 border-b border-[#dbe0d9]">
+      <nav aria-label="Planner views" className="flex flex-wrap gap-x-7 border-b border-[#e2dbc6]">
         {tabs.map(({ label, tab }) => (
           <Link
             key={label}
             href={plannerHref(month, tab)}
             aria-current={tab === view ? "page" : undefined}
-            className={`-mb-px border-b-2 px-4 py-2 font-display font-bold text-[14px] transition-colors ${
+            className={`-mb-px border-b-3 py-3 font-body font-semibold text-[16px] transition-colors ${
               tab === view ? "border-[#2c4a34] text-[#2c4a34]" : "border-transparent text-[#596155] hover:text-[#2c4a34]"
             }`}
           >
@@ -89,7 +93,7 @@ export function PlannerHeader({ month, view, newPostHref, children }: { month: s
           </Link>
         ))}
       </nav>
-      <p className="pt-2 font-body text-[15px] text-[#596155]">{children}</p>
+      {children && <p className="pt-2 font-body text-[15px] text-[#596155]">{children}</p>}
     </div>
   );
 }
