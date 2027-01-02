@@ -4,7 +4,6 @@ import { cleanup, render, screen } from "@testing-library/react";
 import type { SocialBusiness, SocialPost } from "@/lib/team/socialPlanner";
 import PlannerCalendar from "./PlannerCalendar";
 
-vi.mock("@/lib/scriptFont", () => ({ satisfy: { className: "script" } }));
 const mocks = vi.hoisted(() => ({ posts: [] as unknown[] }));
 vi.mock("@/lib/auth", () => ({ useAuth: () => ({ user: { accountType: "team" } }), useToken: () => "token" }));
 vi.mock("@/components/dashboard/ToastProvider", () => ({ useToast: () => ({ success: vi.fn() }) }));
@@ -30,8 +29,6 @@ const post = (extra: Partial<SocialPost>): SocialPost => ({
   cover_url: null,
   video: null,
   trial_reel: false,
-  campaign_id: null,
-  evergreen: false,
   auto_post: false,
   publishing: false,
   publish_problem: null,
@@ -61,7 +58,7 @@ describe("PlannerCalendar", () => {
     expect(screen.getAllByText("1 of 2 businesses featured")).toHaveLength(2);
     // Once in the month and once in the phone's list.
     expect(screen.getAllByText("Not marked posted")).toHaveLength(2);
-    expect(screen.getByRole("link", { name: "Bikes welcome" }).getAttribute("href")).toBe("/admin/team/social?post=2&view=calendar&month=2026-12");
+    expect(screen.getByRole("link", { name: "Bikes welcome" }).getAttribute("href")).toBe("/admin/team/social?post=2&month=2026-12");
     expect(screen.getByRole("link", { name: "Someday reel" })).toBeTruthy();
   });
 
@@ -69,7 +66,7 @@ describe("PlannerCalendar", () => {
     mocks.posts = [];
     render(<PlannerCalendar month="2026-12" businesses={[]} businessesError={null} reloadBusinesses={vi.fn()} />);
     expect(screen.getAllByRole("link", { name: "Plan this: Business feature, Tuesday, December 29 at 9:00 AM" })[0].getAttribute("href")).toBe(
-      "/admin/team/social?new=2026-12-29&kind=spotlight&format=undecided&time=09:00&view=calendar&month=2026-12"
+      "/admin/team/social?new=2026-12-29&kind=spotlight&format=undecided&time=09:00&month=2026-12"
     );
     expect(screen.queryByRole("link", { name: /December 22/ })).toBeNull();
   });
@@ -84,7 +81,7 @@ describe("PlannerCalendar", () => {
     expect(screen.getByText("The 3 Premium members have had between 0 and 2 each in the past year.")).toBeTruthy();
     expect(screen.getByText("2 features in the past year. Last one Tue, Nov 3.")).toBeTruthy();
     expect(screen.getByRole("link", { name: "Plan a feature for Elm Books on Thursday, December 24" }).getAttribute("href")).toBe(
-      "/admin/team/social?new=2026-12-24&kind=spotlight&format=reel&time=09:00&business=1&view=calendar&month=2026-12"
+      "/admin/team/social?new=2026-12-24&kind=spotlight&format=reel&time=09:00&business=1&month=2026-12"
     );
     expect(screen.getAllByRole("link", { name: "Plan this: Meet the owner: Basin Bikes, Saturday, December 26 at 10:00 AM" })).toHaveLength(2);
     expect(screen.queryByRole("link", { name: /Plan a feature for Alder Cafe/ })).toBeNull();
@@ -95,7 +92,7 @@ describe("PlannerCalendar", () => {
   it("puts posts that didn't go up first, and says when it's practice", () => {
     mocks.posts = [post({ id: 4, title: "Stuck post", status: "scheduled", auto_post: true, publish_problem: "Meta said: no" })];
     render(<PlannerCalendar posting="practice" month="2026-12" businesses={[]} businessesError={null} reloadBusinesses={vi.fn()} />);
-    expect(screen.getByRole("heading", { name: "Didn't Go Up (1)" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Didn't go up (1)" })).toBeTruthy();
     expect(screen.getByText(/This is practice mode/)).toBeTruthy();
   });
 });
