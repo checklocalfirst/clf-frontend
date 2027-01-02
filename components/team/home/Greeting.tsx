@@ -1,6 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
+import { LittleStreet } from "@/components/admin/look/art";
 import Banner from "@/components/admin/look/Banner";
 import { businessTime } from "@/lib/hours";
 import { useApiResource } from "@/lib/useApiResource";
@@ -20,8 +21,8 @@ export default function Greeting({ children }: { children?: ReactNode }) {
     <Banner
       title={`${greeting()}${me?.first_name ? `, ${me.first_name}` : ""}`}
       script="Look who's here because of you."
-      photos={["/membership/little-lupine-owners.jpg"]}
-      focus="50% 42%"
+      compact
+      art={<LittleStreet className="h-auto max-h-[230px] w-full self-end px-6 pt-4 lg:px-0 lg:pr-8" />}
     >
       {children}
     </Banner>

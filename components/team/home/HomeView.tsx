@@ -1,5 +1,6 @@
 "use client";
 
+import { Bunting } from "@/components/admin/look/art";
 import { BannerNumbers } from "@/components/admin/look/cards";
 import { getAdminStats } from "@/lib/admin/stats";
 import { useAuth } from "@/lib/auth";
@@ -19,13 +20,14 @@ export default function HomeView() {
   const { user } = useAuth();
   const isAdmin = user?.accountType === "admin";
   return (
-    <div className="flex flex-col gap-11">
+    <div className="flex flex-col gap-8">
       {isAdmin ? <AdminTop /> : (
         <>
           <Greeting />
           <TeamWaiting />
         </>
       )}
+      <Bunting />
       <div id="messages" className="flex flex-col gap-6 scroll-mt-24">
         <TeamToday />
       </div>

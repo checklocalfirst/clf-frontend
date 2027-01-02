@@ -1,5 +1,5 @@
 import Image from "next/image";
-import { Store } from "lucide-react";
+import { Store, type LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { skipsImageOptimiser } from "@/lib/photos/storageUrls";
 import { TONES, type Tone } from "./styles";
@@ -8,15 +8,24 @@ export function Label({ tone, children }: { tone: Tone; children: ReactNode }) {
   return <span className={`w-fit rounded-full px-3 py-[2px] font-body font-semibold text-[13px] whitespace-nowrap ${TONES[tone].label}`}>{children}</span>;
 }
 
+/** A little picture in a colored circle, beside a row or a number. */
+export function IconBadge({ Icon, tone, small = false }: { Icon: LucideIcon; tone: Tone; small?: boolean }) {
+  return (
+    <span aria-hidden="true" className={`grid flex-shrink-0 place-items-center rounded-full ${small ? "size-8" : "size-11"} ${TONES[tone].label}`}>
+      <Icon size={small ? 17 : 22} strokeWidth={1.9} />
+    </span>
+  );
+}
+
 /** A photo filling its box. Decorative: words beside or over it say what it is. */
 export function Cover({ url, sizes, focus, className = "" }: { url: string; sizes: string; focus?: string; className?: string }) {
   return <Image src={url} alt="" fill sizes={sizes} unoptimized={skipsImageOptimiser(url)} style={focus ? { objectPosition: focus } : undefined} className={`object-cover ${className}`} />;
 }
 
 /** A tall photo with words across the bottom and a label on top. Without a photo it's a plain card in the label's color. */
-export function PhotoCard({ url, label, tone, children }: { url: string | null; label?: string; tone: Tone; children: ReactNode }) {
+export function PhotoCard({ url, label, tone, short = false, children }: { url: string | null; label?: string; tone: Tone; /** Wider than tall, for a row that isn't the page's main thing. */ short?: boolean; children: ReactNode }) {
   return (
-    <span className={`relative flex aspect-[4/5] flex-col justify-between gap-2 overflow-hidden rounded-[18px] p-3 shadow-[0_2px_10px_rgba(66,57,38,0.14)] ${url ? "text-white" : `${TONES[tone].soft} text-[#253022]`}`}>
+    <span className={`relative flex ${short ? "aspect-[4/3]" : "aspect-[4/5]"} flex-col justify-between gap-2 overflow-hidden rounded-[18px] p-3 shadow-[0_2px_10px_rgba(66,57,38,0.14)] ${url ? "text-white" : `${TONES[tone].soft} text-[#253022]`}`}>
       {url && (
         <>
           <Cover url={url} sizes="(min-width: 1024px) 15vw, 45vw" />
@@ -54,11 +63,11 @@ export function BusinessCard({ id, url, label, tone = "green", wide = false, chi
 /** Big numbers on the green banner, two or three at most. */
 export function BannerNumbers({ numbers }: { numbers: readonly { value: number; label: string }[] }) {
   return (
-    <dl className="flex flex-wrap gap-x-10 gap-y-4 rounded-[18px] bg-white/8 px-6 py-5">
+    <dl className="flex flex-wrap gap-x-8 gap-y-3 rounded-[16px] bg-white/8 px-5 py-3">
       {numbers.map(({ value, label }) => (
         <div key={label} className="flex min-w-[110px] flex-1 flex-col-reverse justify-end">
-          <dt className="font-body text-[15px] text-[#faf6e9]">{label}</dt>
-          <dd className="font-body font-bold text-[calc(32px*var(--bigger))] leading-[1.15] tabular-nums">{value.toLocaleString()}</dd>
+          <dt className="font-body text-[13px] text-[#faf6e9]">{label}</dt>
+          <dd className="font-body font-bold text-[calc(25px*var(--bigger))] leading-[1.15] tabular-nums">{value.toLocaleString()}</dd>
         </div>
       ))}
     </dl>

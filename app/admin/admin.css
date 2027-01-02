@@ -8,7 +8,7 @@
 
 /* `~ *` is the toasts, which ToastProvider puts right after the page. */
 :is(.admin-look, .admin-look ~ *) {
-  --bigger: 1.06;
+  --bigger: 1.02;
   font-size: calc(17px * var(--bigger));
 }
 
@@ -17,10 +17,10 @@
   :is(.admin-look, .admin-look ~ *) { --bigger: 1; }
 }
 @media (min-width: 1600px) {
-  :is(.admin-look, .admin-look ~ *) { --bigger: 1.15; }
+  :is(.admin-look, .admin-look ~ *) { --bigger: 1.06; }
 }
 @media (min-width: 1900px) {
-  :is(.admin-look, .admin-look ~ *) { --bigger: 1.25; }
+  :is(.admin-look, .admin-look ~ *) { --bigger: 1.12; }
 }
 
 /* Sentence case instead of capitals. The first letter stays a capital for words that are
