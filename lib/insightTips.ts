@@ -44,8 +44,8 @@ export function tipsFor(insights: Insights, listing?: Pick<OwnerListing, "comple
   if (best) {
     tips.push({
       key: "day",
-      title: `${best.day} is your biggest day`,
-      todo: "Post the evening before, or save your special for it. That's when the most people are looking.",
+      title: `${best.day} is your biggest day on Check Local First`,
+      todo: "Post on your Instagram or Facebook the evening before, or save your special for that day.",
     });
   }
 
@@ -54,7 +54,7 @@ export function tipsFor(insights: Insights, listing?: Pick<OwnerListing, "comple
     tips.push({
       key: "picked",
       title: `People who search "${picked.query}" are picking you`,
-      todo: "Use those same words in your next post and captions. They're how your customers talk.",
+      todo: "Use those same words when you post on Instagram or Facebook. They're how your customers talk.",
     });
   }
 

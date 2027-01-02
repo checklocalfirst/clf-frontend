@@ -142,7 +142,7 @@ function Numbers({ insights, before, tips }: { insights: Insights; before: strin
       </div>
 
       <section aria-label="What people were searching for" className={card}>
-        <Title about="Searches your listing came up in. These are your customers' own words, so try them in your posts.">What people were searching for</Title>
+        <Title about="Searches your listing came up in. These are your customers' own words, so try them in your social media posts.">What people were searching for</Title>
         {searches.top.length > 0 ? (
           <table className="w-full border-collapse text-left">
             <thead>
@@ -169,7 +169,7 @@ function Numbers({ insights, before, tips }: { insights: Insights; before: strin
 
       {weekdays && (
         <section aria-label="Your busiest days" className={card}>
-          <Title about="When people look at your listing. A good time to post or run a special.">Your busiest days</Title>
+          <Title about="When people look at your listing. A good time to post on social media or run a special.">Your busiest days</Title>
           <Bars rows={weekdays.map(({ day, views: n }) => ({ label: day, n }))} color={VIEWS_COLOR} empty="" />
         </section>
       )}

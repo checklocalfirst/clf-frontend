@@ -29,7 +29,7 @@ describe("tipsFor", () => {
   });
 
   it("names the biggest day", () => {
-    expect(tipsFor({ ...quiet, days: weeks })[0].title).toBe("Tuesday is your biggest day");
+    expect(tipsFor({ ...quiet, days: weeks })[0].title).toBe("Tuesday is your biggest day on Check Local First");
   });
 
   it("tells a search that works from one to show a photo for", () => {
