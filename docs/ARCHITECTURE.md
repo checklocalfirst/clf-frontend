@@ -326,4 +326,4 @@ Measured and fixed in PLAN §12 (a phone on a slow connection was waiting 6–20
 The website sends no email itself:
 - Account and billing emails come from the API (one `sendEmail` module, Resend in production, logged to the console in development).
 - Password-reset emails come from the API too (`POST /auth/password/forgot`).
-- The footer newsletter form posts to `POST /newsletter`.
+- The footer newsletter form posts to `POST /newsletter`. The footer is one layout for every screen: logo, links and newsletter on `forest-dark`.

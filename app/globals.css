@@ -20,12 +20,12 @@
   /* Forest Greens */
   --color-forest:       #2c4a34;   /* primary CTA, marquee bar */
   --color-forest-dark:  #253022;   /* active nav, secondary CTA */
-  --color-forest-mid:   #41523d;   /* footer divider border */
+  --color-forest-mid:   #41523d;   /* footer divider */
   --color-forest-body:  #596155;   /* secondary / body text */
   --color-forest-soft:  #6b7d67;   /* category tags, placeholder text */
 
   /* Sage */
-  --color-sage:         #9ca889;   /* footer background */
+  --color-sage:         #9ca889;   /* soft green accent */
   --color-sage-light:   #e8ebe6;   /* body text on forest/dark surfaces */
 
   /* Warm Browns */

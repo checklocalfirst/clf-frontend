@@ -22,15 +22,14 @@ const signedIn = (accountType: AuthUser["accountType"]): AuthUser => ({
   access_token: "at",
 });
 
-// The footer renders a desktop and a phone version; both should agree.
 const links = (name: string) => screen.queryAllByRole("link", { name });
 
 describe("Footer", () => {
   it("offers businesses signup, login and dashboard when signed out", () => {
     render(<Footer />);
-    expect(links("Add Your Business")).toHaveLength(2);
-    expect(links("Business Login")).toHaveLength(2);
-    expect(links("Dashboard")).toHaveLength(2);
+    expect(links("Add Your Business")).toHaveLength(1);
+    expect(links("Business Login")).toHaveLength(1);
+    expect(links("Dashboard")).toHaveLength(1);
   });
 
   it("leaves the business links out for shoppers, who'd only be bounced to their account", () => {
@@ -44,6 +43,6 @@ describe("Footer", () => {
     auth.user = signedIn("business");
     render(<Footer />);
     expect(links("Add Your Business")).toHaveLength(0);
-    expect(links("Dashboard").map((a) => a.getAttribute("href"))).toEqual(["/dashboard", "/dashboard"]);
+    expect(links("Dashboard").map((a) => a.getAttribute("href"))).toEqual(["/dashboard"]);
   });
 });
