@@ -3,7 +3,7 @@ import { listSocialBusinesses, type SocialBusiness } from "@/lib/team/socialPlan
 import { useApiResource } from "@/lib/useApiResource";
 
 /** The photo that stands for a live business: its main one, or the next best. Never its logo. */
-export function facePhoto({ photos }: Pick<SocialBusiness, "photos">): string | null {
+export function facePhoto({ photos }: { photos: readonly { type: string; url: string }[] }): string | null {
   const usable = photos.filter(({ type }) => type !== "logo");
   return (usable.find(({ type }) => type === "listing") ?? usable[0])?.url ?? null;
 }

@@ -91,7 +91,7 @@ export default function Board({ isAdmin, board }: { isAdmin: boolean; board: Boa
       {listings.length === 0 ? (
         <p className="rounded-[22px] border border-[#ebe4d0] bg-white px-6 py-8 font-body text-[15px] text-[#596155]">None right now.</p>
       ) : (
-        <ul aria-label={title} className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3 min-[1700px]:grid-cols-4">
+        <ul aria-label={title} className="grid grid-flow-row-dense grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3 min-[1700px]:grid-cols-4">
           {listings.map((listing) => (
             <Item
               key={`${listing.business_id}${listing === opened ? "-opened" : ""}`}
@@ -125,7 +125,7 @@ function Item({ listing, photo, stage, isAdmin, startOpen, onChanged }: {
   const canApprove = isAdmin && stage === "ready" && listing.submitted;
   return (
     <li ref={row} className={open ? "col-span-full" : ""}>
-      <BusinessCard id={listing.business_id} name={listing.name} url={photo} wide={open} label={stage === "live" ? "Live" : stage === "ready" ? "Ready" : undefined}>
+      <BusinessCard id={listing.business_id} url={photo} wide={open} label={stage === "live" ? "Live" : stage === "ready" ? "Ready" : undefined}>
         <h4 className="font-body font-bold text-[18px] leading-[1.25] text-[#253022]">
           {listing.name}
           <PremiumMark id={listing.business_id} />
@@ -159,7 +159,7 @@ function Needs({ listing }: { listing: BoardListing }) {
   const theirs = required(listing.need_from_owner);
   const extras = listing.we_can_do.length + listing.need_from_owner.length - ours.length - theirs.length;
   if (ours.length + theirs.length === 0) {
-    return <p className="font-body text-[14px] text-[#596155]">{extras ? `${extras} ${extras === 1 ? "extra" : "extras"}, nice to have` : "Nothing"}</p>;
+    return <p className="font-body text-[14px] text-[#596155]">{extras ? `${extras} ${extras === 1 ? "extra" : "extras"}, nice to have` : "Everything is here!"}</p>;
   }
   return (
     <div className="flex flex-col gap-2">

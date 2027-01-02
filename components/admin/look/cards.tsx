@@ -1,4 +1,5 @@
 import Image from "next/image";
+import { Store } from "lucide-react";
 import type { ReactNode } from "react";
 import { skipsImageOptimiser } from "@/lib/photos/storageUrls";
 import { TONES, type Tone } from "./styles";
@@ -32,13 +33,13 @@ const SOFT = [TONES.rust.soft, TONES.green.soft, TONES.gold.soft];
 
 /**
  * A white card about one business: its photo on top, then what to know and do. Without a photo
- * the top is a soft color with the business's name, so a listing still being made looks cared for.
+ * the top is a soft color with a little shop, so a listing still being made looks cared for.
  */
-export function BusinessCard({ id, name, url, label, tone = "green", wide = false, children }: { id: number; name: string; url?: string | null; label?: string; tone?: Tone; /** Opened across the page: the photo moves to the side. */ wide?: boolean; children: ReactNode }) {
+export function BusinessCard({ id, url, label, tone = "green", wide = false, children }: { id: number; url?: string | null; label?: string; tone?: Tone; /** Opened across the page: the photo moves to the side. */ wide?: boolean; children: ReactNode }) {
   return (
     <div className={`flex h-full flex-col overflow-hidden ${wide ? "lg:grid lg:grid-cols-[28%_minmax(0,1fr)]" : ""} rounded-[22px] border border-[#ebe4d0] bg-white`}>
       <div aria-hidden className={`relative grid aspect-[16/10] ${wide ? "lg:aspect-auto" : ""} place-items-center px-5 ${url ? "bg-[#d9d4cc]" : SOFT[id % SOFT.length]}`}>
-        {url ? <Cover url={url} sizes="(min-width: 1280px) 20vw, (min-width: 640px) 45vw, 90vw" /> : <span className="text-center font-body font-semibold text-[18px] leading-[1.25] text-balance text-[#2c4a34]">{name}</span>}
+        {url ? <Cover url={url} sizes="(min-width: 1280px) 20vw, (min-width: 640px) 45vw, 90vw" /> : <Store strokeWidth={1.5} className="h-14 w-14 text-[#2c4a34]/55" />}
         {label && (
           <span className="absolute left-3 top-3 flex">
             <Label tone={tone}>{label}</Label>
@@ -55,7 +56,7 @@ export function BannerNumbers({ numbers }: { numbers: readonly { value: number; 
   return (
     <dl className="flex flex-wrap gap-x-10 gap-y-4 rounded-[18px] bg-white/8 px-6 py-5">
       {numbers.map(({ value, label }) => (
-        <div key={label} className="flex min-w-[110px] flex-1 flex-col-reverse">
+        <div key={label} className="flex min-w-[110px] flex-1 flex-col-reverse justify-end">
           <dt className="font-body text-[15px] text-[#faf6e9]">{label}</dt>
           <dd className="font-body font-bold text-[calc(32px*var(--bigger))] leading-[1.15] tabular-nums">{value.toLocaleString()}</dd>
         </div>

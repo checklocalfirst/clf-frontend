@@ -178,7 +178,7 @@ function Group({ title, label, tone, about, empty, photos, listings, detail, act
         <ul className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4">
           {shown.map((listing) => (
             <li key={listing.id}>
-              <BusinessCard id={listing.id} name={listing.name} url={photos.get(listing.id)} label={label} tone={tone}>
+              <BusinessCard id={listing.id} url={photos.get(listing.id)} label={label} tone={tone}>
                 <h4 className="font-body font-bold text-[18px] leading-[1.25] text-[#253022]">
                   {listing.name}
                   <PremiumMark id={listing.id} />

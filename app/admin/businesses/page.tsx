@@ -233,7 +233,7 @@ function AdminBusinessesList() {
             <ul aria-label="Businesses" className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 min-[1700px]:grid-cols-5">
               {data.data.map((b) => (
                 <li key={b.id} className="group relative">
-                  <BusinessCard id={b.id} name={b.name} url={photos.byId.get(b.id)}>
+                  <BusinessCard id={b.id} url={photos.byId.get(b.id)}>
                     {/* The link covers the whole card, so the photo works too. */}
                     <Link href={`/admin/businesses/${b.id}`} className="font-body font-bold text-[17px] leading-[1.25] text-[#253022] after:absolute after:inset-0 after:rounded-[22px] group-hover:underline focus-visible:outline-none focus-visible:after:outline-3 focus-visible:after:outline-[#2c4a34]">
                       {b.name}
