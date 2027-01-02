@@ -21,6 +21,7 @@ const mocks = vi.hoisted(() => ({
   replace: vi.fn(),
   board: [] as unknown[],
 }));
+vi.mock("@/lib/scriptFont", () => ({ satisfy: { className: "script" } }));
 vi.mock("next/navigation", () => ({
   useSearchParams: () => new URLSearchParams(mocks.search),
   usePathname: () => "/admin/team/listings",
@@ -31,6 +32,7 @@ vi.mock("@/lib/useApiResource", () => ({ useApiResource: () => ({ data: mocks.bo
 vi.mock("@/components/admin/NeedsAttentionProvider", () => ({
   useNeedsAttention: () => ({ data: { incomplete: [], never_signed_in: [], ready_for_review: [], photos_pending: 2, text_edits_pending: 0 }, loading: false, error: null, refetch: vi.fn() }),
 }));
+vi.mock("@/components/admin/look/photos", () => ({ useBusinessPhotos: () => ({ byId: new Map(), bySlug: new Map() }) }));
 vi.mock("./ContactHistory", () => ({ default: () => <p>Their history</p> }));
 vi.mock("@/components/admin/reviews/ReviewsPage", () => ({ default: () => <p>Approve queue</p> }));
 
@@ -59,7 +61,7 @@ describe("ListingsBoardView", () => {
     render(<ListingsBoardView />);
     expect(screen.queryByRole("tab")).toBeNull();
     expect(screen.queryByText("Approve queue")).toBeNull();
-    expect(screen.getByText("Elm Books")).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Elm Books" })).toBeTruthy();
     expect(screen.queryByRole("link", { name: /Approve/ })).toBeNull();
   });
 
@@ -117,7 +119,7 @@ describe("ListingsBoardView", () => {
     mocks.search = "stage=live";
     mocks.board = [row("Elm Books", {}), row("Sage Soap", { stage: "live" })];
     render(<ListingsBoardView />);
-    expect(screen.getByText("Sage Soap")).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Sage Soap" })).toBeTruthy();
     expect(screen.queryByText("Elm Books")).toBeNull();
   });
 });

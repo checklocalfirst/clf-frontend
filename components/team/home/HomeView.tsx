@@ -1,7 +1,10 @@
 "use client";
 
+import { BannerNumbers } from "@/components/admin/look/cards";
+import { getAdminStats } from "@/lib/admin/stats";
 import { useAuth } from "@/lib/auth";
-import AtAGlance from "./AtAGlance";
+import { useApiResource } from "@/lib/useApiResource";
+import AtAGlance, { total } from "./AtAGlance";
 import MostActive from "./MostActive";
 import { AdminWaiting, TeamWaiting } from "./Waiting";
 import TeamToday from "./TeamToday";
@@ -16,14 +19,39 @@ export default function HomeView() {
   const { user } = useAuth();
   const isAdmin = user?.accountType === "admin";
   return (
-    <div className="flex flex-col gap-8">
-      <Greeting />
-      {isAdmin ? <AdminWaiting /> : <TeamWaiting />}
-      {isAdmin && <AtAGlance />}
+    <div className="flex flex-col gap-11">
+      {isAdmin ? <AdminTop /> : (
+        <>
+          <Greeting />
+          <TeamWaiting />
+        </>
+      )}
       <div id="messages" className="flex flex-col gap-6 scroll-mt-24">
         <TeamToday />
       </div>
       {isAdmin && <MostActive />}
     </div>
+  );
+}
+
+/** One load of the numbers, for the banner and for "How We're Growing". */
+function AdminTop() {
+  const stats = useApiResource(getAdminStats);
+  return (
+    <>
+      <Greeting>
+        {stats.data && (
+          <BannerNumbers
+            numbers={[
+              { value: stats.data.businesses.premium + stats.data.businesses.basic, label: "local businesses" },
+              { value: total(stats.data.newLastWeek), label: "new this week" },
+              { value: stats.data.visits.lastWeek, label: "visits this week" },
+            ]}
+          />
+        )}
+      </Greeting>
+      <AdminWaiting />
+      <AtAGlance {...stats} />
+    </>
   );
 }

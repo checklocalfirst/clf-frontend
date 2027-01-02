@@ -25,7 +25,7 @@ export default function FilesView() {
   const files = data?.files.filter((file) => (shown === "all" || file.visibility === shown) && hasWords(`${file.name} ${file.by}`, typed.trim())) ?? [];
   return (
     <div className="flex flex-col gap-6">
-      <PageTitle title="Files">Word documents, PDFs, spreadsheets and pictures the team needs to keep.</PageTitle>
+      <PageTitle title="Files" script="A place for everything." photo="/membership/waste-less-shop-inside.jpg">Word documents, PDFs, spreadsheets and pictures the team needs to keep.</PageTitle>
       {error && <LoadError message={error} retry={refetch} />}
       {!data && !error && <p className="font-body text-[14px] text-[#596155]">Loading…</p>}
       {data && (

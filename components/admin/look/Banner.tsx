@@ -4,7 +4,7 @@ import { satisfy } from "@/lib/scriptFont";
 import { Cover } from "./cards";
 
 /** The green banner at the top of a page. Up to three photos sit on its right; with none, the words get the whole width. */
-export default function Banner({ eyebrow, title, script, photos = [], compact = false, children }: { eyebrow?: string; title: string; script?: string | null; photos?: readonly string[]; compact?: boolean; children?: ReactNode }) {
+export default function Banner({ eyebrow, title, script, photos = [], compact = false, photoPosition, children }: { eyebrow?: string; title: string; script?: string | null; photos?: readonly string[]; compact?: boolean; /** Where to hold the photos when they crop, such as "50% 30%" for a face near the top. */ photoPosition?: string; children?: ReactNode }) {
   const shown = photos.slice(0, compact ? 2 : 3);
   return (
     <section className={`grid overflow-hidden rounded-[28px] bg-[#2c4a34] text-[#faf6e9] ${shown.length > 0 ? "lg:grid-cols-[minmax(0,1fr)_38%]" : ""}`}>
@@ -24,7 +24,7 @@ export default function Banner({ eyebrow, title, script, photos = [], compact = 
         <div className={`grid min-h-[200px] gap-2 ${shown.length > 1 ? "grid-cols-2" : ""} ${shown.length > 2 ? "grid-rows-2" : ""}`}>
           {shown.map((url, i) => (
             <span key={url} className={`relative block ${shown.length > 2 && i === 0 ? "row-span-2" : ""}`}>
-              <Cover url={url} sizes="(min-width: 1024px) 25vw, 50vw" />
+              <Cover url={url} sizes={shown.length > 1 ? "(min-width: 1024px) 25vw, 50vw" : "(min-width: 1024px) 38vw, 100vw"} position={photoPosition} />
             </span>
           ))}
         </div>

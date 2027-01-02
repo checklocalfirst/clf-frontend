@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { currentLink } from "./AdminShell";
 
+vi.mock("@/lib/scriptFont", () => ({ satisfy: { className: "script" } }));
 vi.mock("@/components/Header", () => ({ default: () => null }));
 
 describe("currentLink", () => {

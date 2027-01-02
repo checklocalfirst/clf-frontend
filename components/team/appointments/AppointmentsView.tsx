@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import Banner from "@/components/admin/look/Banner";
 import { useState } from "react";
 import { getMyHours, getWeek, KIND_LABELS, WHERE_LABELS, type Visit } from "@/lib/team/appointments";
 import { formatTime12h } from "@/lib/hours";
@@ -20,16 +21,15 @@ export default function AppointmentsView() {
   const [tab, setTab] = useState<Tab>("week");
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex flex-col gap-2">
-        <h2 className="font-display font-bold text-[24px] text-[#423926]">Appointments</h2>
-        <p className="font-body text-[15px] text-[#596155]">
+      <Banner compact title="Appointments" script="The best part is meeting them." photos={["/membership/mane-collective-chair.jpg"]} photoPosition="50% 25%">
+        <p className="font-body text-[15px]">
           Everyone&apos;s visits with owners, in one place. Owners book at{" "}
-          <Link href="/visit" className={linkClass}>
+          <Link href="/visit" className="underline hover:no-underline">
             our booking page
           </Link>
           .
         </p>
-      </div>
+      </Banner>
       <div role="group" aria-label="Appointments" className="flex flex-wrap gap-2">
         {(Object.keys(TABS) as Tab[]).map((key) => (
           <button
@@ -37,7 +37,7 @@ export default function AppointmentsView() {
             type="button"
             aria-pressed={tab === key}
             onClick={() => setTab(key)}
-            className={`rounded-[10px] border px-6 py-3 font-body text-[14px] cursor-pointer transition-colors ${
+            className={`rounded-full border px-6 py-3 font-body font-semibold text-[14px] cursor-pointer transition-colors ${
               tab === key ? "bg-[#2c4a34] border-[#2c4a34] text-white" : "bg-white border-[#dbe0d9] text-[#423926] hover:border-[#2c4a34]"
             }`}
           >
@@ -108,7 +108,7 @@ function Week({ openHours }: { openHours: () => void }) {
           const visits = data.visits.filter((visit) => visit.date === day);
           const off = data.days_off.filter((entry) => entry.date === day);
           return (
-            <section key={day} aria-label={formatDay(day)} className="bg-white border border-[#dbe0d9] rounded-[12px] p-3 flex flex-col gap-2 lg:min-h-[200px]">
+            <section key={day} aria-label={formatDay(day)} className="bg-white border border-[#dbe0d9] rounded-[16px] p-4 flex flex-col gap-2 lg:min-h-[240px]">
               <h3 className="font-display font-bold text-[14px] text-[#423926]">{formatDay(day)}</h3>
               {visits.map((visit) => (
                 <VisitCard key={visit.id} visit={visit} open={visit.id === openId} onOpen={() => setOpenId(visit.id === openId ? null : visit.id)} />
