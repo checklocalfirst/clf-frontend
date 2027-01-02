@@ -28,6 +28,8 @@
 .signup-look form.gap-5 { gap: 28px; }
 .signup-look form .flex-col.gap-4 { row-gap: 24px; }
 .signup-look :is(input:not([type="file"]), select).h-\[44px\] { height: 52px; }
+/* A button beside a box ("Add") is as tall as the box. */
+.signup-look .items-end > button.h-\[44px\] { height: 52px; }
 .signup-look :is(input, select, textarea).border-\[\#dbe0d9\]:not(:focus) { border-color: #c3cabf; }
 .signup-look :is(input, select, textarea).rounded-\[8px\] { border-radius: 10px; }
 .signup-look button.min-h-\[40px\] { min-height: 46px; }

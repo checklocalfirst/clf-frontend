@@ -96,10 +96,10 @@ export function allBrands({ names, pasted }: BrandsValue): string[] {
 /** What's wrong with a chosen file, in words that say what to do; null when it can be read. */
 export function fileProblem(file: Pick<File, "name" | "size">): string | null {
   if (/\.(xlsx?|numbers|ods)$/i.test(file.name)) {
-    return "That's a spreadsheet file, which we can't open here. Copy the column with your brands and paste it in the box below, or save the file as a CSV and choose that.";
+    return "That's a spreadsheet file, which we can't open here. Copy the column with the names and paste it in the box below, or save the file as a CSV and choose that.";
   }
   if (!/\.(csv|tsv|txt)$/i.test(file.name)) return "Choose a CSV or text file, or paste your list in the box below.";
-  if (file.size > MAX_FILE_BYTES) return "That file is too big. Paste just the brand names in the box below.";
+  if (file.size > MAX_FILE_BYTES) return "That file is too big. Paste just the names in the box below.";
   return null;
 }
 

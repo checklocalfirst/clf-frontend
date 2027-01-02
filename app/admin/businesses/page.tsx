@@ -26,7 +26,7 @@ const STATUS_BADGE: Record<BusinessStatus, string> = {
 
 /** Lists across every business. They used to be in the menu. */
 const NOW_AND_THEN = [
-  ["All services", "/admin/services"],
+  ["All keywords", "/admin/services"],
   ["All discounts", "/admin/discounts"],
   ["Categories", "/admin/categories"],
   ["Activity history", "/admin/activity"],
@@ -233,7 +233,7 @@ function AdminBusinessesList() {
 
       <div className="flex flex-col gap-2 font-body text-[14px] text-[#596155]">
         <h3 className="font-display font-bold text-[18px] text-[#423926]">Now and then</h3>
-        <p>You won&apos;t need these often. A business&apos;s own services, discounts and changes are on its page.</p>
+        <p>You won&apos;t need these often. A business&apos;s own keywords, discounts and changes are on its page.</p>
         <ul className="flex flex-wrap gap-x-6 gap-y-2">
           {NOW_AND_THEN.map(([label, href]) => (
             <li key={href}>

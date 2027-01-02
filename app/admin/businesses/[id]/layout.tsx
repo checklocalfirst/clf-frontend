@@ -19,7 +19,7 @@ export default function AdminBusinessLayout({
   const tabs = [
     { label: "Profile", href: `/admin/businesses/${id}` },
     { label: "Categories", href: `/admin/businesses/${id}/categories` },
-    { label: "Services", href: `/admin/businesses/${id}/services` },
+    { label: "Keywords", href: `/admin/businesses/${id}/services` },
     { label: "Photos", href: `/admin/businesses/${id}/photos` },
     { label: "Shops & brands", href: `/admin/businesses/${id}/where-to-find` },
     { label: "Discounts", href: `/admin/businesses/${id}/discounts` },

@@ -3,7 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
-import ScriptLine from "@/components/ScriptLine";
+import ScriptLine, { ScriptText } from "@/components/ScriptLine";
 import SearchBar from "@/components/SearchBar";
 import SearchIdeas from "@/components/SearchIdeas";
 import NeighborsCarousel from "@/components/NeighborsCarousel";
@@ -174,7 +174,7 @@ export default async function HomePage() {
             <Image src="/clfheadlogo.png" alt="Check Local First" fill loading="eager" sizes="(min-width: 768px) 400px, 288px" className="object-contain" />
           </h1>
           <SearchBar placeholder={COPY.searchPlaceholder} shortPlaceholder={COPY.searchPlaceholderPhone} className="w-full max-w-[760px] [&_input]:text-[18px] md:[&_input]:text-[21px]" />
-          <p className={`${satisfy.className} relative whitespace-nowrap text-[min(6.9vw,30px)] md:text-[46px] leading-[1.3] text-cream-warm`}>{COPY.tagline}</p>
+          <p className={`${satisfy.className} relative whitespace-nowrap text-[min(6.9vw,30px)] md:text-[46px] leading-[1.3] text-cream-warm`}><ScriptText>{COPY.tagline}</ScriptText></p>
         </section>
 
         <SearchIdeas ideas={liveSearchIdeas(businesses.map((b) => b.slug))} />

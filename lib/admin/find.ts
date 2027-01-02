@@ -57,7 +57,7 @@ const ADMIN_PAGES: FindPage[] = [
   { label: "Approve", detail: "Listings board", href: `${BOARD}?tab=approve`, words: "reviews photos wording edits waiting" },
   { label: "Reminders", detail: "Listings board", href: `${BOARD}?tab=reminders`, words: "emails unfinished never signed in" },
   { label: "Signup problems", detail: "Listings board", href: `${BOARD}?tab=signup-problems`, words: "sign up checkout payment" },
-  { label: "All services", detail: "Businesses", href: "/admin/services", words: "keywords" },
+  { label: "All keywords", detail: "Businesses", href: "/admin/services", words: "services offerings" },
   { label: "All discounts", detail: "Businesses", href: "/admin/discounts", words: "deals codes redemptions" },
   { label: "Categories", detail: "Businesses", href: "/admin/categories", words: "sections" },
   { label: "Activity history", detail: "Businesses", href: "/admin/activity", words: "changes log" },
