@@ -6,7 +6,7 @@
  * The pieces: Banner.tsx, cards.tsx, and the class names here.
  */
 const pill =
-  "inline-flex items-center justify-center rounded-full px-6 py-3 font-body font-semibold text-[16px] text-center transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed";
+  "inline-flex items-center justify-center rounded-full px-5 py-[9px] font-body font-semibold text-[14px] text-center transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed";
 /** The one main thing to do. */
 export const pillPrimary = `${pill} bg-[#2c4a34] text-white hover:bg-[#253022]`;
 export const pillSecondary = `${pill} border-2 border-[#2c4a34]/50 text-[#2c4a34] hover:border-[#2c4a34]`;
@@ -27,7 +27,7 @@ export const bannerText = "max-w-[760px] font-body text-[16px] leading-relaxed t
 export const whiteCard = "rounded-[18px] border border-[#ece5d6] bg-white";
 
 /** A section's heading. */
-export const lookTitle = "font-body font-bold text-[calc(26px*var(--bigger))] leading-[1.15] text-[#253022] text-balance";
+export const lookTitle = "font-body font-bold text-[calc(23px*var(--bigger))] leading-[1.15] text-[#253022] text-balance";
 export const lookText = "font-body text-[15px] text-[#596155]";
 /** Something to add: a dashed outline in place of a card. */
 export const dashedCard = "rounded-[18px] border-2 border-dashed border-[#b7a78c] hover:border-[#2c4a34] transition-colors";

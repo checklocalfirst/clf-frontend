@@ -36,9 +36,9 @@ export default function MostActive() {
         {top.map(({ business, total }) => (
           <li key={business.slug}>
             <Link href={`/businesses/${business.slug}`} className="group block">
-              <PhotoCard url={photos.bySlug.get(business.slug) ?? null} tone="green">
+              <PhotoCard url={photos.bySlug.get(business.slug) ?? null} tone="green" short>
                 <span className="group-hover:underline">{business.name}</span>
-                <span className="block text-[16px] tabular-nums">{total.toLocaleString()}</span>
+                <span className="block text-[14px] tabular-nums">{total.toLocaleString()}</span>
               </PhotoCard>
             </Link>
           </li>
