@@ -1,6 +1,5 @@
 "use client";
 
-import Banner from "@/components/admin/look/Banner";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import Pager from "@/components/dashboard/Pager";
@@ -45,7 +44,7 @@ export default function PeopleView() {
 
   return (
     <div className="flex flex-col gap-6">
-      <Banner compact title="People" script="The neighbors behind all of this." photos={["/home/neighbors.jpg"]} focus="50% 40%" />
+      <h2 className="font-display font-bold text-[24px] text-[#423926]">People</h2>
       <div role="group" aria-label="Show" className="flex flex-wrap gap-2">
         {PEOPLE_GROUPS.map((item) => (
           <button

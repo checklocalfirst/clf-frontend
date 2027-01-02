@@ -5,7 +5,6 @@ import { businessStage } from "@/lib/admin/users";
 import PeopleView from "./PeopleView";
 
 const mocks = vi.hoisted(() => ({ search: "", replace: vi.fn(), list: vi.fn(), counts: vi.fn() }));
-vi.mock("@/lib/scriptFont", () => ({ satisfy: { className: "script" } }));
 vi.mock("next/navigation", () => ({
   useSearchParams: () => new URLSearchParams(mocks.search),
   usePathname: () => "/admin/users",

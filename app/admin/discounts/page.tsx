@@ -1,6 +1,5 @@
 "use client";
 
-import Banner from "@/components/admin/look/Banner";
 import { useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useToken } from "@/lib/auth";
@@ -138,7 +137,7 @@ export default function AdminDiscountsPage() {
         <Link href="/admin/businesses" className="font-body text-[13px] text-[#b7a78c] hover:text-[#423926] transition-colors w-fit">
           ← Back to Businesses
         </Link>
-        <Banner compact title="All Discounts" script="A little thank you for shopping local." photos={["/membership/hands-scones.jpg"]} focus="50% 50%" />
+        <h2 className="font-display font-bold text-[24px] text-[#423926]">All discounts</h2>
       </div>
 
       {editingId !== null && (
