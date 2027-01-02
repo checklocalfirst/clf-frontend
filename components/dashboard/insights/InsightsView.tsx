@@ -2,10 +2,12 @@
 
 import { useState, type ReactNode } from "react";
 import { total, viewsByWeekday, type InsightAction, type Insights } from "@/lib/insights";
+import type { OwnerListing } from "@/lib/listing/types";
 import { formatShort } from "@/lib/team/socialPlanner";
 import { useApiResource } from "@/lib/useApiResource";
 import type { ViewSource } from "@/lib/visitSource";
 import ActivityChart, { count, STEPS_COLOR, VIEWS_COLOR } from "./ActivityChart";
+import InsightTips from "./InsightTips";
 
 const RANGES = [
   { label: "7 days", days: 7, before: "7 days before" },
@@ -47,17 +49,17 @@ const quiet = "font-body text-[14px] text-[#596155]";
  * One business's numbers, for its owner and for admins: how many people looked, what they did
  * next, how they found it and what they were searching for.
  */
-export default function InsightsView({ load, of, tips }: {
+export default function InsightsView({ load, slug, listing }: {
   load: (token: string, days: number) => Promise<Insights>;
-  /** Whose numbers, so that a different business loads again. */
-  of: string | number;
-  /** What the owner can add to get more out of the listing. */
-  tips?: ReactNode;
+  /** Whose numbers. */
+  slug: string;
+  /** The owner's own listing, for tips that lead to their pages. Left out for our team. */
+  listing?: OwnerListing;
 }) {
   const [range, setRange] = useState(RANGES[1]);
   const { data, loading, error, refetch } = useApiResource<{ range: typeof range; insights: Insights }>(
     async (token) => ({ range, insights: await load(token, range.days) }),
-    [of, range]
+    [slug, range]
   );
 
   return (
@@ -92,14 +94,14 @@ export default function InsightsView({ load, of, tips }: {
       {loading && !data && <p className={quiet}>Loading your numbers…</p>}
       {data && (
         <div className={`flex flex-col gap-6 ${loading ? "opacity-60" : ""}`}>
-          <Numbers insights={data.insights} before={data.range.before} tips={tips} />
+          <Numbers insights={data.insights} before={data.range.before} tips={<InsightTips insights={data.insights} slug={slug} listing={listing} />} />
         </div>
       )}
     </div>
   );
 }
 
-function Numbers({ insights, before, tips }: { insights: Insights; before: string; tips?: ReactNode }) {
+function Numbers({ insights, before, tips }: { insights: Insights; before: string; tips: ReactNode }) {
   const { views, actions, searches, sources, our_instagram: ours } = insights;
   const steps = total(actions);
   const was = insights.before;
@@ -118,6 +120,8 @@ function Numbers({ insights, before, tips }: { insights: Insights; before: strin
         <Tile label="Saved by" value={insights.saved_now} hint="People with you in their favorites" />
       </dl>
 
+      {tips}
+
       <section aria-label="Over time" className={card}>
         <Title>Over time</Title>
         {views + steps > 0 ? <ActivityChart days={insights.days} /> : <p className={quiet}>Your views will show here as people find you.</p>}
@@ -125,20 +129,20 @@ function Numbers({ insights, before, tips }: { insights: Insights; before: strin
 
       <div className="grid gap-6 xl:grid-cols-2">
         <section aria-label="What shoppers did next" className={card}>
-          <Title about={views >= 20 && steps > 0 && views / steps >= 1.5 ? `About 1 in every ${Math.round(views / steps)} views led to a next step.` : undefined}>
+          <Title about={views >= 20 && steps > 0 && views / steps >= 1.5 ? `About 1 in every ${Math.round(views / steps)} views led to a next step.` : "The ways people reach out after they look."}>
             What shoppers did next
           </Title>
           <Bars rows={rowsOf(actions, ACTION_LABEL)} color={STEPS_COLOR} empty="Calls, website visits, directions and saves will show here." />
         </section>
 
         <section aria-label="How people found you" className={card}>
-          <Title>How people found you</Title>
+          <Title about={total(sources) > 0 ? "Do more of what's at the top. It's already working." : undefined}>How people found you</Title>
           <Bars rows={rowsOf(sources, SOURCE_LABEL)} color={VIEWS_COLOR} empty="We've just started counting this. It fills in with your next views." />
         </section>
       </div>
 
       <section aria-label="What people were searching for" className={card}>
-        <Title about="Searches on Check Local First that your listing came up in.">What people were searching for</Title>
+        <Title about="Searches your listing came up in. These are your customers' own words, so try them in your posts.">What people were searching for</Title>
         {searches.top.length > 0 ? (
           <table className="w-full border-collapse text-left">
             <thead>
@@ -182,8 +186,6 @@ function Numbers({ insights, before, tips }: { insights: Insights; before: strin
           </p>
         </section>
       )}
-
-      {tips}
 
       <p className={quiet}>
         We count visits, never who made them. Your own visits on this device are left out.

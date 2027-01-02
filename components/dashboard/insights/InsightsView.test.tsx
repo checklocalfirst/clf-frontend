@@ -2,6 +2,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import type { Insights } from "@/lib/insights";
+import { readOwnerListing } from "@/lib/listing/types";
 import InsightsView from "./InsightsView";
 
 vi.mock("@/lib/auth", () => ({ useAuth: () => ({ user: { user_id: "u1", access_token: "t" } }) }));
@@ -35,7 +36,7 @@ const busy: Insights = {
 
 async function show(insights: Insights) {
   const load = vi.fn(async () => insights);
-  render(<InsightsView of="nest" load={load} />);
+  render(<InsightsView slug="nest" load={load} />);
   await screen.findByText("Views", { selector: "dt" });
   return load;
 }
@@ -72,6 +73,22 @@ describe("InsightsView", () => {
     fireEvent.click(screen.getByRole("button", { name: "12 months" }));
     expect(await screen.findByText(/Up from 12 in the 12 months before/)).toBeTruthy();
     expect(load).toHaveBeenLastCalledWith("t", 365);
+  });
+
+  it("gives our team the tips without the owner's buttons", async () => {
+    await show(busy);
+    expect(part("Tips to boost your numbers").getByText('People who search "lamps" are picking you')).toBeTruthy();
+    expect(part("Tips to boost your numbers").queryByRole("button", { name: "Copy your link" })).toBeNull();
+  });
+
+  it("copies the owner's link for them", async () => {
+    const writeText = vi.fn(async () => {});
+    vi.stubGlobal("navigator", { clipboard: { writeText } });
+    render(<InsightsView slug="nest" load={async () => quiet} listing={readOwnerListing({ slug: "nest" })} />);
+    fireEvent.click(await screen.findByRole("button", { name: "Copy your link" }));
+    expect(await screen.findByText("Link copied")).toBeTruthy();
+    expect(writeText).toHaveBeenCalledWith(`${window.location.origin}/businesses/nest`);
+    vi.unstubAllGlobals();
   });
 
   it("explains itself on a brand-new listing, comparing with nothing", async () => {
