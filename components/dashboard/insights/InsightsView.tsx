@@ -2,6 +2,7 @@
 
 import { useState, type ReactNode } from "react";
 import { total, viewsByWeekday, type InsightAction, type Insights } from "@/lib/insights";
+import { nextStepTips, tipsFor } from "@/lib/insightTips";
 import type { OwnerListing } from "@/lib/listing/types";
 import { formatShort } from "@/lib/team/socialPlanner";
 import { useApiResource } from "@/lib/useApiResource";
@@ -94,14 +95,14 @@ export default function InsightsView({ load, slug, listing }: {
       {loading && !data && <p className={quiet}>Loading your numbers…</p>}
       {data && (
         <div className={`flex flex-col gap-6 ${loading ? "opacity-60" : ""}`}>
-          <Numbers insights={data.insights} before={data.range.before} tips={<InsightTips insights={data.insights} slug={slug} listing={listing} />} />
+          <Numbers insights={data.insights} before={data.range.before} slug={slug} listing={listing} />
         </div>
       )}
     </div>
   );
 }
 
-function Numbers({ insights, before, tips }: { insights: Insights; before: string; tips: ReactNode }) {
+function Numbers({ insights, before, slug, listing }: { insights: Insights; before: string; slug: string; listing?: OwnerListing }) {
   const { views, actions, searches, sources, our_instagram: ours } = insights;
   const steps = total(actions);
   const was = insights.before;
@@ -120,7 +121,23 @@ function Numbers({ insights, before, tips }: { insights: Insights; before: strin
         <Tile label="Saved by" value={insights.saved_now} hint="People with you in their favorites" />
       </dl>
 
-      {tips}
+      {listing?.business_tier === "premium" && (
+        <section aria-label="Tag us and we'll share you" className={`${card} font-body text-[16px] text-[#253022]`}>
+          <Title>Tag us and we&apos;ll share you</Title>
+          <p>
+            Want us to share a post to our stories? Tag <OurInstagram>@checklocalfirstreno</OurInstagram> in it. It puts you in front of our followers.
+          </p>
+          <p>We&apos;d love it if you shared our posts too. A rising tide lifts all ships!</p>
+        </section>
+      )}
+
+      <InsightTips
+        title="Tips to boost your numbers"
+        about="Picked from what people are doing on your listing."
+        tips={tipsFor(insights, listing)}
+        slug={slug}
+        forOwner={!!listing}
+      />
 
       <section aria-label="Over time" className={card}>
         <Title>Over time</Title>
@@ -140,6 +157,14 @@ function Numbers({ insights, before, tips }: { insights: Insights; before: strin
           <Bars rows={rowsOf(sources, SOURCE_LABEL)} color={VIEWS_COLOR} empty="We've just started counting this. It fills in with your next views." />
         </section>
       </div>
+
+      <InsightTips
+        title="Tips to turn looks into customers"
+        about="Small things that help people go from seeing your listing to calling or stopping by."
+        tips={nextStepTips(insights, listing)}
+        slug={slug}
+        forOwner={!!listing}
+      />
 
       <section aria-label="What people were searching for" className={card}>
         <Title about="Searches your listing came up in. These are your customers' own words, so try them in your social media posts.">What people were searching for</Title>
@@ -179,9 +204,7 @@ function Numbers({ insights, before, tips }: { insights: Insights; before: strin
           <Title>Shared by Check Local First</Title>
           <p className={quiet}>
             We put you in front of our followers on{" "}
-            <a href="https://www.instagram.com/checklocalfirstreno/" target="_blank" rel="noopener noreferrer" className="text-[#2c4a34] underline">
-              Instagram
-            </a>{" "}
+            <OurInstagram>Instagram</OurInstagram>{" "}
             {shared.join(" and ")}.
           </p>
         </section>
@@ -191,6 +214,14 @@ function Numbers({ insights, before, tips }: { insights: Insights; before: strin
         We count visits, never who made them. Your own visits on this device are left out.
       </p>
     </>
+  );
+}
+
+function OurInstagram({ children }: { children: ReactNode }) {
+  return (
+    <a href="https://www.instagram.com/checklocalfirstreno/" target="_blank" rel="noopener noreferrer" className="text-[#2c4a34] underline">
+      {children}
+    </a>
   );
 }
 

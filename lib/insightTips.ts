@@ -1,4 +1,4 @@
-import { total, viewsByWeekday, type Insights } from "./insights";
+import { total, viewsByWeekday, type InsightAction, type Insights } from "./insights";
 import { stepForItem, stepHref } from "./listing/steps";
 import type { OwnerListing } from "./listing/types";
 
@@ -17,7 +17,7 @@ export interface Tip {
 }
 
 /** Fewer than these and a number could be luck. */
-const ENOUGH = { views: 20, sources: 10, shown: 5, hours: 3 };
+const ENOUGH = { views: 20, sources: 10, shown: 5, action: 3 };
 /** Above this, views are already turning into plenty of next steps. */
 const GOOD_RATE = 0.2;
 
@@ -32,13 +32,16 @@ const GAPS: [key: string, tip: Omit<Tip, "key" | "action">][] = [
   ["owner_story", { title: "People love knowing who they're buying from", todo: "Tell them who you are in Meet the owner." }],
 ];
 
-/** Every tip that fits these numbers, the most useful first. Always at least one. */
-export function tipsFor(insights: Insights, listing?: Pick<OwnerListing, "completeness">): Tip[] {
-  const { views, actions, sources, searches, days } = insights;
+type Listing = Pick<OwnerListing, "completeness">;
+
+const gapsIn = (listing?: Listing) =>
+  new Map((listing?.completeness?.items ?? []).filter(({ done, state }) => !done && state !== "pending_review").map((item) => [item.key, item]));
+
+/** Tips for being seen more. Every one that fits these numbers, the most useful first; always at least one. */
+export function tipsFor(insights: Insights, listing?: Listing): Tip[] {
+  const { sources, searches, days } = insights;
   const tips: Tip[] = [];
-  const gaps = new Map(
-    (listing?.completeness?.items ?? []).filter(({ done, state }) => !done && state !== "pending_review").map((item) => [item.key, item])
-  );
+  const gaps = gapsIn(listing);
 
   const best = viewsByWeekday(days)?.reduce((top, row) => (row.views > top.views ? row : top));
   if (best) {
@@ -68,14 +71,6 @@ export function tipsFor(insights: Insights, listing?: Pick<OwnerListing, "comple
     });
   }
 
-  if (views >= ENOUGH.views && total(actions) / views < GOOD_RATE) {
-    tips.push(
-      gaps.has("discount")
-        ? { key: "discount", title: "People are looking. Give them a reason to come in", todo: "A member discount is a friendly nudge, even a small one.", action: DISCOUNTS }
-        : { key: "fresh", title: "People are looking. Show them what's new", todo: "A fresh photo or a new discount gives them a reason to call or stop by.", action: PHOTOS }
-    );
-  }
-
   const found = total(sources);
   const social = sources.social ?? 0;
   if (found >= ENOUGH.sources && social / found >= GOOD_RATE) {
@@ -84,18 +79,54 @@ export function tipsFor(insights: Insights, listing?: Pick<OwnerListing, "comple
     tips.push({ key: "share", title: "Your link can do some of the work", todo: "Put it in your social media bios, your emails and your next story.", action: "copy_link" });
   }
 
-  if ((actions.hours_click ?? 0) >= ENOUGH.hours) {
-    tips.push({
-      key: "hours_checked",
-      title: `${actions.hours_click} people checked your hours`,
-      todo: "They're planning a visit. Keep your hours current, especially around holidays.",
-      action: { label: "Check your hours", href: stepHref("hours") },
-    });
-  }
-
   for (const [key, tip] of GAPS) {
     const item = gaps.get(key);
     if (item) tips.push({ key, ...tip, action: key === "photos" ? PHOTOS : { label: "Add it", href: stepHref(stepForItem(item)) } });
   }
+  return tips;
+}
+
+/** How to make the most of each thing people do after looking. */
+const AFTER: Record<InsightAction, (times: string) => Omit<Tip, "key">> = {
+  website_click: (times) => ({ title: `People went to your website ${times}`, todo: "Put your best sellers and your hours right at the top, so it's easy to take the next step." }),
+  call_click: (times) => ({ title: `People tapped to call you ${times}`, todo: "Call back anyone you miss the same day. They're ready to buy." }),
+  email_click: (times) => ({ title: `People tapped to email you ${times}`, todo: "Write back the same day while you're still on their mind." }),
+  address_click: (times) => ({ title: `People got directions to you ${times}`, todo: "They're on their way. Say hello and ask how they found you." }),
+  hours_click: (times) => ({
+    title: `People checked your hours ${times}`,
+    todo: "They're planning a visit. Keep your hours current, especially around holidays.",
+    action: { label: "Check your hours", href: stepHref("hours") },
+  }),
+  save: (times) => ({ title: `People saved you ${times}`, todo: "They want to remember you. Add new photos so there's something fresh when they come back.", action: PHOTOS }),
+  discount_click: (times) => ({ title: `People opened your discount ${times}`, todo: "Make sure everyone who works with you knows about it, so it's easy to use." }),
+  instagram_click: (times) => ({ title: `People went to your Instagram ${times}`, todo: "Pin your best posts to the top. They're the first thing new people see." }),
+  facebook_click: (times) => ({ title: `People went to your Facebook ${times}`, todo: "Pin a post with your hours and what's new, so they see it first." }),
+  yelp_click: (times) => ({ title: `People went to your Yelp page ${times}`, todo: "They're reading your reviews. Thank a few people for theirs, so new customers see you care." }),
+};
+
+/**
+ * Tips for turning a look into a call, a click or a visit (Tessa, 2027-01-01), beside what
+ * shoppers did next. Always at least one.
+ */
+export function nextStepTips({ views, actions }: Insights, listing?: Listing): Tip[] {
+  const tips: Tip[] = [];
+  if (views >= ENOUGH.views && total(actions) / views < GOOD_RATE) {
+    tips.push(
+      gapsIn(listing).has("discount")
+        ? { key: "discount", title: "People are looking. Give them a reason to come in", todo: "A member discount is a friendly nudge, even a small one.", action: DISCOUNTS }
+        : { key: "fresh", title: "People are looking. Show them what's new", todo: "A fresh photo or a new discount gives them a reason to call or stop by.", action: PHOTOS }
+    );
+  }
+  tips.push({
+    key: "invite",
+    title: "Invite people in",
+    todo: 'End your About with what to do next, like "Come see us this Saturday" or "Call to book your spot."',
+    action: { label: "Edit your About", href: stepHref("about") },
+  });
+  const did = (Object.keys(AFTER) as InsightAction[])
+    .map((key) => ({ key, n: actions[key] ?? 0 }))
+    .filter(({ n }) => n >= ENOUGH.action)
+    .sort((a, b) => b.n - a.n);
+  for (const { key, n } of did) tips.push({ key, ...AFTER[key](`${n.toLocaleString()} times`) });
   return tips;
 }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Insights } from "./insights";
-import { tipsFor } from "./insightTips";
+import { nextStepTips, tipsFor } from "./insightTips";
 
 const quiet: Insights = {
   days: [],
@@ -37,13 +37,6 @@ describe("tipsFor", () => {
     expect(tips.slice(0, 2).map(({ title }) => title)).toEqual(['People who search "lamps" are picking you', 'You came up 9 times for "gifts"']);
   });
 
-  it("offers a discount to a listing with views, few next steps and no discount", () => {
-    const looked = { ...quiet, views: 40, actions: { call_click: 2 } };
-    expect(keys(looked, unfinished("discount"))).toContain("discount");
-    expect(keys(looked)).toContain("fresh");
-    expect(keys({ ...looked, actions: { call_click: 20 } })).toEqual(["share"]);
-  });
-
   it("notices social media sending people", () => {
     expect(keys({ ...quiet, sources: { social: 6, search: 10 } })).toContain("social");
     expect(keys({ ...quiet, sources: { social: 1, search: 20 } })).toContain("share");
@@ -51,5 +44,25 @@ describe("tipsFor", () => {
 
   it("ends with what the listing is missing", () => {
     expect(keys(quiet, unfinished("owner_story", "photos", "keywords"))).toEqual(["share", "photos", "owner_story"]);
+  });
+});
+
+describe("nextStepTips", () => {
+  const next = (...args: Parameters<typeof nextStepTips>) => nextStepTips(...args).map(({ key }) => key);
+
+  it("has something to do even before the first view", () => {
+    expect(next(quiet)).toEqual(["invite"]);
+  });
+
+  it("starts with a reason to come in when many look and few go further", () => {
+    const looked = { ...quiet, views: 40, actions: { call_click: 2 } };
+    expect(next(looked, unfinished("discount"))).toEqual(["discount", "invite"]);
+    expect(next(looked)).toEqual(["fresh", "invite"]);
+    expect(next({ ...looked, actions: { call_click: 20 } })).toEqual(["invite", "call_click"]);
+  });
+
+  it("follows up on what people do most, leaving out what could be luck", () => {
+    const tips = nextStepTips({ ...quiet, actions: { call_click: 3, website_click: 9, save: 2 } });
+    expect(tips.map(({ title }) => title)).toEqual(["Invite people in", "People went to your website 9 times", "People tapped to call you 3 times"]);
   });
 });

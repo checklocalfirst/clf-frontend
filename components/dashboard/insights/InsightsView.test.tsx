@@ -91,6 +91,16 @@ describe("InsightsView", () => {
     vi.unstubAllGlobals();
   });
 
+  it("reminds Premium members, and only them, to tag us", async () => {
+    const reminder = () => screen.queryByRole("region", { name: "Tag us and we'll share you" });
+    for (const business_tier of ["basic", "premium"]) {
+      render(<InsightsView slug="nest" load={async () => quiet} listing={readOwnerListing({ slug: "nest", business_tier })} />);
+      await screen.findByText("Views", { selector: "dt" });
+      expect(reminder() !== null).toBe(business_tier === "premium");
+      cleanup();
+    }
+  });
+
   it("explains itself on a brand-new listing, comparing with nothing", async () => {
     await show(quiet);
     expect(screen.getByText("Your views will show here as people find you.")).toBeTruthy();
