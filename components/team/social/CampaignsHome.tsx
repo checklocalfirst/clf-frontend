@@ -7,13 +7,12 @@ import { Cover, Label } from "@/components/admin/look/cards";
 import { dashedCard, lookText, lookTitle, pillCream, pillPrimary, pillSecondary, TONES } from "@/components/admin/look/styles";
 import { usePress, type Act } from "@/components/team/home/act";
 import { useAuth } from "@/lib/auth";
-import { campaignWeeks, cardName, currentCampaign, getCampaignJobs, listCampaignPosts, listCampaigns, monthSundays, onShelf, openDays, postsOn, STRANDS, strandOf, sundayOf, type Campaign, type Strand } from "@/lib/team/campaigns";
-import { addDays, addMonths, coverOf, DAYS_AHEAD, formatDay, formatLongDay, formatMonth, listPosts, placePost, standardSlot, todayInReno, type SocialBusiness, type SocialPost } from "@/lib/team/socialPlanner";
+import { campaignWeeks, cardName, currentCampaign, getCampaignJobs, listCampaignPosts, listCampaigns, monthSundays, onShelf, openDays, postsOn, STRANDS, strandOf, type Campaign, type Strand } from "@/lib/team/campaigns";
+import { addDays, addMonths, coverOf, DAYS_AHEAD, formatDay, formatLongDay, formatMonth, listPosts, placePost, standardSlot, sundayOf, todayInReno, weekDays, type SocialBusiness, type SocialPost } from "@/lib/team/socialPlanner";
 import { useApiResource } from "@/lib/useApiResource";
 import { CampaignBanner, campaignDays, campaignHref, campaignPhotos, DayHead, Loading, makersOf, PostCard, useAct, weekName } from "./campaignParts";
 import { linkClass, LoadError, PLANNER_PATH, PlannerHeader, plannerHref, Thumb } from "./shared";
 
-const weekDaysFrom = (sunday: string) => Array.from({ length: 7 }, (_, i) => addDays(sunday, i));
 
 /** The planner's front page: the campaign we're on, the week and month as pictures, the evergreen shelf, and what's coming up. */
 export default function CampaignsHome({ month, businesses }: { month: string; /** In the order they're due a feature. */ businesses: SocialBusiness[] | null }) {
@@ -205,7 +204,7 @@ function Week({ sunday, today, month, makers, dropIn }: { sunday: string; today:
   return (
     <>
       <ul className="relative -mx-4 flex snap-x scroll-px-4 gap-4 overflow-x-auto px-4 pb-2 pt-1 lg:mx-0 lg:grid lg:grid-cols-7 lg:overflow-visible lg:px-0">
-        {weekDaysFrom(sunday).map((day) => {
+        {weekDays(sunday).map((day) => {
           const planned = postsOn(dropIn.posts, day);
           return (
             <li key={day} className="flex w-[46%] flex-shrink-0 snap-start flex-col gap-3 sm:w-[30%] lg:w-auto">
@@ -292,7 +291,7 @@ const BARS: Record<Strand, string> = { campaign: "bg-[#a8552f] text-white", spot
 function MonthWall({ month, sundays, posts, themes, today, dropIn }: { month: string; sundays: string[]; posts: SocialPost[]; themes: Map<string, { number: number; theme: string }>; today: string; dropIn: DropIn }) {
   const [filling, setFilling] = useState<string | null>(null);
   const columns = "grid grid-cols-7 gap-1 sm:gap-2 xl:grid-cols-[170px_repeat(7,minmax(0,1fr))]";
-  const days = sundays.flatMap(weekDaysFrom).filter((day) => day.startsWith(month));
+  const days = sundays.flatMap(weekDays).filter((day) => day.startsWith(month));
   const planned = days.flatMap((day) => postsOn(posts, day));
   const count = (strand: Strand) => planned.filter((post) => strandOf(post) === strand).length;
   const open = days.filter((day) => day >= today && postsOn(posts, day).length === 0).length;
@@ -327,7 +326,7 @@ function MonthWall({ month, sundays, posts, themes, today, dropIn }: { month: st
                 <span className="font-semibold text-[13px] text-[#a8552f]">{theme ? `Week ${theme.number}` : weekName(sunday, addDays(sunday, 6))}</span>
                 {theme?.theme && <span className="font-bold text-[16px] leading-tight text-[#253022]">{theme.theme}</span>}
               </div>
-              {weekDaysFrom(sunday).map((day) =>
+              {weekDays(sunday).map((day) =>
                 day.startsWith(month) ? (
                   <WallDay key={day} day={day} posts={postsOn(posts, day)} today={today} month={month} filling={filling === day} onFill={() => setFilling(filling === day ? null : day)} />
                 ) : (
