@@ -5,7 +5,8 @@ import TimeAgo from "@/components/admin/TimeAgo";
 import ConfirmDialog from "@/components/dashboard/ConfirmDialog";
 import FormField from "@/components/FormField";
 import ErrorSummary from "@/components/ErrorSummary";
-import { linkClass, primaryButton, secondaryButton, sectionTitle } from "@/components/team/social/shared";
+import { lookText, lookTitle } from "@/components/admin/look/styles";
+import { linkClass, primaryButton, secondaryButton } from "@/components/team/social/shared";
 import Words from "@/components/team/Words";
 import { useAuth } from "@/lib/auth";
 import {
@@ -41,10 +42,10 @@ export default function MessageBoardView({ board, act }: { board: MessageBoard; 
     <section aria-labelledby="board-title" className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex min-w-0 flex-1 basis-[280px] flex-col gap-1">
-          <h3 id="board-title" className={sectionTitle}>
-            Team message board
+          <h3 id="board-title" className={lookTitle}>
+            From the Team
           </h3>
-          <p className="font-body font-semibold text-[15px] text-[#423926]">
+          <p className={lookText}>
             {isAdmin ? "Read these first. The team's to-do lists won't show up until they've read theirs." : "Read these first. Your to-do list won't show up until you do."}
           </p>
         </div>
@@ -60,7 +61,7 @@ export default function MessageBoardView({ board, act }: { board: MessageBoard; 
       )}
 
       {drafts.length > 0 && (
-        <div className="flex flex-col gap-3 rounded-[16px] bg-[#faf6e9] p-4">
+        <div className="flex flex-col gap-3 rounded-[22px] bg-[#e3ecdc] p-5">
           <h4 className="font-display font-bold text-[16px] text-[#423926]">Waiting for your OK ({drafts.length})</h4>
           <p className="font-body text-[14px] text-[#596155]">Claude wrote these. The team can&apos;t see them until you share them.</p>
           <ul className="flex flex-col gap-3">
@@ -197,7 +198,7 @@ function Update({ update, unread = false, act }: { update: BoardUpdate; unread?:
     return <MessageForm id={String(id)} label={`Change: ${title}`} start={update} submitLabel="Save" offerReadAgain onSubmit={(message, again) => act((t) => editMessage(t, id, message, again), "Saved.")} onCancel={close} />;
   }
   return (
-    <article aria-label={title} className={`flex flex-col gap-3 rounded-[12px] border bg-white p-4 ${unread ? "border-[#2c4a34]" : "border-[#dbe0d9]"}`}>
+    <article aria-label={title} className={`flex flex-col gap-3 rounded-[18px] border p-5 ${unread ? "border-[#f3d9a4] bg-[#fdf3da]" : "border-[#ebe4d0] bg-white"}`}>
       <div className="flex flex-col gap-1">
         <h4 className="font-display font-bold text-[16px] text-[#423926]">{title}</h4>
         <p className="font-body text-[13px] text-[#596155]">
@@ -234,7 +235,7 @@ function Update({ update, unread = false, act }: { update: BoardUpdate; unread?:
 
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
         {unread ? (
-          <label className="flex cursor-pointer items-center gap-3 rounded-[8px] bg-[#f0f5ee] px-4 py-2 font-body font-semibold text-[14px] text-[#253022] has-disabled:opacity-60">
+          <label className="flex cursor-pointer items-center gap-3 rounded-full bg-white px-4 py-2 font-body font-semibold text-[14px] text-[#253022] has-disabled:opacity-60">
             <input type="checkbox" checked={busy} disabled={busy} onChange={() => press((t) => tickMessage(t, update))} aria-label={`I've read this: ${title}`} className="size-5 accent-[#2c4a34]" />
             I&apos;ve read this
           </label>

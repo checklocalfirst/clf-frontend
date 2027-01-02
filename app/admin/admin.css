@@ -8,7 +8,7 @@
 
 /* `~ *` is the toasts, which ToastProvider puts right after the page. */
 :is(.admin-look, .admin-look ~ *) {
-  --bigger: 1.06;
+  --bigger: 1.02;
   font-size: calc(17px * var(--bigger));
 }
 
@@ -17,10 +17,10 @@
   :is(.admin-look, .admin-look ~ *) { --bigger: 1; }
 }
 @media (min-width: 1600px) {
-  :is(.admin-look, .admin-look ~ *) { --bigger: 1.15; }
+  :is(.admin-look, .admin-look ~ *) { --bigger: 1.06; }
 }
 @media (min-width: 1900px) {
-  :is(.admin-look, .admin-look ~ *) { --bigger: 1.25; }
+  :is(.admin-look, .admin-look ~ *) { --bigger: 1.12; }
 }
 
 /* Sentence case instead of capitals. The first letter stays a capital for words that are
@@ -74,3 +74,13 @@
 .admin-look .max-w-\[880px\] { max-width: calc(1140px * var(--bigger)); }
 .admin-look .max-w-\[1000px\] { max-width: none; }
 .admin-look .max-w-\[1100px\] { max-width: none; }
+
+/* The warmer look (Tessa, 2027-01-01), from the social media page: cream page, darker and bolder
+   titles, rounder cards and pill buttons. components/admin/look has the banner and the cards. */
+.admin-look h2.text-\[24px\] { color: #253022; font-weight: 700; }
+.admin-look h3.text-\[18px\] { color: #253022; font-weight: 700; font-size: calc(24px * var(--bigger)); line-height: 1.2; }
+.admin-look :is(.rounded-\[16px\], .rounded-\[12px\]).bg-white { border-radius: 22px; }
+.admin-look .border-\[\#dbe0d9\] { border-color: #e6dfc9; }
+.admin-look :is(.border-\[\#ecece6\], .divide-\[\#dbe0d9\] > *, .divide-\[\#ecece6\] > *) { border-color: #eee7d4; }
+.admin-look :is(a, button).rounded-\[8px\]:is(.px-5, .px-4, .px-6) { border-radius: 9999px; }
+.admin-look .from-\[\#faf8f5\] { --tw-gradient-from: #faf6e9; }

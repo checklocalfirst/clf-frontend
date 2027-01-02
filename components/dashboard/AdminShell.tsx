@@ -22,14 +22,14 @@ const link = (Icon: LucideIcon, label: string, href: string, group?: string): Na
 });
 
 const DAY_TO_DAY: NavLink[] = [
-  link(SquareKanban, "Listings board", `${TEAM_HOME}/listings`, "Day to day"),
-  link(Megaphone, "Marketing", `${TEAM_HOME}/social`, "Day to day"),
-  link(CalendarDays, "Appointments", `${TEAM_HOME}/appointments`, "Day to day"),
+  link(SquareKanban, "Listings Board", `${TEAM_HOME}/listings`, "Day to Day"),
+  link(Megaphone, "Marketing", `${TEAM_HOME}/social`, "Day to Day"),
+  link(CalendarDays, "Appointments", `${TEAM_HOME}/appointments`, "Day to Day"),
 ];
 
 const KEPT: NavLink[] = [
-  link(FolderClosed, "Files", `${TEAM_HOME}/files`, "Files and notes"),
-  link(NotebookPen, "Notes", `${TEAM_HOME}/notes`, "Files and notes"),
+  link(FolderClosed, "Files", `${TEAM_HOME}/files`, "Files and Notes"),
+  link(NotebookPen, "Notes", `${TEAM_HOME}/notes`, "Files and Notes"),
 ];
 
 const LINKS: NavLink[] = [
@@ -38,9 +38,9 @@ const LINKS: NavLink[] = [
   ...KEPT,
   link(Store, "Businesses", "/admin/businesses", "Directory"),
   link(Users, "People", "/admin/users", "Directory"),
-  link(MessageCircleQuestion, "Pilot survey", "/admin/pilot-survey", "Directory"),
-  link(ChartColumn, "Analytics", "/admin/analytics", "What shoppers do"),
-  link(Search, "Search words", SEARCH_WORDS, "What shoppers do"),
+  link(MessageCircleQuestion, "Pilot Survey", "/admin/pilot-survey", "Directory"),
+  link(ChartColumn, "Analytics", "/admin/analytics", "What Shoppers Do"),
+  link(Search, "Search Words", SEARCH_WORDS, "What Shoppers Do"),
 ];
 
 /** What team accounts (staff and interns) see in the sidebar: only the team pages. */
@@ -106,8 +106,8 @@ function Frame({ title, links, isAdmin = false, children }: { title: string; lin
   return (
     <>
       <Header />
-      <main className="flex-1 bg-[#faf8f5] min-h-[calc(100vh-96px)] flex flex-col md:flex-row">
-        <aside className="px-4 pt-6 md:w-[256px] 2xl:w-[300px] md:flex-shrink-0 md:pb-10 md:bg-[#fdfcfa] md:border-r md:border-[#dbe0d9]">
+      <main className="flex-1 bg-[#faf6e9] min-h-[calc(100vh-96px)] flex flex-col md:flex-row">
+        <aside className="px-4 pt-6 md:w-[256px] 2xl:w-[300px] md:flex-shrink-0 md:pb-10 md:border-r md:border-[#e6dfc9]">
           <h1 className="font-display font-bold text-[13px] text-[#7a6a4d] px-3 mb-3">{title}</h1>
           <SidebarNav links={withCount} look="grouped" activeHref={isHome ? links[0].href : currentLink(pathname)} />
         </aside>
