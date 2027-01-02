@@ -45,4 +45,14 @@ describe("Footer", () => {
     expect(links("Add Your Business")).toHaveLength(0);
     expect(links("Dashboard").map((a) => a.getAttribute("href"))).toEqual(["/dashboard"]);
   });
+
+  it("offers a free account only to people who aren't signed in", () => {
+    render(<Footer />);
+    expect(links("Create a free account").map((a) => a.getAttribute("href"))).toEqual(["/signup"]);
+    cleanup();
+    auth.user = signedIn("user");
+    render(<Footer />);
+    expect(links("Create a free account")).toHaveLength(0);
+    expect(screen.queryByText("Save Your Favorites")).toBeNull();
+  });
 });
