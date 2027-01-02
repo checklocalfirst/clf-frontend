@@ -1,8 +1,6 @@
 "use client";
 
 import { useEffect } from "react";
-import Banner from "@/components/admin/look/Banner";
-import { bannerText, lookTitle, whiteCard } from "@/components/admin/look/styles";
 import { getGuide, inlineParts, type GuideBlock, type GuideSection } from "@/lib/team/guide";
 import { todayInReno } from "@/lib/team/socialPlanner";
 import { useApiResource } from "@/lib/useApiResource";
@@ -19,23 +17,20 @@ export default function PlannerGuide({ month }: { month: string }) {
   }, [sections]);
 
   return (
-    <div className="flex flex-col gap-8">
-      <PlannerHeader month={month} view="guide" newPostHref={`${PLANNER_PATH}?new=${todayInReno()}&month=${month}`} />
-      <Banner title="How We Do Social Media" script="You've got this." photos={["/home/neighbors.jpg"]} compact>
-        <p className={bannerText}>
-          From choosing who to feature to answering comments. Tap a topic to jump to it. You can tick the checklists as you go,
-          and they start fresh each time you open this page.
-        </p>
-      </Banner>
+    <div className="flex flex-col gap-6 max-w-[880px]">
+      <PlannerHeader month={month} view="guide" newPostHref={`${PLANNER_PATH}?new=${todayInReno()}&month=${month}`}>
+        How we do social media, from choosing who to feature to answering comments. Tap a topic to jump to it. You can tick the checklists as
+        you go, and they start fresh each time you open this page.
+      </PlannerHeader>
       {error && <LoadError message={error} retry={refetch} />}
       {!sections && loading && <p className="font-body text-[14px] text-[#596155]">Loading…</p>}
       {sections && (
-        <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-8 lg:grid-cols-[calc(290px*var(--bigger))_minmax(0,1fr)]">
-          <nav aria-label="Guide topics" id="guide-topics" className="scroll-mt-20 lg:scroll-mt-4 rounded-[18px] bg-[#e3ecdc] p-4 lg:sticky lg:top-4 lg:max-h-[calc(100vh-2rem)] lg:overflow-y-auto">
+        <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-8 lg:grid-cols-[240px_minmax(0,1fr)]">
+          <nav aria-label="Guide topics" id="guide-topics" className="scroll-mt-20 lg:scroll-mt-4 rounded-[12px] border border-[#dbe0d9] bg-white p-4 lg:sticky lg:top-4 lg:max-h-[calc(100vh-2rem)] lg:overflow-y-auto">
             <ul className="flex flex-col gap-1">
               {sections.map(({ id, title }) => (
                 <li key={id}>
-                  <a href={`#${id}`} className="flex items-start gap-[10px] rounded-[10px] px-3 py-2 font-body font-semibold text-[14px] leading-snug text-[#2c4a34] hover:bg-white">
+                  <a href={`#${id}`} className="flex items-start gap-[10px] rounded-[6px] px-2 py-[6px] font-body text-[14px] leading-snug text-[#2c4a34] hover:bg-[#f1ede4]">
                     {/* Sits on the first line of the topic, so longer ones wrap beside it. */}
                     <span aria-hidden="true" className="mt-[6px] size-[7px] flex-shrink-0 rounded-full bg-[#e0a63a]" />
                     <span>{title}</span>
@@ -44,7 +39,7 @@ export default function PlannerGuide({ month }: { month: string }) {
               ))}
             </ul>
           </nav>
-          <div className="flex flex-col gap-6">
+          <div className="flex flex-col gap-10">
             {sections.map((section) => (
               <Section key={section.id} section={section} />
             ))}
@@ -57,8 +52,8 @@ export default function PlannerGuide({ month }: { month: string }) {
 
 function Section({ section: { id, title, blocks } }: { section: GuideSection }) {
   return (
-    <section id={id} aria-labelledby={`${id}-title`} className={`${whiteCard} flex scroll-mt-20 flex-col gap-4 p-5 sm:p-8 lg:scroll-mt-4 [&>*]:max-w-[880px] font-body text-[15px] leading-relaxed text-[#423926]`}>
-      <h3 id={`${id}-title`} className={lookTitle}>
+    <section id={id} aria-labelledby={`${id}-title`} className="flex scroll-mt-20 lg:scroll-mt-4 flex-col gap-4 font-body text-[15px] leading-relaxed text-[#423926]">
+      <h3 id={`${id}-title`} className="border-b border-[#dbe0d9] pb-2 font-display font-bold text-[20px] text-[#2c4a34]">
         {title}
       </h3>
       {blocks.map((block, index) => (

@@ -68,73 +68,72 @@ export default function AdminSearchSynonymsPage({
   }
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-6 max-w-[560px]">
       <SearchWordsHeader />
-      <div className="flex flex-col gap-6 max-w-[560px]">
-        <div>
-          <p className="font-body text-[13px] text-[#596155]">
-            Each pair works in both directions: adding &ldquo;chili crunch&rdquo; &harr; &ldquo;chili crisp&rdquo; means a
-            search for either one also finds businesses that list the other. You only need to add a pair once.
-          </p>
-        </div>
+      <div>
+        <p className="font-body text-[13px] text-[#596155]">
+          Each pair works in both directions: adding &ldquo;chili crunch&rdquo; &harr; &ldquo;chili crisp&rdquo; means a
+          search for either one also finds businesses that list the other. You only need to add a pair once.
+        </p>
+      </div>
 
-        <form onSubmit={handleSubmit} className="flex flex-col gap-4 bg-white border border-[#dbe0d9] rounded-[16px] p-6">
-          <ErrorSummary {...form.summary} />
-          <div className="flex flex-col md:flex-row gap-4">
-            <FormField
-              label="Term"
-              {...form.field("term")}
-              value={values.term}
-              onChange={(e) => setValues((f) => ({ ...f, term: e.target.value }))}
-              placeholder="chili crunch"
-              className="flex-1"
-            />
-            <FormField
-              label="Synonym"
-              {...form.field("synonym")}
-              value={values.synonym}
-              onChange={(e) => setValues((f) => ({ ...f, synonym: e.target.value }))}
-              placeholder="chili crisp"
-              className="flex-1"
-            />
-          </div>
-          <div>
+      <form onSubmit={handleSubmit} className="flex flex-col gap-4 bg-white border border-[#dbe0d9] rounded-[16px] p-6">
+        <ErrorSummary {...form.summary} />
+        <div className="flex flex-col md:flex-row gap-4">
+          <FormField
+            label="Term"
+            {...form.field("term")}
+            value={values.term}
+            onChange={(e) => setValues((f) => ({ ...f, term: e.target.value }))}
+            placeholder="chili crunch"
+            className="flex-1"
+          />
+          <FormField
+            label="Synonym"
+            {...form.field("synonym")}
+            value={values.synonym}
+            onChange={(e) => setValues((f) => ({ ...f, synonym: e.target.value }))}
+            placeholder="chili crisp"
+            className="flex-1"
+          />
+        </div>
+        <div>
+          <button
+            type="submit"
+            disabled={form.submitting || !values.term.trim() || !values.synonym.trim()}
+            className="bg-[#2c4a34] rounded-[8px] px-6 py-[10px] font-display font-bold text-[13px] text-white uppercase hover:bg-[#253022] transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
+          >
+            {form.submitting ? "Adding..." : "+ Add Pair"}
+          </button>
+        </div>
+      </form>
+
+      {loading && <p className="font-body text-[14px] text-[#596155]">Loading synonyms…</p>}
+      {error && <p className="font-body text-[14px] text-red-600">{error}</p>}
+
+      <div className="flex flex-col gap-2">
+        {synonyms?.length === 0 && (
+          <p className="font-body text-[14px] text-[#596155]">No synonyms yet — add your first pair above.</p>
+        )}
+        {synonyms?.map((s) => (
+          <div
+            key={s.id}
+            className="flex items-center justify-between gap-4 bg-white border border-[#dbe0d9] rounded-[12px] px-4 py-3"
+          >
+            <p className="font-display font-bold text-[14px] text-[#253022] min-w-0 break-words">
+              {s.term} <span className="text-[#b7a78c] font-normal">&harr;</span> {s.synonym}
+            </p>
             <button
-              type="submit"
-              disabled={form.submitting || !values.term.trim() || !values.synonym.trim()}
-              className="bg-[#2c4a34] rounded-[8px] px-6 py-[10px] font-display font-bold text-[13px] text-white uppercase hover:bg-[#253022] transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
+              type="button"
+              onClick={() => handleDelete(s)}
+              className="flex-shrink-0 font-display font-bold text-[11px] text-[#b7a78c] uppercase hover:text-red-600 transition-colors cursor-pointer"
             >
-              {form.submitting ? "Adding..." : "+ Add Pair"}
+              Delete
             </button>
           </div>
-        </form>
-
-        {loading && <p className="font-body text-[14px] text-[#596155]">Loading synonyms…</p>}
-        {error && <p className="font-body text-[14px] text-red-600">{error}</p>}
-
-        <div className="flex flex-col gap-2">
-          {synonyms?.length === 0 && (
-            <p className="font-body text-[14px] text-[#596155]">No synonyms yet — add your first pair above.</p>
-          )}
-          {synonyms?.map((s) => (
-            <div
-              key={s.id}
-              className="flex items-center justify-between gap-4 bg-white border border-[#dbe0d9] rounded-[12px] px-4 py-3"
-            >
-              <p className="font-display font-bold text-[14px] text-[#253022] min-w-0 break-words">
-                {s.term} <span className="text-[#b7a78c] font-normal">&harr;</span> {s.synonym}
-              </p>
-              <button
-                type="button"
-                onClick={() => handleDelete(s)}
-                className="flex-shrink-0 font-display font-bold text-[11px] text-[#b7a78c] uppercase hover:text-red-600 transition-colors cursor-pointer"
-              >
-                Delete
-              </button>
-            </div>
-          ))}
-        </div>
+        ))}
       </div>
+
       {confirm.dialog}
     </div>
   );

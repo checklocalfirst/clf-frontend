@@ -2,16 +2,13 @@
 
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
-import Banner from "@/components/admin/look/Banner";
-import { Cover, Meter } from "@/components/admin/look/cards";
-import { bannerPanel, bannerText, lookText, lookTitle, whiteCard } from "@/components/admin/look/styles";
 import { useToast } from "@/components/dashboard/ToastProvider";
 import { ApiError } from "@/lib/api";
 import { useToken } from "@/lib/auth";
-import { coverOf, formatDay, formatLongDay, listPosts, todayInReno, type SocialBusiness } from "@/lib/team/socialPlanner";
+import { coverOf, formatDay, listPosts, todayInReno, type SocialBusiness } from "@/lib/team/socialPlanner";
 import { listStories, logStory, removeStory, reshareTurns, storiesByDay, STORIES_MIN, STORIES_USUAL_MAX, storyGoal, type ReshareTurn, type SocialStory, type StoryKind } from "@/lib/team/stories";
 import { useApiResource } from "@/lib/useApiResource";
-import { linkClass, LoadError, PLANNER_PATH, PlannerHeader, plannerHref, secondaryButton, Thumb } from "./shared";
+import { linkClass, LoadError, PLANNER_PATH, PlannerHeader, plannerHref, secondaryButton, sectionTitle, Thumb } from "./shared";
 
 const TURNS_SHOWN = 10;
 
@@ -43,36 +40,15 @@ export default function PlannerStories({ month, businesses, businessesError, rel
     }
   }
 
-  const done = stories?.filter(({ story_date }) => story_date === today) ?? [];
   const header = (
-    <div className="flex flex-col gap-6">
-      <PlannerHeader month={month} view="stories" newPostHref={`${PLANNER_PATH}?new=${today}&month=${month}`} />
-      <Banner eyebrow={formatLongDay(today)} title="Today's Stories" script="Say hi to the neighbors." photos={["/membership/mane-collective-chair.jpg"]} focus="50% 12%" compact>
-        <p className={bannerText}>
-          {STORIES_MIN} to {STORIES_USUAL_MAX} stories go up every day, and more is fine. Most of them reshare our members&apos; own posts.
-          Instagram only lets us do that in its app, so share them on your phone and tick them off here.
-        </p>
-        {stories && (
-          <section aria-label="How today is going" className={`${bannerPanel} md:flex-row md:items-center md:gap-10`}>
-            <div role="status" className="flex flex-1 flex-col gap-2">
-              <Meter target={STORIES_MIN} count={done.length} text={`${done.length} ${done.length === 1 ? "story" : "stories"} today`} note={storyGoal(done.length)} />
-            </div>
-            <dl className="flex sm:gap-1">
-              {storiesByDay(stories, today).map(({ day, count }) => (
-                <div key={day} className={`flex flex-1 flex-col-reverse md:min-w-[42px] items-center rounded-[10px] px-1 py-1 ${day === today ? "bg-white/15" : ""}`}>
-                  <dt className="font-body text-[11px] text-[#cfdcc6]">{formatDay(day).slice(0, 3)}</dt>
-                  <dd className={`font-body font-bold text-[18px] ${count > 0 ? "text-[#f3d9a4]" : "text-[#cfdcc6]"}`}>{count}</dd>
-                </div>
-              ))}
-            </dl>
-          </section>
-        )}
-      </Banner>
-    </div>
+    <PlannerHeader month={month} view="stories" newPostHref={`${PLANNER_PATH}?new=${today}&month=${month}`}>
+      {STORIES_MIN} to {STORIES_USUAL_MAX} stories go up every day, and more is fine. Most of them reshare our members&apos; own posts.
+      Instagram only lets us do that in its app, so share them on your phone and tick them off here.
+    </PlannerHeader>
   );
   if (!stories || !businesses) {
     return (
-      <div className="flex flex-col gap-6">
+      <div className="flex flex-col gap-6 max-w-[1100px]">
         {header}
         {error || businessesError ? (
           <LoadError
@@ -83,12 +59,13 @@ export default function PlannerStories({ month, businesses, businessesError, rel
             }}
           />
         ) : (
-          <p className={lookText}>Loading…</p>
+          <p className="font-body text-[14px] text-[#596155]">Loading…</p>
         )}
       </div>
     );
   }
 
+  const done = stories.filter(({ story_date }) => story_date === today);
   const nameOf = new Map(businesses.map(({ id, name }) => [id, name.trim()]));
   // Stories are part of Premium: Basic members' posts are never reshared.
   const premium = businesses.filter((business) => business.premium);
@@ -103,7 +80,7 @@ export default function PlannerStories({ month, businesses, businessesError, rel
   const tick = (kind: StoryKind, name: string, about: { business_id?: number; post_id?: number }, matches: (story: SocialStory) => boolean) => {
     const story = done.find((candidate) => candidate.kind === kind && matches(candidate));
     return (
-      <label className={`flex w-fit cursor-pointer items-center gap-2 rounded-full border-2 px-4 py-2 font-body font-semibold text-[13px] ${story ? "border-[#2c4a34] bg-[#dfe8d8] text-[#253022]" : "border-[#9ca889] bg-white text-[#2c4a34]"}`}>
+      <label className={`flex w-fit cursor-pointer items-center gap-2 rounded-[8px] border px-3 py-2 font-body font-semibold text-[13px] ${story ? "border-[#2c4a34] bg-[#dfe8d8] text-[#253022]" : "border-[#9ca889] bg-white text-[#2c4a34]"}`}>
         <input
           type="checkbox"
           checked={!!story}
@@ -117,41 +94,49 @@ export default function PlannerStories({ month, businesses, businessesError, rel
     );
   };
 
-  /** Someone to reshare: their photo, when they were last on our story, and the tick. */
-  const turnCard = ({ business, handle, last }: ReshareTurn) => {
-    const photo = business.photos.find(({ type }) => type === "listing") ?? business.photos[0];
-    return (
-      <li key={business.id} className={`${whiteCard} flex flex-col overflow-hidden`}>
-        <span className="relative block aspect-[4/3] bg-[#fdf3da]">{photo && <Cover url={photo.thumb} sizes="(min-width: 1280px) 17vw, (min-width: 640px) 33vw, 100vw" />}</span>
-        <div className="flex flex-1 flex-col gap-1 p-4 font-body">
-          <span className="font-semibold text-[16px] leading-tight text-[#253022]">{business.name}</span>
-          {handle ? (
-            <a href={`https://www.instagram.com/${handle}/`} target="_blank" rel="noopener noreferrer" className={`${linkClass} w-fit break-all text-[14px]`}>
-              @{handle}
-            </a>
-          ) : (
-            <span className="text-[13px] text-[#596155]">No Instagram link on their listing</span>
-          )}
-          <span className="pb-3 text-[13px] text-[#596155]">{last ? `Last on our story ${formatDay(last)}.` : "No story counted here yet."}</span>
-          <div className="mt-auto">{tick("reshare", business.name.trim(), { business_id: business.id }, (story) => story.business_id === business.id)}</div>
-        </div>
-      </li>
-    );
-  };
+  const turnRow = ({ business, handle, last }: ReshareTurn) => (
+    <Row key={business.id} thumb={business.photos.find(({ type }) => type === "listing")?.thumb ?? business.photos[0]?.thumb} title={business.name} note={last ? `Last on our story ${formatDay(last)}.` : "No story counted here yet."}>
+      {handle ? (
+        <a href={`https://www.instagram.com/${handle}/`} target="_blank" rel="noopener noreferrer" className={`${linkClass} font-body text-[13px] break-all`}>
+          @{handle}
+        </a>
+      ) : (
+        <span className="font-body text-[13px] text-[#596155]">No Instagram link on their listing</span>
+      )}
+      {tick("reshare", business.name.trim(), { business_id: business.id }, (story) => story.business_id === business.id)}
+    </Row>
+  );
 
   return (
-    <div className="flex flex-col gap-11">
+    <div className="flex flex-col gap-8 max-w-[1100px]">
       {header}
 
+      <section aria-label="How today is going" className="flex flex-wrap items-center justify-between gap-5 rounded-[16px] border border-[#dbe0d9] bg-white p-5">
+        <div role="status">
+          <p className="font-display font-bold text-[20px] text-[#423926]">
+            {done.length} {done.length === 1 ? "story" : "stories"} today
+          </p>
+          <p className="font-body text-[14px] text-[#596155]">{storyGoal(done.length)}</p>
+        </div>
+        <dl className="flex gap-1">
+          {storiesByDay(stories, today).map(({ day, count }) => (
+            <div key={day} className={`flex w-[38px] flex-col-reverse items-center rounded-[8px] py-1 ${day === today ? "bg-[#faf6e9]" : ""}`}>
+              <dt className="font-body text-[11px] text-[#596155]">{formatDay(day).slice(0, 3)}</dt>
+              <dd className={`font-display font-bold text-[16px] ${count > 0 ? "text-[#2c4a34]" : "text-[#7a6a4d]"}`}>{count}</dd>
+            </div>
+          ))}
+        </dl>
+      </section>
+
       <section aria-labelledby="stories-ours" className="flex flex-col gap-3">
-        <h3 id="stories-ours" className={lookTitle}>
-          1. Our Own Posts
+        <h3 id="stories-ours" className={sectionTitle}>
+          1. Our own posts
         </h3>
         {posts.error && !posts.data && <LoadError message={posts.error} retry={posts.refetch} />}
         {posts.data && ourPosts.length === 0 && (
-          <p className={lookText}>
+          <p className="font-body text-[14px] text-[#596155]">
             Nothing is planned for today.{" "}
-            <Link href={plannerHref(month, "calendar")} className={linkClass}>
+            <Link href={plannerHref(month)} className={linkClass}>
               See the calendar
             </Link>
           </p>
@@ -172,7 +157,7 @@ export default function PlannerStories({ month, businesses, businessesError, rel
           ))}
         </ul>
         <div className="flex flex-wrap items-center gap-3">
-          <p className={lookText}>Reposted an older post of ours, or one that isn&apos;t in the planner?</p>
+          <p className="font-body text-[14px] text-[#596155]">Reposted an older post of ours, or one that isn&apos;t in the planner?</p>
           <button type="button" disabled={saving} onClick={() => change((signedIn) => logStory(signedIn, { kind: "own_post" }))} className={secondaryButton}>
             Count our post
           </button>
@@ -181,20 +166,20 @@ export default function PlannerStories({ month, businesses, businessesError, rel
 
       <section aria-labelledby="stories-reshare" className="flex flex-col gap-3">
         <div className="flex flex-col gap-1">
-          <h3 id="stories-reshare" className={lookTitle}>
-            2. Reshare Our Premium Members
+          <h3 id="stories-reshare" className={sectionTitle}>
+            2. Reshare our Premium members
           </h3>
-          <p className={lookText}>
+          <p className="font-body text-[14px] text-[#596155]">
             Whoever has waited longest is first. Open their page, and if they posted something good lately, share it to our story,
             tag them and add a few words. Nothing worth sharing? Skip to the next one.
           </p>
         </div>
         <label className="flex max-w-[360px] flex-col gap-1 font-body font-semibold text-[13px] text-[#423926]">
           Find a business
-          <input type="search" value={search} onChange={(event) => setSearch(event.target.value)} className="h-[52px] rounded-full border border-[#9ca889] bg-white px-5 font-normal text-[14px]" />
+          <input type="search" value={search} onChange={(event) => setSearch(event.target.value)} className="h-[44px] rounded-[8px] border border-[#9ca889] bg-white px-3 font-normal text-[14px]" />
         </label>
-        {found?.length === 0 && <p className={lookText}>No Premium member has that name. Check the spelling, or try part of the name.</p>}
-        <ul className="grid grid-cols-1 gap-4 sm:grid-cols-3 xl:grid-cols-5">{(found ?? (all ? turns : turns.slice(0, TURNS_SHOWN))).map(turnCard)}</ul>
+        {found?.length === 0 && <p className="font-body text-[14px] text-[#596155]">No Premium member has that name. Check the spelling, or try part of the name.</p>}
+        <ul className="flex flex-col gap-2">{(found ?? (all ? turns : turns.slice(0, TURNS_SHOWN))).map(turnRow)}</ul>
         {!found && turns.length > TURNS_SHOWN && (
           <button type="button" onClick={() => setAll((value) => !value)} className={`${linkClass} w-fit cursor-pointer font-body text-[14px]`}>
             {all ? "Show fewer" : `Show all ${turns.length}`}
@@ -204,10 +189,10 @@ export default function PlannerStories({ month, businesses, businessesError, rel
 
       <section aria-labelledby="stories-out" className="flex flex-col gap-3">
         <div className="flex flex-col gap-1">
-          <h3 id="stories-out" className={lookTitle}>
-            3. Out and About
+          <h3 id="stories-out" className={sectionTitle}>
+            3. Out and about
           </h3>
-          <p className={lookText}>
+          <p className="font-body text-[14px] text-[#596155]">
             Stopping by a Premium member&apos;s shop anyway? Film a few seconds of it. “I needed laundry detergent, so I came to The Waste Less Shop”
             is all it takes.
           </p>
@@ -224,7 +209,7 @@ export default function PlannerStories({ month, businesses, businessesError, rel
         >
           <label className="flex flex-col gap-1 font-body font-semibold text-[13px] text-[#423926]">
             Where were you?
-            <select value={place} onChange={(event) => setPlace(event.target.value)} className="h-[52px] w-[340px] max-w-full rounded-full border border-[#9ca889] bg-white px-5 font-normal text-[14px]">
+            <select value={place} onChange={(event) => setPlace(event.target.value)} className="h-[44px] w-[280px] max-w-full rounded-[8px] border border-[#9ca889] bg-white px-3 font-normal text-[14px]">
               <option value="">Somewhere else in Reno</option>
               {[...premium]
                 .sort((a, b) => a.name.trim().localeCompare(b.name.trim()))
@@ -259,10 +244,10 @@ export default function PlannerStories({ month, businesses, businessesError, rel
 
 function Row({ thumb, title, note, children }: { thumb: string | undefined; title: string; note: string; children: ReactNode }) {
   return (
-    <li className={`${whiteCard} flex flex-wrap items-center gap-4 p-4`}>
-      <Thumb url={thumb} size={76} />
+    <li className="flex flex-wrap items-center gap-3 rounded-[12px] border border-[#dbe0d9] bg-white p-3">
+      <Thumb url={thumb} size={48} />
       <div className="flex min-w-[160px] flex-1 flex-col">
-        <span className="font-body font-semibold text-[16px] text-[#253022]">{title}</span>
+        <span className="font-display font-bold text-[15px] text-[#423926]">{title}</span>
         <span className="font-body text-[13px] text-[#596155]">{note}</span>
       </div>
       <div className="flex flex-wrap items-center gap-4">{children}</div>

@@ -1,6 +1,5 @@
 "use client";
 
-import Banner from "@/components/admin/look/Banner";
 import { useState } from "react";
 import OutreachPanel from "@/components/admin/OutreachPanel";
 import PremiumMark from "@/components/admin/PremiumMark";
@@ -27,7 +26,7 @@ export default function SurveyResultsView() {
 
   return (
     <div className="flex flex-col gap-6">
-      <Banner compact title="Pilot Survey" script="They took a chance on us first." photos={["/membership/honed-by-jones-market.jpg"]} focus="50% 22%" />
+      <h2 className="font-display font-bold text-[24px] text-[#423926]">Pilot survey</h2>
       {error && !data && (
         <p role="alert" className="font-body text-[14px] text-[#9b2c2c]">
           {error}

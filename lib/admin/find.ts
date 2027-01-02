@@ -34,7 +34,7 @@ export const PAGE_WORDS: Record<string, string> = {
   "/admin": "overview dashboard numbers messages to-do",
   [TEAM_HOME]: "overview dashboard messages to-do",
   [BOARD]: "needs work ready for tessa contact history",
-  [SOCIAL]: "social media planner campaigns evergreen ideas posts captions instagram facebook",
+  [SOCIAL]: "planner calendar posts captions instagram facebook",
   [`${TEAM_HOME}/appointments`]: "bookings visits schedule hours",
   [`${TEAM_HOME}/files`]: "documents drive upload word pdf",
   [`${TEAM_HOME}/notes`]: "meeting notes writing docs",
@@ -46,13 +46,11 @@ export const PAGE_WORDS: Record<string, string> = {
 
 /** Pages inside a page, which the menu doesn't list. */
 const TEAM_PAGES: FindPage[] = [
-  { label: "Newsletter", detail: "Marketing", href: `${SOCIAL}?view=newsletter`, words: "email locals issue" },
-  { label: "Calendar", detail: "Marketing", href: `${SOCIAL}?view=calendar`, words: "posts month schedule" },
-  { label: "Grid preview", detail: "Marketing", href: `${SOCIAL}?view=grid`, words: "instagram" },
-  { label: "Stories", detail: "Marketing", href: `${SOCIAL}?view=stories`, words: "instagram" },
-  { label: "Photos", detail: "Marketing", href: `${SOCIAL}?view=photos`, words: "pictures albums" },
-  { label: "Brand kit", detail: "Marketing", href: `${SOCIAL}?view=brand`, words: "logo colors fonts" },
-  { label: "Guide", detail: "Marketing", href: `${SOCIAL}?view=guide`, words: "how to rules" },
+  { label: "Grid preview", detail: "Social media", href: `${SOCIAL}?view=grid`, words: "instagram" },
+  { label: "Stories", detail: "Social media", href: `${SOCIAL}?view=stories`, words: "instagram" },
+  { label: "Photos", detail: "Social media", href: `${SOCIAL}?view=photos`, words: "pictures albums" },
+  { label: "Brand kit", detail: "Social media", href: `${SOCIAL}?view=brand`, words: "logo colors fonts" },
+  { label: "Guide", detail: "Social media", href: `${SOCIAL}?view=guide`, words: "how to rules" },
 ];
 
 const ADMIN_PAGES: FindPage[] = [

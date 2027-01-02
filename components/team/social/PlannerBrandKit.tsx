@@ -2,12 +2,10 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import Banner from "@/components/admin/look/Banner";
-import { bannerText, lookText, lookTitle, whiteCard } from "@/components/admin/look/styles";
 import { useToast } from "@/components/dashboard/ToastProvider";
 import { satisfy } from "@/lib/scriptFont";
 import { todayInReno } from "@/lib/team/socialPlanner";
-import { linkClass, PLANNER_PATH, PlannerHeader, plannerHref } from "./shared";
+import { linkClass, PLANNER_PATH, PlannerHeader, plannerHref, sectionTitle } from "./shared";
 
 const LOGOS = [
   { name: "Round badge", file: "/clfblacklogo.png", width: 1032, height: 938, background: "#faf6e9", use: "The main logo. Works on light backgrounds and on photos." },
@@ -43,6 +41,8 @@ const SIZES = [
   { name: "Reel or story", size: "1080 x 1920", ratio: "9 / 16", note: "Keep words and faces out of the top and bottom 250 pixels, where buttons cover them." },
 ];
 
+const card = "rounded-[12px] border border-[#dbe0d9] bg-white";
+
 /** Logos to download, colors to copy, fonts and sizes: what every graphic is made from. */
 export default function PlannerBrandKit({ month }: { month: string }) {
   const toast = useToast();
@@ -57,22 +57,19 @@ export default function PlannerBrandKit({ month }: { month: string }) {
   }
 
   return (
-    <div className="flex flex-col gap-11">
-      <div className="flex flex-col gap-6">
-        <PlannerHeader month={month} view="brand" newPostHref={`${PLANNER_PATH}?new=${todayInReno()}&month=${month}`} />
-        <Banner title="What Makes It Look Like Us" script="Warm, simple, local." photos={["/membership/waste-less-shop.jpg"]} compact>
-          <p className={bannerText}>Everything you need to make a graphic: our logos, colors, fonts and sizes. Stick to these and every post matches.</p>
-        </Banner>
-      </div>
+    <div className="flex flex-col gap-8 max-w-[1100px]">
+      <PlannerHeader month={month} view="brand" newPostHref={`${PLANNER_PATH}?new=${todayInReno()}&month=${month}`}>
+        Everything you need to make a graphic look like us. Please don&apos;t add other fonts or colors.
+      </PlannerHeader>
 
       <section aria-labelledby="brand-logos" className="flex flex-col gap-3">
-        <h3 id="brand-logos" className={lookTitle}>
+        <h3 id="brand-logos" className={sectionTitle}>
           Logos
         </h3>
         <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           {LOGOS.map(({ name, file, width, height, background, use }) => (
-            <li key={name} className={`${whiteCard} overflow-hidden`}>
-              <div className="flex h-[260px] items-center justify-center p-6" style={{ background }}>
+            <li key={name} className={`${card} overflow-hidden`}>
+              <div className="flex h-[200px] items-center justify-center p-6" style={{ background }}>
                 <Image src={file} alt={`Check Local First logo: ${name.toLowerCase()}`} width={width} height={height} className="h-full w-auto object-contain" />
               </div>
               <div className="flex flex-col gap-1 p-4 font-body text-[14px] text-[#596155]">
@@ -85,21 +82,21 @@ export default function PlannerBrandKit({ month }: { month: string }) {
             </li>
           ))}
         </ul>
-        <p className={lookText}>Keep the logo small and in a corner. Never stretch it, recolor it or cover a business&apos;s work with it.</p>
+        <p className="font-body text-[14px] text-[#596155]">Keep the logo small and in a corner. Never stretch it, recolor it or cover a business&apos;s work with it.</p>
       </section>
 
       <section aria-labelledby="brand-colors" className="flex flex-col gap-3">
         <div>
-          <h3 id="brand-colors" className={lookTitle}>
+          <h3 id="brand-colors" className={sectionTitle}>
             Colors
           </h3>
-          <p className={lookText}>Tap a color to copy its code, then paste it into your design.</p>
+          <p className="font-body text-[14px] text-[#596155]">Tap a color to copy its code, then paste it into your design.</p>
         </div>
         <ul className="grid grid-cols-2 gap-3 md:grid-cols-4">
           {COLORS.map(({ name, hex, use }) => (
             <li key={hex}>
-              <button type="button" onClick={() => copy(hex)} aria-label={`Copy ${name}, ${hex}`} className={`${whiteCard} flex h-full w-full cursor-pointer flex-col overflow-hidden text-left transition-colors hover:border-[#2c4a34]`}>
-                <span className="h-[130px] w-full border-b border-[#dbe0d9]" style={{ background: hex }} />
+              <button type="button" onClick={() => copy(hex)} aria-label={`Copy ${name}, ${hex}`} className={`${card} flex h-full w-full cursor-pointer flex-col overflow-hidden text-left transition-colors hover:border-[#2c4a34]`}>
+                <span className="h-[72px] w-full border-b border-[#dbe0d9]" style={{ background: hex }} />
                 <span className="flex flex-col gap-1 p-3 font-body text-[13px] text-[#596155]">
                   <span className="font-semibold text-[14px] text-[#423926]">{name}</span>
                   <span className="text-[#2c4a34] underline">{hex}</span>
@@ -109,7 +106,7 @@ export default function PlannerBrandKit({ month }: { month: string }) {
             </li>
           ))}
         </ul>
-        <p className={lookText}>These pairs are easy to read on a phone:</p>
+        <p className="font-body text-[14px] text-[#596155]">These pairs are easy to read on a phone:</p>
         <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           {PAIRS.map(({ text, background, label }) => (
             <li key={label} className="rounded-[12px] border border-[#dbe0d9] p-4 font-display font-bold text-[16px]" style={{ color: text, background }}>
@@ -121,15 +118,15 @@ export default function PlannerBrandKit({ month }: { month: string }) {
 
       <section aria-labelledby="brand-fonts" className="flex flex-col gap-3">
         <div>
-          <h3 id="brand-fonts" className={lookTitle}>
+          <h3 id="brand-fonts" className={sectionTitle}>
             Fonts
           </h3>
-          <p className={lookText}>The same three as the website. They&apos;re free: search the name in your design app, or download it from Google.</p>
+          <p className="font-body text-[14px] text-[#596155]">The same three as the website. They&apos;re free: search the name in your design app, or download it from Google.</p>
         </div>
         <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {FONTS.map(({ name, weight, use, className, href }) => (
-            <li key={name} className={`${whiteCard} flex flex-col gap-3 p-6`}>
-              <span className={`${className} text-[calc(34px*var(--bigger))] leading-tight text-[#2c4a34]`}>Check Local First</span>
+            <li key={name} className={`${card} flex flex-col gap-2 p-4`}>
+              <span className={`${className} text-[24px] leading-tight text-[#2c4a34]`}>Check local first</span>
               <span className="font-body text-[14px] text-[#596155]">
                 <span className="font-semibold text-[#423926]">
                   {name}, {weight}.
@@ -145,13 +142,13 @@ export default function PlannerBrandKit({ month }: { month: string }) {
       </section>
 
       <section aria-labelledby="brand-sizes" className="flex flex-col gap-3">
-        <h3 id="brand-sizes" className={lookTitle}>
+        <h3 id="brand-sizes" className={sectionTitle}>
           Sizes
         </h3>
         <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           {SIZES.map(({ name, size, ratio, note }) => (
-            <li key={name} className={`${whiteCard} flex items-center gap-4 p-4`}>
-              <span aria-hidden="true" className="h-[150px] flex-shrink-0 rounded-[6px] bg-[#9ca889]" style={{ aspectRatio: ratio }} />
+            <li key={name} className={`${card} flex items-center gap-4 p-4`}>
+              <span aria-hidden="true" className="h-[96px] flex-shrink-0 rounded-[6px] bg-[#9ca889]" style={{ aspectRatio: ratio }} />
               <span className="flex flex-col gap-1 font-body text-[14px] text-[#596155]">
                 <span className="font-semibold text-[#423926]">{name}</span>
                 <span className="text-[#2c4a34]">{size} pixels</span>
@@ -162,7 +159,7 @@ export default function PlannerBrandKit({ month }: { month: string }) {
         </ul>
       </section>
 
-      <p className={lookText}>
+      <p className="font-body text-[14px] text-[#596155]">
         How we write and how our photos should look are in the{" "}
         <Link href={plannerHref(month, "guide")} className={linkClass}>
           Guide
