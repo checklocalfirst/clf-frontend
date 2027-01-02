@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import IncompleteListingsTab from "@/components/admin/IncompleteListingsTab";
 import NeverSignedInTab from "@/components/admin/NeverSignedInTab";
@@ -13,7 +12,10 @@ import { isReviewType } from "@/lib/admin/reviews";
 import { listSignupProblems, type SignupProblem } from "@/lib/admin/signupProblems";
 import { useAuth } from "@/lib/auth";
 import { useApiResource } from "@/lib/useApiResource";
-import Board from "./Board";
+import Banner from "@/components/admin/look/Banner";
+import { BannerNumbers } from "@/components/admin/look/cards";
+import { getListingsBoard } from "@/lib/team/listingsBoard";
+import Board, { type BoardResource } from "./Board";
 
 /** The board's tabs. Everyone gets the board; the rest show owners' emails and send email, so admins only. */
 export const BOARD_TABS = ["board", "approve", "reminders", "signup-problems"] as const;
@@ -35,6 +37,9 @@ export default function ListingsBoardView() {
   const searchParams = useSearchParams();
   const pathname = usePathname();
   const router = useRouter();
+  // Loaded here, not in the board, for the banner's numbers.
+  const board = useApiResource(getListingsBoard);
+  const inStage = (stage: string) => board.data?.filter((listing) => listing.stage === stage).length ?? 0;
   const requested = searchParams.get("tab");
   const active: BoardTab = isAdmin && isBoardTab(requested) ? requested : "board";
 
@@ -53,23 +58,27 @@ export default function ListingsBoardView() {
 
   return (
     <div className="flex flex-col gap-6 max-w-[1000px]">
-      <div className="flex flex-col gap-2">
-        <Link href="/admin/team" className="font-body text-[13px] text-[#b7a78c] hover:text-[#423926] transition-colors w-fit">
-          ← Back to Home
-        </Link>
-        <h2 className="font-display font-bold text-[24px] text-[#423926]">Listings board</h2>
-        <p className="font-body text-[15px] text-[#596155]">Every business, and what its listing needs next.</p>
-      </div>
+      <Banner compact title="Listings Board" script="Who can we get live this week?" photos={["/membership/radish-hotel.jpg"]} focus="50% 30%">
+        {board.data && (
+          <BannerNumbers
+            numbers={[
+              { value: inStage("live"), label: "live" },
+              { value: inStage("ready"), label: "ready to go live" },
+              { value: inStage("needs_work"), label: "on the way" },
+            ]}
+          />
+        )}
+      </Banner>
       {isAdmin ? (
-        <AdminTabs active={active} onChange={selectTab} />
+        <AdminTabs active={active} onChange={selectTab} board={board} />
       ) : (
-        <Board isAdmin={false} />
+        <Board isAdmin={false} board={board} />
       )}
     </div>
   );
 }
 
-function AdminTabs({ active, onChange }: { active: BoardTab; onChange: (id: string) => void }) {
+function AdminTabs({ active, onChange, board }: { active: BoardTab; onChange: (id: string) => void; board: BoardResource }) {
   const searchParams = useSearchParams();
   // The same request as the nav badge (NeedsAttentionProvider), not a second one.
   const needs = useNeedsAttention();
@@ -85,7 +94,7 @@ function AdminTabs({ active, onChange }: { active: BoardTab; onChange: (id: stri
   const type = searchParams.get("type");
 
   function panel() {
-    if (active === "board") return <Board isAdmin />;
+    if (active === "board") return <Board isAdmin board={board} />;
     if (active === "approve") return <ReviewsPage initialType={isReviewType(type) ? type : "all"} />;
     if (active === "signup-problems") {
       const { data: rows, loading, error, refetch } = signupProblems;
