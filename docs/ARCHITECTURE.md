@@ -109,7 +109,7 @@ Every response carries a few security headers (`lib/securityHeaders.ts`, sent by
 
 ## Signup and billing
 
-- **Bot check** (`lib/botCheck.ts`, `components/BotTrap.tsx`): member and business sign-up and the newsletter fetch a signed token when the form opens and send it back, plus a hidden box only scripts fill in. People see nothing. The API refuses the rest with `BOT_CHECK_FAILED`. This must be live before the API that requires it.
+- **Bot check** (`lib/botCheck.ts`, `components/BotTrap.tsx`): member and business sign-up fetch a signed token when the form opens and send it back, plus a hidden box only scripts fill in. People see nothing. The API refuses the rest with `BOT_CHECK_FAILED`. This must be live before the API that requires it.
 - **Members:** `/signup` → `POST /auth/signup/user` → `/login?registered=1`. The form (`app/signup/_member/`) checks every field at once with the API's own messages (`checkMemberSignup`), and `EMAIL_TAKEN` shows "Log in instead" and "reset your password" under the Email field. `?next=` (e.g. from a listing's Save button) survives every link away: "Log in" (`loginHref`), the Business account toggle (`businessSignupHref`) and, from the business signup, back again ("Make a free shopper account", `memberSignupHref`) and its own "Log in", login's "Sign up" (`memberSignupHref`), and the redirect after signing up.
 - **A member's Premium** (`/account/membership`, `lib/premium.ts`): Stripe is the source of truth, read through `POST /stripe/premium-user/sync` when the page opens and whenever its tab gets focus.
   - The card form says what is charged today ("$10/month, billed today.") and has Back. Starting checkout again (another tab, or after Back) gets the same open checkout from the API, so only one payment can go through.
@@ -326,4 +326,4 @@ Measured and fixed in PLAN §12 (a phone on a slow connection was waiting 6–20
 The website sends no email itself:
 - Account and billing emails come from the API (one `sendEmail` module, Resend in production, logged to the console in development).
 - Password-reset emails come from the API too (`POST /auth/password/forgot`).
-- The footer newsletter form posts to `POST /newsletter`. The footer is one layout for every screen: logo, links and newsletter on `forest-dark`.
+- The footer is one layout for every screen: logo, links and, for signed-out visitors, a free account button, on `forest-dark`. The newsletter form came out in Jan 2027 because no newsletter is sent; the API still has `POST /newsletter`.
