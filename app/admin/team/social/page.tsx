@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import SocialPlannerView from "@/components/team/social/SocialPlannerView";
 
 export const metadata: Metadata = {
-  title: "Marketing — Admin — Check Local First",
+  title: "Social media planner — Admin — Check Local First",
 };
 
 // SocialPlannerView reads the query with useSearchParams, which must sit inside <Suspense>

@@ -5,7 +5,6 @@ import { ImageCheckError } from "@/lib/compressImage";
 import type { SocialBusiness } from "@/lib/team/socialPlanner";
 import PlannerPhotos from "./PlannerPhotos";
 
-vi.mock("@/lib/scriptFont", () => ({ satisfy: { className: "script" } }));
 const mocks = vi.hoisted(() => ({ list: vi.fn(), add: vi.fn(), remove: vi.fn(), success: vi.fn(), error: vi.fn() }));
 vi.mock("@/lib/auth", () => ({ useToken: () => "token", useAuth: () => ({ user: { user_id: "u1", access_token: "token" } }) }));
 vi.mock("@/components/dashboard/ToastProvider", () => ({ useToast: () => ({ success: mocks.success, error: mocks.error }) }));
@@ -39,8 +38,8 @@ describe("PlannerPhotos", () => {
   });
 
   it("adds several photos, keeps going past a bad one, and says what went wrong", async () => {
-    await open("1", "Photos We Took (1)");
-    expect(screen.getByText("On Their Listing (2)")).toBeTruthy();
+    await open("1", "Photos we took (1)");
+    expect(screen.getByText("On their listing (2)")).toBeTruthy();
     mocks.add.mockImplementation(async (_token, file: File) => {
       if (file.name === "bad.jpg") throw new ImageCheckError("This photo is too small.");
       return ours(file.name === "a.jpg" ? -4 : -5, 1);
@@ -49,20 +48,20 @@ describe("PlannerPhotos", () => {
     await screen.findByText("2 of 3 added.");
     expect(screen.getByText("bad.jpg: This photo is too small.")).toBeTruthy();
     expect(mocks.add).toHaveBeenCalledWith("token", expect.any(File), 1);
-    expect(screen.getByText("Photos We Took (3)")).toBeTruthy();
+    expect(screen.getByText("Photos we took (3)")).toBeTruthy();
   });
 
   it("deletes our photos after asking, and never a listing's", async () => {
-    await open("1", "Photos We Took (1)");
+    await open("1", "Photos we took (1)");
     expect(within(screen.getByRole("list", { name: "Photos on their listing" })).queryByRole("button")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Delete photo 1" }));
     fireEvent.click(screen.getByRole("button", { name: "Delete" }));
     await waitFor(() => expect(mocks.remove).toHaveBeenCalledWith("token", -3));
-    expect(await screen.findByText("Photos We Took (0)")).toBeTruthy();
+    expect(await screen.findByText("Photos we took (0)")).toBeTruthy();
   });
 
   it("keeps Reno photos apart, ready for a Reno post", async () => {
-    await open("reno", "Photos We Took (1)");
+    await open("reno", "Photos we took (1)");
     expect(screen.queryByText(/On their listing/)).toBeNull();
     expect(screen.getByRole("link", { name: "Plan a Reno post" }).getAttribute("href")).toContain("kind=reno");
   });

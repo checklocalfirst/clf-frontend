@@ -2,9 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useEffect, useState, type ReactNode } from "react";
-import Banner from "@/components/admin/look/Banner";
-import { bannerText, lookTitle } from "@/components/admin/look/styles";
+import { useEffect, useState } from "react";
 import { useToast } from "@/components/dashboard/ToastProvider";
 import { ApiError } from "@/lib/api";
 import { useAuth, useToken } from "@/lib/auth";
@@ -27,28 +25,19 @@ export default function PlannerGrid({ month }: { month: string }) {
   const { data, loading, error, refetch } = useApiResource((token) => listPosts(token, addDays(today, -DAYS_BACK), addDays(today, DAYS_AHEAD)), [today]);
   const posts = data && gridPosts(data);
 
-  const intro = (
-    <div className="flex flex-col gap-4">
-      <Banner title="How Our Instagram Will Look" script="Make it pretty." compact>
-        <p className={bannerText}>
-          Newest is on top. Drag a picture onto another and they trade places, days included. Or tap one, then the other.
-          Nothing changes until you save.
-        </p>
-      </Banner>
-      {data && <ImportPastPosts posts={data} onDone={refetch} />}
-    </div>
-  );
-
   return (
-    <div className="flex flex-col gap-6">
-      <PlannerHeader month={month} view="grid" newPostHref={`${PLANNER_PATH}?new=${today}&view=grid&month=${month}`} />
-      {!posts?.length && intro}
+    <div className="flex flex-col gap-6 max-w-[1100px]">
+      <PlannerHeader month={month} view="grid" newPostHref={`${PLANNER_PATH}?new=${today}&view=grid&month=${month}`}>
+        How our Instagram page will look, newest on top. Drag a picture onto another and they trade places, days included. Or
+        tap one, then the other. Nothing changes until you save.
+      </PlannerHeader>
       {error && <LoadError message={error} retry={refetch} />}
       {!posts && loading && <p className="font-body text-[14px] text-[#596155]">Loading…</p>}
+      {data && <ImportPastPosts posts={data} onDone={refetch} />}
       {posts?.length === 0 && <p className="font-body text-[14px] text-[#596155]">No Instagram posts planned yet. Plan one and it shows up here.</p>}
       {posts && posts.length > 0 && (
         // Newer posts from the API start the arranging again from what's saved.
-        <Board key={posts.map(({ id, version }) => `${id}.${version}`).join()} posts={posts} today={today} month={month} loading={loading} reload={refetch} intro={intro} />
+        <Board key={posts.map(({ id, version }) => `${id}.${version}`).join()} posts={posts} today={today} month={month} loading={loading} reload={refetch} />
       )}
     </div>
   );
@@ -60,7 +49,7 @@ const placeLabel = ({ post_date, post_time }: SocialPost) =>
 
 const nameOf = (post: SocialPost) => post.business?.name.trim() ?? post.title;
 
-function Board({ posts, today, month, loading, reload, intro }: { posts: SocialPost[]; today: string; month: string; loading: boolean; reload: () => void; /** Above the grid on a phone, beside it on a computer. */ intro: ReactNode }) {
+function Board({ posts, today, month, loading, reload }: { posts: SocialPost[]; today: string; month: string; loading: boolean; reload: () => void }) {
   const { user } = useAuth();
   const isAdmin = user?.accountType === "admin";
   const token = useToken();
@@ -129,12 +118,12 @@ function Board({ posts, today, month, loading, reload, intro }: { posts: SocialP
 
   return (
     <div className="flex flex-col lg:flex-row lg:items-start gap-6">
-      <div className="order-1 lg:order-none w-full max-w-[640px] flex flex-col gap-3">
+      <div className="w-full max-w-[520px] flex flex-col gap-3">
         <label className="flex items-center gap-2 w-fit font-body text-[14px] text-[#423926] cursor-pointer">
           <input type="checkbox" checked={showDays} onChange={(e) => setShowDays(e.target.checked)} className="accent-[#2c4a34] w-4 h-4" />
           Show days
         </label>
-        <div className="overflow-hidden rounded-[28px] border border-[#ece5d6] bg-white">
+        <div className="bg-white border border-[#dbe0d9] rounded-[16px] overflow-hidden">
           <div className="flex items-center gap-3 px-4 py-3">
             <Image src="/logo-badge.svg" alt="" width={40} height={40} className="w-10 h-10 rounded-full object-cover" />
             <span className="font-body font-semibold text-[15px] text-[#151814]">checklocalfirstreno</span>
@@ -193,7 +182,7 @@ function Board({ posts, today, month, loading, reload, intro }: { posts: SocialP
                         src={cover}
                         alt=""
                         fill
-                        sizes="(min-width: 700px) 320px, 33vw"
+                        sizes="(min-width: 560px) 174px, 33vw"
                         unoptimized={skipsImageOptimiser(cover)}
                         className="object-cover pointer-events-none"
                       />
@@ -230,12 +219,9 @@ function Board({ posts, today, month, loading, reload, intro }: { posts: SocialP
         <p className="font-body text-[13px] text-[#596155]">Stories aren&apos;t on the grid. Posts already on Instagram stay put.</p>
       </div>
 
-      {/* One column on a computer. On a phone, its two halves go above and below the grid. */}
-      <div className="contents lg:sticky lg:top-4 lg:flex lg:min-w-0 lg:flex-1 lg:flex-col lg:gap-5">
-        {intro}
       {/* On a phone this stays at the bottom of the screen, and only while there's something in it. */}
       <div
-        className={`${pickedPost || dirty ? "flex" : "hidden lg:flex"} sticky lg:static order-2 lg:order-none bottom-3 z-10 min-w-0 flex-col gap-4 rounded-[18px] border border-[#ece5d6] bg-white p-4 lg:p-5 shadow-lg lg:shadow-none max-h-[50vh] lg:max-h-none overflow-y-auto`}
+        className={`${pickedPost || dirty ? "flex" : "hidden lg:flex"} sticky bottom-3 lg:bottom-auto lg:top-28 z-10 flex-1 min-w-0 flex-col gap-4 bg-white border border-[#dbe0d9] rounded-[16px] p-4 lg:p-5 shadow-lg lg:shadow-none max-h-[50vh] lg:max-h-none overflow-y-auto`}
       >
         {pickedPost && picked !== null ? (
           <div className="flex flex-col gap-1" role="status">
@@ -256,7 +242,7 @@ function Board({ posts, today, month, loading, reload, intro }: { posts: SocialP
 
         {dirty && (
           <div className="flex flex-col gap-3">
-            <h3 className={lookTitle}>New Order, Not Saved Yet</h3>
+            <h3 className="font-display font-bold text-[16px] text-[#423926]">New order, not saved yet</h3>
             <ul className="flex flex-col gap-2">
               {moved.map(({ post, place }) => (
                 <li key={post.id} className="font-body text-[13px] leading-snug text-[#596155]">
@@ -290,7 +276,6 @@ function Board({ posts, today, month, loading, reload, intro }: { posts: SocialP
             </div>
           </div>
         )}
-      </div>
       </div>
     </div>
   );
