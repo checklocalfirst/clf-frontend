@@ -70,6 +70,10 @@ export interface Todo {
   /** Who put it on the list, when it wasn't the person themselves. */
   from: string | null;
   can_remove: boolean;
+  /** The campaign it's a job for. */
+  campaign_id: number | null;
+  /** The posts it's for. */
+  posts: { id: number; title: string }[];
 }
 
 export interface TodoLists {
@@ -113,7 +117,7 @@ export const removeReply = (token: string, id: number, replyId: number) => send(
 export const setStarted = (token: string, userId: string, started: boolean) => send("PUT", `/members/${userId}/started`, token, { started });
 
 /** No `assigned_to`: your own list. */
-export const addTodo = (token: string, todo: { title: string; due_date?: string; assigned_to?: string }) => send("POST", "/todos", token, todo);
+export const addTodo = (token: string, todo: { title: string; due_date?: string; assigned_to?: string; campaign_id?: number; post_ids?: number[] }) => send("POST", "/todos", token, todo);
 export const setTodoDone = (token: string, id: number, done: boolean) => send("PUT", `/todos/${id}/done`, token, { done });
 export const removeTodo = (token: string, id: number) => send("DELETE", `/todos/${id}`, token);
 

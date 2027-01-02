@@ -6,6 +6,7 @@ import { useConfirm } from "@/components/dashboard/ConfirmDialog";
 import { useToast } from "@/components/dashboard/ToastProvider";
 import ErrorSummary from "@/components/ErrorSummary";
 import FormField from "@/components/FormField";
+import { pillCream } from "@/components/admin/look/styles";
 import { LoadError, primaryButton, secondaryButton } from "@/components/team/social/shared";
 import Words from "@/components/team/Words";
 import { useToken } from "@/lib/auth";
@@ -27,10 +28,12 @@ export default function NotesView() {
     <div className="flex flex-col gap-6">
       <PageTitle
         title="Notes"
+        script="Write it down before it gets away."
+        photo="/membership/flowers-shopkeeper.jpg"
         action={
           data &&
           !writing && (
-            <button type="button" onClick={() => setWriting(true)} className={primaryButton}>
+            <button type="button" onClick={() => setWriting(true)} className={pillCream}>
               Write a note
             </button>
           )
