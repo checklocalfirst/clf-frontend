@@ -37,7 +37,7 @@ afterEach(() => {
 
 const open = async () => {
   render(<TeamToday />);
-  await screen.findByText("Team message board");
+  await screen.findByText("From the Team");
 };
 
 describe("TeamToday", () => {

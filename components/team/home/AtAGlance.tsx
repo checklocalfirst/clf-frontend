@@ -1,13 +1,15 @@
 "use client";
 
-import { LoadError, sectionTitle } from "@/components/team/social/shared";
-import { getAdminStats, type AdminStats, type NewSignups } from "@/lib/admin/stats";
-import { useApiResource } from "@/lib/useApiResource";
+import { Footprints, Heart, Smile, Star, Store, type LucideIcon } from "lucide-react";
+import { IconBadge } from "@/components/admin/look/cards";
+import { lookTitle, type Tone } from "@/components/admin/look/styles";
+import { LoadError } from "@/components/team/social/shared";
+import type { AdminStats, NewSignups } from "@/lib/admin/stats";
 
 const quiet = "font-body text-[14px] text-[#596155]";
 
 const some = (count: number, one: string, many = `${one}s`) => `${count.toLocaleString()} ${count === 1 ? one : many}`;
-const total = ({ businesses, members, freeAccounts }: NewSignups) => businesses + members + freeAccounts;
+export const total = ({ businesses, members, freeAccounts }: NewSignups) => businesses + members + freeAccounts;
 
 /** "1 business and 2 free accounts" */
 function whoIsNew({ businesses, members, freeAccounts }: NewSignups): string {
@@ -27,12 +29,11 @@ export function whatsNew({ newLastDay: day, newLastWeek: week }: Pick<AdminStats
 }
 
 /** The admin's quick numbers: businesses by plan, members, free accounts, visits, and who's new. */
-export default function AtAGlance() {
-  const { data, loading, error, refetch } = useApiResource(getAdminStats);
+export default function AtAGlance({ data, loading, error, refetch }: { data: AdminStats | null; loading: boolean; error: string | null; refetch: () => void }) {
   return (
-    <section aria-labelledby="glance-title" className="flex flex-col gap-3">
-      <h3 id="glance-title" className={sectionTitle}>
-        At a glance
+    <section aria-labelledby="glance-title" className="flex flex-col gap-4">
+      <h3 id="glance-title" className={lookTitle}>
+        How We&apos;re Growing
       </h3>
       {error && <LoadError message={error} retry={refetch} />}
       {loading && !data && <p className={quiet}>Loading…</p>}
@@ -45,18 +46,20 @@ function Numbers({ stats }: { stats: AdminStats }) {
   const { businesses, members, freeAccounts, visits } = stats;
   const news = whatsNew(stats);
   return (
-    <div className="overflow-hidden rounded-[16px] border border-[#dbe0d9] bg-white">
-      <div className="bg-[#e4ebe1] px-5 py-4 md:px-6">
-        <p className="font-display font-bold text-[18px] text-[#253022]">{news.title}</p>
+    <div className="overflow-hidden rounded-[22px] border border-[#ebe4d0] bg-white">
+      <div className="bg-[#e3ecdc] px-5 py-3 md:px-6">
+        <p className="font-display font-bold text-[16px] text-[#253022]">{news.title}</p>
         <p className="font-body text-[14px] text-[#41523d]">{news.detail}</p>
       </div>
       {/* The gaps show the grey behind them as lines between the numbers. */}
-      <dl className="grid grid-cols-2 gap-px bg-[#e6e9e3] xl:grid-cols-5">
-        <Stat label="Premium businesses" value={businesses.premium} note={businesses.freePremium ? `${businesses.freePremium} on free Premium` : undefined} />
-        <Stat label="Basic businesses" value={businesses.basic} note={businesses.unpaid ? `${businesses.unpaid} more haven't paid yet` : undefined} />
-        <Stat label="Local members" value={members} note="People with a membership" />
-        <Stat label="Free accounts" value={freeAccounts} note="Signed up, no membership" />
+      <dl className="grid grid-cols-2 gap-px bg-[#eee7d4] xl:grid-cols-5">
+        <Stat Icon={Star} tone="gold" label="Premium businesses" value={businesses.premium} note={businesses.freePremium ? `${businesses.freePremium} on free Premium` : undefined} />
+        <Stat Icon={Store} tone="rust" label="Basic businesses" value={businesses.basic} note={businesses.unpaid ? `${businesses.unpaid} more haven't paid yet` : undefined} />
+        <Stat Icon={Heart} tone="green" label="Local members" value={members} note="People with a membership" />
+        <Stat Icon={Smile} tone="gold" label="Free accounts" value={freeAccounts} note="Signed up, no membership" />
         <Stat
+          Icon={Footprints}
+          tone="rust"
           className="col-span-2 xl:col-span-1"
           label="Site visits today"
           value={visits.today}
@@ -67,12 +70,15 @@ function Numbers({ stats }: { stats: AdminStats }) {
   );
 }
 
-function Stat({ label, value, note, className = "" }: { label: string; value: number; note?: string; className?: string }) {
+function Stat({ Icon, tone, label, value, note, className = "" }: { Icon: LucideIcon; tone: Tone; label: string; value: number; note?: string; className?: string }) {
   return (
-    <div className={`flex flex-col gap-1 bg-white px-5 py-5 md:px-6 ${className}`}>
-      <dt className="font-body font-semibold text-[14px] text-[#423926]">{label}</dt>
+    <div className={`flex flex-col gap-1 bg-white px-5 py-4 md:px-6 ${className}`}>
+      <dt className="flex items-center gap-2 font-body font-semibold text-[14px] text-[#423926]">
+        <IconBadge Icon={Icon} tone={tone} small />
+        {label}
+      </dt>
       <dd className="flex flex-col gap-1">
-        <span className="font-display font-bold text-[32px] leading-none text-[#253022] tabular-nums">{value.toLocaleString()}</span>
+        <span className="font-display font-bold text-[24px] leading-none text-[#2c4a34] tabular-nums">{value.toLocaleString()}</span>
         {note && <span className="font-body text-[13px] text-[#596155]">{note}</span>}
       </dd>
     </div>

@@ -9,6 +9,7 @@ import HomeView from "./HomeView";
 import { visitsAhead } from "./Waiting";
 
 const mocks = vi.hoisted(() => ({ apiFetch: vi.fn(), type: "admin" }));
+vi.mock("@/lib/scriptFont", () => ({ satisfy: { className: "script" } }));
 vi.mock("@/lib/auth", () => ({ useToken: () => "token", useAuth: () => ({ user: { user_id: "u1", access_token: "token", accountType: mocks.type } }) }));
 vi.mock("@/components/dashboard/ToastProvider", () => ({ useToast: () => ({ success: vi.fn(), error: vi.fn() }) }));
 vi.mock("@/lib/api", async (original) => ({ ...(await original<object>()), apiFetch: mocks.apiFetch }));
@@ -81,8 +82,8 @@ describe("HomeView", () => {
   it("never asks for admin numbers for a team account", async () => {
     mocks.type = "team";
     render(<HomeView />);
-    expect(await screen.findByText("Team message board")).toBeTruthy();
-    expect(screen.queryByText("At a glance")).toBeNull();
+    expect(await screen.findByText("From the Team")).toBeTruthy();
+    expect(screen.queryByText("How We're Growing")).toBeNull();
     expect(mocks.apiFetch.mock.calls.filter(([path]) => String(path).startsWith("/admin"))).toEqual([]);
   });
 });
@@ -94,9 +95,9 @@ it("visitsAhead leaves out visits that started, were cancelled or are done", () 
 });
 
 it("greets by Reno's clock", () => {
-  expect(greeting(new Date("2026-12-30T16:00:00Z"))).toBe("Good morning");
-  expect(greeting(new Date("2026-12-30T21:00:00Z"))).toBe("Good afternoon");
-  expect(greeting(new Date("2026-12-31T04:00:00Z"))).toBe("Good evening");
+  expect(greeting(new Date("2026-12-30T16:00:00Z"))).toBe("Good Morning");
+  expect(greeting(new Date("2026-12-30T21:00:00Z"))).toBe("Good Afternoon");
+  expect(greeting(new Date("2026-12-31T04:00:00Z"))).toBe("Good Evening");
 });
 
 it("whatsNew leads with the last day, then the week", () => {

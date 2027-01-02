@@ -3,7 +3,8 @@
 import { useState } from "react";
 import ErrorSummary from "@/components/ErrorSummary";
 import FormField from "@/components/FormField";
-import { linkClass, primaryButton, sectionTitle } from "@/components/team/social/shared";
+import { linkClass, primaryButton } from "@/components/team/social/shared";
+import { lookTitle } from "@/components/admin/look/styles";
 import { addTodo, removeTodo, setTodoDone, type Todo, type TodoLists } from "@/lib/team/messageBoard";
 import { formatDay, todayInReno } from "@/lib/team/socialPlanner";
 import { useFormSubmit } from "@/lib/useFormSubmit";
@@ -16,8 +17,8 @@ export default function TodoListsView({ lists, toRead, act }: { lists: TodoLists
   return (
     <>
       <section aria-labelledby="todo-title" className={card}>
-        <h3 id="todo-title" className={sectionTitle}>
-          Your to-do list
+        <h3 id="todo-title" className={lookTitle}>
+          Your To-Do List
         </h3>
         {lists.locked ? (
           <p className="rounded-[8px] bg-[#f1ede4] px-4 py-3 font-body text-[15px] text-[#423926]">
@@ -35,8 +36,8 @@ export default function TodoListsView({ lists, toRead, act }: { lists: TodoLists
 
       {lists.others.length > 0 && (
         <section aria-labelledby="team-todo-title" className={card}>
-          <h3 id="team-todo-title" className={sectionTitle}>
-            Everyone&apos;s to-do lists
+          <h3 id="team-todo-title" className={lookTitle}>
+            Everyone&apos;s To-Do Lists
           </h3>
           {lists.others.map(({ user_id, name, todos }) => {
             const open = todos.filter((todo) => !todo.done_at).length;
@@ -106,7 +107,7 @@ function AddTodo({ id, label, assignedTo, act }: { id: string; label: string; as
         setTitle("");
         setDue("");
       })}
-      className="flex flex-col gap-3 rounded-[10px] bg-[#faf8f5] p-3"
+      className="flex flex-col gap-3 rounded-[10px] bg-[#faf6e9] p-4"
     >
       <ErrorSummary {...form.summary} />
       <div className="flex flex-col gap-3 sm:flex-row">
