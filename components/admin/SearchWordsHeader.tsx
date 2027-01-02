@@ -1,5 +1,6 @@
 "use client";
 
+import Banner from "@/components/admin/look/Banner";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
@@ -17,7 +18,7 @@ export default function SearchWordsHeader() {
   const pathname = usePathname();
   return (
     <div className="flex flex-col gap-4">
-      <h2 className="font-display font-bold text-[24px] text-[#423926]">Search words</h2>
+      <Banner compact title="Search Words" script="What is Reno looking for?" photos={["/membership/the-nest-inside.jpg"]} focus="50% 60%" />
       <nav aria-label="Search words" className="flex gap-1 border-b border-[#dbe0d9]">
         {PAGES.map(({ label, href }) => (
           <Link

@@ -12,6 +12,10 @@ import {
 } from "@/lib/admin/businesses";
 import type { Business, BusinessStatus } from "@/lib/directory";
 import { placeLine } from "@/lib/listing/address";
+import Banner from "@/components/admin/look/Banner";
+import { BusinessCard, Label } from "@/components/admin/look/cards";
+import { useBusinessPhotos } from "@/components/admin/look/photos";
+import type { Tone } from "@/components/admin/look/styles";
 import DataTable, { type Column } from "@/components/dashboard/DataTable";
 import Pager from "@/components/dashboard/Pager";
 import PremiumCheckinPanel from "@/components/admin/PremiumCheckinPanel";
@@ -23,6 +27,8 @@ const STATUS_BADGE: Record<BusinessStatus, string> = {
   suspended: "bg-red-50 text-red-700 border-red-200",
   rejected: "bg-[#f4f3ee] text-[#596155] border-[#dbe0d9]",
 };
+
+const STATUS_TONE: Record<BusinessStatus, Tone> = { pending: "gold", approved: "green", suspended: "rust", rejected: "plain" };
 
 /** Lists across every business. They used to be in the menu. */
 const NOW_AND_THEN = [
@@ -57,6 +63,7 @@ function AdminBusinessesList() {
   const sort: AdminBusinessSort = params.get("sort") === "name" ? "name" : "newest";
   const rawStatus = params.get("status");
   const statusFilter: BusinessStatus | "all" = isStatus(rawStatus) ? rawStatus : "all";
+  const asList = params.get("view") === "list";
   const page = Math.max(1, Number.parseInt(params.get("page") ?? "1", 10) || 1);
 
   // The API filters by status and name, so every page and the page count match what's shown.
@@ -66,11 +73,13 @@ function AdminBusinessesList() {
     [page, status, q, sort]
   );
 
-  /** Changes part of the list's address. Anything but a page change goes back to page 1. */
-  function update(changes: Partial<Record<"q" | "sort" | "status" | "page", string | null>>) {
+  const photos = useBusinessPhotos();
+
+  /** Changes part of the list's address. A new search, order or filter goes back to page 1. */
+  function update(changes: Partial<Record<"q" | "sort" | "status" | "page" | "view", string | null>>) {
     if ("q" in changes) setPushedQ(changes.q ?? "");
     const next = new URLSearchParams(params.toString());
-    if (!("page" in changes)) next.delete("page");
+    if (!("page" in changes) && !("view" in changes)) next.delete("page");
     for (const [key, value] of Object.entries(changes)) {
       if (value) next.set(key, value);
       else next.delete(key);
@@ -144,8 +153,23 @@ function AdminBusinessesList() {
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex items-center justify-between flex-wrap gap-3">
-        <h2 className="font-display font-bold text-[24px] text-[#423926]">Businesses</h2>
+      <Banner compact title="Businesses" script="Every one of them has a story." photos={["/home/market-street.jpg"]} focus="50% 62%">
+        <label className="flex max-w-[640px] flex-col gap-2">
+          <span className="font-body font-semibold text-[15px]">Find a business</span>
+          <input
+            type="search"
+            value={typed}
+            onChange={(e) => setTyped(e.target.value)}
+            onKeyDown={(e) => {
+              // Enter searches right away instead of waiting for the pause.
+              if (e.key === "Enter") update({ q: typed.trim() || null });
+            }}
+            placeholder="Type part of the name"
+            className="h-[56px] rounded-full border-0 bg-white px-6 font-body text-[16px] text-[#151814] placeholder:text-[#596155] focus:outline-3 focus:outline-[#f3d9a4]"
+          />
+        </label>
+      </Banner>
+      <div className="flex items-end justify-between flex-wrap gap-4">
         <div className="flex gap-2 flex-wrap" role="group" aria-label="Filter by status">
           <button
             type="button"
@@ -175,23 +199,7 @@ function AdminBusinessesList() {
             </button>
           ))}
         </div>
-      </div>
-
-      <div className="flex items-end gap-3 flex-wrap">
-        <label className="flex flex-col gap-1 flex-1 min-w-[220px] max-w-[420px]">
-          <span className="font-display font-bold text-[12px] uppercase text-[#423926]">Find a business</span>
-          <input
-            type="search"
-            value={typed}
-            onChange={(e) => setTyped(e.target.value)}
-            onKeyDown={(e) => {
-              // Enter searches right away instead of waiting for the pause.
-              if (e.key === "Enter") update({ q: typed.trim() || null });
-            }}
-            placeholder="Type part of the name"
-            className="h-[42px] px-3 rounded-[10px] border border-[#dbe0d9] bg-white font-body text-[15px] text-[#151814] placeholder:text-[#596155] focus:outline-2 focus:outline-[#2c4a34]"
-          />
-        </label>
+        <div className="flex flex-wrap items-end gap-4">
         <label className="flex flex-col gap-1">
           <span className="font-display font-bold text-[12px] uppercase text-[#423926]">Order</span>
           <select
@@ -203,24 +211,42 @@ function AdminBusinessesList() {
             <option value="name">A to Z</option>
           </select>
         </label>
-        {q && data && (
-          <p className="font-body text-[14px] text-[#596155] pb-[10px]" aria-live="polite">
-            {data.pagination.total === 1 ? "1 match" : `${data.pagination.total} matches`}
-          </p>
-        )}
+          <button type="button" onClick={() => update({ view: asList ? null : "list" })} className="h-[42px] cursor-pointer font-body font-semibold text-[15px] text-[#2c4a34] underline hover:text-[#253022]">
+            {asList ? "See photos" : "See as a list"}
+          </button>
+        </div>
       </div>
+      {q && data && (
+        <p className="font-body text-[14px] text-[#596155]" aria-live="polite">
+          {data.pagination.total === 1 ? "1 match" : `${data.pagination.total} matches`}
+        </p>
+      )}
 
       {loading && <p className="font-body text-[14px] text-[#596155]">Loading businesses…</p>}
       {error && <p className="font-body text-[14px] text-red-600">{error}</p>}
 
       {data && (
         <>
-          <DataTable
-            columns={columns}
-            rows={data.data}
-            rowKey={(b) => b.id}
-            emptyMessage={emptyMessage()}
-          />
+          {asList || data.data.length === 0 ? (
+            <DataTable columns={columns} rows={data.data} rowKey={(b) => b.id} emptyMessage={emptyMessage()} />
+          ) : (
+            <ul aria-label="Businesses" className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 min-[1700px]:grid-cols-5">
+              {data.data.map((b) => (
+                <li key={b.id} className="group relative">
+                  <BusinessCard id={b.id} url={photos.byId.get(b.id)}>
+                    {/* The link covers the whole card, so the photo works too. */}
+                    <Link href={`/admin/businesses/${b.id}`} className="font-body font-bold text-[17px] leading-[1.25] text-[#253022] after:absolute after:inset-0 after:rounded-[22px] group-hover:underline focus-visible:outline-none focus-visible:after:outline-3 focus-visible:after:outline-[#2c4a34]">
+                      {b.name}
+                    </Link>
+                    <div className="mt-auto flex flex-wrap items-center gap-1 pt-1">
+                      <Label tone={STATUS_TONE[b.status]}>{b.status === "approved" ? "Live" : (STATUS_LABELS[b.status] ?? b.status)}</Label>
+                      <PremiumMark id={b.id} />
+                    </div>
+                  </BusinessCard>
+                </li>
+              ))}
+            </ul>
+          )}
           <Pager
             page={data.pagination.page}
             totalPages={data.pagination.totalPages}

@@ -2,6 +2,7 @@
 
 import { LockKeyhole, Users } from "lucide-react";
 import type { ReactNode } from "react";
+import Banner from "@/components/admin/look/Banner";
 import type { Visibility } from "@/lib/team/library";
 
 const CHOICES: { value: Visibility; label: string }[] = [
@@ -11,15 +12,14 @@ const CHOICES: { value: Visibility; label: string }[] = [
 
 export const smallLink = "cursor-pointer font-body text-[14px] text-[#2c4a34] underline hover:text-[#253022] disabled:opacity-60";
 
-export function PageTitle({ title, action, children }: { title: string; action?: ReactNode; children: ReactNode }) {
+export function PageTitle({ title, script, photo, action, children }: { title: string; script: string; photo: string; action?: ReactNode; children: ReactNode }) {
   return (
-    <div className="flex flex-col gap-2">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="font-display font-bold text-[24px] text-[#423926]">{title}</h2>
+    <Banner compact title={title} script={script} photos={[photo]}>
+      <div className="flex flex-col items-start gap-5">
+        <p className="font-body text-[15px]">{children}</p>
         {action}
       </div>
-      <p className="font-body text-[15px] text-[#596155]">{children}</p>
-    </div>
+    </Banner>
   );
 }
 

@@ -6,6 +6,7 @@ import AppointmentsView from "./AppointmentsView";
 
 const mocks = vi.hoisted(() => ({ getWeek: vi.fn(), getVisit: vi.fn(), markVisitDone: vi.fn(), moveVisit: vi.fn(), cancelVisit: vi.fn(), getMyHours: vi.fn(), saveMyHours: vi.fn(), addTimeOff: vi.fn(), removeTimeOff: vi.fn() }));
 const auth = vi.hoisted(() => ({ accountType: "team" }));
+vi.mock("@/lib/scriptFont", () => ({ satisfy: { className: "script" } }));
 vi.mock("@/lib/auth", () => ({ useToken: () => "token", useAuth: () => ({ user: { user_id: "u1", access_token: "token", accountType: auth.accountType } }) }));
 vi.mock("@/components/dashboard/ToastProvider", () => ({ useToast: () => ({ success: vi.fn(), error: vi.fn() }) }));
 vi.mock("@/lib/team/appointments", async (original) => ({ ...(await original<object>()), ...mocks }));

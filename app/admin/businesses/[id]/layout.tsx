@@ -3,6 +3,7 @@
 import { use, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import BusinessBanner from "@/components/admin/business/BusinessBanner";
 import { AdminBusinessProvider } from "@/components/dashboard/AdminBusinessContext";
 
 export default function AdminBusinessLayout({
@@ -36,23 +37,27 @@ export default function AdminBusinessLayout({
         ← Back to Businesses
       </Link>
 
-      <div className="flex gap-1 border-b border-[#dbe0d9] overflow-x-auto">
-        {tabs.map((tab) => (
-          <Link
-            key={tab.href}
-            href={tab.href}
-            className={`whitespace-nowrap font-display font-bold text-[12px] uppercase px-4 py-3 border-b-2 transition-colors ${
-              pathname === tab.href
-                ? "border-[#2c4a34] text-[#253022]"
-                : "border-transparent text-[#b7a78c] hover:text-[#596155]"
-            }`}
-          >
-            {tab.label}
-          </Link>
-        ))}
-      </div>
+      <AdminBusinessProvider id={numericId}>
+        <BusinessBanner />
+        <nav aria-label="This business" className="flex gap-1 border-b border-[#dbe0d9] overflow-x-auto">
+          {tabs.map((tab) => (
+            <Link
+              key={tab.href}
+              href={tab.href}
+              aria-current={pathname === tab.href ? "page" : undefined}
+              className={`whitespace-nowrap font-display font-bold text-[14px] px-4 py-3 border-b-2 transition-colors ${
+                pathname === tab.href
+                  ? "border-[#2c4a34] text-[#253022]"
+                  : "border-transparent text-[#596155] hover:text-[#253022]"
+              }`}
+            >
+              {tab.label}
+            </Link>
+          ))}
+        </nav>
 
-      <AdminBusinessProvider id={numericId}>{children}</AdminBusinessProvider>
+        {children}
+      </AdminBusinessProvider>
     </div>
   );
 }
