@@ -4,6 +4,7 @@ import { cleanup, render, screen } from "@testing-library/react";
 import type { SocialBusiness, SocialPost } from "@/lib/team/socialPlanner";
 import PlannerCalendar from "./PlannerCalendar";
 
+vi.mock("@/lib/scriptFont", () => ({ satisfy: { className: "script" } }));
 const mocks = vi.hoisted(() => ({ posts: [] as unknown[] }));
 vi.mock("@/lib/auth", () => ({ useAuth: () => ({ user: { accountType: "team" } }), useToken: () => "token" }));
 vi.mock("@/components/dashboard/ToastProvider", () => ({ useToast: () => ({ success: vi.fn() }) }));
@@ -94,7 +95,7 @@ describe("PlannerCalendar", () => {
   it("puts posts that didn't go up first, and says when it's practice", () => {
     mocks.posts = [post({ id: 4, title: "Stuck post", status: "scheduled", auto_post: true, publish_problem: "Meta said: no" })];
     render(<PlannerCalendar posting="practice" month="2026-12" businesses={[]} businessesError={null} reloadBusinesses={vi.fn()} />);
-    expect(screen.getByRole("heading", { name: "Didn't go up (1)" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Didn't Go Up (1)" })).toBeTruthy();
     expect(screen.getByText(/This is practice mode/)).toBeTruthy();
   });
 });

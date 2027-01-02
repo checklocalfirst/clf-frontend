@@ -1,7 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { pillPrimary } from "@/components/admin/look/styles";
+import { pillPrimary, pillSmall } from "@/components/admin/look/styles";
 import { formatTime12h } from "@/lib/hours";
 import { skipsImageOptimiser } from "@/lib/photos/storageUrls";
 import { formatDay, STATUS_LABELS, todayInReno, type PostStatus, type SocialBusiness, type SocialPost } from "@/lib/team/socialPlanner";
@@ -19,10 +19,8 @@ export const CAMPAIGNS: OpenedFrom = { query: "", name: "Campaigns" };
 
 export const sectionTitle = "font-display font-bold text-[18px] text-[#423926]";
 export const linkClass = "text-[#2c4a34] underline hover:text-[#253022]";
-export const primaryButton =
-  "bg-[#2c4a34] rounded-[8px] px-5 py-[10px] font-display font-bold text-[13px] text-white uppercase hover:bg-[#253022] transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed";
-export const secondaryButton =
-  "bg-white border border-[#9ca889] rounded-[8px] px-5 py-[10px] font-display font-bold text-[13px] text-[#2c4a34] uppercase hover:border-[#2c4a34] transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed";
+export const primaryButton = pillSmall.primary;
+export const secondaryButton = pillSmall.secondary;
 
 export const STATUS_COLORS: Record<PostStatus, string> = {
   draft: "bg-[#f1ede4] text-[#596155]",
@@ -63,7 +61,7 @@ export function LoadError({ message, retry }: { message: string; retry: () => vo
 }
 
 /** The planner's title, its tabs, and the one main thing to do there ("Plan a post", unless `action` is something else). */
-export function PlannerHeader({ month, view, newPostHref, action, children }: { month: string; view: PlannerTab; newPostHref?: string; action?: ReactNode; children?: ReactNode }) {
+export function PlannerHeader({ month, view, newPostHref, action }: { month: string; view: PlannerTab; newPostHref?: string; action?: ReactNode }) {
   const tabs: { label: string; tab: PlannerTab }[] = [
     { label: "Campaigns", tab: "campaigns" },
     { label: "Calendar", tab: "calendar" },
@@ -93,7 +91,6 @@ export function PlannerHeader({ month, view, newPostHref, action, children }: { 
           </Link>
         ))}
       </nav>
-      {children && <p className="pt-2 font-body text-[15px] text-[#596155]">{children}</p>}
     </div>
   );
 }

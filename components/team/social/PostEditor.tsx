@@ -367,7 +367,7 @@ export default function PostEditor({
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-center gap-3">
-        <h2 className="font-display font-bold text-[24px] text-[#423926]">{post ? post.title : "Plan a post"}</h2>
+        <h2 className="font-display font-bold text-[24px] text-[#253022]">{post ? post.title : "Plan a Post"}</h2>
         {post && <StatusPill status={status} />}
       </div>
 
