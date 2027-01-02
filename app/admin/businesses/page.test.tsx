@@ -26,6 +26,7 @@ const address = vi.hoisted(() => {
 });
 const replace = vi.hoisted(() => vi.fn());
 
+vi.mock("@/lib/scriptFont", () => ({ satisfy: { className: "script" } }));
 vi.mock("next/navigation", () => ({
   usePathname: () => "/admin/businesses",
   useRouter: () => ({ replace }),
