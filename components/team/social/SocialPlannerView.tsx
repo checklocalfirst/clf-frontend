@@ -20,6 +20,7 @@ import {
 } from "@/lib/team/socialPlanner";
 import { listTeamPhotos } from "@/lib/team/teamPhotos";
 import { listCampaigns } from "@/lib/team/campaigns";
+import NewsletterView from "@/components/team/newsletter/NewsletterView";
 import CampaignPage from "./CampaignPage";
 import CampaignsHome from "./CampaignsHome";
 import PlannerBrandKit from "./PlannerBrandKit";
@@ -32,10 +33,10 @@ import PostEditor, { type NewPost } from "./PostEditor";
 import { CAMPAIGNS, LoadError, PLANNER_PATH, type OpenedFrom } from "./shared";
 
 /**
- * The social media planner. The address says what's open, so the Back button works and Tessa
+ * The Marketing page: campaigns, and the newsletter and social media posts that come from them. The address says what's open, so the Back button works and Tessa
  * can be sent a link to one post: nothing (or `?month=2026-12`) is
  * Campaigns, `?view=campaign&campaign=3` one campaign (`campaign=new` and `&edit=1` its form),
- * `?view=calendar` the calendar, `?view=grid` the grid
+ * `?view=newsletter` the newsletter, `?view=calendar` the calendar, `?view=grid` the grid
  * preview, `?view=photos&album=12` a business's photos, `?view=stories`, `brand` and `guide` the
  * other tabs, `?post=12` a post, and `?new=2026-12-29` (or `?new=idea`, for no date yet) a blank one.
  * A post keeps the `view` it was opened from, to go back there. `&campaign=3` and `&evergreen=1` start a blank one that way.
@@ -66,6 +67,8 @@ export default function SocialPlannerView() {
     switch (view) {
       case "campaign":
         return <CampaignPage key={params.toString()} id={params.get("campaign") === "new" ? null : campaignId} editing={params.get("edit") === "1"} month={month} />;
+      case "newsletter":
+        return <NewsletterView month={month} />;
       case "calendar":
         return <PlannerCalendar {...shared} posting={posting} />;
       case "grid":

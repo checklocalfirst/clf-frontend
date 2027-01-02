@@ -2,7 +2,7 @@
 
 import { useEffect, type ReactNode } from "react";
 import Header from "@/components/Header";
-import { CalendarDays, ChartColumn, FolderClosed, House, MessageCircleQuestion, MessageSquare, NotebookPen, Search, SquareKanban, Store, Users, type LucideIcon } from "lucide-react";
+import { CalendarDays, ChartColumn, FolderClosed, House, MessageCircleQuestion, Megaphone, NotebookPen, Search, SquareKanban, Store, Users, type LucideIcon } from "lucide-react";
 import { usePathname } from "next/navigation";
 import SidebarNav, { type NavLink } from "@/components/dashboard/SidebarNav";
 import { NeedsAttentionProvider, useAdminNavCounts } from "@/components/admin/NeedsAttentionProvider";
@@ -23,7 +23,7 @@ const link = (Icon: LucideIcon, label: string, href: string, group?: string): Na
 
 const DAY_TO_DAY: NavLink[] = [
   link(SquareKanban, "Listings board", `${TEAM_HOME}/listings`, "Day to day"),
-  link(MessageSquare, "Social media", `${TEAM_HOME}/social`, "Day to day"),
+  link(Megaphone, "Marketing", `${TEAM_HOME}/social`, "Day to day"),
   link(CalendarDays, "Appointments", `${TEAM_HOME}/appointments`, "Day to day"),
 ];
 
