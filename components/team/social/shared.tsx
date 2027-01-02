@@ -7,7 +7,7 @@ import { skipsImageOptimiser } from "@/lib/photos/storageUrls";
 import { formatDay, STATUS_LABELS, todayInReno, type PostStatus, type SocialBusiness, type SocialPost } from "@/lib/team/socialPlanner";
 
 export const PLANNER_PATH = "/admin/team/social";
-export type PlannerTab = "campaigns" | "calendar" | "grid" | "stories" | "photos" | "brand" | "guide";
+export type PlannerTab = "campaigns" | "newsletter" | "calendar" | "grid" | "stories" | "photos" | "brand" | "guide";
 /** One of the planner's tabs. The month is kept, for going back. Campaigns is the front page. */
 export const plannerHref = (month: string, tab: PlannerTab = "campaigns") => `${PLANNER_PATH}?${tab === "campaigns" ? "" : `view=${tab}&`}month=${month}`;
 /** Where a post was opened from, to go back there: the start of its address, and its name. */
@@ -60,10 +60,11 @@ export function LoadError({ message, retry }: { message: string; retry: () => vo
   );
 }
 
-/** The planner's title, its tabs, and the one main thing to do there ("Plan a post", unless `action` is something else). */
+/** The Marketing page's title, its tabs, and the one main thing to do there ("Plan a post", unless `action` is something else). */
 export function PlannerHeader({ month, view, newPostHref, action }: { month: string; view: PlannerTab; newPostHref?: string; action?: ReactNode }) {
   const tabs: { label: string; tab: PlannerTab }[] = [
     { label: "Campaigns", tab: "campaigns" },
+    { label: "Newsletter", tab: "newsletter" },
     { label: "Calendar", tab: "calendar" },
     { label: "Grid Preview", tab: "grid" },
     { label: "Stories", tab: "stories" },
@@ -74,7 +75,7 @@ export function PlannerHeader({ month, view, newPostHref, action }: { month: str
   return (
     <div className="flex flex-col gap-2">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="font-body font-bold text-[24px] text-[#253022]">Social Media</h2>
+        <h2 className="font-body font-bold text-[24px] text-[#253022]">Marketing</h2>
         {action ?? (newPostHref && <Link href={newPostHref} className={pillPrimary}>Plan a Post</Link>)}
       </div>
       <nav aria-label="Planner views" className="flex flex-wrap gap-x-7 border-b border-[#e2dbc6]">
