@@ -1,9 +1,10 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import ErrorSummary from "@/components/ErrorSummary";
 import FormField from "@/components/FormField";
-import { linkClass, primaryButton } from "@/components/team/social/shared";
+import { linkClass, PLANNER_PATH, primaryButton } from "@/components/team/social/shared";
 import { lookTitle } from "@/components/admin/look/styles";
 import { addTodo, removeTodo, setTodoDone, type Todo, type TodoLists } from "@/lib/team/messageBoard";
 import { formatDay, todayInReno } from "@/lib/team/socialPlanner";
@@ -70,14 +71,16 @@ function TodoItems({ todos, empty, act }: { todos: Todo[]; empty: string; act: A
   );
 }
 
-function TodoItem({ todo, act }: { todo: Todo; act: Act }) {
+/** `canTick` is false for someone else's job, which only they or an admin can tick. */
+export function TodoItem({ todo, act, canTick = true }: { todo: Todo; act: Act; canTick?: boolean }) {
   const { busy, press } = usePress(act);
   const done = todo.done_at !== null;
   const late = !done && todo.due_date !== null && todo.due_date < todayInReno();
   return (
     <li className="flex items-start justify-between gap-4">
-      <label className="flex cursor-pointer items-start gap-3 font-body text-[15px] text-[#423926]">
-        <input type="checkbox" checked={busy ? !done : done} disabled={busy} onChange={() => press((t) => setTodoDone(t, todo.id, !done))} className="mt-[3px] size-4 flex-shrink-0 accent-[#2c4a34]" />
+      <div className="flex flex-col gap-1">
+      <label className={`flex items-start gap-3 font-body text-[15px] text-[#423926] ${canTick ? "cursor-pointer" : ""}`}>
+        <input type="checkbox" checked={busy ? !done : done} disabled={busy || !canTick} onChange={() => press((t) => setTodoDone(t, todo.id, !done))} className="mt-[3px] size-4 flex-shrink-0 accent-[#2c4a34]" />
         <span>
           <span className={done ? "text-[#7a6a4d] line-through" : ""}>{todo.title}</span>
           <span className="flex flex-wrap gap-x-2 text-[13px] text-[#596155]">
@@ -86,6 +89,18 @@ function TodoItem({ todo, act }: { todo: Todo; act: Act }) {
           </span>
         </span>
       </label>
+      {todo.posts.length > 0 && (
+        <ul aria-label="Posts it's for" className="flex flex-wrap gap-x-4 gap-y-1 pl-7 font-body text-[13px]">
+          {todo.posts.map((post) => (
+            <li key={post.id}>
+              <Link href={`${PLANNER_PATH}?post=${post.id}${todo.campaign_id ? `&view=campaign&campaign=${todo.campaign_id}` : ""}`} className={linkClass}>
+                {post.title}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+      </div>
       {todo.can_remove && (
         <button type="button" disabled={busy} aria-label={`Remove: ${todo.title}`} onClick={() => press((t) => removeTodo(t, todo.id))} className={`${linkClass} cursor-pointer font-body text-[13px]`}>
           Remove

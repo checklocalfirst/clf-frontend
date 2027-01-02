@@ -49,6 +49,9 @@ export interface SocialPost {
   video: ReelVideo | null;
   /** On Instagram, a trial first: only people who don't follow us see it until it's shared with everyone. */
   trial_reel: boolean;
+  campaign_id: number | null;
+  /** Good any week of the year. With no day, it waits on the evergreen shelf. */
+  evergreen: boolean;
   /** While scheduled: it goes up by itself at its time, instead of by hand. */
   auto_post: boolean;
   /** It's going up right now. */
@@ -97,6 +100,8 @@ export interface PostInput {
   video_path: string | null;
   video_seconds: number | null;
   trial_reel: boolean;
+  campaign_id: number | null;
+  evergreen: boolean;
 }
 
 /* ── Labels ───────────────────────────────────────────────────────────── */
@@ -204,6 +209,11 @@ export function updatePost(token: string, id: number, version: number, input: Po
   return apiFetch<SocialPost>(`/team/social/posts/${id}`, { method: "PUT", token, body: JSON.stringify({ ...input, version }) });
 }
 
+/** Drops a draft with no day yet, such as an evergreen one, into a day. */
+export function placePost(token: string, { id, version }: SocialPost, day: string): Promise<SocialPost> {
+  return apiFetch<SocialPost>(`/team/social/posts/${id}/day`, { method: "PUT", token, body: JSON.stringify({ post_date: day, post_time: standardSlot(day).time, version }) });
+}
+
 /** Goes with a step: Tessa's note, a posted link, or `auto` to have a scheduled post go up by itself. */
 export type StepExtra = { note?: string; posted_url?: string; auto?: "at_time" | "now" };
 
@@ -248,22 +258,12 @@ export function addDays(day: string, count: number): string {
   return fromUtc(toUtc(day) + count * DAY_MS);
 }
 
-/** The Monday on or before `day`. */
-export function mondayOf(day: string): string {
-  return addDays(day, -((new Date(toUtc(day)).getUTCDay() + 6) % 7));
-}
+/** The Sunday on or before `day`. The planner's weeks run Sunday to Saturday. */
+export const sundayOf = (day: string): string => addDays(day, -new Date(toUtc(day)).getUTCDay());
 
-/** The seven days starting at `monday`. */
-export function weekDays(monday: string): string[] {
-  return Array.from({ length: 7 }, (_, i) => addDays(monday, i));
-}
-
-/** The Mondays of every week that touches `month` ("2026-12"). */
-export function monthWeeks(month: string): string[] {
-  const last = addDays(`${addMonths(month, 1)}-01`, -1);
-  const weeks: string[] = [];
-  for (let monday = mondayOf(`${month}-01`); monday <= last; monday = addDays(monday, 7)) weeks.push(monday);
-  return weeks;
+/** The seven days starting at `first`. */
+export function weekDays(first: string): string[] {
+  return Array.from({ length: 7 }, (_, i) => addDays(first, i));
 }
 
 export function addMonths(month: string, count: number): string {
@@ -293,7 +293,7 @@ const formatMonthName = format({ month: "long", year: "numeric" });
 export const formatMonth = (month: string) => formatMonthName(`${month}-01`);
 
 /** "Dec 28 to Jan 3" */
-export const formatWeek = (monday: string) => `${formatShort(monday)} to ${formatShort(addDays(monday, 6))}`;
+export const formatWeek = (first: string) => `${formatShort(first)} to ${formatShort(addDays(first, 6))}`;
 
 /* ── The week ─────────────────────────────────────────────────────────── */
 
@@ -301,11 +301,11 @@ export const formatWeek = (monday: string) => `${formatShort(monday)} to ${forma
 export const FEATURES_PER_WEEK = 2;
 
 /** The businesses featured in a week, each once. Stories don't count (the guide's rule). */
-export function featuredIn(posts: readonly SocialPost[], monday: string): { id: number; name: string }[] {
-  const end = addDays(monday, 6);
+export function featuredIn(posts: readonly SocialPost[], first: string): { id: number; name: string }[] {
+  const end = addDays(first, 6);
   const featured = new Map<number, string>();
   for (const { business, format: postFormat, post_date } of posts) {
-    if (business && postFormat !== "story" && post_date && post_date >= monday && post_date <= end) featured.set(business.id, business.name);
+    if (business && postFormat !== "story" && post_date && post_date >= first && post_date <= end) featured.set(business.id, business.name);
   }
   return [...featured].map(([id, name]) => ({ id, name }));
 }
@@ -340,7 +340,7 @@ export function suggestedSlot(day: string, posts: readonly SocialPost[], today: 
   return standardSlot(day);
 }
 
-/** How far ahead turns are given out: the most days one request to the API can cover, from a Monday. */
+/** How far ahead turns are given out: the most days one request to the API can cover, from the start of a week. */
 export const DAYS_AHEAD = 118;
 
 /**
@@ -363,12 +363,12 @@ export function turnsAhead(posts: readonly SocialPost[], businesses: readonly So
 /**
  * The posts on our Instagram profile's grid, newest first the way Instagram shows them:
  * ideas with no day yet on top, then the latest day down to the oldest. Stories and
- * Facebook-only posts never show there.
+ * Facebook-only posts never show there, and evergreen ones wait until they have a day.
  */
 export function gridPosts(posts: readonly SocialPost[]): SocialPost[] {
   const when = ({ post_date, post_time }: SocialPost) => (post_date ? `${post_date} ${post_time ?? ""}` : "9999");
   return posts
-    .filter((post) => post.format !== "story" && post.platforms.includes("instagram"))
+    .filter((post) => post.format !== "story" && post.platforms.includes("instagram") && !(post.evergreen && !post.post_date))
     .sort((a, b) => when(b).localeCompare(when(a)) || b.grid_order - a.grid_order);
 }
 

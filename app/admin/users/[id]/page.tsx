@@ -1,5 +1,6 @@
 "use client";
 
+import Banner from "@/components/admin/look/Banner";
 import { use } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -35,7 +36,7 @@ export default function AdminUserDetailPage({ params }: { params: Promise<{ id: 
   }
 
   return (
-    <div className="flex flex-col gap-6 max-w-[480px]">
+    <div className="flex flex-col gap-6">
       <Link
         href="/admin/users"
         className="font-body text-[13px] text-[#b7a78c] hover:text-[#423926] transition-colors w-fit"
@@ -47,22 +48,22 @@ export default function AdminUserDetailPage({ params }: { params: Promise<{ id: 
       {error && <p className="font-body text-[14px] text-red-600">{error}</p>}
 
       {user && (
-        <div className="bg-white border border-[#dbe0d9] rounded-[16px] p-6 md:p-8 flex flex-col gap-4">
-          <h2 className="font-display font-bold text-[22px] text-[#423926]">
-            {user.first_name} {user.last_name}
-          </h2>
-          <UserDetails user={user} />
-          {user.account_type !== "business" && (
-            <AccessLevelControl key={user.account_type} userId={user.user_id} current={user.account_type} onChanged={refetch} />
-          )}
-          <button
-            type="button"
-            onClick={handleDelete}
-            className="self-start border border-red-300 text-red-600 rounded-[8px] px-5 py-[10px] font-display font-bold text-[13px] uppercase hover:bg-red-50 transition-colors cursor-pointer"
-          >
-            Delete user
-          </button>
-        </div>
+        <>
+          <Banner compact title={`${user.first_name ?? ""} ${user.last_name ?? ""}`.trim() || "No name yet"} script="One of our neighbors." />
+          <div className="bg-white border border-[#dbe0d9] rounded-[16px] p-6 md:p-8 flex flex-col gap-4 max-w-[640px]">
+            <UserDetails user={user} />
+            {user.account_type !== "business" && (
+              <AccessLevelControl key={user.account_type} userId={user.user_id} current={user.account_type} onChanged={refetch} />
+            )}
+            <button
+              type="button"
+              onClick={handleDelete}
+              className="self-start border border-red-300 text-red-600 rounded-[8px] px-5 py-[10px] font-display font-bold text-[13px] uppercase hover:bg-red-50 transition-colors cursor-pointer"
+            >
+              Delete user
+            </button>
+          </div>
+        </>
       )}
 
       {confirm.dialog}

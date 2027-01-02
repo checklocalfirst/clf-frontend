@@ -4,6 +4,7 @@ import { cleanup, fireEvent, render, screen, within } from "@testing-library/rea
 import { parseGuide } from "@/lib/team/guide";
 import PlannerGuide from "./PlannerGuide";
 
+vi.mock("@/lib/scriptFont", () => ({ satisfy: { className: "script" } }));
 const mocks = vi.hoisted(() => ({ sections: null as unknown }));
 vi.mock("@/lib/useApiResource", () => ({ useApiResource: () => ({ data: mocks.sections, loading: false, error: null, refetch: vi.fn() }) }));
 

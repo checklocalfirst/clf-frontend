@@ -8,11 +8,10 @@ import {
   instagramHandle,
   isDay,
   isGoingUp,
-  mondayOf,
-  monthWeeks,
   photoStarter,
   renoClock,
   suggestedSlot,
+  sundayOf,
   todayInReno,
   toggleHashtag,
   turnsAhead,
@@ -40,6 +39,8 @@ const post = (extra: Partial<SocialPost>): SocialPost => ({
   cover_url: null,
   video: null,
   trial_reel: false,
+  campaign_id: null,
+  evergreen: false,
   auto_post: false,
   publishing: false,
   publish_problem: null,
@@ -71,10 +72,9 @@ describe("days", () => {
     expect(todayInReno(new Date("2026-12-23T07:30:00Z"))).toBe("2026-12-22");
   });
 
-  it("starts weeks on Monday and covers the whole month", () => {
-    expect(mondayOf("2026-12-27")).toBe("2026-12-21");
-    expect(mondayOf("2026-12-21")).toBe("2026-12-21");
-    expect(monthWeeks("2026-12")).toEqual(["2026-11-30", "2026-12-07", "2026-12-14", "2026-12-21", "2026-12-28"]);
+  it("starts weeks on Sunday", () => {
+    expect(sundayOf("2026-12-26")).toBe("2026-12-20");
+    expect(sundayOf("2026-12-27")).toBe("2026-12-27");
     expect(addMonths("2026-12", 1)).toBe("2027-01");
   });
 
