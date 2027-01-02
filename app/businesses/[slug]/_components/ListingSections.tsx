@@ -164,7 +164,7 @@ export default function ListingSections({ listing, photos, offerings, discount, 
         />
       )}
 
-      {timeline.length > 0 && <TimelineSection entries={timeline} visitHref={mapsUrl ?? listing.website_url} visitLabel={mapsUrl ? "Visit Us" : "Visit Website"} businessName={listing.name} />}
+      {timeline.length > 0 && <TimelineSection slug={listing.slug} entries={timeline} visitHref={mapsUrl ?? listing.website_url} visitLabel={mapsUrl ? "Visit Us" : "Visit Website"} visitEvent={mapsUrl ? "address_click" : "website_click"} businessName={listing.name} />}
     </>
   );
 }

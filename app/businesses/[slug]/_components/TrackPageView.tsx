@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import { trackBusinessEvent } from "@/lib/directory";
+import { viewSource } from "@/lib/visitSource";
 
 /**
  * Counts a page_view for the listing, once per visit, from the visitor's browser.
@@ -16,7 +17,7 @@ export default function TrackPageView({ slug }: { slug: string }) {
     // React runs effects twice in development; count each listing once.
     if (trackedSlug.current === slug) return;
     trackedSlug.current = slug;
-    void trackBusinessEvent(slug, "page_view");
+    void trackBusinessEvent(slug, "page_view", viewSource());
   }, [slug]);
 
   return null;

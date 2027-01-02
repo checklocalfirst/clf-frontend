@@ -27,6 +27,7 @@ describe("listing photos' alt text", () => {
   it("says whose timeline photo it is and when", () => {
     render(
       <TimelineSection
+        slug="juniper-lane"
         entries={[{ year: "2019", description: "Opened.", photoUrl: PHOTO }]}
         visitHref={null}
         businessName="Juniper Lane"

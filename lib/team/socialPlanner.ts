@@ -287,7 +287,7 @@ const format = (options: Intl.DateTimeFormatOptions) => {
 export const formatDay = format({ weekday: "short", month: "short", day: "numeric" });
 /** "Tuesday, December 29", for screen readers and labels. */
 export const formatLongDay = format({ weekday: "long", month: "long", day: "numeric" });
-const formatShort = format({ month: "short", day: "numeric" });
+export const formatShort = format({ month: "short", day: "numeric" });
 const formatMonthName = format({ month: "long", year: "numeric" });
 
 export const formatMonth = (month: string) => formatMonthName(`${month}-01`);

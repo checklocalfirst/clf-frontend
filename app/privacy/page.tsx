@@ -76,10 +76,11 @@ const SECTIONS: { heading: string; body: React.ReactNode }[] = [
       <>
         <p>
           We track anonymous, aggregate interactions with business listings — phone number clicks,
-          email clicks, page views, address and map clicks, website link clicks, discount reveals, and
-          Facebook, Instagram, or Yelp link clicks. These events are not tied to your identity, IP
-          address, or device; we only know that an interaction of a given type happened, on a given
-          business, at a given time, and which search led to it, if one did.
+          email clicks, page views, address and map clicks, website link clicks, opening the hours, discount
+          reveals, and Facebook, Instagram, or Yelp link clicks. For a page view we also keep the kind of
+          place it came from, such as a search engine or our home page, but never the address. These events
+          are not tied to your identity, IP address, or device; we only know that an interaction of a given
+          type happened, on a given business, at a given time, and which search led to it, if one did.
         </p>
         <p>
           When you search, we keep the words you typed, which businesses came up, and whether you went
