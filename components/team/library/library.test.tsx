@@ -6,7 +6,6 @@ import FilesView from "./FilesView";
 import NotesView from "./NotesView";
 
 const mocks = vi.hoisted(() => ({ apiFetch: vi.fn(), apiFetchFile: vi.fn(), success: vi.fn(), error: vi.fn() }));
-vi.mock("@/lib/scriptFont", () => ({ satisfy: { className: "script" } }));
 vi.mock("@/lib/auth", () => ({ useToken: () => "token", useAuth: () => ({ user: { user_id: "u1", access_token: "token", accountType: "admin" } }) }));
 vi.mock("@/components/dashboard/ToastProvider", () => ({ useToast: () => ({ success: mocks.success, error: mocks.error }) }));
 vi.mock("@/lib/api", async (original) => ({ ...(await original<object>()), apiFetch: mocks.apiFetch, apiFetchFile: mocks.apiFetchFile }));

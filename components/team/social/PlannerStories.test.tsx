@@ -5,7 +5,6 @@ import { ApiError } from "@/lib/api";
 import { todayInReno, type SocialBusiness } from "@/lib/team/socialPlanner";
 import PlannerStories from "./PlannerStories";
 
-vi.mock("@/lib/scriptFont", () => ({ satisfy: { className: "script" } }));
 const mocks = vi.hoisted(() => ({ listStories: vi.fn(), logStory: vi.fn(), removeStory: vi.fn(), listPosts: vi.fn(), error: vi.fn() }));
 vi.mock("@/lib/auth", () => ({ useToken: () => "token", useAuth: () => ({ user: { user_id: "u1", access_token: "token" } }) }));
 vi.mock("@/components/dashboard/ToastProvider", () => ({ useToast: () => ({ success: vi.fn(), error: mocks.error }) }));
@@ -88,7 +87,7 @@ describe("PlannerStories", () => {
     await waitFor(() => expect(screen.getByRole<HTMLButtonElement>("button", { name: "Count this story" }).disabled).toBe(false));
     fireEvent.click(screen.getByRole("button", { name: "Count this story" }));
     await waitFor(() => expect(mocks.logStory).toHaveBeenCalledWith("token", { kind: "out_and_about", business_id: 1 }));
-    expect(within(screen.getByRole("region", { name: "3. Out and About" })).getByRole("button", { name: "Remove the story from Elm Books" })).toBeTruthy();
+    expect(within(screen.getByRole("region", { name: "3. Out and about" })).getByRole("button", { name: "Remove the story from Elm Books" })).toBeTruthy();
   });
 
   it("counts a post of ours that isn't planned for today, past ten stories, and takes it back", async () => {

@@ -1,16 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import PremiumMark from "@/components/admin/PremiumMark";
-import Banner from "@/components/admin/look/Banner";
-import { BannerNumbers, BusinessCard } from "@/components/admin/look/cards";
-import { photoMaps } from "@/components/admin/look/photos";
-import { lookText, lookTitle, pillPrimary, pillSecondary, type Tone } from "@/components/admin/look/styles";
 import StatCard from "@/components/dashboard/StatCard";
-import { linkClass, LoadError, PLANNER_PATH } from "@/components/team/social/shared";
+import { LoadError, PLANNER_PATH, primaryButton, secondaryButton, sectionTitle } from "@/components/team/social/shared";
 import { daysSeen, getAdminAnalyticsOverview, looksNoClicks, needBoost, type ListingActivity } from "@/lib/admin/analytics";
-import { TEAM_HOME } from "@/lib/accountAreas";
 import { formatDay, listSocialBusinesses, todayInReno } from "@/lib/team/socialPlanner";
 import { useApiResource } from "@/lib/useApiResource";
 
@@ -26,9 +21,10 @@ const EVENT_LABEL: Record<string, string> = {
   facebook_click: "Facebook clicks",
   yelp_click: "Yelp clicks",
 };
-const SHOWN = 4;
+const SHOWN = 5;
 /** The most a group holds, so the fewest and the most viewed don't run into each other. */
 const MOST = 15;
+const quiet = "font-body text-[14px] text-[#596155]";
 
 /**
  * What shoppers did in the last 30 days, sorted by what to do about it (Tessa, 2026-12-30:
@@ -40,8 +36,6 @@ export default function AdminAnalyticsPage() {
   const [now] = useState(() => Date.now());
   const today = todayInReno();
   const lastPost = new Map(planner.data?.map(({ id, last_featured }) => [id, last_featured]));
-
-  const photos = useMemo(() => photoMaps(planner.data ?? []).byId, [planner.data]);
 
   const listings = data?.listings ?? [];
   const boost = needBoost(listings, now).slice(0, MOST);
@@ -58,83 +52,56 @@ export default function AdminAnalyticsPage() {
   const planned = (id: number) => (lastPost.get(id) ?? "") >= today;
 
   return (
-    <div className="flex flex-col gap-11">
-      <Banner
-        compact
-        eyebrow="Analytics, the last 30 days"
-        title={data ? `Shoppers Opened a Listing ${(data.totalsByType.page_view ?? 0).toLocaleString()} Times` : "What Shoppers Did"}
-        script="That's Reno, looking close to home."
-        photos={["/membership/sierra-water-gardens-shop.jpg"]}
-      >
-        {data && (
-          <BannerNumbers
-            numbers={[
-              { value: data.totalsByType.website_click ?? 0, label: "went to a website" },
-              { value: data.totalsByType.instagram_click ?? 0, label: "went to an Instagram" },
-              { value: data.totalsByType.call_click ?? 0, label: "made a call" },
-            ]}
-          />
-        )}
-      </Banner>
+    <div className="flex flex-col gap-8">
+      <div className="flex flex-col gap-2">
+        <h2 className="font-display font-bold text-[24px] text-[#423926]">Analytics</h2>
+        <p className={quiet}>What shoppers did on listings in the last 30 days, and what you can do about it.</p>
+      </div>
       {error && <LoadError message={error} retry={refetch} />}
-      {loading && !data && <p className={lookText}>Loading…</p>}
+      {loading && !data && <p className={quiet}>Loading…</p>}
       {data && (
         <>
           <Group
-            title="Shoppers Love These"
-            label="Loved"
-            tone="gold"
-            about="Tell the owner! Good news is a great reason to say hello."
-            empty="No clicks yet."
-            photos={photos}
-            listings={loved}
-            detail={(listing) => [`${count(listing.views, "view")}, ${count(listing.clicks, "click")}`]}
-            action={(listing) => (
-              <>
-                <Link href={`${TEAM_HOME}/listings?open=${listing.id}`} aria-label={`Send ${listing.name} the good news`} className={pillSecondary}>
-                  Send the Good News
-                </Link>
-                <Link href={`/admin/businesses/${listing.id}/analytics`} aria-label={`See ${listing.name}'s numbers`} className={`${linkClass} font-body text-[15px]`}>
-                  See their numbers
-                </Link>
-              </>
-            )}
-          />
-          <Group
-            title="Give These a Boost"
-            label="Boost"
-            tone="rust"
-            about="One good post can send people their way."
+            title="Could use a boost"
+            about="These live listings get the fewest views. A post on Instagram can send people their way."
             empty="No live listings have been up for a week yet."
-            photos={photos}
             listings={boost}
             detail={(listing) => [`${count(listing.views, "view")} in ${count(daysSeen(listing, now), "day")}`, posted(listing.id)]}
             action={(listing) =>
               planned(listing.id) ? null : (
-                <Link href={`${PLANNER_PATH}?new=idea&business=${listing.id}`} aria-label={`Plan a post about ${listing.name}`} className={pillPrimary}>
-                  Plan a Post
+                <Link href={`${PLANNER_PATH}?new=idea&business=${listing.id}`} aria-label={`Plan a post about ${listing.name}`} className={primaryButton}>
+                  Plan a post
                 </Link>
               )
             }
           />
           <Group
-            title="One Small Fix Away"
-            label="Fix"
-            tone="green"
-            about="People stop to look at these. A better main photo, a clearer description or a discount can get the click."
+            title="Looked at, but no clicks"
+            about="People open these listings and leave. A better main photo, a clearer description or a discount can help."
             empty="Every listing with plenty of views is getting clicks too."
-            photos={photos}
             listings={noClicks}
             detail={(listing) => [`${count(listing.views, "view")}, no clicks`]}
             action={(listing) => (
-              <Link href={`/admin/businesses/${listing.id}`} aria-label={`Improve ${listing.name}'s listing`} className={pillSecondary}>
-                Improve the Listing
+              <Link href={`/admin/businesses/${listing.id}`} aria-label={`Improve ${listing.name}'s listing`} className={secondaryButton}>
+                Improve listing
+              </Link>
+            )}
+          />
+          <Group
+            title="Shoppers love these"
+            about="Good news to share with the owner, and good examples to show a business you're signing up."
+            empty="No clicks yet."
+            listings={loved}
+            detail={(listing) => [`${count(listing.views, "view")}, ${count(listing.clicks, "click")}`]}
+            action={(listing) => (
+              <Link href={`/admin/businesses/${listing.id}/analytics`} aria-label={`See ${listing.name}'s numbers`} className={secondaryButton}>
+                See their numbers
               </Link>
             )}
           />
           <section aria-labelledby="totals-title" className="flex flex-col gap-3">
-            <h3 id="totals-title" className={lookTitle}>
-              All Listings Together
+            <h3 id="totals-title" className={sectionTitle}>
+              All listings together
             </h3>
             <div className="grid grid-cols-2 gap-4 md:grid-cols-3 2xl:grid-cols-5">
               {Object.keys(EVENT_LABEL)
@@ -153,11 +120,8 @@ export default function AdminAnalyticsPage() {
 const count = (n: number, one: string) => `${n.toLocaleString()} ${n === 1 ? one : `${one}s`}`;
 
 /** Listings in one situation, each with the one thing to do about it. Starts with five. */
-function Group({ title, label, tone, about, empty, photos, listings, detail, action }: {
+function Group({ title, about, empty, listings, detail, action }: {
   title: string;
-  label: string;
-  tone: Tone;
-  photos: ReadonlyMap<number, string | null>;
   about: string;
   empty: string;
   listings: ListingActivity[];
@@ -169,23 +133,26 @@ function Group({ title, label, tone, about, empty, photos, listings, detail, act
   return (
     <section aria-label={title} className="flex flex-col gap-3">
       <div>
-        <h3 className={lookTitle}>{title}</h3>
-        <p className={lookText}>{about}</p>
+        <h3 className={sectionTitle}>{title}</h3>
+        <p className={quiet}>{about}</p>
       </div>
       {listings.length === 0 ? (
-        <p className={`${lookText} rounded-[22px] border border-[#dbe0d9] bg-white px-6 py-5`}>{empty}</p>
+        <p className={`${quiet} rounded-[16px] border border-[#dbe0d9] bg-white px-6 py-5`}>{empty}</p>
       ) : (
-        <ul className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4">
+        <ul className="overflow-hidden rounded-[16px] border border-[#dbe0d9] bg-white">
           {shown.map((listing) => (
-            <li key={listing.id}>
-              <BusinessCard id={listing.id} url={photos.get(listing.id)} label={label} tone={tone}>
-                <h4 className="font-body font-bold text-[18px] leading-[1.25] text-[#253022]">
-                  {listing.name}
-                  <PremiumMark id={listing.id} />
-                </h4>
-                <p className="flex flex-col font-body text-[15px] text-[#596155]">{detail(listing).map((part) => part && <span key={part}>{part}</span>)}</p>
-                <div className="mt-auto flex flex-wrap items-center gap-x-5 gap-y-3 pt-2">{action(listing)}</div>
-              </BusinessCard>
+            <li
+              key={listing.id}
+              className="flex flex-col gap-3 border-b border-[#ecece6] px-4 py-4 last:border-b-0 md:grid md:grid-cols-[minmax(0,1.2fr)_minmax(0,1.4fr)_auto] md:items-center md:gap-6 md:px-6"
+            >
+              <span className="font-display font-bold text-[16px] text-[#253022]">
+                {listing.name}
+                <PremiumMark id={listing.id} />
+              </span>
+              <span className="flex flex-wrap gap-x-6 font-body text-[14px] text-[#423926]">
+                {detail(listing).map((part) => part && <span key={part}>{part}</span>)}
+              </span>
+              <span className="flex md:justify-end">{action(listing)}</span>
             </li>
           ))}
         </ul>

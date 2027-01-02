@@ -6,13 +6,12 @@ import { useEffect, useRef, useState } from "react";
 import PremiumMark from "@/components/admin/PremiumMark";
 import { formatDate } from "@/lib/dates";
 import { normalizePhoneForDisplay } from "@/lib/normalize";
-import { BusinessCard } from "@/components/admin/look/cards";
-import { useBusinessPhotos } from "@/components/admin/look/photos";
-import { lookText, lookTitle, pillPrimary, pillSecondary } from "@/components/admin/look/styles";
+import { useApiResource } from "@/lib/useApiResource";
 import {
   lastContactLabel,
   daysAgo,
   firstStage,
+  getListingsBoard,
   groupByStage,
   STAGES,
   type BoardListing,
@@ -20,27 +19,21 @@ import {
   type BoardTodo,
 } from "@/lib/team/listingsBoard";
 import ContactHistory from "./ContactHistory";
-import { linkClass } from "./social/shared";
+import { linkClass, secondaryButton } from "./social/shared";
 
-export interface BoardResource {
-  data: BoardListing[] | null;
-  loading: boolean;
-  error: string | null;
-  refetch: () => void;
-}
-
+/** Business, what it needs, last contact, buttons. One column on a phone. */
+const COLUMNS = "md:grid md:grid-cols-[minmax(0,1.3fr)_minmax(0,1.5fr)_minmax(0,1fr)_200px] md:items-center md:gap-6";
 const WE_CAN = "We can do it";
 const OWNER = "Need from the owner";
 
 /**
- * One card per business, closest to done first, one stage at a time (Tessa, 2027-01-01). "Open" shows how to
+ * One short row per business, one stage at a time (Tessa, 2026-12-30). "Open" shows how to
  * reach the owner, the extras and the contact history. The stage is kept in `?stage=`, so
  * coming back from a business lands on the same list. `?open=12` starts with that business
  * open, in its own stage (the find box links there for team accounts).
  */
-export default function Board({ isAdmin, board }: { isAdmin: boolean; board: BoardResource }) {
-  const { data, loading, error, refetch } = board;
-  const photos = useBusinessPhotos();
+export default function Board({ isAdmin }: { isAdmin: boolean }) {
+  const { data, loading, error, refetch } = useApiResource(getListingsBoard);
   const searchParams = useSearchParams();
   const pathname = usePathname();
   const router = useRouter();
@@ -55,7 +48,7 @@ export default function Board({ isAdmin, board }: { isAdmin: boolean; board: Boa
   const opened = data.find(({ business_id }) => String(business_id) === searchParams.get("open"));
   const stage = opened?.stage ?? asked ?? firstStage(groups, isAdmin);
   const { title, about } = STAGES.find((item) => item.stage === stage)!;
-  const listings = [...groups[stage]].sort((a, b) => b.percent - a.percent);
+  const listings = groups[stage];
 
   function show(next: BoardStage) {
     const params = new URLSearchParams(searchParams.toString());
@@ -83,35 +76,37 @@ export default function Board({ isAdmin, board }: { isAdmin: boolean; board: Boa
         ))}
       </div>
 
-      <div>
-        <h3 className={lookTitle}>{title}</h3>
-        <p className={lookText}>{about}</p>
-      </div>
+      <p className="font-body text-[14px] text-[#596155]">{about}</p>
 
       {listings.length === 0 ? (
-        <p className="rounded-[22px] border border-[#ebe4d0] bg-white px-6 py-8 font-body text-[15px] text-[#596155]">None right now.</p>
+        <p className="rounded-[16px] border border-[#dbe0d9] bg-white px-6 py-8 font-body text-[15px] text-[#596155]">None right now.</p>
       ) : (
-        <ul aria-label={title} className="grid grid-flow-row-dense grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3 min-[1700px]:grid-cols-4">
-          {listings.map((listing) => (
-            <Item
-              key={`${listing.business_id}${listing === opened ? "-opened" : ""}`}
-              listing={listing}
-              photo={photos.byId.get(listing.business_id)}
-              stage={stage}
-              isAdmin={isAdmin}
-              startOpen={listing === opened}
-              onChanged={refetch}
-            />
-          ))}
-        </ul>
+        <div className="overflow-hidden rounded-[16px] border border-[#dbe0d9] bg-white">
+          <div aria-hidden className={`hidden border-b border-[#dbe0d9] px-6 py-3 font-body font-semibold text-[13px] text-[#7a6a4d] ${COLUMNS}`}>
+            <span>Business</span>
+            <span>{stage === "live" ? "Still to add" : "Needed before it can go live"}</span>
+            <span>Last contact</span>
+          </div>
+          <ul aria-label={title}>
+            {listings.map((listing) => (
+              <Row
+                key={`${listing.business_id}${listing === opened ? "-opened" : ""}`}
+                listing={listing}
+                stage={stage}
+                isAdmin={isAdmin}
+                startOpen={listing === opened}
+                onChanged={refetch}
+              />
+            ))}
+          </ul>
+        </div>
       )}
     </div>
   );
 }
 
-function Item({ listing, photo, stage, isAdmin, startOpen, onChanged }: {
+function Row({ listing, stage, isAdmin, startOpen, onChanged }: {
   listing: BoardListing;
-  photo?: string | null;
   stage: BoardStage;
   isAdmin: boolean;
   startOpen: boolean;
@@ -124,30 +119,38 @@ function Item({ listing, photo, stage, isAdmin, startOpen, onChanged }: {
   }, [startOpen]);
   const canApprove = isAdmin && stage === "ready" && listing.submitted;
   return (
-    <li ref={row} className={open ? "col-span-full" : ""}>
-      <BusinessCard id={listing.business_id} url={photo} wide={open} label={stage === "live" ? "Live" : stage === "ready" ? "Ready" : undefined}>
-        <h4 className="font-body font-bold text-[18px] leading-[1.25] text-[#253022]">
-          {listing.name}
-          <PremiumMark id={listing.business_id} />
-        </h4>
-        <span aria-hidden className="h-[9px] w-full max-w-[420px] overflow-hidden rounded-full bg-[#e9e2cd]">
-          <span className="block h-full rounded-full bg-[#2c4a34]" style={{ width: `${listing.percent}%` }} />
-        </span>
-        <span className="font-body font-semibold text-[15px] text-[#423926]">{listing.percent}% there</span>
+    <li ref={row} className="border-b border-[#ecece6] last:border-b-0">
+      <div className={`flex flex-col gap-3 px-4 py-4 md:px-6 ${COLUMNS}`}>
+        <div className="flex min-w-0 flex-col gap-1">
+          <span className="font-display font-bold text-[16px] text-[#253022]">
+            {listing.name}
+            <PremiumMark id={listing.business_id} />
+          </span>
+          <span aria-hidden className="h-[6px] w-full max-w-[200px] overflow-hidden rounded-full bg-[#e6e6e0]">
+            <span className="block h-full rounded-full bg-[#2c4a34]" style={{ width: `${listing.percent}%` }} />
+          </span>
+          <span className="font-body text-[13px] text-[#596155]">{listing.percent}% filled in</span>
+        </div>
         <Needs listing={listing} />
         <LastContact last={listing.last_contact} />
-        <div className="mt-auto flex flex-wrap items-center gap-3 pt-3">
+        <div className="flex flex-wrap items-center gap-3 md:justify-end">
           {canApprove && (
-            <Link href="?tab=approve&type=listings" aria-label={`Approve ${listing.name}`} className={pillPrimary}>
+            <Link href="?tab=approve&type=listings" aria-label={`Approve ${listing.name}`} className={`${linkClass} font-body font-semibold text-[14px]`}>
               Approve
             </Link>
           )}
-          <button type="button" aria-expanded={open} aria-label={`${open ? "Close" : "Open"} ${listing.name}`} onClick={() => setOpen((v) => !v)} className={pillSecondary}>
+          <button
+            type="button"
+            aria-expanded={open}
+            aria-label={`${open ? "Close" : "Open"} ${listing.name}`}
+            onClick={() => setOpen((v) => !v)}
+            className={secondaryButton}
+          >
             {open ? "Close" : "Open"}
           </button>
         </div>
-        {open && <Details listing={listing} stage={stage} isAdmin={isAdmin} onChanged={onChanged} />}
-      </BusinessCard>
+      </div>
+      {open && <Details listing={listing} stage={stage} isAdmin={isAdmin} onChanged={onChanged} />}
     </li>
   );
 }
@@ -159,12 +162,12 @@ function Needs({ listing }: { listing: BoardListing }) {
   const theirs = required(listing.need_from_owner);
   const extras = listing.we_can_do.length + listing.need_from_owner.length - ours.length - theirs.length;
   if (ours.length + theirs.length === 0) {
-    return <p className="font-body text-[14px] text-[#596155]">{extras ? `${extras} ${extras === 1 ? "extra" : "extras"}, nice to have` : "Everything is here!"}</p>;
+    return <p className="font-body text-[14px] text-[#596155]">{extras ? `${extras} ${extras === 1 ? "extra" : "extras"}, nice to have` : "Nothing"}</p>;
   }
   return (
     <div className="flex flex-col gap-2">
       {ours.length > 0 && <Chips label={WE_CAN} items={ours} />}
-      {theirs.length > 0 && <Chips label={OWNER} items={theirs} owner />}
+      {theirs.length > 0 && <Chips label={OWNER} items={theirs} />}
     </div>
   );
 }
@@ -172,17 +175,17 @@ function Needs({ listing }: { listing: BoardListing }) {
 function LastContact({ last }: { last: BoardListing["last_contact"] }) {
   return (
     <p className="font-body text-[14px] text-[#423926]">
-      <span className="text-[#596155]">Last contact: </span>
+      <span className="text-[#596155] md:sr-only">Last contact: </span>
       {last ? (
         <>
           {lastContactLabel(last)}
-          <span className="text-[#596155]" title={formatDate(last.at)}>
+          <span className="text-[#596155] md:block" title={formatDate(last.at)}>
             {" "}
             {daysAgo(last.at)}
           </span>
         </>
       ) : (
-        "none yet"
+        "None yet"
       )}
     </p>
   );
@@ -193,7 +196,7 @@ function Details({ listing, stage, isAdmin, onChanged }: { listing: BoardListing
   const ours = extras(listing.we_can_do);
   const theirs = extras(listing.need_from_owner);
   return (
-    <div className="flex flex-col w-full gap-4 border-t border-[#eee7d4] pt-5 mt-3">
+    <div className="flex flex-col gap-4 border-t border-[#ecece6] bg-[#fdfcfa] px-4 py-5 md:px-6">
       <div className="flex flex-wrap gap-x-5 gap-y-2 font-body text-[14px]">
         {listing.instagram_url?.startsWith("https://") && (
           <a href={listing.instagram_url} target="_blank" rel="noopener noreferrer" className={linkClass}>
@@ -213,7 +216,7 @@ function Details({ listing, stage, isAdmin, onChanged }: { listing: BoardListing
       </div>
       <ReachOwner contact={listing.contact} />
       {ours.length > 0 && <Chips label={`Extras: ${WE_CAN.toLowerCase()}`} items={ours} />}
-      {theirs.length > 0 && <Chips label={`Extras: ${OWNER.toLowerCase()}`} items={theirs} owner />}
+      {theirs.length > 0 && <Chips label={`Extras: ${OWNER.toLowerCase()}`} items={theirs} />}
       <div className="flex flex-col gap-3">
         <p className="font-body text-[14px] text-[#596155]">
           Check the history before you reach out, then log what you did. Owners often answer an Instagram DM faster than an email.
@@ -250,15 +253,15 @@ function ReachOwner({ contact }: { contact: BoardListing["contact"] }) {
   );
 }
 
-/** Needed before the listing can go live: gold is something we can do, rust is up to the owner. Gray ones are extras. */
-function Chips({ label, items, owner = false }: { label: string; items: BoardTodo[]; owner?: boolean }) {
+/** Yellow chips are needed before the listing can go live; gray ones are extras. */
+function Chips({ label, items }: { label: string; items: BoardTodo[] }) {
   return (
     <div className="flex flex-wrap items-center gap-2 font-body text-[13px]">
       <span className="text-[#596155]">{label}:</span>
       {items.map((item) => (
         <span
           key={item.label}
-          className={item.required ? `rounded-full px-3 py-[2px] font-semibold ${owner ? "bg-[#a8552f] text-white" : "bg-[#f3d9a4] text-[#423926]"}` : "rounded-full px-3 py-[2px] bg-[#f1ede4] text-[#596155]"}
+          className={item.required ? "rounded-full px-3 py-[2px] bg-[#f9dca4] text-[#423926]" : "rounded-full px-3 py-[2px] bg-[#f1ede4] text-[#596155]"}
         >
           {item.label}
           {item.required && <span className="sr-only"> (needed to go live)</span>}
