@@ -11,6 +11,7 @@ import { useToast } from "@/components/dashboard/ToastProvider";
 import { ApiError } from "@/lib/api";
 import { useAuth, useToken } from "@/lib/auth";
 import { skipsImageOptimiser } from "@/lib/photos/storageUrls";
+import type { Campaign } from "@/lib/team/campaigns";
 import type { ReelVideo } from "@/lib/team/socialVideo";
 import { useFormSubmit } from "@/lib/useFormSubmit";
 import {
@@ -49,11 +50,11 @@ import {
 import AutoPosting from "./AutoPosting";
 import PostPreview from "./PostPreview";
 import ReelVideoPicker from "./ReelVideoPicker";
-import { linkClass, PLANNER_PATH, plannerHref, primaryButton, secondaryButton, StatusPill, turnsSoFar } from "./shared";
+import { CAMPAIGNS, linkClass, PLANNER_PATH, primaryButton, secondaryButton, StatusPill, turnsSoFar, type OpenedFrom } from "./shared";
 
 type PickablePhoto = PostPhoto & { thumb: string };
 
-export type NewPost = Pick<PostInput, "post_date" | "post_time" | "kind" | "format" | "business_id">;
+export type NewPost = Pick<PostInput, "post_date" | "post_time" | "kind" | "format" | "business_id"> & Partial<Pick<PostInput, "campaign_id" | "evergreen">>;
 
 const FIELDS = {
   kind: "What it's about",
@@ -67,6 +68,8 @@ const FIELDS = {
   media_link: "Link to other photos or the video",
   caption: "Caption",
   title: "Name on the calendar",
+  campaign_id: "Campaign",
+  evergreen: "Evergreen",
   posted_url: "Link to the post",
   note: "What should change?",
 };
@@ -82,6 +85,8 @@ interface Values {
   media_link: string;
   video: ReelVideo | null;
   trial_reel: boolean;
+  campaign_id: number | null;
+  evergreen: boolean;
   caption: string;
   title: string;
 }
@@ -112,6 +117,8 @@ function initialValues(post: SocialPost | null, start: NewPost | undefined, busi
     video: post?.video ?? null,
     // Starting a reel ticks this, unless a business would lose its place as collaborator.
     trial_reel: post?.trial_reel ?? (start?.format === "reel" && !asked),
+    campaign_id: post ? post.campaign_id : (start?.campaign_id ?? null),
+    evergreen: post?.evergreen ?? start?.evergreen ?? false,
     caption: post ? (post.caption ?? "") : fresh.caption,
     title: post?.title ?? "",
   };
@@ -128,7 +135,8 @@ export default function PostEditor({
   generalPhotos = [],
   posting = "off",
   month,
-  onGrid = false,
+  from = CAMPAIGNS,
+  campaigns = [],
   onSaved,
 }: {
   post: SocialPost | null;
@@ -139,12 +147,13 @@ export default function PostEditor({
   posting?: PostingMode;
   /** The month and view it was opened from, to go back to. */
   month: string;
-  onGrid?: boolean;
+  from?: OpenedFrom;
+  campaigns?: readonly Pick<Campaign, "id" | "name">[];
   onSaved?: (post: SocialPost) => void;
 }) {
   const { user } = useAuth();
   const isAdmin = user?.accountType === "admin";
-  const backHref = plannerHref(month, onGrid ? "grid" : "calendar");
+  const backHref = `${PLANNER_PATH}?${from.query}month=${month}`;
   const token = useToken();
   const router = useRouter();
   const toast = useToast();
@@ -205,7 +214,7 @@ export default function PostEditor({
   /** Shows the newest saved post: in place, or at its own address when it was just created. */
   function show(saved: SocialPost) {
     if (onSaved) onSaved(saved);
-    else router.replace(`${PLANNER_PATH}?post=${saved.id}&${onGrid ? "view=grid&" : ""}month=${(saved.post_date ?? month).slice(0, 7)}`);
+    else router.replace(`${PLANNER_PATH}?post=${saved.id}&${from.query}month=${(saved.post_date ?? month).slice(0, 7)}`);
   }
 
   function run(step: PostStatus | null, message: string, extra: StepExtra = {}) {
@@ -358,7 +367,7 @@ export default function PostEditor({
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-center gap-3">
-        <h2 className="font-display font-bold text-[24px] text-[#423926]">{post ? post.title : "Plan a post"}</h2>
+        <h2 className="font-display font-bold text-[24px] text-[#253022]">{post ? post.title : "Plan a Post"}</h2>
         {post && <StatusPill status={status} />}
       </div>
 
@@ -440,8 +449,26 @@ export default function PostEditor({
               </div>
               <FieldError message={form.errors.fields.platforms} />
             </fieldset>
-            <FormField label={FIELDS.post_date} type="date" {...form.field("post_date")} value={values.post_date} onChange={(e) => set({ post_date: e.target.value })} hint={idea ? "No day, so this is saved as an idea." : undefined} />
+            <FormField label={FIELDS.post_date} type="date" {...form.field("post_date")} value={values.post_date} onChange={(e) => set({ post_date: e.target.value })} hint={idea ? (values.evergreen ? "No day, so it waits on the evergreen shelf." : "No day, so this is saved as an idea.") : undefined} />
             <FormField label={FIELDS.post_time} type="time" {...form.field("post_time")} value={values.post_time} onChange={(e) => set({ post_time: e.target.value })} hint={idea && values.post_time ? "Without a day, the time isn't saved." : "Reno time. Mornings around 9 and evenings around 6 do best."} />
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-start">
+            <FormField as="select" label={FIELDS.campaign_id} {...form.field("campaign_id")} value={values.campaign_id ?? ""} onChange={(e) => set({ campaign_id: e.target.value ? Number(e.target.value) : null })}>
+              <option value="">None</option>
+              {campaigns.map(({ id, name }) => (
+                <option key={id} value={id}>
+                  {name}
+                </option>
+              ))}
+            </FormField>
+            <label className="flex items-start gap-2 sm:pt-7 font-body text-[14px] text-[#423926]">
+              <input type="checkbox" checked={values.evergreen} onChange={(e) => set({ evergreen: e.target.checked })} className="mt-[3px] w-4 h-4 accent-[#2c4a34]" />
+              <span>
+                <span className="font-semibold">Evergreen</span>
+                <span className="block text-[13px] text-[#596155]">Good any week of the year. Leave the day empty and it waits on the evergreen shelf.</span>
+              </span>
+            </label>
           </div>
 
           {!idea && !locked && (
@@ -613,7 +640,7 @@ export default function PostEditor({
                 </button>
               )}
               <button {...button} onClick={() => run(null, "Saved.")} disabled={button.disabled || (!!post && !dirty)} className={idea || undecided ? primaryButton : secondaryButton}>
-                {status === "ready" ? "Save changes" : idea ? "Save idea" : "Save draft"}
+                {status === "ready" ? "Save changes" : idea ? (values.evergreen ? "Save to the shelf" : "Save idea") : "Save draft"}
               </button>
             </div>
             {(idea || undecided) && (
@@ -691,7 +718,7 @@ export default function PostEditor({
 
         <div className="flex flex-wrap gap-5 font-body text-[13px]">
           <Link href={backHref} className={linkClass}>
-            {dirty ? "Leave without saving" : `Back to the ${onGrid ? "grid" : "calendar"}`}
+            {dirty ? "Leave without saving" : `Back to ${from.name}`}
           </Link>
           {post && (isAdmin || status === "draft" || status === "ready") && (
             <button {...button} onClick={remove} className="text-red-700 underline cursor-pointer">
