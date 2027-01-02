@@ -58,7 +58,7 @@ export default function ListingsBoardView() {
 
   return (
     <div className="flex flex-col gap-6 max-w-[1000px]">
-      <Banner compact title="Listings Board" script="Who do we open the doors for next?" photos={["/membership/radish-hotel.jpg"]} focus="50% 30%">
+      <Banner compact title="Listings Board" script="Who can we get live this week?" photos={["/membership/radish-hotel.jpg"]} focus="50% 30%">
         {board.data && (
           <BannerNumbers
             numbers={[
