@@ -27,7 +27,7 @@ const DISCOUNTS = { label: "Add a discount", href: "/dashboard/discounts" };
 /** Tips for a listing's unfinished parts, in the order they help. */
 const GAPS: [key: string, tip: Omit<Tip, "key" | "action">][] = [
   ["photos", { title: "Photos are the first thing people look at", todo: "Add a few of your favorites, so they can picture being there." }],
-  ["links", { title: "Give people somewhere to go next", todo: "Add your website and Instagram, so they can see more of what you do." }],
+  ["links", { title: "Give people somewhere to go next", todo: "Add your website and social media, so they can see more of what you do." }],
   ["hours", { title: "People plan around your hours", todo: "Add them, so everyone knows when to come by." }],
   ["owner_story", { title: "People love knowing who they're buying from", todo: "Tell them who you are in Meet the owner." }],
 ];
@@ -45,7 +45,7 @@ export function tipsFor(insights: Insights, listing?: Pick<OwnerListing, "comple
     tips.push({
       key: "day",
       title: `${best.day} is your biggest day on Check Local First`,
-      todo: "Post on your Instagram or Facebook the evening before, or save your special for that day.",
+      todo: "Post on your social media the evening before, or save your special for that day.",
     });
   }
 
@@ -54,7 +54,7 @@ export function tipsFor(insights: Insights, listing?: Pick<OwnerListing, "comple
     tips.push({
       key: "picked",
       title: `People who search "${picked.query}" are picking you`,
-      todo: "Use those same words when you post on Instagram or Facebook. They're how your customers talk.",
+      todo: "Use those same words when you post on social media. They're how your customers talk.",
     });
   }
 
@@ -81,7 +81,7 @@ export function tipsFor(insights: Insights, listing?: Pick<OwnerListing, "comple
   if (found >= ENOUGH.sources && social / found >= GOOD_RATE) {
     tips.push({ key: "social", title: "Your social media is sending people here", todo: "Keep it going: share your listing in your stories once a week.", action: "copy_link" });
   } else {
-    tips.push({ key: "share", title: "Your link can do some of the work", todo: "Put it in your Instagram bio, your emails and your next story.", action: "copy_link" });
+    tips.push({ key: "share", title: "Your link can do some of the work", todo: "Put it in your social media bios, your emails and your next story.", action: "copy_link" });
   }
 
   if ((actions.hours_click ?? 0) >= ENOUGH.hours) {

@@ -37,7 +37,7 @@ const SOURCE_LABEL: Record<ViewSource, string> = {
   listing: "Another business's listing",
   site: "Another page on our site",
   web_search: "Google or another web search",
-  social: "Instagram, Facebook or other social media",
+  social: "Social media",
   other_site: "Another website",
   direct: "Your link, opened directly",
 };

@@ -48,7 +48,7 @@ describe("InsightsView", () => {
     await show(busy);
     expect(rows("What shoppers did next")).toEqual(["Went to your website4", "Tapped to call you2"]);
     expect(part("What shoppers did next").getByText("About 1 in every 5 views led to a next step.")).toBeTruthy();
-    expect(rows("How people found you")).toEqual(["Searching on Check Local First9", "Instagram, Facebook or other social media3"]);
+    expect(rows("How people found you")).toEqual(["Searching on Check Local First9", "Social media3"]);
     expect(part("What people were searching for").getAllByRole("cell").map(({ textContent }) => textContent)).toEqual(["lamps", "5", "2"]);
   });
 
