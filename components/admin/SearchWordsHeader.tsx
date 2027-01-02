@@ -19,13 +19,13 @@ export default function SearchWordsHeader() {
   return (
     <div className="flex flex-col gap-4">
       <Banner compact title="Search Words" script="What is Reno looking for?" photos={["/membership/the-nest-inside.jpg"]} focus="50% 60%" />
-      <nav aria-label="Search words" className="flex gap-1 border-b border-[#dbe0d9]">
+      <nav aria-label="Search words" className="flex gap-1 overflow-x-auto border-b border-[#dbe0d9]">
         {PAGES.map(({ label, href }) => (
           <Link
             key={href}
             href={href}
             aria-current={pathname === href ? "page" : undefined}
-            className={`-mb-px whitespace-nowrap border-b-2 px-4 py-3 font-display font-bold text-[14px] transition-colors ${
+            className={`whitespace-nowrap border-b-2 px-4 py-3 font-display font-bold text-[14px] transition-colors ${
               pathname === href ? "border-[#2c4a34] text-[#253022]" : "border-transparent text-[#596155] hover:text-[#253022]"
             }`}
           >
