@@ -22,7 +22,7 @@ function Section({ heading, children }: { heading: string; children: React.React
 
 // ── Page copy — edit the text below without touching the layout/markup in the component ──
 const PAGE_TITLE = "Privacy Policy";
-const LAST_UPDATED = "Last updated: August 8, 2026";
+const LAST_UPDATED = "Last updated: January 1, 2027";
 const CONTACT_EMAIL = "checklocalfirst@gmail.com";
 
 const INTRO_BODY = (
@@ -78,9 +78,14 @@ const SECTIONS: { heading: string; body: React.ReactNode }[] = [
           We track anonymous, aggregate interactions with business listings — phone number clicks,
           email clicks, page views, address and map clicks, website link clicks, opening the hours, discount
           reveals, and Facebook, Instagram, or Yelp link clicks. For a page view we also keep the kind of
-          place it came from, such as a search engine or our home page, but never the address. These events are not tied to your identity, IP
-          address, or session; we only know that an interaction of a given type happened, on a given
-          business, at a given time.
+          place it came from, such as a search engine or our home page, but never the address. These events
+          are not tied to your identity, IP address, or device; we only know that an interaction of a given
+          type happened, on a given business, at a given time, and which search led to it, if one did.
+        </p>
+        <p>
+          When you search, we keep the words you typed, which businesses came up, and whether you went
+          on to one of them, so we can fix searches that don&apos;t help. Each search gets its own random
+          number, which isn&apos;t linked to your account, your device, or your other searches.
         </p>
         <p>
           We also count how many visits the site gets each day. That&apos;s one running total per
@@ -120,7 +125,8 @@ const SECTIONS: { heading: string; body: React.ReactNode }[] = [
         isn&apos;t a third-party tracking cookie — it stores your session on your own device so you
         don&apos;t have to log in on every page. We also note there when you last looked at the site,
         so one visit isn&apos;t counted twice, and which businesses the home page showed you first,
-        so you see different ones next time. Both stay on your device.
+        so you see different ones next time. Both stay on your device. Your last few searches are kept in
+        the tab you&apos;re using, and your browser clears them when you close it.
       </p>
     ),
   },
